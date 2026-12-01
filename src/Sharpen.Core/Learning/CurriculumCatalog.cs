@@ -53,6 +53,53 @@ public sealed class CurriculumCatalog
         return index >= 0 && index + 1 < _orderedLessons.Count ? _orderedLessons[index + 1] : null;
     }
 
+    /// <summary>
+    /// Lessons whose id, title, unit or part contain every word of <paramref name="query"/>, ignoring case.
+    /// Title matches come first, then course order.
+    /// </summary>
+    public IReadOnlyList<LessonLocation> Search(string query, int maxResults = 50)
+    {
+        var terms = (query ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (terms.Length == 0)
+        {
+            return [];
+        }
+
+        return _orderedLessons
+            .Select((lesson, order) => (Location: _locations[lesson.Id], Order: order))
+            .Select(x => (x.Location, x.Order, Rank: Rank(x.Location, terms)))
+            .Where(x => x.Rank >= 0)
+            .OrderBy(x => x.Rank)
+            .ThenBy(x => x.Order)
+            .Take(maxResults)
+            .Select(x => x.Location)
+            .ToList();
+    }
+
+    /// <summary>0 when every term is in the lesson title, 1 when the rest match the unit or part, -1 for no match.</summary>
+    private static int Rank(LessonLocation location, string[] terms)
+    {
+        var title = location.Lesson.Title;
+        var context = $"{location.Lesson.Id} {location.Unit.Title} {location.Part.Title}";
+        var rank = 0;
+        foreach (var term in terms)
+        {
+            if (title.Contains(term, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (!context.Contains(term, StringComparison.OrdinalIgnoreCase))
+            {
+                return -1;
+            }
+
+            rank = 1;
+        }
+
+        return rank;
+    }
+
     private static CurriculumMap LoadEmbedded()
     {
         using var stream = typeof(CurriculumCatalog).Assembly.GetManifestResourceStream(ResourceName)

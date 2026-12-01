@@ -1,47 +1,30 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.Text;
 using RoslynSeverity = Microsoft.CodeAnalysis.DiagnosticSeverity;
 
 namespace Sharpen.Core.Compilation;
 
 public interface ICSharpCompiler
 {
-    /// <summary>Compiles the files into a console program. Safe to call from any thread.</summary>
+    /// <summary>Compiles the files into a runnable console program. Safe to call from any thread.</summary>
     CompileResult Compile(IReadOnlyList<SourceFile> sources, CancellationToken cancellationToken = default);
+
+    /// <summary>Checks the files for errors and warnings without producing a program. Used while typing.</summary>
+    IReadOnlyList<CodeDiagnostic> Analyze(IReadOnlyList<SourceFile> sources, CancellationToken cancellationToken = default);
 
     /// <summary>Loads the compiler and references so the first real compile is fast.</summary>
     void WarmUp();
 }
 
 /// <summary>Compiles learner code with Roslyn, the same compiler Visual Studio uses.</summary>
-public sealed class CSharpCompiler(IReferenceProvider references) : ICSharpCompiler
+public sealed class CSharpCompiler(CompilationFactory factory) : ICSharpCompiler
 {
-    private static readonly CSharpParseOptions ParseOptions = new(LanguageVersion.Latest);
-
-    private static readonly CSharpCompilationOptions CompilationOptions =
-        new CSharpCompilationOptions(OutputKind.ConsoleApplication)
-            .WithNullableContextOptions(NullableContextOptions.Enable)
-            .WithOptimizationLevel(OptimizationLevel.Debug)
-            .WithAllowUnsafe(true)
-            .WithConcurrentBuild(false);
-
     public CompileResult Compile(IReadOnlyList<SourceFile> sources, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(sources);
-
         var stopwatch = Stopwatch.StartNew();
-        var userTrees = sources.Select(s => Parse(s.Text, s.Name, cancellationToken)).ToList();
-        var supportTree = Parse(SupportSource.Text, SupportSource.FileName, cancellationToken);
-
-        var compilation = CSharpCompilation.Create(
-            assemblyName: $"SharpenProgram_{Guid.NewGuid():N}",
-            syntaxTrees: [.. userTrees, supportTree],
-            references: references.GetReferences(),
-            options: CompilationOptions);
+        var compilation = factory.Create(sources, cancellationToken, out var userTrees);
 
         var diagnostics = Map(compilation.GetDiagnostics(cancellationToken));
         if (diagnostics.Any(d => d.Severity == IssueSeverity.Error))
@@ -60,11 +43,11 @@ public sealed class CSharpCompiler(IReferenceProvider references) : ICSharpCompi
         return CompileResult.Success(peStream.ToArray(), diagnostics, stopwatch.Elapsed);
     }
 
+    public IReadOnlyList<CodeDiagnostic> Analyze(IReadOnlyList<SourceFile> sources, CancellationToken cancellationToken = default) =>
+        Map(factory.Create(sources, cancellationToken, out _).GetDiagnostics(cancellationToken));
+
     public void WarmUp() =>
         Compile([new SourceFile("WarmUp.cs", "System.Console.WriteLine(\"ready\");")]);
-
-    private static SyntaxTree Parse(string text, string path, CancellationToken cancellationToken) =>
-        CSharpSyntaxTree.ParseText(SourceText.From(text, Encoding.UTF8), ParseOptions, path, cancellationToken);
 
     private static CSharpCompilation Instrument(CSharpCompilation compilation, IEnumerable<SyntaxTree> userTrees)
     {

@@ -70,6 +70,9 @@ public sealed class RunSession
     /// <summary>A short description of the exception that ended the program, if it crashed.</summary>
     public string? FailureMessage { get; private set; }
 
+    /// <summary>The number the program's entry point returned (<c>return 3;</c> or <c>int Main</c>), if it returned one.</summary>
+    public int? ExitCode { get; internal set; }
+
     public TimeSpan Elapsed => _stopwatch.Elapsed;
 
     public bool IsWaitingForInput

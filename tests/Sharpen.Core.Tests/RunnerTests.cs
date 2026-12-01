@@ -164,4 +164,16 @@ public class RunnerTests
 
         Assert.True(condition(), "Timed out waiting for the program.");
     }
+
+    [Fact]
+    public async Task The_exit_code_is_reported()
+    {
+        var withCode = new ProgramRunner().Start(TestSupport.CompileOrFail("Console.WriteLine(\"bye\");\nreturn 3;"));
+        await TestSupport.WaitAsync(withCode);
+        var without = new ProgramRunner().Start(TestSupport.CompileOrFail("Console.WriteLine(\"bye\");"));
+        await TestSupport.WaitAsync(without);
+
+        Assert.Equal(3, withCode.ExitCode);
+        Assert.Null(without.ExitCode);
+    }
 }

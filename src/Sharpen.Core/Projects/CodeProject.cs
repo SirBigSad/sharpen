@@ -34,6 +34,12 @@ public sealed class CodeProject
             .ToList();
 
     public static string NewId() => Guid.NewGuid().ToString("N")[..12];
+
+    /// <summary>Ids become file names, so they may not be empty or contain dots, slashes or other path characters.</summary>
+    public static bool IsValidId(string? id) =>
+        !string.IsNullOrWhiteSpace(id)
+        && id.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
+        && id.IndexOfAny(['.', '/', '\\']) < 0;
 }
 
 /// <summary>What the project list shows, without loading every file.</summary>

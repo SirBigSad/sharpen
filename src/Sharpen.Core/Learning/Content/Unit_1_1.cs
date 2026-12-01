@@ -190,6 +190,31 @@ internal static class Unit_1_1
                 Hint = "A week has 7 days, each day has 24 hours, and each hour has 60 minutes. You can multiply more than two numbers at once.",
                 Solution = "Console.WriteLine(7 * 24 * 60);",
             },
+            new Exercise
+            {
+                Id = "1.1.1.e7",
+                Tier = ExerciseTier.Core,
+                Title = "Pocket money",
+                Prompt = "You get 5 pocket money every week. Print how much you get in 4 weeks, letting C# do the maths.",
+                ExpectedOutput = "20",
+                MustNotContain = ["20"],
+                Hint = "Multiply the weekly amount by the number of weeks: 5 * 4.",
+                Solution = "Console.WriteLine(5 * 4);",
+            },
+            new Exercise
+            {
+                Id = "1.1.1.e8",
+                Tier = ExerciseTier.Stretch,
+                Title = "Which goes first?",
+                Prompt = "Print the result of `2 + 3 * 4` on the first line and the result of `(2 + 3) * 4` on the second. Before you run it, guess both answers.",
+                ExpectedOutput = "14\n20",
+                MustNotContain = ["14", "20"],
+                Hint = "C# follows the same rules as maths: * before +, unless brackets say otherwise.",
+                Solution = """
+                    Console.WriteLine(2 + 3 * 4);
+                    Console.WriteLine((2 + 3) * 4);
+                    """,
+            },
         ],
         DebugDrills =
         [
@@ -398,6 +423,64 @@ internal static class Unit_1_1
                     Console.WriteLine(days[2]);
                     """,
             },
+            new Exercise
+            {
+                Id = "1.1.2.e5",
+                Tier = ExerciseTier.Core,
+                Title = "Caught by the compiler",
+                Prompt = "The compiler stops this program with **CS0117**: 'Console' does not contain a definition for 'WriteLin'. Fix it so it prints `Compiled!`.",
+                StarterCode = "Console.WriteLin(\"Compiled!\");",
+                ExpectedOutput = "Compiled!",
+                Hint = "A compile-time error means the code never ran. Check the spelling of the method name, letter by letter.",
+                Solution = "Console.WriteLine(\"Compiled!\");",
+            },
+            new Exercise
+            {
+                Id = "1.1.2.e6",
+                Tier = ExerciseTier.Core,
+                Title = "The whole journey",
+                Prompt = "Print the journey your code takes, exactly like this, on one line:\n\n```\nSource code -> Compiler -> IL -> JIT -> Machine code\n```",
+                ExpectedOutput = "Source code -> Compiler -> IL -> JIT -> Machine code",
+                Hint = "One WriteLine with the whole line in quotes. The arrow is a minus sign followed by a greater-than sign.",
+                Solution = "Console.WriteLine(\"Source code -> Compiler -> IL -> JIT -> Machine code\");",
+            },
+            new Exercise
+            {
+                Id = "1.1.2.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "Smarter than it looks",
+                Prompt = "This program doesn't even compile: the compiler can see that `10 / 0` divides by zero and reports **CS0020: Division by constant zero**. Change the divisor to 2 so the program prints `Starting` and then `5`.",
+                StarterCode = """
+                    Console.WriteLine("Starting");
+                    Console.WriteLine(10 / 0);
+                    """,
+                ExpectedOutput = "Starting\n5",
+                MustNotContain = ["(5)"],
+                Hint = "The compiler reports any mistake it can prove before the program runs. Replace the 0 with a 2.",
+                Solution = """
+                    Console.WriteLine("Starting");
+                    Console.WriteLine(10 / 2);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.1.2.e8",
+                Tier = ExerciseTier.Stretch,
+                Title = "Warnings are advice",
+                Prompt = "This program runs, but the compiler warns (**CS0219**) that `unused` is given a value that's never used. Warnings don't stop a program, but they often point at a real mistake. Print the value of `unused` on a second line so the warning goes away.",
+                StarterCode = """
+                    int unused = 5;
+                    Console.WriteLine("Warnings are advice");
+                    """,
+                ExpectedOutput = "Warnings are advice\n5",
+                MustNotContain = ["(5)"],
+                Hint = "Add a Console.WriteLine that prints unused, with no quotes around it.",
+                Solution = """
+                    int unused = 5;
+                    Console.WriteLine("Warnings are advice");
+                    Console.WriteLine(unused);
+                    """,
+            },
         ],
         DebugDrills =
         [
@@ -595,6 +678,68 @@ internal static class Unit_1_1
                     /* Console.WriteLine(2);
                     Console.WriteLine(3); */
                     Console.WriteLine(4);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.1.3.e5",
+                Tier = ExerciseTier.Core,
+                Title = "Tap the problem",
+                Prompt = "Run this and tap the error under the editor: Sharpen jumps to the exact spot. Fix it so the program prints `Tap the error`.",
+                StarterCode = "Console.WriteLine(\"Tap the error\")",
+                ExpectedOutput = "Tap the error",
+                Hint = "The marker sits at the end of the line, where a semicolon belongs.",
+                Solution = "Console.WriteLine(\"Tap the error\");",
+            },
+            new Exercise
+            {
+                Id = "1.1.3.e6",
+                Tier = ExerciseTier.Core,
+                Title = "Find the bad line",
+                Prompt = "One of these six lines has a typo, and the compiler reports **CS0103: The name 'Consol' does not exist**. Tap the error to jump to it, fix it, and run again.",
+                StarterCode = """
+                    Console.WriteLine("Mon");
+                    Console.WriteLine("Tue");
+                    Console.WriteLine("Wed");
+                    Console.WriteLine("Thu");
+                    Consol.WriteLine("Fri");
+                    Console.WriteLine("Sat");
+                    """,
+                ExpectedOutput = "Mon\nTue\nWed\nThu\nFri\nSat",
+                Hint = "The error card tells you the line number. Look for the missing letter.",
+                Solution = """
+                    Console.WriteLine("Mon");
+                    Console.WriteLine("Tue");
+                    Console.WriteLine("Wed");
+                    Console.WriteLine("Thu");
+                    Console.WriteLine("Fri");
+                    Console.WriteLine("Sat");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.1.3.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "Symbol practice",
+                Prompt = "Print exactly `total = (price + tax) * 2;`, using the code keys above the keyboard for the brackets, the equals sign and the semicolon.",
+                ExpectedOutput = "total = (price + tax) * 2;",
+                Hint = "It's just text to print, so the whole thing goes inside quotes, followed by the statement's own ); and semicolon.",
+                Solution = "Console.WriteLine(\"total = (price + tax) * 2;\");",
+            },
+            new Exercise
+            {
+                Id = "1.1.3.e8",
+                Tier = ExerciseTier.Stretch,
+                Title = "Plan first",
+                Prompt = "Good programmers often plan in comments before writing code. Write a three-step plan as three `//` comments, then print `Plan ready`.",
+                ExpectedOutput = "Plan ready",
+                MustContain = ["//"],
+                Hint = "Each comment line starts with //. The compiler ignores them, so only the WriteLine prints.",
+                Solution = """
+                    // 1. Ask for the customer's name
+                    // 2. Look them up
+                    // 3. Show their details
+                    Console.WriteLine("Plan ready");
                     """,
             },
         ],
@@ -829,6 +974,45 @@ internal static class Unit_1_1
                     Console.WriteLine("+-------+");
                     Console.WriteLine("| Hello |");
                     Console.WriteLine("+-------+");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.1.4.e7",
+                Tier = ExerciseTier.Core,
+                Title = "Loading...",
+                Prompt = "Print `Loading... done` on one line using two statements: `Console.Write` for `Loading... ` and `Console.WriteLine` for `done`.",
+                ExpectedOutput = "Loading... done",
+                MustContain = ["Console.Write(", "Console.WriteLine("],
+                Hint = "Write doesn't move to a new line, so the next output continues on the same line. Don't forget the space after the dots.",
+                Solution = """
+                    Console.Write("Loading... ");
+                    Console.WriteLine("done");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.1.4.e8",
+                Tier = ExerciseTier.Stretch,
+                Title = "Where do you live?",
+                Prompt = "Ask `Name?` and read the answer, then ask `City?` and read that answer. Finally print the name, ` lives in ` and the city. The check types `Ada`, then `London`.",
+                StarterCode = """
+                    Console.WriteLine("Name?");
+                    string? name = Console.ReadLine();
+                    // Ask for the city, read it, then print the sentence.
+
+                    """,
+                Input = ["Ada", "London"],
+                ExpectedOutput = "Name?\nCity?\nAda lives in London",
+                MustContain = ["Console.ReadLine()"],
+                MustNotContain = ["\"Ada", "\"London"],
+                Hint = "You need two variables, one for each ReadLine. Then join them: name + \" lives in \" + city",
+                Solution = """
+                    Console.WriteLine("Name?");
+                    string? name = Console.ReadLine();
+                    Console.WriteLine("City?");
+                    string? city = Console.ReadLine();
+                    Console.WriteLine(name + " lives in " + city);
                     """,
             },
         ],
@@ -1076,6 +1260,28 @@ internal static class Unit_1_1
                     }
                     """,
             },
+            new Exercise
+            {
+                Id = "1.1.5.e7",
+                Tier = ExerciseTier.Core,
+                Title = "Text needs quotes",
+                Prompt = "The compiler reports several errors about `Good` and `morning`. One missing pair of characters causes all of them. Fix it so the program prints `Good morning`.",
+                StarterCode = "Console.WriteLine(Good morning);",
+                ExpectedOutput = "Good morning",
+                Hint = "Without quotes, C# tries to read Good and morning as names of things. Text needs double quotes around it.",
+                Solution = "Console.WriteLine(\"Good morning\");",
+            },
+            new Exercise
+            {
+                Id = "1.1.5.e8",
+                Tier = ExerciseTier.Stretch,
+                Title = "Close the bracket",
+                Prompt = "The compiler says **CS1026: ) expected**. Fix it so the program prints `Nearly there`.",
+                StarterCode = "Console.WriteLine(\"Nearly there\";",
+                ExpectedOutput = "Nearly there",
+                Hint = "Every ( needs a matching ). Where should the closing bracket go?",
+                Solution = "Console.WriteLine(\"Nearly there\");",
+            },
         ],
         DebugDrills =
         [
@@ -1279,6 +1485,50 @@ internal static class Unit_1_1
                 MustNotContain = ["52 weeks"],
                 Hint = "For whole numbers, / gives the whole part of a division (366 / 7 is 52) and % gives the remainder (366 % 7 is 2). Join it all with +.",
                 Solution = "Console.WriteLine(366 / 7 + \" weeks and \" + 366 % 7 + \" days\");",
+            },
+            new Exercise
+            {
+                Id = "1.1.6.e5",
+                Tier = ExerciseTier.Core,
+                Title = "An hour a day",
+                Prompt = "If you study for 1 hour a day, 5 days a week, for 4 weeks, how many hours is that? Print the answer, letting C# do the maths.",
+                ExpectedOutput = "20",
+                MustNotContain = ["20"],
+                Hint = "Multiply all three numbers together.",
+                Solution = "Console.WriteLine(1 * 5 * 4);",
+            },
+            new Exercise
+            {
+                Id = "1.1.6.e6",
+                Tier = ExerciseTier.Core,
+                Title = "Cards in the deck",
+                Prompt = "Each lesson adds 3 cards to your review deck. Print how many cards the 6 lessons of unit 1.1 add.",
+                ExpectedOutput = "18",
+                MustNotContain = ["18"],
+                Hint = "Cards per lesson times the number of lessons.",
+                Solution = "Console.WriteLine(3 * 6);",
+            },
+            new Exercise
+            {
+                Id = "1.1.6.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "When is the fourth review?",
+                Prompt = "If you keep answering Good, a card comes back after 1 day, then 3 more days, then 8, then 20. Print `Day ` followed by the day of the fourth review, calculated with `+`.",
+                ExpectedOutput = "Day 32",
+                MustNotContain = ["32"],
+                Hint = "Brackets make the numbers add up before they're joined to the text: \"Day \" + (1 + 3 + 8 + 20)",
+                Solution = "Console.WriteLine(\"Day \" + (1 + 3 + 8 + 20));",
+            },
+            new Exercise
+            {
+                Id = "1.1.6.e8",
+                Tier = ExerciseTier.Stretch,
+                Title = "Percentage done",
+                Prompt = "You've finished 3 of 6 lessons. Print the percentage, followed by `%`, so the output is `50%`. Calculate the number.",
+                ExpectedOutput = "50%",
+                MustNotContain = ["50"],
+                Hint = "Multiply first, then divide: 3 * 100 / 6. Then join the % sign with +.",
+                Solution = "Console.WriteLine(3 * 100 / 6 + \"%\");",
             },
         ],
         DebugDrills =

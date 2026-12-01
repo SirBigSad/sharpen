@@ -41,6 +41,16 @@ public class CurriculumTests
     }
 
     [Fact]
+    public void Search_finds_lessons_by_title_unit_and_id()
+    {
+        Assert.Equal("1.2.3", Catalog.Search("xml doc")[0].Lesson.Id);
+        Assert.Equal("1.2.1", Catalog.Search("1.2.1")[0].Lesson.Id);
+        Assert.All(Catalog.Search("syntax basics"), l => Assert.Equal("1.2", l.Unit.Id));
+        Assert.Empty(Catalog.Search("   "));
+        Assert.Empty(Catalog.Search("zzzz-no-such-lesson"));
+    }
+
+    [Fact]
     public void Every_explanation_links_to_a_real_lesson()
     {
         var explainer = new ErrorExplainer();
@@ -68,15 +78,39 @@ public class LessonContentTests
     private static readonly LessonLibrary Library = new();
     private static readonly CurriculumCatalog Catalog = new();
 
+    /// <summary>
+    /// Every written lesson. CI sets SHARPEN_LESSONS (comma-separated id prefixes such as "1.2.")
+    /// when only lesson files changed, so a push that adds one unit only runs that unit's programs.
+    /// </summary>
     public static TheoryData<string> LessonIds()
     {
+        var filter = (Environment.GetEnvironmentVariable("SHARPEN_LESSONS") ?? string.Empty)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
         var data = new TheoryData<string>();
         foreach (var lesson in Library.All)
         {
-            data.Add(lesson.LessonId);
+            if (filter.Length == 0 || filter.Any(prefix => lesson.LessonId.StartsWith(prefix, StringComparison.Ordinal)))
+            {
+                data.Add(lesson.LessonId);
+            }
+        }
+
+        if (data.Count == 0)
+        {
+            data.Add(Library.All.First().LessonId);
         }
 
         return data;
+    }
+
+    [Fact]
+    public void Written_lessons_follow_course_order_with_no_gaps()
+    {
+        var written = Library.All.Select(l => l.LessonId).ToList();
+        var expected = Catalog.Lessons.Take(written.Count).Select(l => l.Id).ToList();
+
+        Assert.Equal(expected, written);
     }
 
     [Fact]
@@ -99,11 +133,19 @@ public class LessonContentTests
         Assert.False(string.IsNullOrWhiteSpace(lesson.UnderTheHood));
         Assert.NotEmpty(lesson.Examples);
         Assert.NotEmpty(lesson.Predictions);
-        Assert.True(lesson.Exercises.Count >= 4, "Deep lessons have at least four exercises.");
-        Assert.Contains(lesson.Exercises, e => e.Tier == ExerciseTier.Core);
+        Assert.True(lesson.Examples.Count >= 2, "A lesson needs at least 2 worked examples.");
+        Assert.True(lesson.Predictions.Count >= 2, "A lesson needs at least 2 predict questions.");
+        Assert.True(lesson.Exercises.Count >= 8, $"Deep lessons have at least 8 exercises; {lessonId} has {lesson.Exercises.Count}.");
+        Assert.True(lesson.Exercises.Count(e => e.Tier == ExerciseTier.Core) >= 3, "At least 3 Core exercises.");
+        Assert.True(lesson.Exercises.Count(e => e.Tier == ExerciseTier.Stretch) >= 2, "At least 2 Stretch exercises.");
+        Assert.True(lesson.Exercises.Count(e => e.Tier == ExerciseTier.Challenge) >= 1, "At least 1 Challenge exercise.");
         Assert.NotEmpty(lesson.DebugDrills);
-        Assert.True(lesson.Quiz.Count >= 4);
-        Assert.NotEmpty(lesson.RecapCards);
+        Assert.True(lesson.Quiz.Count >= 4, "At least 4 quiz questions.");
+        Assert.True(lesson.RecapCards.Count >= 3, "At least 3 recap cards.");
+        Assert.All(lesson.Exercises, e => Assert.StartsWith(lessonId + ".", e.Id));
+        Assert.All(lesson.DebugDrills, d => Assert.StartsWith(lessonId + ".", d.Id));
+        Assert.All(lesson.RecapCards, c => Assert.StartsWith(lessonId + ".", c.Id));
+        Assert.All(lesson.Exercises, e => Assert.False(string.IsNullOrWhiteSpace(e.ExpectedOutput), $"{e.Id} needs expected output."));
         Assert.All(lesson.Predictions, p => Assert.InRange(p.CorrectIndex, 0, p.Options.Count - 1));
         Assert.All(lesson.Quiz, q => Assert.InRange(q.CorrectIndex, 0, q.Options.Count - 1));
     }

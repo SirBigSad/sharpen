@@ -8,6 +8,7 @@
 @code {
     private ElementReference _host;
     private DotNetObjectReference<CodeEditor>? _self;
+    private CancellationTokenSource? _completionCancel;
     private bool _ready;
 
     /// <summary>The starting text. Later changes come from the user; use <see cref="SetTextAsync"/> to replace it.</summary>
@@ -19,18 +20,72 @@
 
     [Parameter] public string? Class { get; set; }
 
+    /// <summary>
+    /// Supplies suggestions for the text and caret position as the user types. Leave unset to turn suggestions off.
+    /// Called on the UI thread; do the work in the background and honour the token, because a newer request cancels it.
+    /// </summary>
+    [Parameter] public Func<string, int, CancellationToken, Task<CompletionList>>? Completions { get; set; }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
             _self = DotNetObjectReference.Create(this);
-            await JS.InvokeVoidAsync("Sharpen.editor.create", _host, _self, Text, new { readOnly = ReadOnly });
+            await JS.InvokeVoidAsync("Sharpen.editor.create", _host, _self, Text, new { readOnly = ReadOnly, completions = Completions is not null });
             _ready = true;
         }
     }
 
     [JSInvokable]
     public Task OnTextChanged(string text) => TextChanged.InvokeAsync(text);
+
+    [JSInvokable]
+    public async Task<SuggestionList?> RequestCompletions(string text, int caret)
+    {
+        _completionCancel?.Cancel();
+        _completionCancel?.Dispose();
+        if (Completions is null)
+        {
+            return null;
+        }
+
+        var cancel = _completionCancel = new CancellationTokenSource();
+        try
+        {
+            var list = await Completions(text, caret, cancel.Token);
+            return cancel.IsCancellationRequested || list.Items.Count == 0
+                ? null
+                : new SuggestionList(
+                    list.Start,
+                    list.Length,
+                    [.. list.Items.Select(i => new Suggestion(i.Label, i.Kind.ToString().ToLowerInvariant(), i.Detail, i.IsMethod))]);
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+        catch (Exception exception)
+        {
+            // Suggestions are a convenience: a failure must never interrupt typing.
+            System.Diagnostics.Debug.WriteLine($"Suggestions failed: {exception}");
+            return null;
+        }
+    }
+
+    /// <summary>Accepts the highlighted suggestion if one is showing, otherwise indents.</summary>
+    public ValueTask TabAsync() => InvokeIfReadyAsync("Sharpen.editor.tab");
+
+    public ValueTask UndoAsync() => InvokeIfReadyAsync("Sharpen.editor.undo");
+
+    public ValueTask RedoAsync() => InvokeIfReadyAsync("Sharpen.editor.redo");
+
+    private async ValueTask InvokeIfReadyAsync(string function)
+    {
+        if (_ready)
+        {
+            await JS.InvokeVoidAsync(function, _host);
+        }
+    }
 
     public async ValueTask SetTextAsync(string text)
     {
@@ -96,6 +151,13 @@
         {
         }
 
+        _completionCancel?.Cancel();
+        _completionCancel?.Dispose();
         _self?.Dispose();
     }
+
+    /// <summary>The shape editor.js expects (serialised as camelCase).</summary>
+    public sealed record SuggestionList(int Start, int Length, IReadOnlyList<Suggestion> Items);
+
+    public sealed record Suggestion(string Label, string Kind, string Detail, bool Method);
 }

@@ -1,0 +1,228 @@
+@page "/settings"
+@inject AppSettings Settings
+@inject BackupService Backups
+@inject ProgressService Progress
+@inject ILessonLibrary Library
+@inject CurriculumCatalog Catalog
+@inject IJSRuntime JS
+
+<header class="page-header compact">
+    <a class="icon-btn" href="" aria-label="Back"><Icon Name="back" Size="22" StrokeWidth="2.2" /></a>
+    <div class="header-text">
+        <span class="header-title">Settings</span>
+    </div>
+</header>
+
+<main class="page-scroll stack">
+    @if (_message is not null)
+    {
+        <div class="banner @(_messageIsError ? "banner-error" : "banner-good")" role="status">
+            <Icon Name="@(_messageIsError ? "alert" : "check")" Size="17" />
+            <span>@_message</span>
+        </div>
+    }
+
+    <section class="card" aria-labelledby="editor-heading">
+        <h2 id="editor-heading" class="card-title">Editor</h2>
+        <div class="row-between">
+            <span>Text size</span>
+            <div class="stepper" role="group" aria-label="Editor text size">
+                <button type="button" class="key" aria-label="Smaller" disabled="@(_fontSize <= AppSettings.MinEditorFontSize)" @onclick="() => ChangeFontSizeAsync(-1)">A−</button>
+                <span class="stepper-value" aria-live="polite">@_fontSize</span>
+                <button type="button" class="key" aria-label="Bigger" disabled="@(_fontSize >= AppSettings.MaxEditorFontSize)" @onclick="() => ChangeFontSizeAsync(1)">A+</button>
+            </div>
+        </div>
+        <pre class="editor-preview" aria-label="Preview" @ref="_previewHost"><code data-lang="csharp">Console.WriteLine("Hello, Sharpen!");</code></pre>
+        <p class="muted small">Tip: suggestions appear as you type. Tap one, or press the Tab key, to accept it.</p>
+    </section>
+
+    <section class="card" aria-labelledby="backup-heading">
+        <h2 id="backup-heading" class="card-title">Backup</h2>
+        <p class="muted">Your projects and progress live only on this phone. A backup is one file with everything in it. Save it to Google Drive or send it to yourself, then restore it on a new phone or after reinstalling.</p>
+        <div class="grid-2">
+            <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="BackUpAsync">
+                <Icon Name="share" Size="16" />
+                Back up
+            </button>
+            <button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="PickBackupAsync">
+                <Icon Name="upload" Size="16" />
+                Restore
+            </button>
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="progress-heading">
+        <h2 id="progress-heading" class="card-title">Learning progress</h2>
+        <p class="muted">@_completedCount.ToString("N0", CultureInfo.InvariantCulture) of @Catalog.Lessons.Count.ToString("N0", CultureInfo.InvariantCulture) lessons done. @Library.WrittenLessonCount.ToString("N0", CultureInfo.InvariantCulture) lessons are written so far; new ones arrive with each update.</p>
+        <button type="button" class="btn btn-ghost danger-text" @onclick="() => _confirm = Confirm.ResetProgress">Start the course over…</button>
+    </section>
+
+    <section class="card" aria-labelledby="about-heading">
+        <h2 id="about-heading" class="card-title">About</h2>
+        <p class="muted">Sharpen @Microsoft.Maui.ApplicationModel.AppInfo.Current.VersionString · .NET @Environment.Version.ToString(2) · C# compiler built in</p>
+        <p class="muted">Updates are published on GitHub. Install a newer Sharpen.apk over this one and everything you've made stays.</p>
+        <a class="btn btn-secondary" href="https://github.com/SirBigSad/sharpen/releases/latest" target="_blank" rel="noopener">Check for updates</a>
+    </section>
+</main>
+
+@if (_confirm == Confirm.ResetProgress)
+{
+    <div class="sheet-backdrop" @onclick="CloseConfirm"></div>
+    <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="reset-title">
+        <h2 id="reset-title" class="sheet-title">Start the course over?</h2>
+        <p class="muted">This clears every finished lesson, passed exercise and review card. Your projects aren't touched. Back up first if you might want it back.</p>
+        <div class="sheet-actions">
+            <button type="button" class="btn btn-secondary" @onclick="CloseConfirm">Cancel</button>
+            <button type="button" class="btn btn-danger" @onclick="ResetProgressAsync">Start over</button>
+        </div>
+    </div>
+}
+else if (_confirm == Confirm.Restore)
+{
+    <div class="sheet-backdrop" @onclick="CloseConfirm"></div>
+    <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="restore-title">
+        <h2 id="restore-title" class="sheet-title">Restore this backup?</h2>
+        <p class="muted">Projects from the backup are added, replacing any copies already here. Learning progress is replaced by the backup's.</p>
+        <div class="sheet-actions">
+            <button type="button" class="btn btn-secondary" @onclick="CloseConfirm">Cancel</button>
+            <button type="button" class="btn btn-primary" @onclick="RestoreAsync">Restore</button>
+        </div>
+    </div>
+}
+
+@code {
+    private enum Confirm { None, ResetProgress, Restore }
+
+    private int _fontSize;
+    private int _completedCount;
+    private bool _busy;
+    private string? _message;
+    private bool _messageIsError;
+    private string? _pendingBackup;
+    private Confirm _confirm;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _fontSize = Settings.EditorFontSize;
+        _completedCount = await Progress.CompletedLessonCountAsync();
+    }
+
+    private ElementReference _previewHost;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JS.InvokeVoidAsync("Sharpen.ui.highlightIn", _previewHost);
+        }
+    }
+
+    private async Task ChangeFontSizeAsync(int delta)
+    {
+        Settings.EditorFontSize = _fontSize + delta;
+        _fontSize = Settings.EditorFontSize;
+        await Settings.ApplyAsync(JS);
+    }
+
+    private async Task BackUpAsync()
+    {
+        _busy = true;
+        _message = null;
+        try
+        {
+            var json = await Backups.CreateAsync();
+            var fileName = $"sharpen-backup-{DateTime.Now:yyyy-MM-dd-HHmm}.json";
+            var path = Path.Combine(Microsoft.Maui.Storage.FileSystem.CacheDirectory, fileName);
+            await File.WriteAllTextAsync(path, json);
+            await Microsoft.Maui.ApplicationModel.DataTransfer.Share.Default.RequestAsync(new Microsoft.Maui.ApplicationModel.DataTransfer.ShareFileRequest
+            {
+                Title = "Save your Sharpen backup",
+                File = new Microsoft.Maui.ApplicationModel.DataTransfer.ShareFile(path, "application/json"),
+            });
+            ShowMessage($"Backup ready: {fileName}. Pick where to keep it, like Google Drive.", isError: false);
+        }
+        catch (Exception exception)
+        {
+            ShowMessage($"The backup couldn't be made: {exception.Message}", isError: true);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task PickBackupAsync()
+    {
+        _message = null;
+        try
+        {
+            var file = await Microsoft.Maui.Storage.FilePicker.Default.PickAsync(new Microsoft.Maui.Storage.PickOptions
+            {
+                PickerTitle = "Choose a Sharpen backup",
+            });
+            if (file is null)
+            {
+                return;
+            }
+
+            await using var stream = await file.OpenReadAsync();
+            using var reader = new StreamReader(stream);
+            _pendingBackup = await reader.ReadToEndAsync();
+            _confirm = Confirm.Restore;
+        }
+        catch (Exception exception)
+        {
+            ShowMessage($"That file couldn't be opened: {exception.Message}", isError: true);
+        }
+    }
+
+    private async Task RestoreAsync()
+    {
+        _confirm = Confirm.None;
+        if (_pendingBackup is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var summary = await Backups.RestoreAsync(_pendingBackup);
+            _completedCount = await Progress.CompletedLessonCountAsync();
+            ShowMessage($"Restored {Display.Plural(summary.ProjectCount, "project")} and {Display.Plural(summary.CompletedLessonCount, "finished lesson")}.", isError: false);
+        }
+        catch (InvalidDataException exception)
+        {
+            ShowMessage(exception.Message, isError: true);
+        }
+        catch (Exception exception)
+        {
+            ShowMessage($"Restoring failed: {exception.Message}", isError: true);
+        }
+        finally
+        {
+            _pendingBackup = null;
+            _busy = false;
+        }
+    }
+
+    private async Task ResetProgressAsync()
+    {
+        _confirm = Confirm.None;
+        await Progress.ReplaceAsync(new ProgressData());
+        _completedCount = 0;
+        ShowMessage("Progress cleared. Lesson 1.1.1 is waiting for you.", isError: false);
+    }
+
+    private void CloseConfirm()
+    {
+        _confirm = Confirm.None;
+        _pendingBackup = null;
+    }
+
+    private void ShowMessage(string message, bool isError)
+    {
+        _message = message;
+        _messageIsError = isError;
+    }
+}

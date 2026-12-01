@@ -26,6 +26,13 @@
     <div class="status-line">
         <span class="dot dot-@StatusTone" aria-hidden="true"></span>
         <span>@StatusText</span>
+        @if (IsMine && Runs.Session is { Chunks.Count: > 0 })
+        {
+            <button type="button" class="btn btn-ghost btn-small btn-copy" @onclick="CopyOutputAsync" aria-label="Copy the output">
+                <Icon Name="@(_copied ? "check" : "copy")" Size="15" />
+                @(_copied ? "Copied" : "Copy")
+            </button>
+        }
     </div>
     <div class="segmented" role="tablist" aria-label="Run panels">
         <button type="button" role="tab" aria-selected="@(!_showProblems ? "true" : "false")" class="@(!_showProblems ? "active" : "")" @onclick="() => _showProblems = false">Output</button>
@@ -135,6 +142,7 @@ else
     private string _input = string.Empty;
     private bool _showProblems;
     private bool _autoSwitched;
+    private bool _copied;
     private int _renderQueued;
 
     [Parameter] public string ProjectId { get; set; } = string.Empty;
@@ -180,10 +188,11 @@ else
             }
 
             var warnings = compile.WarningCount > 0 ? $" · {Display.Plural(compile.WarningCount, "warning")}" : string.Empty;
+            var exitCode = session?.ExitCode is int code and not 0 ? $" · exit code {code}" : string.Empty;
             return session?.State switch
             {
                 RunState.Running => session.IsWaitingForInput ? $"Waiting for input{warnings}" : $"Running{warnings}",
-                RunState.Completed => $"Finished in {session.Elapsed.TotalSeconds:0.0}s{warnings}",
+                RunState.Completed => $"Finished in {session.Elapsed.TotalSeconds:0.0}s{exitCode}{warnings}",
                 RunState.Failed => "Crashed",
                 RunState.Stopped => "Stopped",
                 RunState.TimedOut => "Timed out",
@@ -283,6 +292,20 @@ else
         Runs.SendInput(_input);
         _input = string.Empty;
         return Task.CompletedTask;
+    }
+
+    private async Task CopyOutputAsync()
+    {
+        if (Runs.Session is not { } session)
+        {
+            return;
+        }
+
+        await Microsoft.Maui.ApplicationModel.DataTransfer.Clipboard.Default.SetTextAsync(string.Concat(session.Chunks.Select(c => c.Text)));
+        _copied = true;
+        StateHasChanged();
+        await Task.Delay(1500);
+        _copied = false;
     }
 
     private void GoToLine(CodeDiagnostic diagnostic) =>

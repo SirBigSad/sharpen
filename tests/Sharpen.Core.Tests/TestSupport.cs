@@ -8,7 +8,11 @@ namespace Sharpen.Core.Tests;
 
 internal static class TestSupport
 {
-    private static readonly Lazy<CSharpCompiler> SharedCompiler = new(() => new CSharpCompiler(new EmbeddedReferenceProvider()));
+    private static readonly Lazy<CompilationFactory> SharedFactory = new(() => new CompilationFactory(new EmbeddedReferenceProvider()));
+
+    private static readonly Lazy<CSharpCompiler> SharedCompiler = new(() => new CSharpCompiler(SharedFactory.Value));
+
+    public static CompilationFactory Factory => SharedFactory.Value;
 
     public static CSharpCompiler Compiler => SharedCompiler.Value;
 

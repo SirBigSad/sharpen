@@ -1,0 +1,56 @@
+# Sharpen
+
+An Android app for writing and running C# on a phone, with a full course (765 lessons, about 3,040
+hours) that takes a beginner to building a production-quality CRM. Owner: SirBigSad.
+
+## Layout
+
+- `src/Sharpen.Core`: everything that isn't UI, and fully unit-tested.
+  - `Compilation/`: Roslyn compiler (`CompilationFactory`, `CSharpCompiler`), reference assemblies,
+    the loop guard that makes Stop work.
+  - `Execution/`: `ProgramRunner` runs one program at a time on its own thread, with the console
+    redirected. **Never touch `Console.In`**: the getter throws on Android.
+  - `Editing/CompletionEngine.cs`: suggestions for the editor.
+  - `Diagnostics/`: plain-English explanations of compiler errors and exceptions.
+  - `Learning/`: the course map, lesson content (`Content/Unit_*.cs`), exercise checking, progress
+    and spaced review.
+  - `Projects/`, `Storage/`: projects, backups and atomic JSON storage.
+- `src/Sharpen.App`: .NET MAUI Blazor Hybrid app for Android. Razor components in `Components/`,
+  the code editor in `wwwroot/js/editor.js` (plain JS, no frameworks), styles in `wwwroot/css/app.css`.
+- `tests/Sharpen.Core.Tests`: xUnit. Every lesson's programs run here.
+- `docs/curriculum.md`: the whole course. `docs/LESSON_GUIDE.md`: how lessons are written.
+
+## Building and testing
+
+There may be no .NET SDK where you're working. **GitHub Actions is the build**: every push to
+`main` runs the tests, builds a signed APK and publishes a release that the owner installs.
+
+Watch a run through the public API (no auth needed, the repo is public):
+
+```
+curl -s https://api.github.com/repos/SirBigSad/sharpen/actions/runs?per_page=3
+curl -s https://api.github.com/repos/SirBigSad/sharpen/actions/runs/<run id>/jobs
+curl -s https://api.github.com/repos/SirBigSad/sharpen/check-runs/<job id>/annotations
+```
+
+Failures are reported as annotations with the error lines (see `.github/scripts/run-and-report.sh`).
+A run takes about 5 minutes. Never leave `main` red: fix forward straight away.
+
+## Rules
+
+- Commit straight to `main` only small, self-contained changes that CI fully checks, such as lessons.
+- Never commit secrets. The APK signing key is created by CI and kept only in the Actions cache
+  `sharpen-signing-key-v1`. Don't rename that key or change `ApplicationId`: either would stop
+  updates installing over the owner's existing app and data.
+- Code is professional and clean: small focused types, no duplication, no dead code, nullable
+  enabled, names that read as English. Follow `.editorconfig`.
+- Razor: inside a C# code block (an `else { }`, a `foreach` body, a `case`), control flow has no
+  `@`. Inside markup it does. Use `<text>` for bare output in code context.
+- Learner-facing text is plain English, short sentences, British spelling.
+- Commit messages end with the attribution lines the session gives you.
+
+## Writing lessons
+
+Read `docs/LESSON_GUIDE.md` first, every time. In short: course order, no gaps, all eight steps,
+at least 8 self-checking exercises per lesson, ids never change once released, and every program
+must be deterministic. Use `Content/Unit_1_2.cs` as the model.

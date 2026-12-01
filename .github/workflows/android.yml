@@ -3,10 +3,15 @@ name: Build Android app
 # Every push to main tests the engine, builds a signed APK and publishes it as a GitHub release,
 # so the newest version is always at:
 #   https://github.com/SirBigSad/sharpen/releases/latest/download/Sharpen.apk
+#
+# A push that only adds or changes lessons runs just those lessons' programs (see
+# .github/scripts/lesson-filter.sh). Every Monday a scheduled run tests every lesson again.
 
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 6 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -27,17 +32,33 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
 
+      - name: Choose which lessons to test
+        id: lessons
+        run: |
+          filter="$(bash .github/scripts/lesson-filter.sh "${{ github.event.before }}" "${{ github.sha }}")"
+          echo "filter=$filter" >> "$GITHUB_OUTPUT"
+          if [ -n "$filter" ]; then
+            echo "Only lesson files changed, so only these lessons' programs run: $filter"
+          else
+            echo "Testing every lesson."
+          fi
+
       - name: Run tests
+        env:
+          SHARPEN_LESSONS: ${{ steps.lessons.outputs.filter }}
         run: $REPORT "Tests" dotnet test tests/Sharpen.Core.Tests -c Release --logger "console;verbosity=normal"
 
   android:
     name: Build the APK
     needs: test
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

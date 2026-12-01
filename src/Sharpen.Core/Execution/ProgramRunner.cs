@@ -129,7 +129,10 @@ public sealed class ProgramRunner : IProgramRunner
             object?[]? arguments = entryPoint.GetParameters().Length == 0
                 ? null
                 : new object?[] { Array.Empty<string>() };
-            entryPoint.Invoke(null, arguments);
+            if (entryPoint.Invoke(null, arguments) is int exitCode)
+            {
+                session.ExitCode = exitCode;
+            }
 
             session.Finish(RunState.Completed);
         }

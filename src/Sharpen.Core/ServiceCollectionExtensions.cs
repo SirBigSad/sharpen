@@ -1,9 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
 using Sharpen.Core.Compilation;
 using Sharpen.Core.Diagnostics;
+using Sharpen.Core.Editing;
 using Sharpen.Core.Execution;
 using Sharpen.Core.Learning;
 using Sharpen.Core.Projects;
+using Sharpen.Core.Storage;
 
 namespace Sharpen.Core;
 
@@ -17,7 +19,9 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IReferenceProvider, EmbeddedReferenceProvider>();
+        services.AddSingleton<CompilationFactory>();
         services.AddSingleton<ICSharpCompiler, CSharpCompiler>();
+        services.AddSingleton<CompletionEngine>();
         services.AddSingleton<IProgramRunner, ProgramRunner>();
         services.AddSingleton<ErrorExplainer>();
         services.AddSingleton<IProjectStore>(_ => new JsonProjectStore(Path.Combine(dataDirectory, "projects")));
@@ -26,6 +30,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ILessonLibrary>(_ => new LessonLibrary());
         services.AddSingleton<ProgressService>();
         services.AddSingleton<ExerciseChecker>();
+        services.AddSingleton<BackupService>();
         return services;
     }
 }

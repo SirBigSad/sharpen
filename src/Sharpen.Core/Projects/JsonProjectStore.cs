@@ -77,7 +77,7 @@ public sealed class JsonProjectStore : IProjectStore
 
     private string PathFor(string id)
     {
-        if (string.IsNullOrWhiteSpace(id) || id.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || id.Contains('.'))
+        if (!CodeProject.IsValidId(id))
         {
             throw new ArgumentException($"'{id}' is not a valid project id.", nameof(id));
         }

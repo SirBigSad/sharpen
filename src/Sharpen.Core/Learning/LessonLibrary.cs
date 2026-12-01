@@ -17,24 +17,31 @@ public interface ILessonLibrary
 /// </summary>
 public sealed class LessonLibrary : ILessonLibrary
 {
-    private readonly Dictionary<string, LessonContent> _lessons;
+    private readonly IReadOnlyList<LessonContent> _ordered;
+    private readonly Dictionary<string, LessonContent> _byId;
 
     public LessonLibrary()
-        : this(Unit_1_1.Lessons)
+        : this(CourseContent.All)
     {
     }
 
     public LessonLibrary(IEnumerable<LessonContent> lessons)
     {
-        _lessons = lessons.ToDictionary(l => l.LessonId, StringComparer.Ordinal);
+        // Exercises are shown Core → Stretch → Challenge whatever order they were written in,
+        // so a lesson topped up later never shows an easy exercise after a hard one.
+        _ordered = lessons
+            .Select(lesson => lesson with { Exercises = [.. lesson.Exercises.OrderBy(e => e.Tier)] })
+            .ToList();
+        _byId = _ordered.ToDictionary(l => l.LessonId, StringComparer.Ordinal);
     }
 
-    public int WrittenLessonCount => _lessons.Count;
+    public int WrittenLessonCount => _ordered.Count;
 
-    public IReadOnlyCollection<LessonContent> All => _lessons.Values;
+    /// <summary>Every written lesson, in course order.</summary>
+    public IReadOnlyList<LessonContent> All => _ordered;
 
     public LessonContent? Find(string lessonId) =>
-        _lessons.TryGetValue(lessonId, out var lesson) ? lesson : null;
+        _byId.TryGetValue(lessonId, out var lesson) ? lesson : null;
 
-    public bool HasContent(string lessonId) => _lessons.ContainsKey(lessonId);
+    public bool HasContent(string lessonId) => _byId.ContainsKey(lessonId);
 }

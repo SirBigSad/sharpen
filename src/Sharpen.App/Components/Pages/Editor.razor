@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject IProjectStore Projects
 @inject RunCoordinator Runs
+@inject CodeAssist Assist
 @inject NavigationManager Navigation
 
 @if (_project is null)
@@ -37,11 +38,14 @@ else
         </button>
     </div>
 
-    <CodeEditor @ref="_editor" Text="@(_active?.Text ?? string.Empty)" TextChanged="OnTextChangedAsync" Class="main-editor" />
+    <CodeEditor @ref="_editor" Text="@(_active?.Text ?? string.Empty)" TextChanged="OnTextChangedAsync" Completions="CompleteAsync" Class="main-editor" />
 
     <div class="status-strip">
         <span>@_saveStatus</span>
-        <span>@StatusText</span>
+        <button type="button" class="status-problems @ProblemTone" disabled="@(Problems.Count == 0)"
+                @onclick="() => _sheet = Sheet.Problems" aria-label="Show problems">
+            @StatusText
+        </button>
     </div>
 
     <CodeKeyBar GetEditor="() => _editor" />
@@ -57,6 +61,23 @@ else
                 <button type="button" class="sheet-item danger" disabled="@(_project.Files.Count <= 1)" @onclick="() => _sheet = Sheet.DeleteFile">Delete file</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.RenameProject">Rename project</button>
                 <button type="button" class="sheet-item danger" @onclick="() => _sheet = Sheet.DeleteProject">Delete project</button>
+            </div>
+            <div class="sheet-actions">
+                <button type="button" class="btn btn-secondary" @onclick="CloseSheet">Close</button>
+            </div>
+        </div>
+    }
+
+    if (_sheet == Sheet.Problems)
+    {
+        <div class="sheet-backdrop" @onclick="CloseSheet"></div>
+        <div class="sheet sheet-tall" role="dialog" aria-modal="true" aria-label="Problems">
+            <h2 class="sheet-title">Problems</h2>
+            <div class="sheet-scroll stack">
+                @foreach (var problem in Problems)
+                {
+                    <ProblemCard Diagnostic="problem" OnGoToLine="GoToProblemAsync" />
+                }
             </div>
             <div class="sheet-actions">
                 <button type="button" class="btn btn-secondary" @onclick="CloseSheet">Close</button>
@@ -87,12 +108,18 @@ else
 }
 
 @code {
-    private enum Sheet { None, Actions, NewFile, RenameFile, DeleteFile, RenameProject, DeleteProject }
+    private enum Sheet { None, Actions, NewFile, RenameFile, DeleteFile, RenameProject, DeleteProject, Problems }
+
+    /// <summary>How long typing has to pause before the code is checked again.</summary>
+    private const int AnalysisDelayMilliseconds = 350;
 
     private CodeProject? _project;
     private CodeFile? _active;
     private CodeEditor? _editor;
+    private CancellationTokenSource? _analysisCancel;
+    private IReadOnlyList<CodeDiagnostic>? _live;
     private bool _loaded;
+    private bool _editorReady;
     private bool _pendingGoToLine;
     private string _saveStatus = "Saved";
     private Sheet _sheet;
@@ -103,6 +130,22 @@ else
 
     [SupplyParameterFromQuery(Name = "line")] public int? Line { get; set; }
 
+    /// <summary>
+    /// Every error and warning in the project: from live checking once it has run,
+    /// otherwise from the last build.
+    /// </summary>
+    private IReadOnlyList<CodeDiagnostic> Problems =>
+        (_live ?? LastBuildProblems ?? Array.Empty<CodeDiagnostic>())
+            .Where(d => d.Severity != IssueSeverity.Info)
+            .ToList();
+
+    private IReadOnlyList<CodeDiagnostic>? LastBuildProblems =>
+        _project is not null && Runs.ProjectId == _project.Id ? Runs.LastCompile?.Diagnostics : null;
+
+    private int ErrorCount => Problems.Count(d => d.Severity == IssueSeverity.Error);
+
+    private string ProblemTone => ErrorCount > 0 ? "bad" : Problems.Count > 0 ? "warn" : "good";
+
     private string StatusText
     {
         get
@@ -112,14 +155,27 @@ else
                 return string.Empty;
             }
 
-            var diagnostics = Runs.DiagnosticsFor(_project.Id, _active.Name);
-            var errors = diagnostics.Count(d => d.Severity == IssueSeverity.Error);
-            var warnings = diagnostics.Count(d => d.Severity == IssueSeverity.Warning);
-            return errors + warnings == 0
-                ? Display.Plural(_active.Text.Split('\n').Length, "line")
-                : $"{Display.Plural(errors, "error")} · {Display.Plural(warnings, "warning")}";
+            var problems = Problems;
+            if (problems.Count == 0)
+            {
+                return _live is null
+                    ? Display.Plural(_active.Text.Split('\n').Length, "line")
+                    : $"No problems · {Display.Plural(_active.Text.Split('\n').Length, "line")}";
+            }
+
+            var errors = ErrorCount;
+            var warnings = problems.Count - errors;
+            return (errors, warnings) switch
+            {
+                (> 0, > 0) => $"{Display.Plural(errors, "error")} · {Display.Plural(warnings, "warning")}",
+                (> 0, _) => Display.Plural(errors, "error"),
+                _ => Display.Plural(warnings, "warning"),
+            };
         }
     }
+
+    private IEnumerable<CodeDiagnostic> ProblemsIn(string fileName) =>
+        _live is null ? Runs.DiagnosticsFor(_project!.Id, fileName) : _live.Where(d => d.FileName == fileName);
 
     protected override async Task OnParametersSetAsync()
     {
@@ -143,9 +199,17 @@ else
             return;
         }
 
-        if (firstRender || _pendingGoToLine)
+        // The editor only exists once the project has loaded, which is usually after the first render.
+        var editorIsNew = !_editorReady;
+        _editorReady = true;
+        if (editorIsNew)
         {
-            await _editor.SetMarkersAsync(Runs.DiagnosticsFor(_project.Id, _active.Name));
+            ScheduleAnalysis(delayMilliseconds: 0);
+        }
+
+        if (editorIsNew || _pendingGoToLine)
+        {
+            await _editor.SetMarkersAsync(ProblemsIn(_active.Name));
         }
 
         if (_pendingGoToLine && Line is { } line)
@@ -163,9 +227,90 @@ else
         }
 
         _active.Text = text;
+        ScheduleAnalysis();
         _saveStatus = "Saving…";
         await Projects.SaveAsync(_project);
         _saveStatus = "Saved";
+    }
+
+    private Task<CompletionList> CompleteAsync(string text, int caret, CancellationToken cancellationToken)
+    {
+        if (_project is null || _active is null)
+        {
+            return Task.FromResult(CompletionList.Empty);
+        }
+
+        // Snapshot on the UI thread: the background work must never touch the live project.
+        var active = _active;
+        var sources = _project.Files
+            .Where(f => f.Name.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
+            .Select(f => new SourceFile(f.Name, f == active ? text : f.Text))
+            .ToList();
+        return Assist.CompleteAsync(sources, active.Name, caret, cancellationToken);
+    }
+
+    /// <summary>Re-checks the whole project after a pause in typing. A newer request cancels an older one.</summary>
+    private void ScheduleAnalysis(int delayMilliseconds = AnalysisDelayMilliseconds)
+    {
+        if (_project is null)
+        {
+            return;
+        }
+
+        _analysisCancel?.Cancel();
+        _analysisCancel?.Dispose();
+        var cancel = _analysisCancel = new CancellationTokenSource();
+        _ = AnalyzeAsync(_project.ToSources(), delayMilliseconds, cancel.Token);
+    }
+
+    private async Task AnalyzeAsync(IReadOnlyList<SourceFile> sources, int delayMilliseconds, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (delayMilliseconds > 0)
+            {
+                await Task.Delay(delayMilliseconds, cancellationToken);
+            }
+
+            var diagnostics = await Assist.AnalyzeAsync(sources, cancellationToken);
+            await InvokeAsync(async () =>
+            {
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                _live = diagnostics;
+                if (_editor is not null && _active is not null)
+                {
+                    await _editor.SetMarkersAsync(ProblemsIn(_active.Name));
+                }
+
+                StateHasChanged();
+            });
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception)
+        {
+            // Live checking is a convenience; Run still reports every error.
+            System.Diagnostics.Debug.WriteLine($"Live checking failed: {exception}");
+        }
+    }
+
+    private async Task GoToProblemAsync(CodeDiagnostic problem)
+    {
+        _sheet = Sheet.None;
+        if (_project?.FindFile(problem.FileName) is { } file && file != _active)
+        {
+            await SwitchToAsync(file);
+        }
+
+        if (_editor is not null)
+        {
+            await _editor.GoToLineAsync(problem.Line);
+        }
     }
 
     private async Task FlushAsync()
@@ -187,7 +332,7 @@ else
         await FlushAsync();
         _active = file;
         await _editor.SetTextAsync(file.Text);
-        await _editor.SetMarkersAsync(Runs.DiagnosticsFor(_project.Id, file.Name));
+        await _editor.SetMarkersAsync(ProblemsIn(file.Name));
     }
 
     private async Task RunAsync()
@@ -247,6 +392,7 @@ else
         _active = file;
         await _editor.SetTextAsync(file.Text);
         await _editor.SetMarkersAsync([]);
+        ScheduleAnalysis(delayMilliseconds: 0);
     }
 
     private async Task RenameFileAsync(string name)
@@ -259,6 +405,7 @@ else
         _active.Name = name;
         await Projects.SaveAsync(_project);
         _sheet = Sheet.None;
+        ScheduleAnalysis(delayMilliseconds: 0);
     }
 
     private async Task RenameProjectAsync(string name)
@@ -293,7 +440,8 @@ else
             await Projects.SaveAsync(_project);
             _active = _project.Files[0];
             await _editor.SetTextAsync(_active.Text);
-            await _editor.SetMarkersAsync(Runs.DiagnosticsFor(_project.Id, _active.Name));
+            await _editor.SetMarkersAsync(ProblemsIn(_active.Name));
+            ScheduleAnalysis(delayMilliseconds: 0);
         }
 
         _sheet = Sheet.None;
@@ -305,5 +453,10 @@ else
 
     private void OnRunChanged() => InvokeAsync(StateHasChanged);
 
-    public void Dispose() => Runs.Changed -= OnRunChanged;
+    public void Dispose()
+    {
+        Runs.Changed -= OnRunChanged;
+        _analysisCancel?.Cancel();
+        _analysisCancel?.Dispose();
+    }
 }

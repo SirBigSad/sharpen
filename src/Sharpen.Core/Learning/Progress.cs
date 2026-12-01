@@ -124,6 +124,40 @@ public sealed class ProgressService(IProgressStore store, CurriculumCatalog cata
             }
         });
 
+    /// <summary>A copy of all progress, for backups.</summary>
+    public async Task<ProgressData> ExportAsync()
+    {
+        var data = await DataAsync().ConfigureAwait(false);
+        await _lock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            var json = JsonSerializer.Serialize(data, SharpenJsonContext.Default.ProgressData);
+            return JsonSerializer.Deserialize(json, SharpenJsonContext.Default.ProgressData) ?? new ProgressData();
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
+    /// <summary>Replaces all progress, for restoring a backup or starting over.</summary>
+    public async Task ReplaceAsync(ProgressData replacement)
+    {
+        ArgumentNullException.ThrowIfNull(replacement);
+        await _lock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            _data = replacement;
+            await store.SaveAsync(replacement).ConfigureAwait(false);
+        }
+        finally
+        {
+            _lock.Release();
+        }
+
+        Changed?.Invoke();
+    }
+
     private DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
 
     private RecapCard? FindCard(ReviewCardState state) =>

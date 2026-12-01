@@ -1,0 +1,20 @@
+@* The search field at the top of the course map. Results update as you type. *@
+<label class="search-box">
+    <Icon Name="search" Size="17" Class="muted" />
+    <input type="search" class="search-input" placeholder="Search lessons, like loops or LINQ" aria-label="Search lessons"
+           value="@Query" @oninput="OnInputAsync" autocomplete="off" autocapitalize="off" spellcheck="false" />
+    @if (!string.IsNullOrEmpty(Query))
+    {
+        <button type="button" class="icon-btn small" aria-label="Clear search" @onclick="ClearAsync"><Icon Name="close" Size="16" /></button>
+    }
+</label>
+
+@code {
+    [Parameter] public string Query { get; set; } = string.Empty;
+
+    [Parameter] public EventCallback<string> QueryChanged { get; set; }
+
+    private Task OnInputAsync(ChangeEventArgs e) => QueryChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty);
+
+    private Task ClearAsync() => QueryChanged.InvokeAsync(string.Empty);
+}

@@ -1,6 +1,7 @@
 @inject ExerciseChecker Checker
 @inject ProgressService Progress
 @inject AttemptCache Attempts
+@inject CodeAssist Assist
 
 @* One exercise or debug drill: prompt, an editor, and an automatic check. *@
 <article class="card exercise @(_open ? "open" : "")">
@@ -18,7 +19,7 @@
     {
         <div class="exercise-body">
             <Markdown Text="@Prompt" />
-            <CodeEditor @ref="_editor" Text="@_code" TextChanged="OnCodeChanged" Class="exercise-editor" />
+            <CodeEditor @ref="_editor" Text="@_code" TextChanged="OnCodeChanged" Completions="Assist.CompleteSingleFileAsync" Class="exercise-editor" />
             <CodeKeyBar GetEditor="() => _editor" />
 
             <div class="exercise-actions">

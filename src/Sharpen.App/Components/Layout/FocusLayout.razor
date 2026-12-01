@@ -1,5 +1,7 @@
 @inherits LayoutComponentBase
 @inject NavigationManager Navigation
+@inject AppSettings Settings
+@inject IJSRuntime JS
 
 @* Full-screen layout without the tab bar, for lessons. *@
 <div class="app-shell">
@@ -9,3 +11,13 @@
         </ScreenErrorBoundary>
     </div>
 </div>
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Settings.ApplyAsync(JS);
+        }
+    }
+}

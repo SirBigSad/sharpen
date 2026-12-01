@@ -12,6 +12,7 @@ namespace Sharpen.Core.Storage;
 [JsonSerializable(typeof(CodeProject))]
 [JsonSerializable(typeof(CurriculumMap))]
 [JsonSerializable(typeof(ProgressData))]
+[JsonSerializable(typeof(BackupData))]
 internal sealed partial class SharpenJsonContext : JsonSerializerContext
 {
 }

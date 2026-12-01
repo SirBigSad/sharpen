@@ -13,18 +13,23 @@ New versions install over the old one and keep your projects and progress.
 ## What's in it
 
 **Code**
-- An editor with C# colours, line numbers, auto-indent and a row of code keys (`{ }`, `( )`, `;`, `=>`…) above the keyboard.
+- An editor with C# colours, line numbers, auto-indent, undo and redo, and a row of code keys (`{ }`, `( )`, `;`, `=>`…) above the keyboard.
+- Suggestions as you type, from the real compiler: members after a dot, your own classes and variables, keywords. Tap one or press Tab.
+- Live error checking: problems are marked in the margin a moment after you stop typing, and the status bar lists them.
 - Projects with several files and folders, saved automatically.
 - **Run** compiles with Roslyn, the real C# compiler, inside the app. No internet needed.
 - A console that shows output and accepts typed input, plus a Stop button that ends even infinite loops.
 - Every compiler error and crash explained in plain English, with a fix and a link to the lesson that teaches it.
+- Copy a program's output, and see its exit code.
+- Settings: editor text size, a one-file backup of every project and all progress (save it to Drive, restore it on a new phone), and a course reset.
 
 **Learn**
 - The full course map: 10 Parts, 94 units, 765 lessons, a 15-stage CRM capstone and 8 electives, about 3,040 hours. See [docs/curriculum.md](docs/curriculum.md).
 - Every lesson has eight steps: concept, under the hood, worked examples, predict, practice, debug drill, quick check and recap.
 - Practice exercises in Core, Stretch and Challenge tiers, checked automatically by running your code.
 - A spaced-repetition review deck built from each lesson's recap cards.
-- Unit 1.1 is fully written. More lessons are added in course order.
+- Search every lesson by topic.
+- Units 1.1 and 1.2 are written so far. New lessons are written and tested automatically twice a day, in course order, and arrive as app updates.
 
 ## How it's built
 
@@ -52,11 +57,12 @@ dotnet test tests/Sharpen.Core.Tests
 dotnet publish src/Sharpen.App -f net10.0-android -c Release
 ```
 
-The release signing key is created on the first build and kept in the repository's private Actions cache. GitHub deletes a cache after 7 days without a build, and then the next build gets a new key. If that happens, uninstall the old app before installing the new one. To keep one key permanently, store it as a repository secret.
+The release signing key is created on the first build and kept in the repository's private Actions cache. GitHub deletes a cache after 7 days without a build, and then the next build gets a new key; the twice-daily lesson builds keep it alive. If it's ever lost, uninstall the old app (back up first, in Settings) before installing the new one. To keep one key permanently, store it as a repository secret.
+
+Lessons are written to the standard in [docs/LESSON_GUIDE.md](docs/LESSON_GUIDE.md).
 
 ## Known limits (for now)
 
-- No autocomplete yet. It's next on the editor's list.
 - `Environment.Exit` and stack overflows end the whole app, because .NET can't catch them. Your work is saved before every run.
 - `Console.ReadKey` and console colours aren't supported. `ReadLine` is.
 - The course targets C# 15. The app runs programs on .NET 10 for now, so C# 15's union types won't run until it moves to .NET 11.
