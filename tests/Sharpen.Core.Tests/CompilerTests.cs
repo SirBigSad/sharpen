@@ -18,7 +18,7 @@ public class CompilerTests
         var result = TestSupport.Compile("Console.WriteLine(\"Hello, world!\");");
 
         Assert.True(result.Succeeded);
-        Assert.Empty(result.Diagnostics.Where(d => d.Severity == IssueSeverity.Error));
+        Assert.DoesNotContain(result.Diagnostics, d => d.Severity == IssueSeverity.Error);
         Assert.NotNull(result.Image);
     }
 

@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Immutable;
 using System.Reflection;
 using Microsoft.CodeAnalysis;
@@ -27,28 +28,65 @@ public sealed class EmbeddedReferenceProvider : IReferenceProvider
     private static ImmutableArray<MetadataReference> Load()
     {
         var package = Assembly.Load(new AssemblyName(PackageAssemblyName));
-        var builder = ImmutableArray.CreateBuilder<MetadataReference>();
 
+        var fromResources = LoadFromResources(package);
+        if (fromResources.Length > 0)
+        {
+            return fromResources;
+        }
+
+        var fromApi = LoadFromPublicApi(package);
+        if (fromApi.Length > 0)
+        {
+            return fromApi;
+        }
+
+        throw new InvalidOperationException(
+            $"No reference assemblies were found in {PackageAssemblyName}. Resources: "
+            + string.Join(", ", package.GetManifestResourceNames().Take(10)));
+    }
+
+    /// <summary>Reads every embedded resource that is a .NET assembly (a PE image starts with "MZ").</summary>
+    private static ImmutableArray<MetadataReference> LoadFromResources(Assembly package)
+    {
+        var builder = ImmutableArray.CreateBuilder<MetadataReference>();
         foreach (var resourceName in package.GetManifestResourceNames())
         {
-            if (!resourceName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            using var resource = package.GetManifestResourceStream(resourceName);
+            if (resource is null)
             {
                 continue;
             }
 
-            using var resource = package.GetManifestResourceStream(resourceName)
-                ?? throw new InvalidOperationException($"Resource '{resourceName}' could not be opened.");
             using var buffer = new MemoryStream();
             resource.CopyTo(buffer);
-
-            builder.Add(MetadataReference.CreateFromImage(ImmutableArray.Create(buffer.ToArray()), filePath: resourceName));
-        }
-
-        if (builder.Count == 0)
-        {
-            throw new InvalidOperationException($"No reference assemblies were found in {PackageAssemblyName}.");
+            var image = buffer.ToArray();
+            if (image.Length > 2 && image[0] == (byte)'M' && image[1] == (byte)'Z')
+            {
+                builder.Add(MetadataReference.CreateFromImage(ImmutableArray.Create(image), filePath: resourceName));
+            }
         }
 
         return builder.ToImmutable();
+    }
+
+    /// <summary>Falls back to the package's own "All" list of references, wherever it lives.</summary>
+    private static ImmutableArray<MetadataReference> LoadFromPublicApi(Assembly package)
+    {
+        foreach (var type in package.GetExportedTypes())
+        {
+            var all = type.GetProperty("All", BindingFlags.Public | BindingFlags.Static);
+            if (all is not null && typeof(IEnumerable).IsAssignableFrom(all.PropertyType)
+                && all.GetValue(null) is IEnumerable references)
+            {
+                var result = references.OfType<MetadataReference>().ToImmutableArray();
+                if (result.Length > 0)
+                {
+                    return result;
+                }
+            }
+        }
+
+        return [];
     }
 }
