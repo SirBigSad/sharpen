@@ -67,8 +67,20 @@ public sealed class ExerciseChecker(ICSharpCompiler compiler, IProgramRunner run
             return new CheckResult(CheckVerdict.MissingRequirement, $"Try solving it without `{forbidden}`.", string.Empty, []);
         }
 
-        var compiled = await Task.Run(() => compiler.Compile([new SourceFile("Program.cs", code)], cancellationToken), cancellationToken)
-            .ConfigureAwait(false);
+        CompileResult compiled;
+        try
+        {
+            compiled = await Task.Run(() => compiler.Compile([new SourceFile("Program.cs", code)], cancellationToken), cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return new CheckResult(
+                CheckVerdict.Crashed,
+                $"The compiler itself failed ({exception.GetType().Name}: {exception.Message}). This is a bug in Sharpen, not in your code.",
+                string.Empty,
+                []);
+        }
         if (!compiled.Succeeded)
         {
             var errors = compiled.ErrorCount;

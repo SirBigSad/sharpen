@@ -1,8 +1,11 @@
 @inherits LayoutComponentBase
+@inject NavigationManager Navigation
 
 <div class="app-shell">
     <div class="app-page">
-        @Body
+        <ScreenErrorBoundary @key="Navigation.Uri">
+            @Body
+        </ScreenErrorBoundary>
     </div>
     <TabBar />
 </div>

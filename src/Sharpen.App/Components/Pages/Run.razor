@@ -164,9 +164,14 @@ else
 
             var compile = Runs.LastCompile;
             var session = Runs.Session;
-            if (Runs.Phase == RunPhase.Compiling || compile is null)
+            if (Runs.Phase == RunPhase.Compiling)
             {
                 return "Compiling…";
+            }
+
+            if (compile is null)
+            {
+                return Runs.StartError is null ? "Ready" : "Couldn't run";
             }
 
             if (!compile.Succeeded)

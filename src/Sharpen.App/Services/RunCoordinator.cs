@@ -56,7 +56,20 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
         Notify();
 
         var sources = project.ToSources();
-        var compiled = await Task.Run(() => compiler.Compile(sources)).ConfigureAwait(false);
+        CompileResult compiled;
+        try
+        {
+            compiled = await Task.Run(() => compiler.Compile(sources)).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            CrashReporter.Record(exception, "Compiler failure");
+            StartError = $"The compiler itself failed ({exception.GetType().Name}: {exception.Message}). This is a bug in Sharpen, not in your code.";
+            Phase = RunPhase.Finished;
+            Notify();
+            return;
+        }
+
         LastCompile = compiled;
 
         if (!compiled.Succeeded)
@@ -70,7 +83,7 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
         {
             _session = runner.Start(compiled.Image!);
         }
-        catch (InvalidOperationException exception)
+        catch (Exception exception)
         {
             StartError = exception.Message;
             Phase = RunPhase.Finished;

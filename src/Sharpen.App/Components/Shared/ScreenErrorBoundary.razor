@@ -1,0 +1,30 @@
+@inherits ErrorBoundaryBase
+
+@* Catches errors in a screen so a bug shows a message instead of closing the app. *@
+@if (CurrentException is null)
+{
+    @ChildContent
+}
+else
+{
+    <main class="page-scroll stack">
+        <section class="card crash">
+            <div class="eyebrow danger-text">SOMETHING WENT WRONG ON THIS SCREEN</div>
+            <p>Sharpen hit a bug. Your code is saved. Take a screenshot of this card and send it over so it can be fixed.</p>
+            <p class="mono small">@CurrentException.GetType().Name: @CurrentException.Message</p>
+            <pre class="code-block small">@CurrentException.StackTrace</pre>
+            <div class="grid-2">
+                <button type="button" class="btn btn-secondary" @onclick="Recover">Try again</button>
+                <a class="btn btn-primary" href="" @onclick="Recover">Go home</a>
+            </div>
+        </section>
+    </main>
+}
+
+@code {
+    protected override Task OnErrorAsync(Exception exception)
+    {
+        CrashReporter.Record(exception, "Screen error");
+        return Task.CompletedTask;
+    }
+}

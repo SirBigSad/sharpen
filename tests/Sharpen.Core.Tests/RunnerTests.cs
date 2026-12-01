@@ -130,6 +130,21 @@ public class RunnerTests
     }
 
     [Fact]
+    public async Task A_failing_ui_handler_never_breaks_the_program()
+    {
+        var image = TestSupport.CompileOrFail("Console.ReadLine();\nConsole.WriteLine(\"after\");");
+        var session = new ProgramRunner().Start(image);
+        session.OutputWritten += _ => throw new InvalidOperationException("A UI bug.");
+        session.Changed += () => throw new InvalidOperationException("Another UI bug.");
+
+        await WaitUntilAsync(() => session.IsWaitingForInput);
+        session.SendInput("go");
+
+        Assert.Equal(RunState.Completed, await TestSupport.WaitAsync(session));
+        Assert.Equal("after", session.StandardOutput.Trim());
+    }
+
+    [Fact]
     public async Task Async_main_runs()
     {
         var image = TestSupport.CompileOrFail("await Task.Delay(10);\nConsole.WriteLine(\"done\");");

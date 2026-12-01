@@ -162,7 +162,7 @@ public sealed class RunSession
             _chunks.Add(chunk);
         }
 
-        OutputWritten?.Invoke(chunk);
+        RaiseOutputWritten(chunk);
     }
 
     /// <summary>Blocks until a line of input arrives, returning <see langword="null"/> at end of input.</summary>
@@ -204,8 +204,33 @@ public sealed class RunSession
 
         _stopwatch.Stop();
         _input.CompleteAdding();
-        Changed?.Invoke();
+        RaiseChanged();
         _completion.TrySetResult(state);
+    }
+
+    // Handlers belong to the UI. If one throws, the program and the app must carry on regardless.
+    private void RaiseOutputWritten(OutputChunk chunk)
+    {
+        try
+        {
+            OutputWritten?.Invoke(chunk);
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine($"An output handler failed: {exception}");
+        }
+    }
+
+    private void RaiseChanged()
+    {
+        try
+        {
+            Changed?.Invoke();
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine($"A state handler failed: {exception}");
+        }
     }
 
     private void SetWaiting(bool waiting)
@@ -215,6 +240,6 @@ public sealed class RunSession
             _waitingForInput = waiting;
         }
 
-        Changed?.Invoke();
+        RaiseChanged();
     }
 }

@@ -8,6 +8,8 @@ public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
     {
+        CrashReporter.Install(Microsoft.Maui.Storage.FileSystem.AppDataDirectory);
+
         var builder = MauiApp.CreateBuilder();
         builder.UseMauiApp<App>();
 

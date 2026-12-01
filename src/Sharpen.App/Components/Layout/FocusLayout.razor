@@ -1,8 +1,11 @@
 @inherits LayoutComponentBase
+@inject NavigationManager Navigation
 
 @* Full-screen layout without the tab bar, for lessons. *@
 <div class="app-shell">
     <div class="app-page">
-        @Body
+        <ScreenErrorBoundary @key="Navigation.Uri">
+            @Body
+        </ScreenErrorBoundary>
     </div>
 </div>

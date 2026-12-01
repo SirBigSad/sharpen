@@ -42,7 +42,7 @@ public sealed class ProgramRunner : IProgramRunner
 {
     private const int ProgramStackSize = 16 * 1024 * 1024;
 
-    private static readonly CultureInfo ProgramCulture = CultureInfo.GetCultureInfo("en-US");
+    private static readonly CultureInfo ProgramCulture = CreateProgramCulture();
 
     private readonly object _gate = new();
     private RunSession? _active;
@@ -94,14 +94,21 @@ public sealed class ProgramRunner : IProgramRunner
         }
     }
 
+    /// <summary>
+    /// The body of the program thread. Nothing may escape it: an exception left unhandled on a
+    /// background thread ends the whole app, so every failure becomes a <see cref="RunState.Failed"/> result.
+    /// </summary>
     private static void Execute(byte[] image, RunSession session)
     {
-        var originalOut = Console.Out;
-        var originalError = Console.Error;
-        var originalIn = Console.In;
+        TextWriter? originalOut = null;
+        TextWriter? originalError = null;
 
         try
         {
+            // Never read Console.In here: Android has no console input, and the getter throws there.
+            originalOut = Console.Out;
+            originalError = Console.Error;
+
             var assembly = Assembly.Load(image);
             var entryPoint = assembly.EntryPoint
                 ?? throw new InvalidOperationException("The program has no entry point.");
@@ -140,9 +147,33 @@ public sealed class ProgramRunner : IProgramRunner
         }
         finally
         {
-            Console.SetOut(originalOut);
-            Console.SetError(originalError);
-            Console.SetIn(originalIn);
+            RestoreConsole(originalOut, originalError);
+        }
+    }
+
+    private static void RestoreConsole(TextWriter? originalOut, TextWriter? originalError)
+    {
+        try
+        {
+            Console.SetOut(originalOut ?? TextWriter.Null);
+            Console.SetError(originalError ?? TextWriter.Null);
+            Console.SetIn(TextReader.Null);
+        }
+        catch (Exception)
+        {
+            // Restoring is best effort; failing here must never take the app down.
+        }
+    }
+
+    private static CultureInfo CreateProgramCulture()
+    {
+        try
+        {
+            return CultureInfo.GetCultureInfo("en-US");
+        }
+        catch (CultureNotFoundException)
+        {
+            return CultureInfo.InvariantCulture;
         }
     }
 
