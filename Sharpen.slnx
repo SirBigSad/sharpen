@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Sharpen.Core/Sharpen.Core.csproj" />
+    <Project Path="src/Sharpen.App/Sharpen.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Sharpen.Core.Tests/Sharpen.Core.Tests.csproj" />
+  </Folder>
+</Solution>

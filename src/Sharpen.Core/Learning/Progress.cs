@@ -1,0 +1,166 @@
+using System.Text.Json;
+using Sharpen.Core.Storage;
+
+namespace Sharpen.Core.Learning;
+
+/// <summary>Everything Sharpen remembers about the learner's progress. Saved as one JSON file.</summary>
+public sealed class ProgressData
+{
+    public HashSet<string> CompletedLessons { get; init; } = new(StringComparer.Ordinal);
+
+    public HashSet<string> PassedExercises { get; init; } = new(StringComparer.Ordinal);
+
+    /// <summary>The step each unfinished lesson was left on, so it reopens in the same place.</summary>
+    public Dictionary<string, LessonStep> LessonSteps { get; init; } = new(StringComparer.Ordinal);
+
+    public Dictionary<string, ReviewCardState> ReviewCards { get; init; } = new(StringComparer.Ordinal);
+}
+
+public interface IProgressStore
+{
+    Task<ProgressData> LoadAsync(CancellationToken cancellationToken = default);
+
+    Task SaveAsync(ProgressData progress, CancellationToken cancellationToken = default);
+}
+
+public sealed class JsonProgressStore(string path) : IProgressStore
+{
+    public async Task<ProgressData> LoadAsync(CancellationToken cancellationToken = default)
+    {
+        if (!File.Exists(path))
+        {
+            return new ProgressData();
+        }
+
+        try
+        {
+            await using var stream = File.OpenRead(path);
+            return await JsonSerializer.DeserializeAsync(stream, SharpenJsonContext.Default.ProgressData, cancellationToken)
+                .ConfigureAwait(false) ?? new ProgressData();
+        }
+        catch (JsonException)
+        {
+            return new ProgressData();
+        }
+    }
+
+    public Task SaveAsync(ProgressData progress, CancellationToken cancellationToken = default) =>
+        AtomicFile.WriteJsonAsync(path, progress, SharpenJsonContext.Default.ProgressData, cancellationToken);
+}
+
+/// <summary>
+/// The learner's progress, kept in memory and saved after every change.
+/// All members are safe to call from any thread.
+/// </summary>
+public sealed class ProgressService(IProgressStore store, CurriculumCatalog catalog, ILessonLibrary library, TimeProvider clock)
+{
+    private readonly SemaphoreSlim _lock = new(1, 1);
+    private ProgressData? _data;
+
+    public event Action? Changed;
+
+    public async Task<int> CompletedLessonCountAsync() => (await DataAsync().ConfigureAwait(false)).CompletedLessons.Count;
+
+    public async Task<bool> IsLessonCompleteAsync(string lessonId) =>
+        (await DataAsync().ConfigureAwait(false)).CompletedLessons.Contains(lessonId);
+
+    public async Task<bool> IsExercisePassedAsync(string exerciseId) =>
+        (await DataAsync().ConfigureAwait(false)).PassedExercises.Contains(exerciseId);
+
+    public async Task<IReadOnlySet<string>> CompletedLessonsAsync() =>
+        (await DataAsync().ConfigureAwait(false)).CompletedLessons.ToHashSet(StringComparer.Ordinal);
+
+    public async Task<LessonStep> StepForAsync(string lessonId) =>
+        (await DataAsync().ConfigureAwait(false)).LessonSteps.GetValueOrDefault(lessonId, LessonStep.Concept);
+
+    /// <summary>The first lesson in course order that isn't finished yet.</summary>
+    public async Task<LessonLocation?> NextLessonAsync()
+    {
+        var data = await DataAsync().ConfigureAwait(false);
+        var next = catalog.Lessons.FirstOrDefault(l => !data.CompletedLessons.Contains(l.Id));
+        return next is null ? null : catalog.Locate(next.Id);
+    }
+
+    public Task SaveStepAsync(string lessonId, LessonStep step) =>
+        UpdateAsync(data => data.LessonSteps[lessonId] = step);
+
+    public Task MarkExercisePassedAsync(string exerciseId) =>
+        UpdateAsync(data => data.PassedExercises.Add(exerciseId));
+
+    /// <summary>Marks the lesson done and adds its recap cards to the review deck.</summary>
+    public Task CompleteLessonAsync(string lessonId) =>
+        UpdateAsync(data =>
+        {
+            data.CompletedLessons.Add(lessonId);
+            data.LessonSteps.Remove(lessonId);
+
+            var today = Today;
+            foreach (var card in library.Find(lessonId)?.RecapCards ?? [])
+            {
+                data.ReviewCards.TryAdd(card.Id, ReviewScheduler.NewCard(card.Id, lessonId, today));
+            }
+        });
+
+    /// <summary>Cards due today or earlier, most overdue first.</summary>
+    public async Task<IReadOnlyList<(ReviewCardState State, RecapCard Card)>> DueCardsAsync()
+    {
+        var data = await DataAsync().ConfigureAwait(false);
+        var today = Today;
+        return data.ReviewCards.Values
+            .Where(state => state.Due <= today)
+            .OrderBy(state => state.Due)
+            .Select(state => (State: state, Card: FindCard(state)))
+            .Where(pair => pair.Card is not null)
+            .Select(pair => (pair.State, pair.Card!))
+            .ToList();
+    }
+
+    public Task RateCardAsync(string cardId, ReviewRating rating) =>
+        UpdateAsync(data =>
+        {
+            if (data.ReviewCards.TryGetValue(cardId, out var state))
+            {
+                data.ReviewCards[cardId] = ReviewScheduler.Schedule(state, rating, Today);
+            }
+        });
+
+    private DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
+
+    private RecapCard? FindCard(ReviewCardState state) =>
+        library.Find(state.LessonId)?.RecapCards.FirstOrDefault(c => c.Id == state.CardId);
+
+    private async Task<ProgressData> DataAsync()
+    {
+        if (_data is not null)
+        {
+            return _data;
+        }
+
+        await _lock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            return _data ??= await store.LoadAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
+    private async Task UpdateAsync(Action<ProgressData> change)
+    {
+        var data = await DataAsync().ConfigureAwait(false);
+        await _lock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            change(data);
+            await store.SaveAsync(data).ConfigureAwait(false);
+        }
+        finally
+        {
+            _lock.Release();
+        }
+
+        Changed?.Invoke();
+    }
+}

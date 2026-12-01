@@ -1,0 +1,31 @@
+using Microsoft.Extensions.DependencyInjection;
+using Sharpen.Core.Compilation;
+using Sharpen.Core.Diagnostics;
+using Sharpen.Core.Execution;
+using Sharpen.Core.Learning;
+using Sharpen.Core.Projects;
+
+namespace Sharpen.Core;
+
+public static class ServiceCollectionExtensions
+{
+    /// <summary>Registers Sharpen's engine. <paramref name="dataDirectory"/> is where projects and progress are saved.</summary>
+    public static IServiceCollection AddSharpenCore(this IServiceCollection services, string dataDirectory)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrWhiteSpace(dataDirectory);
+
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IReferenceProvider, EmbeddedReferenceProvider>();
+        services.AddSingleton<ICSharpCompiler, CSharpCompiler>();
+        services.AddSingleton<IProgramRunner, ProgramRunner>();
+        services.AddSingleton<ErrorExplainer>();
+        services.AddSingleton<IProjectStore>(_ => new JsonProjectStore(Path.Combine(dataDirectory, "projects")));
+        services.AddSingleton<IProgressStore>(_ => new JsonProgressStore(Path.Combine(dataDirectory, "progress.json")));
+        services.AddSingleton(_ => new CurriculumCatalog());
+        services.AddSingleton<ILessonLibrary>(_ => new LessonLibrary());
+        services.AddSingleton<ProgressService>();
+        services.AddSingleton<ExerciseChecker>();
+        return services;
+    }
+}

@@ -1,0 +1,102 @@
+using Sharpen.Core.Execution;
+using Sharpen.Core.Learning;
+using Sharpen.Core.Projects;
+
+namespace Sharpen.Core.Tests;
+
+public sealed class ProjectTests : IDisposable
+{
+    private readonly string _directory = Path.Combine(Path.GetTempPath(), "sharpen-tests-" + Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_directory))
+        {
+            Directory.Delete(_directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Projects_round_trip_through_the_store()
+    {
+        var store = new JsonProjectStore(_directory);
+        var project = ProjectTemplates.Create(ProjectTemplates.CrmStarter, "PocketCRM");
+
+        await store.SaveAsync(project);
+        var loaded = await store.LoadAsync(project.Id);
+        var list = await store.ListAsync();
+
+        Assert.NotNull(loaded);
+        Assert.Equal("PocketCRM", loaded.Name);
+        Assert.Equal(project.Files.Count, loaded.Files.Count);
+        Assert.Equal(project.Files[1].Text, loaded.Files[1].Text);
+        Assert.Single(list);
+    }
+
+    [Fact]
+    public async Task Deleted_projects_disappear()
+    {
+        var store = new JsonProjectStore(_directory);
+        var project = ProjectTemplates.Create(ProjectTemplates.Scratchpad, "Scratch");
+        await store.SaveAsync(project);
+
+        await store.DeleteAsync(project.Id);
+
+        Assert.Null(await store.LoadAsync(project.Id));
+    }
+
+    [Fact]
+    public async Task Unsafe_ids_are_rejected()
+    {
+        var store = new JsonProjectStore(_directory);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => store.LoadAsync("../outside"));
+    }
+
+    [Theory]
+    [InlineData(ProjectTemplates.ConsoleApp)]
+    [InlineData(ProjectTemplates.ClassLibrary)]
+    [InlineData(ProjectTemplates.CrmStarter)]
+    [InlineData(ProjectTemplates.Scratchpad)]
+    public async Task Every_template_compiles_and_runs(string templateKey)
+    {
+        var project = ProjectTemplates.Create(templateKey, "Test");
+        var compiled = TestSupport.Compiler.Compile(project.ToSources());
+        Assert.True(compiled.Succeeded, string.Join("\n", compiled.Diagnostics.Select(d => d.Message)));
+
+        var session = new ProgramRunner().Start(compiled.Image!, new RunOptions { Input = ["Ada"], Interactive = false });
+
+        Assert.Equal(RunState.Completed, await TestSupport.WaitAsync(session));
+    }
+
+    [Fact]
+    public async Task Crm_starter_advances_a_customer()
+    {
+        var project = ProjectTemplates.Create(ProjectTemplates.CrmStarter, "PocketCRM");
+        var compiled = TestSupport.Compiler.Compile(project.ToSources());
+
+        var session = new ProgramRunner().Start(compiled.Image!);
+        await TestSupport.WaitAsync(session);
+
+        Assert.Equal("Ada Lovelace is now at the Prospect stage.", session.StandardOutput.Trim());
+    }
+
+    [Fact]
+    public async Task Progress_survives_a_restart_and_feeds_the_review_deck()
+    {
+        var path = Path.Combine(_directory, "progress.json");
+        var catalog = new CurriculumCatalog();
+        var library = new LessonLibrary();
+
+        var first = new ProgressService(new JsonProgressStore(path), catalog, library, TimeProvider.System);
+        await first.MarkExercisePassedAsync("1.1.1.e1");
+        await first.CompleteLessonAsync("1.1.1");
+
+        var second = new ProgressService(new JsonProgressStore(path), catalog, library, TimeProvider.System);
+
+        Assert.True(await second.IsLessonCompleteAsync("1.1.1"));
+        Assert.True(await second.IsExercisePassedAsync("1.1.1.e1"));
+        Assert.Equal("1.1.2", (await second.NextLessonAsync())?.Lesson.Id);
+        Assert.Empty(await second.DueCardsAsync());
+    }
+}

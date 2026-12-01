@@ -1,0 +1,246 @@
+using Sharpen.Core.Diagnostics;
+using Sharpen.Core.Execution;
+using Sharpen.Core.Learning;
+
+namespace Sharpen.Core.Tests;
+
+public class CurriculumTests
+{
+    private static readonly CurriculumCatalog Catalog = new();
+
+    [Fact]
+    public void Course_has_the_documented_size()
+    {
+        Assert.Equal(10, Catalog.Parts.Count);
+        Assert.Equal(94, Catalog.Parts.Sum(p => p.Units.Count));
+        Assert.Equal(765, Catalog.Lessons.Count);
+        Assert.Equal(765, Catalog.Map.Totals.Lessons);
+        Assert.Equal(15, Catalog.Map.Capstone.Count);
+        Assert.Equal(8, Catalog.Map.Electives.Count);
+    }
+
+    [Fact]
+    public void Lessons_can_be_located_and_followed()
+    {
+        var location = Catalog.Locate("2.2.2");
+
+        Assert.NotNull(location);
+        Assert.Equal("Properties", location.Unit.Title);
+        Assert.Equal("get and set", location.Lesson.Title);
+        Assert.Equal(2, location.LessonNumber);
+        Assert.Equal("1.1.2", Catalog.Next("1.1.1")?.Id);
+        Assert.Equal("1.2.1", Catalog.Next("1.1.6")?.Id);
+        Assert.Null(Catalog.Next(Catalog.Lessons[^1].Id));
+    }
+
+    [Fact]
+    public void Every_explanation_links_to_a_real_lesson()
+    {
+        var explainer = new ErrorExplainer();
+        var codes = ErrorExplainer.KnownCompilerCodes;
+
+        Assert.All(codes, code =>
+        {
+            var lessonId = explainer.Explain(code)!.LessonId;
+            Assert.True(lessonId is null || Catalog.Locate(lessonId) is not null, $"{code} links to missing lesson {lessonId}.");
+        });
+    }
+
+    [Fact]
+    public void Exceptions_are_explained_from_failure_messages()
+    {
+        var explanation = new ErrorExplainer().ExplainException("FormatException: The input string 'x' was not in a correct format.");
+
+        Assert.NotNull(explanation);
+        Assert.Equal("1.5.3", explanation.LessonId);
+    }
+}
+
+public class LessonContentTests
+{
+    private static readonly LessonLibrary Library = new();
+    private static readonly CurriculumCatalog Catalog = new();
+
+    public static TheoryData<string> LessonIds()
+    {
+        var data = new TheoryData<string>();
+        foreach (var lesson in Library.All)
+        {
+            data.Add(lesson.LessonId);
+        }
+
+        return data;
+    }
+
+    [Fact]
+    public void Unit_1_1_is_fully_written()
+    {
+        foreach (var lesson in Catalog.FindUnit("1.1")!.Lessons)
+        {
+            Assert.True(Library.HasContent(lesson.Id), $"Lesson {lesson.Id} has no content.");
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(LessonIds))]
+    public void Lesson_structure_is_complete(string lessonId)
+    {
+        var lesson = Library.Find(lessonId)!;
+
+        Assert.NotNull(Catalog.Locate(lessonId));
+        Assert.False(string.IsNullOrWhiteSpace(lesson.Concept));
+        Assert.False(string.IsNullOrWhiteSpace(lesson.UnderTheHood));
+        Assert.NotEmpty(lesson.Examples);
+        Assert.NotEmpty(lesson.Predictions);
+        Assert.True(lesson.Exercises.Count >= 4, "Deep lessons have at least four exercises.");
+        Assert.Contains(lesson.Exercises, e => e.Tier == ExerciseTier.Core);
+        Assert.NotEmpty(lesson.DebugDrills);
+        Assert.True(lesson.Quiz.Count >= 4);
+        Assert.NotEmpty(lesson.RecapCards);
+        Assert.All(lesson.Predictions, p => Assert.InRange(p.CorrectIndex, 0, p.Options.Count - 1));
+        Assert.All(lesson.Quiz, q => Assert.InRange(q.CorrectIndex, 0, q.Options.Count - 1));
+    }
+
+    [Fact]
+    public void Ids_are_unique_across_the_library()
+    {
+        var ids = Library.All
+            .SelectMany(l => l.Exercises.Select(e => e.Id)
+                .Concat(l.DebugDrills.Select(d => d.Id))
+                .Concat(l.RecapCards.Select(c => c.Id)))
+            .ToList();
+
+        Assert.Equal(ids.Count, ids.Distinct(StringComparer.Ordinal).Count());
+    }
+
+    [Theory]
+    [MemberData(nameof(LessonIds))]
+    public async Task Every_exercise_solution_passes(string lessonId)
+    {
+        var checker = new ExerciseChecker(TestSupport.Compiler, new ProgramRunner());
+
+        foreach (var exercise in Library.Find(lessonId)!.Exercises)
+        {
+            var result = await checker.CheckAsync(exercise, exercise.Solution);
+            Assert.True(result.Passed, $"{exercise.Id}: {result.Verdict} {result.Message}");
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(LessonIds))]
+    public async Task Debug_drills_start_broken_and_their_solutions_pass(string lessonId)
+    {
+        var checker = new ExerciseChecker(TestSupport.Compiler, new ProgramRunner());
+
+        foreach (var drill in Library.Find(lessonId)!.DebugDrills)
+        {
+            Assert.False((await checker.CheckAsync(drill, drill.BrokenCode)).Passed, $"{drill.Id} isn't broken.");
+            var fixedResult = await checker.CheckAsync(drill, drill.Solution);
+            Assert.True(fixedResult.Passed, $"{drill.Id}: {fixedResult.Message}");
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(LessonIds))]
+    public async Task Starter_code_is_not_already_a_solution(string lessonId)
+    {
+        var checker = new ExerciseChecker(TestSupport.Compiler, new ProgramRunner());
+
+        foreach (var exercise in Library.Find(lessonId)!.Exercises)
+        {
+            Assert.False((await checker.CheckAsync(exercise, exercise.StarterCode)).Passed, $"{exercise.Id} passes before any work.");
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(LessonIds))]
+    public async Task Worked_examples_run(string lessonId)
+    {
+        var checker = new ExerciseChecker(TestSupport.Compiler, new ProgramRunner());
+
+        foreach (var example in Library.Find(lessonId)!.Examples)
+        {
+            var result = await checker.RunAsync(example.Code);
+            Assert.True(result.Passed, $"{example.Title}: {result.Message}");
+        }
+    }
+}
+
+public class ReviewSchedulerTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 1);
+
+    [Fact]
+    public void New_cards_are_due_tomorrow()
+    {
+        Assert.Equal(Today.AddDays(1), ReviewScheduler.NewCard("c", "1.1.1", Today).Due);
+    }
+
+    [Fact]
+    public void Good_answers_grow_the_gap()
+    {
+        var card = ReviewScheduler.NewCard("c", "1.1.1", Today);
+        var intervals = new List<int>();
+        for (var i = 0; i < 4; i++)
+        {
+            card = ReviewScheduler.Schedule(card, ReviewRating.Good, card.Due);
+            intervals.Add(card.IntervalDays);
+        }
+
+        Assert.Equal(new[] { 1, 3, 8, 20 }, intervals);
+    }
+
+    [Fact]
+    public void Again_brings_the_card_back_today_and_lowers_ease()
+    {
+        var card = ReviewScheduler.Schedule(ReviewScheduler.NewCard("c", "1.1.1", Today), ReviewRating.Good, Today);
+
+        var forgotten = ReviewScheduler.Schedule(card, ReviewRating.Again, Today);
+
+        Assert.Equal(Today, forgotten.Due);
+        Assert.Equal(0, forgotten.Repetitions);
+        Assert.True(forgotten.Ease < card.Ease);
+    }
+
+    [Fact]
+    public void Ease_stays_within_bounds()
+    {
+        var card = ReviewScheduler.NewCard("c", "1.1.1", Today);
+        for (var i = 0; i < 20; i++)
+        {
+            card = ReviewScheduler.Schedule(card, ReviewRating.Again, Today);
+        }
+
+        Assert.Equal(ReviewScheduler.MinimumEase, card.Ease);
+    }
+}
+
+public class MiniMarkdownTests
+{
+    [Fact]
+    public void Renders_the_supported_subset()
+    {
+        var html = MiniMarkdown.ToHtml("A **bold** `code` idea.\n\n- one\n- two\n\n1. first\n2. second");
+
+        Assert.Equal(
+            "<p>A <strong>bold</strong> <code>code</code> idea.</p><ul><li>one</li><li>two</li></ul><ol><li>first</li><li>second</li></ol>",
+            html);
+    }
+
+    [Fact]
+    public void Encodes_html()
+    {
+        var html = MiniMarkdown.ToHtml("<script>alert(1)</script>");
+
+        Assert.DoesNotContain("<script>", html);
+    }
+
+    [Fact]
+    public void Renders_code_blocks()
+    {
+        var html = MiniMarkdown.ToHtml("Before\n\n```\nif (a < b) { }\n```\n\nAfter");
+
+        Assert.Contains("<pre class=\"code-block\"><code data-lang=\"csharp\">if (a &lt; b) { }</code></pre>", html);
+        Assert.EndsWith("<p>After</p>", html);
+    }
+}

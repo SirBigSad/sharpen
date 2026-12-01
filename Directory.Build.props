@@ -1,0 +1,11 @@
+<Project>
+  <!-- Settings shared by every project in the repo. -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <Authors>SirBigSad</Authors>
+    <Product>Sharpen</Product>
+  </PropertyGroup>
+</Project>

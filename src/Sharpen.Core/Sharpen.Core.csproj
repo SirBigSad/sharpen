@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Sharpen.Core</RootNamespace>
+    <Description>Everything in Sharpen that isn't UI: compiling and running C#, projects, the curriculum and lessons.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Roslyn: the real C# compiler, running inside the app. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+    <!-- The .NET 10 reference assemblies user code compiles against (embedded, so it works offline on a phone). -->
+    <PackageReference Include="Basic.Reference.Assemblies.Net100" Version="1.8.15" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Learning\Resources\curriculum.json" LogicalName="Sharpen.Core.curriculum.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Sharpen.Core.Tests" />
+  </ItemGroup>
+
+</Project>

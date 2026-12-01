@@ -1,0 +1,3893 @@
+{
+  "parts": [
+    {
+      "number": 1,
+      "title": "Foundations",
+      "band": "Beginner",
+      "project": {
+        "title": "Budget tracker console app",
+        "hours": 25
+      },
+      "crmThread": "Sketch PocketCRM on paper: who uses it, what it stores, the first screens.",
+      "units": [
+        {
+          "id": "1.1",
+          "title": "Welcome to programming",
+          "lessons": [
+            {
+              "id": "1.1.1",
+              "title": "What a program is"
+            },
+            {
+              "id": "1.1.2",
+              "title": "How C# becomes a running app: compiler, IL, runtime"
+            },
+            {
+              "id": "1.1.3",
+              "title": "Tour of the editor"
+            },
+            {
+              "id": "1.1.4",
+              "title": "Your first program"
+            },
+            {
+              "id": "1.1.5",
+              "title": "Reading error messages without panic"
+            },
+            {
+              "id": "1.1.6",
+              "title": "How to practise and use the review deck"
+            }
+          ]
+        },
+        {
+          "id": "1.2",
+          "title": "Syntax basics",
+          "lessons": [
+            {
+              "id": "1.2.1",
+              "title": "Statements and semicolons"
+            },
+            {
+              "id": "1.2.2",
+              "title": "Blocks and braces"
+            },
+            {
+              "id": "1.2.3",
+              "title": "Comments and XML doc comments"
+            },
+            {
+              "id": "1.2.4",
+              "title": "Top-level statements vs Main"
+            },
+            {
+              "id": "1.2.5",
+              "title": "Namespaces and using directives"
+            },
+            {
+              "id": "1.2.6",
+              "title": "Global and implicit usings"
+            },
+            {
+              "id": "1.2.7",
+              "title": "Naming rules and conventions"
+            },
+            {
+              "id": "1.2.8",
+              "title": "Code style and formatting"
+            }
+          ]
+        },
+        {
+          "id": "1.3",
+          "title": "Variables and types",
+          "lessons": [
+            {
+              "id": "1.3.1",
+              "title": "What a variable is"
+            },
+            {
+              "id": "1.3.2",
+              "title": "Declaring and assigning"
+            },
+            {
+              "id": "1.3.3",
+              "title": "int, long, short, byte"
+            },
+            {
+              "id": "1.3.4",
+              "title": "double, float and decimal"
+            },
+            {
+              "id": "1.3.5",
+              "title": "Choosing a number type"
+            },
+            {
+              "id": "1.3.6",
+              "title": "bool"
+            },
+            {
+              "id": "1.3.7",
+              "title": "char and Unicode"
+            },
+            {
+              "id": "1.3.8",
+              "title": "string basics"
+            },
+            {
+              "id": "1.3.9",
+              "title": "var and type inference"
+            },
+            {
+              "id": "1.3.10",
+              "title": "const and literals: digit separators, hex, binary"
+            }
+          ]
+        },
+        {
+          "id": "1.4",
+          "title": "Operators and expressions",
+          "lessons": [
+            {
+              "id": "1.4.1",
+              "title": "Arithmetic operators"
+            },
+            {
+              "id": "1.4.2",
+              "title": "Integer division and remainder"
+            },
+            {
+              "id": "1.4.3",
+              "title": "Operator precedence"
+            },
+            {
+              "id": "1.4.4",
+              "title": "Compound assignment"
+            },
+            {
+              "id": "1.4.5",
+              "title": "Increment and decrement"
+            },
+            {
+              "id": "1.4.6",
+              "title": "Comparison operators"
+            },
+            {
+              "id": "1.4.7",
+              "title": "Logical operators and short-circuiting"
+            },
+            {
+              "id": "1.4.8",
+              "title": "Bitwise and shift operators"
+            },
+            {
+              "id": "1.4.9",
+              "title": "The Math class"
+            }
+          ]
+        },
+        {
+          "id": "1.5",
+          "title": "Conversions",
+          "lessons": [
+            {
+              "id": "1.5.1",
+              "title": "Implicit conversions"
+            },
+            {
+              "id": "1.5.2",
+              "title": "Explicit casts and data loss"
+            },
+            {
+              "id": "1.5.3",
+              "title": "Parse and TryParse"
+            },
+            {
+              "id": "1.5.4",
+              "title": "The Convert class"
+            },
+            {
+              "id": "1.5.5",
+              "title": "Overflow, checked and unchecked"
+            },
+            {
+              "id": "1.5.6",
+              "title": "Floating-point precision traps"
+            },
+            {
+              "id": "1.5.7",
+              "title": "Rounding and MidpointRounding"
+            }
+          ]
+        },
+        {
+          "id": "1.6",
+          "title": "Console input and output",
+          "lessons": [
+            {
+              "id": "1.6.1",
+              "title": "Write and WriteLine"
+            },
+            {
+              "id": "1.6.2",
+              "title": "Reading input with ReadLine"
+            },
+            {
+              "id": "1.6.3",
+              "title": "String interpolation"
+            },
+            {
+              "id": "1.6.4",
+              "title": "Format strings for numbers and dates"
+            },
+            {
+              "id": "1.6.5",
+              "title": "Alignment and composite formatting"
+            },
+            {
+              "id": "1.6.6",
+              "title": "Escape sequences and verbatim strings"
+            },
+            {
+              "id": "1.6.7",
+              "title": "Raw string literals"
+            }
+          ]
+        },
+        {
+          "id": "1.7",
+          "title": "Making decisions",
+          "lessons": [
+            {
+              "id": "1.7.1",
+              "title": "if and else"
+            },
+            {
+              "id": "1.7.2",
+              "title": "else if chains"
+            },
+            {
+              "id": "1.7.3",
+              "title": "Nested conditions"
+            },
+            {
+              "id": "1.7.4",
+              "title": "The conditional operator ?:"
+            },
+            {
+              "id": "1.7.5",
+              "title": "switch statements"
+            },
+            {
+              "id": "1.7.6",
+              "title": "switch expressions"
+            },
+            {
+              "id": "1.7.7",
+              "title": "First look at pattern matching"
+            },
+            {
+              "id": "1.7.8",
+              "title": "Guard clauses and early returns"
+            },
+            {
+              "id": "1.7.9",
+              "title": "Boolean logic and truth tables"
+            }
+          ]
+        },
+        {
+          "id": "1.8",
+          "title": "Loops",
+          "lessons": [
+            {
+              "id": "1.8.1",
+              "title": "while"
+            },
+            {
+              "id": "1.8.2",
+              "title": "do-while"
+            },
+            {
+              "id": "1.8.3",
+              "title": "for"
+            },
+            {
+              "id": "1.8.4",
+              "title": "foreach"
+            },
+            {
+              "id": "1.8.5",
+              "title": "break and continue"
+            },
+            {
+              "id": "1.8.6",
+              "title": "Nested loops"
+            },
+            {
+              "id": "1.8.7",
+              "title": "Labeled break and continue"
+            },
+            {
+              "id": "1.8.8",
+              "title": "Avoiding infinite loops"
+            },
+            {
+              "id": "1.8.9",
+              "title": "Loop patterns: count, sum, search"
+            }
+          ]
+        },
+        {
+          "id": "1.9",
+          "title": "Methods",
+          "lessons": [
+            {
+              "id": "1.9.1",
+              "title": "Why methods exist"
+            },
+            {
+              "id": "1.9.2",
+              "title": "Declaring and calling methods"
+            },
+            {
+              "id": "1.9.3",
+              "title": "Parameters and arguments"
+            },
+            {
+              "id": "1.9.4",
+              "title": "Return values"
+            },
+            {
+              "id": "1.9.5",
+              "title": "void methods"
+            },
+            {
+              "id": "1.9.6",
+              "title": "Overloading"
+            },
+            {
+              "id": "1.9.7",
+              "title": "Optional and named arguments"
+            },
+            {
+              "id": "1.9.8",
+              "title": "Expression-bodied methods"
+            },
+            {
+              "id": "1.9.9",
+              "title": "Local functions"
+            },
+            {
+              "id": "1.9.10",
+              "title": "Scope and lifetime"
+            },
+            {
+              "id": "1.9.11",
+              "title": "ref, out and in"
+            },
+            {
+              "id": "1.9.12",
+              "title": "params and params collections"
+            }
+          ]
+        },
+        {
+          "id": "1.10",
+          "title": "Recursion",
+          "lessons": [
+            {
+              "id": "1.10.1",
+              "title": "Thinking recursively"
+            },
+            {
+              "id": "1.10.2",
+              "title": "Base case and recursive case"
+            },
+            {
+              "id": "1.10.3",
+              "title": "The call stack"
+            },
+            {
+              "id": "1.10.4",
+              "title": "Stack overflow"
+            },
+            {
+              "id": "1.10.5",
+              "title": "Recursion vs loops"
+            },
+            {
+              "id": "1.10.6",
+              "title": "Classic problems: factorial, Fibonacci, folder trees"
+            }
+          ]
+        },
+        {
+          "id": "1.11",
+          "title": "Arrays",
+          "lessons": [
+            {
+              "id": "1.11.1",
+              "title": "Creating arrays"
+            },
+            {
+              "id": "1.11.2",
+              "title": "Indexing and bounds"
+            },
+            {
+              "id": "1.11.3",
+              "title": "Looping through arrays"
+            },
+            {
+              "id": "1.11.4",
+              "title": "Sort, Reverse and IndexOf"
+            },
+            {
+              "id": "1.11.5",
+              "title": "Indices and ranges: ^ and .."
+            },
+            {
+              "id": "1.11.6",
+              "title": "Multidimensional arrays"
+            },
+            {
+              "id": "1.11.7",
+              "title": "Jagged arrays"
+            },
+            {
+              "id": "1.11.8",
+              "title": "Collection expressions"
+            },
+            {
+              "id": "1.11.9",
+              "title": "Copying arrays and reference behaviour"
+            }
+          ]
+        },
+        {
+          "id": "1.12",
+          "title": "Strings in depth",
+          "lessons": [
+            {
+              "id": "1.12.1",
+              "title": "Strings are immutable"
+            },
+            {
+              "id": "1.12.2",
+              "title": "Common string methods"
+            },
+            {
+              "id": "1.12.3",
+              "title": "Searching and replacing"
+            },
+            {
+              "id": "1.12.4",
+              "title": "Splitting and joining"
+            },
+            {
+              "id": "1.12.5",
+              "title": "Trimming and padding"
+            },
+            {
+              "id": "1.12.6",
+              "title": "Comparing strings and StringComparison"
+            },
+            {
+              "id": "1.12.7",
+              "title": "Culture and case"
+            },
+            {
+              "id": "1.12.8",
+              "title": "StringBuilder"
+            },
+            {
+              "id": "1.12.9",
+              "title": "char methods"
+            },
+            {
+              "id": "1.12.10",
+              "title": "String performance basics"
+            },
+            {
+              "id": "1.12.11",
+              "title": "Text encoding and UTF-8"
+            }
+          ]
+        },
+        {
+          "id": "1.13",
+          "title": "Dates and times",
+          "lessons": [
+            {
+              "id": "1.13.1",
+              "title": "DateTime"
+            },
+            {
+              "id": "1.13.2",
+              "title": "DateOnly and TimeOnly"
+            },
+            {
+              "id": "1.13.3",
+              "title": "TimeSpan"
+            },
+            {
+              "id": "1.13.4",
+              "title": "DateTimeOffset"
+            },
+            {
+              "id": "1.13.5",
+              "title": "Time zones and TimeZoneInfo"
+            },
+            {
+              "id": "1.13.6",
+              "title": "Parsing and formatting dates"
+            },
+            {
+              "id": "1.13.7",
+              "title": "TimeProvider for testable time"
+            },
+            {
+              "id": "1.13.8",
+              "title": "Common date bugs"
+            }
+          ]
+        },
+        {
+          "id": "1.14",
+          "title": "Enums and tuples",
+          "lessons": [
+            {
+              "id": "1.14.1",
+              "title": "Enums"
+            },
+            {
+              "id": "1.14.2",
+              "title": "Converting and parsing enums"
+            },
+            {
+              "id": "1.14.3",
+              "title": "Flags enums"
+            },
+            {
+              "id": "1.14.4",
+              "title": "Tuples"
+            },
+            {
+              "id": "1.14.5",
+              "title": "Named tuple elements"
+            },
+            {
+              "id": "1.14.6",
+              "title": "Deconstruction"
+            },
+            {
+              "id": "1.14.7",
+              "title": "Tuples vs your own types"
+            }
+          ]
+        },
+        {
+          "id": "1.15",
+          "title": "Problem solving",
+          "lessons": [
+            {
+              "id": "1.15.1",
+              "title": "Breaking problems down"
+            },
+            {
+              "id": "1.15.2",
+              "title": "Pseudocode"
+            },
+            {
+              "id": "1.15.3",
+              "title": "Tracing code by hand"
+            },
+            {
+              "id": "1.15.4",
+              "title": "Rubber-duck debugging"
+            },
+            {
+              "id": "1.15.5",
+              "title": "Breakpoints"
+            },
+            {
+              "id": "1.15.6",
+              "title": "Stepping and watching variables"
+            },
+            {
+              "id": "1.15.7",
+              "title": "Writing readable code"
+            },
+            {
+              "id": "1.15.8",
+              "title": "Common beginner mistakes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "title": "Object-oriented programming and the type system",
+      "band": "Intermediate",
+      "project": {
+        "title": "Library management system",
+        "hours": 30
+      },
+      "crmThread": "Model Customer, Company, Contact, Deal and pipeline stages as classes, records and unions.",
+      "units": [
+        {
+          "id": "2.1",
+          "title": "Classes and objects",
+          "lessons": [
+            {
+              "id": "2.1.1",
+              "title": "What OOP solves"
+            },
+            {
+              "id": "2.1.2",
+              "title": "Classes as blueprints"
+            },
+            {
+              "id": "2.1.3",
+              "title": "Creating objects with new"
+            },
+            {
+              "id": "2.1.4",
+              "title": "Fields"
+            },
+            {
+              "id": "2.1.5",
+              "title": "Methods on objects"
+            },
+            {
+              "id": "2.1.6",
+              "title": "The this keyword"
+            },
+            {
+              "id": "2.1.7",
+              "title": "References and null"
+            },
+            {
+              "id": "2.1.8",
+              "title": "Target-typed new"
+            },
+            {
+              "id": "2.1.9",
+              "title": "Objects in memory: stack and heap"
+            }
+          ]
+        },
+        {
+          "id": "2.2",
+          "title": "Properties",
+          "lessons": [
+            {
+              "id": "2.2.1",
+              "title": "Why properties"
+            },
+            {
+              "id": "2.2.2",
+              "title": "get and set"
+            },
+            {
+              "id": "2.2.3",
+              "title": "Auto-properties"
+            },
+            {
+              "id": "2.2.4",
+              "title": "Read-only and init-only"
+            },
+            {
+              "id": "2.2.5",
+              "title": "The field keyword"
+            },
+            {
+              "id": "2.2.6",
+              "title": "Computed properties"
+            },
+            {
+              "id": "2.2.7",
+              "title": "Required members"
+            },
+            {
+              "id": "2.2.8",
+              "title": "Validation in setters"
+            },
+            {
+              "id": "2.2.9",
+              "title": "Partial properties"
+            }
+          ]
+        },
+        {
+          "id": "2.3",
+          "title": "Constructors",
+          "lessons": [
+            {
+              "id": "2.3.1",
+              "title": "Constructors"
+            },
+            {
+              "id": "2.3.2",
+              "title": "Overloaded constructors"
+            },
+            {
+              "id": "2.3.3",
+              "title": "Chaining with this"
+            },
+            {
+              "id": "2.3.4",
+              "title": "Primary constructors"
+            },
+            {
+              "id": "2.3.5",
+              "title": "Object initializers"
+            },
+            {
+              "id": "2.3.6",
+              "title": "Static constructors"
+            },
+            {
+              "id": "2.3.7",
+              "title": "Deconstruct methods"
+            },
+            {
+              "id": "2.3.8",
+              "title": "Choosing how objects get created"
+            }
+          ]
+        },
+        {
+          "id": "2.4",
+          "title": "Encapsulation and access",
+          "lessons": [
+            {
+              "id": "2.4.1",
+              "title": "Access modifiers"
+            },
+            {
+              "id": "2.4.2",
+              "title": "private and public"
+            },
+            {
+              "id": "2.4.3",
+              "title": "internal and file-local types"
+            },
+            {
+              "id": "2.4.4",
+              "title": "protected and private protected"
+            },
+            {
+              "id": "2.4.5",
+              "title": "Information hiding"
+            },
+            {
+              "id": "2.4.6",
+              "title": "Immutability"
+            },
+            {
+              "id": "2.4.7",
+              "title": "Designing a class's public surface"
+            }
+          ]
+        },
+        {
+          "id": "2.5",
+          "title": "Static members",
+          "lessons": [
+            {
+              "id": "2.5.1",
+              "title": "Static fields and methods"
+            },
+            {
+              "id": "2.5.2",
+              "title": "Static classes"
+            },
+            {
+              "id": "2.5.3",
+              "title": "const vs static readonly"
+            },
+            {
+              "id": "2.5.4",
+              "title": "Static vs instance"
+            },
+            {
+              "id": "2.5.5",
+              "title": "Singletons and their problems"
+            },
+            {
+              "id": "2.5.6",
+              "title": "using static"
+            }
+          ]
+        },
+        {
+          "id": "2.6",
+          "title": "Inheritance",
+          "lessons": [
+            {
+              "id": "2.6.1",
+              "title": "Base and derived classes"
+            },
+            {
+              "id": "2.6.2",
+              "title": "The base keyword"
+            },
+            {
+              "id": "2.6.3",
+              "title": "Constructors in inheritance"
+            },
+            {
+              "id": "2.6.4",
+              "title": "virtual and override"
+            },
+            {
+              "id": "2.6.5",
+              "title": "Hiding with new"
+            },
+            {
+              "id": "2.6.6",
+              "title": "abstract classes and members"
+            },
+            {
+              "id": "2.6.7",
+              "title": "sealed"
+            },
+            {
+              "id": "2.6.8",
+              "title": "Covariant return types"
+            },
+            {
+              "id": "2.6.9",
+              "title": "The object base class"
+            },
+            {
+              "id": "2.6.10",
+              "title": "Inheritance pitfalls"
+            }
+          ]
+        },
+        {
+          "id": "2.7",
+          "title": "Polymorphism",
+          "lessons": [
+            {
+              "id": "2.7.1",
+              "title": "What polymorphism means"
+            },
+            {
+              "id": "2.7.2",
+              "title": "Runtime dispatch"
+            },
+            {
+              "id": "2.7.3",
+              "title": "Polymorphic collections"
+            },
+            {
+              "id": "2.7.4",
+              "title": "is and as"
+            },
+            {
+              "id": "2.7.5",
+              "title": "Downcasting safely"
+            },
+            {
+              "id": "2.7.6",
+              "title": "Replacing switch with polymorphism"
+            }
+          ]
+        },
+        {
+          "id": "2.8",
+          "title": "Interfaces",
+          "lessons": [
+            {
+              "id": "2.8.1",
+              "title": "What interfaces are"
+            },
+            {
+              "id": "2.8.2",
+              "title": "Implementing interfaces"
+            },
+            {
+              "id": "2.8.3",
+              "title": "Multiple interfaces"
+            },
+            {
+              "id": "2.8.4",
+              "title": "Explicit implementation"
+            },
+            {
+              "id": "2.8.5",
+              "title": "Default interface methods"
+            },
+            {
+              "id": "2.8.6",
+              "title": "Static abstract members"
+            },
+            {
+              "id": "2.8.7",
+              "title": "Interfaces vs abstract classes"
+            },
+            {
+              "id": "2.8.8",
+              "title": "Common .NET interfaces"
+            },
+            {
+              "id": "2.8.9",
+              "title": "Programming to an interface"
+            },
+            {
+              "id": "2.8.10",
+              "title": "Interface segregation"
+            }
+          ]
+        },
+        {
+          "id": "2.9",
+          "title": "Records, structs and value semantics",
+          "lessons": [
+            {
+              "id": "2.9.1",
+              "title": "Value types vs reference types"
+            },
+            {
+              "id": "2.9.2",
+              "title": "Structs"
+            },
+            {
+              "id": "2.9.3",
+              "title": "readonly structs"
+            },
+            {
+              "id": "2.9.4",
+              "title": "Records"
+            },
+            {
+              "id": "2.9.5",
+              "title": "Positional records"
+            },
+            {
+              "id": "2.9.6",
+              "title": "with expressions"
+            },
+            {
+              "id": "2.9.7",
+              "title": "Record structs"
+            },
+            {
+              "id": "2.9.8",
+              "title": "Value equality"
+            },
+            {
+              "id": "2.9.9",
+              "title": "ref struct basics"
+            },
+            {
+              "id": "2.9.10",
+              "title": "Boxing and unboxing"
+            },
+            {
+              "id": "2.9.11",
+              "title": "Choosing class, struct or record"
+            }
+          ]
+        },
+        {
+          "id": "2.10",
+          "title": "Equality and comparison",
+          "lessons": [
+            {
+              "id": "2.10.1",
+              "title": "Reference vs value equality"
+            },
+            {
+              "id": "2.10.2",
+              "title": "Overriding Equals and GetHashCode"
+            },
+            {
+              "id": "2.10.3",
+              "title": "IEquatable<T>"
+            },
+            {
+              "id": "2.10.4",
+              "title": "== and !="
+            },
+            {
+              "id": "2.10.5",
+              "title": "IComparable<T>"
+            },
+            {
+              "id": "2.10.6",
+              "title": "Overriding ToString"
+            },
+            {
+              "id": "2.10.7",
+              "title": "Why hash codes matter"
+            }
+          ]
+        },
+        {
+          "id": "2.11",
+          "title": "Operators and indexers",
+          "lessons": [
+            {
+              "id": "2.11.1",
+              "title": "Operator overloading"
+            },
+            {
+              "id": "2.11.2",
+              "title": "Conversion operators"
+            },
+            {
+              "id": "2.11.3",
+              "title": "Indexers"
+            },
+            {
+              "id": "2.11.4",
+              "title": "Extension indexers"
+            },
+            {
+              "id": "2.11.5",
+              "title": "User-defined checked operators"
+            },
+            {
+              "id": "2.11.6",
+              "title": "When not to overload"
+            }
+          ]
+        },
+        {
+          "id": "2.12",
+          "title": "Extension members and partial types",
+          "lessons": [
+            {
+              "id": "2.12.1",
+              "title": "Extension methods"
+            },
+            {
+              "id": "2.12.2",
+              "title": "Extension blocks and members"
+            },
+            {
+              "id": "2.12.3",
+              "title": "Partial classes and methods"
+            },
+            {
+              "id": "2.12.4",
+              "title": "Nested types"
+            },
+            {
+              "id": "2.12.5",
+              "title": "Static local functions"
+            },
+            {
+              "id": "2.12.6",
+              "title": "Organising code across files"
+            }
+          ]
+        },
+        {
+          "id": "2.13",
+          "title": "Nullability",
+          "lessons": [
+            {
+              "id": "2.13.1",
+              "title": "What null is"
+            },
+            {
+              "id": "2.13.2",
+              "title": "Nullable value types"
+            },
+            {
+              "id": "2.13.3",
+              "title": "Nullable reference types"
+            },
+            {
+              "id": "2.13.4",
+              "title": "?. and ?[]"
+            },
+            {
+              "id": "2.13.5",
+              "title": "?? and ??="
+            },
+            {
+              "id": "2.13.6",
+              "title": "Null-conditional assignment"
+            },
+            {
+              "id": "2.13.7",
+              "title": "The ! operator and when not to use it"
+            },
+            {
+              "id": "2.13.8",
+              "title": "Nullable attributes"
+            },
+            {
+              "id": "2.13.9",
+              "title": "Designing null-safe APIs"
+            }
+          ]
+        },
+        {
+          "id": "2.14",
+          "title": "Generics",
+          "lessons": [
+            {
+              "id": "2.14.1",
+              "title": "Why generics"
+            },
+            {
+              "id": "2.14.2",
+              "title": "Generic classes"
+            },
+            {
+              "id": "2.14.3",
+              "title": "Generic methods"
+            },
+            {
+              "id": "2.14.4",
+              "title": "Constraints"
+            },
+            {
+              "id": "2.14.5",
+              "title": "Multiple type parameters"
+            },
+            {
+              "id": "2.14.6",
+              "title": "Generic interfaces"
+            },
+            {
+              "id": "2.14.7",
+              "title": "Covariance and contravariance"
+            },
+            {
+              "id": "2.14.8",
+              "title": "default values"
+            },
+            {
+              "id": "2.14.9",
+              "title": "Generic math"
+            },
+            {
+              "id": "2.14.10",
+              "title": "Generic attributes"
+            },
+            {
+              "id": "2.14.11",
+              "title": "Generic pitfalls"
+            }
+          ]
+        },
+        {
+          "id": "2.15",
+          "title": "Pattern matching mastery",
+          "lessons": [
+            {
+              "id": "2.15.1",
+              "title": "Type patterns"
+            },
+            {
+              "id": "2.15.2",
+              "title": "Constant and relational patterns"
+            },
+            {
+              "id": "2.15.3",
+              "title": "and, or, not"
+            },
+            {
+              "id": "2.15.4",
+              "title": "Property patterns"
+            },
+            {
+              "id": "2.15.5",
+              "title": "Extended property patterns"
+            },
+            {
+              "id": "2.15.6",
+              "title": "Positional patterns"
+            },
+            {
+              "id": "2.15.7",
+              "title": "List patterns"
+            },
+            {
+              "id": "2.15.8",
+              "title": "var and discard patterns"
+            },
+            {
+              "id": "2.15.9",
+              "title": "Exhaustiveness"
+            },
+            {
+              "id": "2.15.10",
+              "title": "Patterns in real code"
+            }
+          ]
+        },
+        {
+          "id": "2.16",
+          "title": "Union types and closed hierarchies",
+          "lessons": [
+            {
+              "id": "2.16.1",
+              "title": "The problem unions solve"
+            },
+            {
+              "id": "2.16.2",
+              "title": "Declaring union types"
+            },
+            {
+              "id": "2.16.3",
+              "title": "Exhaustive switches over unions"
+            },
+            {
+              "id": "2.16.4",
+              "title": "Closed hierarchies"
+            },
+            {
+              "id": "2.16.5",
+              "title": "Modelling results and errors"
+            },
+            {
+              "id": "2.16.6",
+              "title": "Unions vs inheritance vs enums"
+            }
+          ]
+        },
+        {
+          "id": "2.17",
+          "title": "SOLID and object design",
+          "lessons": [
+            {
+              "id": "2.17.1",
+              "title": "Single responsibility"
+            },
+            {
+              "id": "2.17.2",
+              "title": "Open/closed"
+            },
+            {
+              "id": "2.17.3",
+              "title": "Liskov substitution"
+            },
+            {
+              "id": "2.17.4",
+              "title": "Interface segregation"
+            },
+            {
+              "id": "2.17.5",
+              "title": "Dependency inversion"
+            },
+            {
+              "id": "2.17.6",
+              "title": "Composition over inheritance"
+            },
+            {
+              "id": "2.17.7",
+              "title": "Tell, don't ask"
+            },
+            {
+              "id": "2.17.8",
+              "title": "Refactoring a messy class"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "title": "Collections, LINQ and functional C#",
+      "band": "Intermediate",
+      "project": {
+        "title": "Movie database explorer over a large dataset",
+        "hours": 25
+      },
+      "crmThread": "Search, filter, sort and group customers and deals with LINQ.",
+      "units": [
+        {
+          "id": "3.1",
+          "title": "Lists",
+          "lessons": [
+            {
+              "id": "3.1.1",
+              "title": "List<T> basics"
+            },
+            {
+              "id": "3.1.2",
+              "title": "Adding, inserting, removing"
+            },
+            {
+              "id": "3.1.3",
+              "title": "Contains, Find, IndexOf"
+            },
+            {
+              "id": "3.1.4",
+              "title": "Sorting with comparisons"
+            },
+            {
+              "id": "3.1.5",
+              "title": "Capacity and performance"
+            },
+            {
+              "id": "3.1.6",
+              "title": "Changing a list while looping"
+            },
+            {
+              "id": "3.1.7",
+              "title": "Read-only views"
+            },
+            {
+              "id": "3.1.8",
+              "title": "List vs array"
+            }
+          ]
+        },
+        {
+          "id": "3.2",
+          "title": "Dictionaries and sets",
+          "lessons": [
+            {
+              "id": "3.2.1",
+              "title": "Dictionary<TKey, TValue>"
+            },
+            {
+              "id": "3.2.2",
+              "title": "TryGetValue and safe lookups"
+            },
+            {
+              "id": "3.2.3",
+              "title": "Counting and grouping with dictionaries"
+            },
+            {
+              "id": "3.2.4",
+              "title": "HashSet<T>"
+            },
+            {
+              "id": "3.2.5",
+              "title": "Set operations"
+            },
+            {
+              "id": "3.2.6",
+              "title": "SortedDictionary and SortedSet"
+            },
+            {
+              "id": "3.2.7",
+              "title": "Custom keys and comparers"
+            },
+            {
+              "id": "3.2.8",
+              "title": "Lookup tables in practice"
+            },
+            {
+              "id": "3.2.9",
+              "title": "How hashing performs"
+            }
+          ]
+        },
+        {
+          "id": "3.3",
+          "title": "Other collections",
+          "lessons": [
+            {
+              "id": "3.3.1",
+              "title": "Queue<T>"
+            },
+            {
+              "id": "3.3.2",
+              "title": "Stack<T>"
+            },
+            {
+              "id": "3.3.3",
+              "title": "PriorityQueue"
+            },
+            {
+              "id": "3.3.4",
+              "title": "LinkedList<T>"
+            },
+            {
+              "id": "3.3.5",
+              "title": "Immutable collections"
+            },
+            {
+              "id": "3.3.6",
+              "title": "Frozen collections"
+            },
+            {
+              "id": "3.3.7",
+              "title": "ObservableCollection"
+            },
+            {
+              "id": "3.3.8",
+              "title": "Choosing a collection"
+            }
+          ]
+        },
+        {
+          "id": "3.4",
+          "title": "Collection interfaces and iterators",
+          "lessons": [
+            {
+              "id": "3.4.1",
+              "title": "IEnumerable<T>"
+            },
+            {
+              "id": "3.4.2",
+              "title": "ICollection<T> and IList<T>"
+            },
+            {
+              "id": "3.4.3",
+              "title": "Read-only interfaces"
+            },
+            {
+              "id": "3.4.4",
+              "title": "yield return"
+            },
+            {
+              "id": "3.4.5",
+              "title": "Lazy sequences"
+            },
+            {
+              "id": "3.4.6",
+              "title": "Custom iterators"
+            },
+            {
+              "id": "3.4.7",
+              "title": "Collection expression arguments"
+            },
+            {
+              "id": "3.4.8",
+              "title": "Spread elements"
+            }
+          ]
+        },
+        {
+          "id": "3.5",
+          "title": "Delegates",
+          "lessons": [
+            {
+              "id": "3.5.1",
+              "title": "What a delegate is"
+            },
+            {
+              "id": "3.5.2",
+              "title": "Declaring delegates"
+            },
+            {
+              "id": "3.5.3",
+              "title": "Func and Action"
+            },
+            {
+              "id": "3.5.4",
+              "title": "Predicate"
+            },
+            {
+              "id": "3.5.5",
+              "title": "Multicast delegates"
+            },
+            {
+              "id": "3.5.6",
+              "title": "Delegates as parameters"
+            },
+            {
+              "id": "3.5.7",
+              "title": "Callbacks"
+            }
+          ]
+        },
+        {
+          "id": "3.6",
+          "title": "Lambdas and closures",
+          "lessons": [
+            {
+              "id": "3.6.1",
+              "title": "Lambda expressions"
+            },
+            {
+              "id": "3.6.2",
+              "title": "Parameter modifiers and defaults"
+            },
+            {
+              "id": "3.6.3",
+              "title": "Closures and captured variables"
+            },
+            {
+              "id": "3.6.4",
+              "title": "Static lambdas"
+            },
+            {
+              "id": "3.6.5",
+              "title": "Method groups"
+            },
+            {
+              "id": "3.6.6",
+              "title": "Natural lambda types"
+            },
+            {
+              "id": "3.6.7",
+              "title": "Closure gotchas"
+            }
+          ]
+        },
+        {
+          "id": "3.7",
+          "title": "Events",
+          "lessons": [
+            {
+              "id": "3.7.1",
+              "title": "Events and the observer pattern"
+            },
+            {
+              "id": "3.7.2",
+              "title": "Declaring events"
+            },
+            {
+              "id": "3.7.3",
+              "title": "EventHandler and EventArgs"
+            },
+            {
+              "id": "3.7.4",
+              "title": "Subscribing and unsubscribing"
+            },
+            {
+              "id": "3.7.5",
+              "title": "Event memory leaks"
+            },
+            {
+              "id": "3.7.6",
+              "title": "Custom event accessors"
+            },
+            {
+              "id": "3.7.7",
+              "title": "Events in UI apps"
+            }
+          ]
+        },
+        {
+          "id": "3.8",
+          "title": "LINQ fundamentals",
+          "lessons": [
+            {
+              "id": "3.8.1",
+              "title": "What LINQ is"
+            },
+            {
+              "id": "3.8.2",
+              "title": "Method syntax vs query syntax"
+            },
+            {
+              "id": "3.8.3",
+              "title": "Where"
+            },
+            {
+              "id": "3.8.4",
+              "title": "Select"
+            },
+            {
+              "id": "3.8.5",
+              "title": "OrderBy and ThenBy"
+            },
+            {
+              "id": "3.8.6",
+              "title": "First, Single, Last and OrDefault"
+            },
+            {
+              "id": "3.8.7",
+              "title": "Any, All, Contains"
+            },
+            {
+              "id": "3.8.8",
+              "title": "Count, Sum, Min, Max, Average"
+            },
+            {
+              "id": "3.8.9",
+              "title": "Take, Skip and their While forms"
+            },
+            {
+              "id": "3.8.10",
+              "title": "Deferred vs immediate execution"
+            }
+          ]
+        },
+        {
+          "id": "3.9",
+          "title": "LINQ in depth",
+          "lessons": [
+            {
+              "id": "3.9.1",
+              "title": "SelectMany"
+            },
+            {
+              "id": "3.9.2",
+              "title": "GroupBy"
+            },
+            {
+              "id": "3.9.3",
+              "title": "Join and GroupJoin"
+            },
+            {
+              "id": "3.9.4",
+              "title": "Left joins"
+            },
+            {
+              "id": "3.9.5",
+              "title": "Distinct, DistinctBy and set operators"
+            },
+            {
+              "id": "3.9.6",
+              "title": "Zip and Chunk"
+            },
+            {
+              "id": "3.9.7",
+              "title": "Aggregate"
+            },
+            {
+              "id": "3.9.8",
+              "title": "ToDictionary and ToLookup"
+            },
+            {
+              "id": "3.9.9",
+              "title": "Index, CountBy and AggregateBy"
+            },
+            {
+              "id": "3.9.10",
+              "title": "Writing your own operators"
+            },
+            {
+              "id": "3.9.11",
+              "title": "LINQ performance traps"
+            }
+          ]
+        },
+        {
+          "id": "3.10",
+          "title": "Functional programming in C#",
+          "lessons": [
+            {
+              "id": "3.10.1",
+              "title": "Pure functions"
+            },
+            {
+              "id": "3.10.2",
+              "title": "Immutability in practice"
+            },
+            {
+              "id": "3.10.3",
+              "title": "Higher-order functions"
+            },
+            {
+              "id": "3.10.4",
+              "title": "Function composition"
+            },
+            {
+              "id": "3.10.5",
+              "title": "Pipelines"
+            },
+            {
+              "id": "3.10.6",
+              "title": "Option and Result types"
+            },
+            {
+              "id": "3.10.7",
+              "title": "Expression trees"
+            },
+            {
+              "id": "3.10.8",
+              "title": "When functional style helps"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "title": "Errors, testing, files and serialization",
+      "band": "Intermediate",
+      "project": {
+        "title": "Notes app with saved files and a full test suite",
+        "hours": 25
+      },
+      "crmThread": "Save and load PocketCRM data as JSON, import CSV, and cover the domain with tests.",
+      "units": [
+        {
+          "id": "4.1",
+          "title": "Exceptions",
+          "lessons": [
+            {
+              "id": "4.1.1",
+              "title": "What exceptions are"
+            },
+            {
+              "id": "4.1.2",
+              "title": "try and catch"
+            },
+            {
+              "id": "4.1.3",
+              "title": "finally"
+            },
+            {
+              "id": "4.1.4",
+              "title": "The exception hierarchy"
+            },
+            {
+              "id": "4.1.5",
+              "title": "Throwing exceptions"
+            },
+            {
+              "id": "4.1.6",
+              "title": "Custom exceptions"
+            },
+            {
+              "id": "4.1.7",
+              "title": "Exception filters with when"
+            },
+            {
+              "id": "4.1.8",
+              "title": "Rethrowing correctly"
+            },
+            {
+              "id": "4.1.9",
+              "title": "Reading stack traces"
+            },
+            {
+              "id": "4.1.10",
+              "title": "Exceptions vs return codes"
+            }
+          ]
+        },
+        {
+          "id": "4.2",
+          "title": "Error handling design",
+          "lessons": [
+            {
+              "id": "4.2.1",
+              "title": "Fail fast"
+            },
+            {
+              "id": "4.2.2",
+              "title": "Argument validation helpers"
+            },
+            {
+              "id": "4.2.3",
+              "title": "Guard clauses at scale"
+            },
+            {
+              "id": "4.2.4",
+              "title": "The Result pattern"
+            },
+            {
+              "id": "4.2.5",
+              "title": "Errors as union types"
+            },
+            {
+              "id": "4.2.6",
+              "title": "Global exception handling"
+            },
+            {
+              "id": "4.2.7",
+              "title": "User-friendly error messages"
+            }
+          ]
+        },
+        {
+          "id": "4.3",
+          "title": "Debugging like a pro",
+          "lessons": [
+            {
+              "id": "4.3.1",
+              "title": "The debugging mindset"
+            },
+            {
+              "id": "4.3.2",
+              "title": "Conditional breakpoints"
+            },
+            {
+              "id": "4.3.3",
+              "title": "Call stack and locals"
+            },
+            {
+              "id": "4.3.4",
+              "title": "Watch expressions"
+            },
+            {
+              "id": "4.3.5",
+              "title": "Breaking on exceptions"
+            },
+            {
+              "id": "4.3.6",
+              "title": "Logging to debug"
+            },
+            {
+              "id": "4.3.7",
+              "title": "Debug and Trace"
+            },
+            {
+              "id": "4.3.8",
+              "title": "Bisecting a bug"
+            }
+          ]
+        },
+        {
+          "id": "4.4",
+          "title": "Unit testing",
+          "lessons": [
+            {
+              "id": "4.4.1",
+              "title": "Why tests"
+            },
+            {
+              "id": "4.4.2",
+              "title": "xUnit basics"
+            },
+            {
+              "id": "4.4.3",
+              "title": "Arrange, act, assert"
+            },
+            {
+              "id": "4.4.4",
+              "title": "Naming tests"
+            },
+            {
+              "id": "4.4.5",
+              "title": "Facts and theories"
+            },
+            {
+              "id": "4.4.6",
+              "title": "Testing exceptions"
+            },
+            {
+              "id": "4.4.7",
+              "title": "Setup and teardown"
+            },
+            {
+              "id": "4.4.8",
+              "title": "Assertion libraries"
+            },
+            {
+              "id": "4.4.9",
+              "title": "Code coverage"
+            },
+            {
+              "id": "4.4.10",
+              "title": "What to test"
+            },
+            {
+              "id": "4.4.11",
+              "title": "Testing through public APIs"
+            }
+          ]
+        },
+        {
+          "id": "4.5",
+          "title": "Test doubles and TDD",
+          "lessons": [
+            {
+              "id": "4.5.1",
+              "title": "Dependencies and testability"
+            },
+            {
+              "id": "4.5.2",
+              "title": "Fakes, stubs and mocks"
+            },
+            {
+              "id": "4.5.3",
+              "title": "Mocking libraries"
+            },
+            {
+              "id": "4.5.4",
+              "title": "Testing time and randomness"
+            },
+            {
+              "id": "4.5.5",
+              "title": "Test-driven development"
+            },
+            {
+              "id": "4.5.6",
+              "title": "Red, green, refactor"
+            },
+            {
+              "id": "4.5.7",
+              "title": "Integration tests"
+            },
+            {
+              "id": "4.5.8",
+              "title": "Snapshot tests"
+            }
+          ]
+        },
+        {
+          "id": "4.6",
+          "title": "IDisposable and resources",
+          "lessons": [
+            {
+              "id": "4.6.1",
+              "title": "Managed vs unmanaged resources"
+            },
+            {
+              "id": "4.6.2",
+              "title": "IDisposable"
+            },
+            {
+              "id": "4.6.3",
+              "title": "using statements and declarations"
+            },
+            {
+              "id": "4.6.4",
+              "title": "The dispose pattern"
+            },
+            {
+              "id": "4.6.5",
+              "title": "IAsyncDisposable"
+            },
+            {
+              "id": "4.6.6",
+              "title": "Finalizers"
+            }
+          ]
+        },
+        {
+          "id": "4.7",
+          "title": "Files and folders",
+          "lessons": [
+            {
+              "id": "4.7.1",
+              "title": "The File class"
+            },
+            {
+              "id": "4.7.2",
+              "title": "Directory and DirectoryInfo"
+            },
+            {
+              "id": "4.7.3",
+              "title": "Path"
+            },
+            {
+              "id": "4.7.4",
+              "title": "Reading text files"
+            },
+            {
+              "id": "4.7.5",
+              "title": "Writing text files"
+            },
+            {
+              "id": "4.7.6",
+              "title": "Streams"
+            },
+            {
+              "id": "4.7.7",
+              "title": "StreamReader and StreamWriter"
+            },
+            {
+              "id": "4.7.8",
+              "title": "Binary files"
+            },
+            {
+              "id": "4.7.9",
+              "title": "Watching for file changes"
+            }
+          ]
+        },
+        {
+          "id": "4.8",
+          "title": "Serialization",
+          "lessons": [
+            {
+              "id": "4.8.1",
+              "title": "What serialization is"
+            },
+            {
+              "id": "4.8.2",
+              "title": "JSON basics"
+            },
+            {
+              "id": "4.8.3",
+              "title": "System.Text.Json"
+            },
+            {
+              "id": "4.8.4",
+              "title": "Naming and options"
+            },
+            {
+              "id": "4.8.5",
+              "title": "Custom converters"
+            },
+            {
+              "id": "4.8.6",
+              "title": "Source-generated JSON"
+            },
+            {
+              "id": "4.8.7",
+              "title": "JsonNode and JsonDocument"
+            },
+            {
+              "id": "4.8.8",
+              "title": "XML"
+            },
+            {
+              "id": "4.8.9",
+              "title": "CSV files"
+            },
+            {
+              "id": "4.8.10",
+              "title": "Saving app settings"
+            }
+          ]
+        },
+        {
+          "id": "4.9",
+          "title": "Configuration and logging",
+          "lessons": [
+            {
+              "id": "4.9.1",
+              "title": "appsettings.json"
+            },
+            {
+              "id": "4.9.2",
+              "title": "Environment variables"
+            },
+            {
+              "id": "4.9.3",
+              "title": "The options pattern"
+            },
+            {
+              "id": "4.9.4",
+              "title": "Keeping secrets out of code"
+            },
+            {
+              "id": "4.9.5",
+              "title": "ILogger"
+            },
+            {
+              "id": "4.9.6",
+              "title": "Log levels and structured logging"
+            },
+            {
+              "id": "4.9.7",
+              "title": "Logging providers"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "title": "Async, concurrency and parallelism",
+      "band": "Advanced",
+      "project": {
+        "title": "Parallel file downloader with progress and cancellation",
+        "hours": 25
+      },
+      "crmThread": "Background reminders, async database calls and a responsive UI.",
+      "units": [
+        {
+          "id": "5.1",
+          "title": "Why async",
+          "lessons": [
+            {
+              "id": "5.1.1",
+              "title": "Blocking vs non-blocking"
+            },
+            {
+              "id": "5.1.2",
+              "title": "Threads and the thread pool"
+            },
+            {
+              "id": "5.1.3",
+              "title": "CPU-bound vs I/O-bound"
+            },
+            {
+              "id": "5.1.4",
+              "title": "The limits of synchronous code"
+            },
+            {
+              "id": "5.1.5",
+              "title": "The UI thread"
+            },
+            {
+              "id": "5.1.6",
+              "title": "A mental model for async"
+            }
+          ]
+        },
+        {
+          "id": "5.2",
+          "title": "Tasks and async/await",
+          "lessons": [
+            {
+              "id": "5.2.1",
+              "title": "Task and Task<T>"
+            },
+            {
+              "id": "5.2.2",
+              "title": "async and await"
+            },
+            {
+              "id": "5.2.3",
+              "title": "Async all the way"
+            },
+            {
+              "id": "5.2.4",
+              "title": "Returning values"
+            },
+            {
+              "id": "5.2.5",
+              "title": "Why to avoid async void"
+            },
+            {
+              "id": "5.2.6",
+              "title": "Exceptions in async code"
+            },
+            {
+              "id": "5.2.7",
+              "title": "Task.WhenAll"
+            },
+            {
+              "id": "5.2.8",
+              "title": "Task.WhenAny"
+            },
+            {
+              "id": "5.2.9",
+              "title": "Delays and timeouts"
+            },
+            {
+              "id": "5.2.10",
+              "title": "ValueTask"
+            },
+            {
+              "id": "5.2.11",
+              "title": "ConfigureAwait"
+            }
+          ]
+        },
+        {
+          "id": "5.3",
+          "title": "Cancellation and progress",
+          "lessons": [
+            {
+              "id": "5.3.1",
+              "title": "CancellationToken"
+            },
+            {
+              "id": "5.3.2",
+              "title": "Cancelling tasks"
+            },
+            {
+              "id": "5.3.3",
+              "title": "Timeouts with CancellationTokenSource"
+            },
+            {
+              "id": "5.3.4",
+              "title": "Linked tokens"
+            },
+            {
+              "id": "5.3.5",
+              "title": "IProgress<T>"
+            },
+            {
+              "id": "5.3.6",
+              "title": "Graceful shutdown"
+            }
+          ]
+        },
+        {
+          "id": "5.4",
+          "title": "Async streams and channels",
+          "lessons": [
+            {
+              "id": "5.4.1",
+              "title": "IAsyncEnumerable"
+            },
+            {
+              "id": "5.4.2",
+              "title": "await foreach"
+            },
+            {
+              "id": "5.4.3",
+              "title": "Channels"
+            },
+            {
+              "id": "5.4.4",
+              "title": "Producer/consumer"
+            },
+            {
+              "id": "5.4.5",
+              "title": "Backpressure"
+            },
+            {
+              "id": "5.4.6",
+              "title": "Pipelines"
+            }
+          ]
+        },
+        {
+          "id": "5.5",
+          "title": "Parallel programming",
+          "lessons": [
+            {
+              "id": "5.5.1",
+              "title": "Parallel.For and ForEach"
+            },
+            {
+              "id": "5.5.2",
+              "title": "Parallel.ForEachAsync"
+            },
+            {
+              "id": "5.5.3",
+              "title": "PLINQ"
+            },
+            {
+              "id": "5.5.4",
+              "title": "Partitioning work"
+            },
+            {
+              "id": "5.5.5",
+              "title": "Measuring speed-up"
+            },
+            {
+              "id": "5.5.6",
+              "title": "When parallel is slower"
+            },
+            {
+              "id": "5.5.7",
+              "title": "Data vs task parallelism"
+            }
+          ]
+        },
+        {
+          "id": "5.6",
+          "title": "Thread safety",
+          "lessons": [
+            {
+              "id": "5.6.1",
+              "title": "Race conditions"
+            },
+            {
+              "id": "5.6.2",
+              "title": "lock and the Lock type"
+            },
+            {
+              "id": "5.6.3",
+              "title": "Interlocked"
+            },
+            {
+              "id": "5.6.4",
+              "title": "Monitor"
+            },
+            {
+              "id": "5.6.5",
+              "title": "SemaphoreSlim"
+            },
+            {
+              "id": "5.6.6",
+              "title": "ReaderWriterLockSlim"
+            },
+            {
+              "id": "5.6.7",
+              "title": "Concurrent collections"
+            },
+            {
+              "id": "5.6.8",
+              "title": "Immutable data for safety"
+            },
+            {
+              "id": "5.6.9",
+              "title": "Deadlocks"
+            },
+            {
+              "id": "5.6.10",
+              "title": "Thread-local storage"
+            }
+          ]
+        },
+        {
+          "id": "5.7",
+          "title": "Timers and background work",
+          "lessons": [
+            {
+              "id": "5.7.1",
+              "title": "Timers"
+            },
+            {
+              "id": "5.7.2",
+              "title": "PeriodicTimer"
+            },
+            {
+              "id": "5.7.3",
+              "title": "Background services"
+            },
+            {
+              "id": "5.7.4",
+              "title": "Scheduling jobs"
+            },
+            {
+              "id": "5.7.5",
+              "title": "Async in UI apps"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 6,
+      "title": "Data and databases",
+      "band": "Advanced",
+      "project": {
+        "title": "Inventory system on SQLite and EF Core",
+        "hours": 30
+      },
+      "crmThread": "Move PocketCRM onto a real SQLite database with migrations.",
+      "units": [
+        {
+          "id": "6.1",
+          "title": "Relational databases",
+          "lessons": [
+            {
+              "id": "6.1.1",
+              "title": "Tables, rows and columns"
+            },
+            {
+              "id": "6.1.2",
+              "title": "Primary and foreign keys"
+            },
+            {
+              "id": "6.1.3",
+              "title": "One-to-many and many-to-many"
+            },
+            {
+              "id": "6.1.4",
+              "title": "Normalization"
+            },
+            {
+              "id": "6.1.5",
+              "title": "Indexes"
+            },
+            {
+              "id": "6.1.6",
+              "title": "Transactions and ACID"
+            }
+          ]
+        },
+        {
+          "id": "6.2",
+          "title": "SQL",
+          "lessons": [
+            {
+              "id": "6.2.1",
+              "title": "SELECT and WHERE"
+            },
+            {
+              "id": "6.2.2",
+              "title": "ORDER BY and LIMIT"
+            },
+            {
+              "id": "6.2.3",
+              "title": "INSERT, UPDATE, DELETE"
+            },
+            {
+              "id": "6.2.4",
+              "title": "Aggregates and GROUP BY"
+            },
+            {
+              "id": "6.2.5",
+              "title": "HAVING"
+            },
+            {
+              "id": "6.2.6",
+              "title": "INNER JOIN"
+            },
+            {
+              "id": "6.2.7",
+              "title": "LEFT JOIN"
+            },
+            {
+              "id": "6.2.8",
+              "title": "Subqueries"
+            },
+            {
+              "id": "6.2.9",
+              "title": "Views"
+            },
+            {
+              "id": "6.2.10",
+              "title": "Constraints"
+            },
+            {
+              "id": "6.2.11",
+              "title": "Reading query plans"
+            },
+            {
+              "id": "6.2.12",
+              "title": "SQL injection and parameters"
+            }
+          ]
+        },
+        {
+          "id": "6.3",
+          "title": "SQLite in C#",
+          "lessons": [
+            {
+              "id": "6.3.1",
+              "title": "SQLite on Android and desktop"
+            },
+            {
+              "id": "6.3.2",
+              "title": "Microsoft.Data.Sqlite"
+            },
+            {
+              "id": "6.3.3",
+              "title": "Connections and commands"
+            },
+            {
+              "id": "6.3.4",
+              "title": "Parameters"
+            },
+            {
+              "id": "6.3.5",
+              "title": "Data readers"
+            },
+            {
+              "id": "6.3.6",
+              "title": "Transactions"
+            },
+            {
+              "id": "6.3.7",
+              "title": "Migrations by hand"
+            }
+          ]
+        },
+        {
+          "id": "6.4",
+          "title": "Dapper",
+          "lessons": [
+            {
+              "id": "6.4.1",
+              "title": "What a micro-ORM is"
+            },
+            {
+              "id": "6.4.2",
+              "title": "Querying with Dapper"
+            },
+            {
+              "id": "6.4.3",
+              "title": "Mapping results"
+            },
+            {
+              "id": "6.4.4",
+              "title": "Multi-mapping"
+            },
+            {
+              "id": "6.4.5",
+              "title": "Dapper vs EF Core"
+            }
+          ]
+        },
+        {
+          "id": "6.5",
+          "title": "Entity Framework Core basics",
+          "lessons": [
+            {
+              "id": "6.5.1",
+              "title": "What an ORM is"
+            },
+            {
+              "id": "6.5.2",
+              "title": "DbContext and DbSet"
+            },
+            {
+              "id": "6.5.3",
+              "title": "Entities and conventions"
+            },
+            {
+              "id": "6.5.4",
+              "title": "Attributes and the Fluent API"
+            },
+            {
+              "id": "6.5.5",
+              "title": "Migrations"
+            },
+            {
+              "id": "6.5.6",
+              "title": "Querying with LINQ"
+            },
+            {
+              "id": "6.5.7",
+              "title": "Add, update, delete"
+            },
+            {
+              "id": "6.5.8",
+              "title": "Change tracking and SaveChanges"
+            },
+            {
+              "id": "6.5.9",
+              "title": "Loading related data"
+            },
+            {
+              "id": "6.5.10",
+              "title": "No-tracking queries"
+            }
+          ]
+        },
+        {
+          "id": "6.6",
+          "title": "EF Core in depth",
+          "lessons": [
+            {
+              "id": "6.6.1",
+              "title": "One-to-many relationships"
+            },
+            {
+              "id": "6.6.2",
+              "title": "Many-to-many"
+            },
+            {
+              "id": "6.6.3",
+              "title": "Owned types and value objects"
+            },
+            {
+              "id": "6.6.4",
+              "title": "Complex types"
+            },
+            {
+              "id": "6.6.5",
+              "title": "Inheritance mapping"
+            },
+            {
+              "id": "6.6.6",
+              "title": "Concurrency tokens"
+            },
+            {
+              "id": "6.6.7",
+              "title": "Global query filters"
+            },
+            {
+              "id": "6.6.8",
+              "title": "Raw SQL"
+            },
+            {
+              "id": "6.6.9",
+              "title": "Performance and N+1 queries"
+            },
+            {
+              "id": "6.6.10",
+              "title": "Interceptors"
+            }
+          ]
+        },
+        {
+          "id": "6.7",
+          "title": "Data design for apps",
+          "lessons": [
+            {
+              "id": "6.7.1",
+              "title": "Designing a schema from requirements"
+            },
+            {
+              "id": "6.7.2",
+              "title": "Soft deletes and auditing"
+            },
+            {
+              "id": "6.7.3",
+              "title": "Data validation"
+            },
+            {
+              "id": "6.7.4",
+              "title": "Seeding data"
+            },
+            {
+              "id": "6.7.5",
+              "title": "Backups"
+            },
+            {
+              "id": "6.7.6",
+              "title": "Repository and unit of work"
+            },
+            {
+              "id": "6.7.7",
+              "title": "Offline-first and sync"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 7,
+      "title": "Architecture, patterns and tooling",
+      "band": "Advanced",
+      "project": {
+        "title": "Refactor a messy app into clean architecture",
+        "hours": 30
+      },
+      "crmThread": "Split PocketCRM into Domain, Application, Infrastructure and UI projects with DI.",
+      "units": [
+        {
+          "id": "7.1",
+          "title": "Clean code",
+          "lessons": [
+            {
+              "id": "7.1.1",
+              "title": "Meaningful names"
+            },
+            {
+              "id": "7.1.2",
+              "title": "Small functions"
+            },
+            {
+              "id": "7.1.3",
+              "title": "Comments that help"
+            },
+            {
+              "id": "7.1.4",
+              "title": "Formatting"
+            },
+            {
+              "id": "7.1.5",
+              "title": "Code smells"
+            },
+            {
+              "id": "7.1.6",
+              "title": "Refactoring safely"
+            },
+            {
+              "id": "7.1.7",
+              "title": "DRY, KISS, YAGNI"
+            },
+            {
+              "id": "7.1.8",
+              "title": "Reviewing code"
+            }
+          ]
+        },
+        {
+          "id": "7.2",
+          "title": "Creational patterns",
+          "lessons": [
+            {
+              "id": "7.2.1",
+              "title": "What design patterns are"
+            },
+            {
+              "id": "7.2.2",
+              "title": "Factory method"
+            },
+            {
+              "id": "7.2.3",
+              "title": "Abstract factory"
+            },
+            {
+              "id": "7.2.4",
+              "title": "Builder"
+            },
+            {
+              "id": "7.2.5",
+              "title": "Prototype"
+            },
+            {
+              "id": "7.2.6",
+              "title": "Singleton, and DI instead"
+            }
+          ]
+        },
+        {
+          "id": "7.3",
+          "title": "Structural patterns",
+          "lessons": [
+            {
+              "id": "7.3.1",
+              "title": "Adapter"
+            },
+            {
+              "id": "7.3.2",
+              "title": "Decorator"
+            },
+            {
+              "id": "7.3.3",
+              "title": "Facade"
+            },
+            {
+              "id": "7.3.4",
+              "title": "Composite"
+            },
+            {
+              "id": "7.3.5",
+              "title": "Proxy"
+            },
+            {
+              "id": "7.3.6",
+              "title": "Bridge"
+            }
+          ]
+        },
+        {
+          "id": "7.4",
+          "title": "Behavioural patterns",
+          "lessons": [
+            {
+              "id": "7.4.1",
+              "title": "Strategy"
+            },
+            {
+              "id": "7.4.2",
+              "title": "Observer"
+            },
+            {
+              "id": "7.4.3",
+              "title": "Command"
+            },
+            {
+              "id": "7.4.4",
+              "title": "State"
+            },
+            {
+              "id": "7.4.5",
+              "title": "Template method"
+            },
+            {
+              "id": "7.4.6",
+              "title": "Chain of responsibility"
+            },
+            {
+              "id": "7.4.7",
+              "title": "Mediator"
+            },
+            {
+              "id": "7.4.8",
+              "title": "Iterator"
+            },
+            {
+              "id": "7.4.9",
+              "title": "Visitor"
+            }
+          ]
+        },
+        {
+          "id": "7.5",
+          "title": "Dependency injection",
+          "lessons": [
+            {
+              "id": "7.5.1",
+              "title": "Coupling and why DI helps"
+            },
+            {
+              "id": "7.5.2",
+              "title": "Constructor injection"
+            },
+            {
+              "id": "7.5.3",
+              "title": "Lifetimes: transient, scoped, singleton"
+            },
+            {
+              "id": "7.5.4",
+              "title": "Microsoft.Extensions.DependencyInjection"
+            },
+            {
+              "id": "7.5.5",
+              "title": "Registering services"
+            },
+            {
+              "id": "7.5.6",
+              "title": "Keyed services"
+            },
+            {
+              "id": "7.5.7",
+              "title": "The generic host"
+            },
+            {
+              "id": "7.5.8",
+              "title": "Captive dependencies"
+            },
+            {
+              "id": "7.5.9",
+              "title": "Testing with DI"
+            }
+          ]
+        },
+        {
+          "id": "7.6",
+          "title": "Application architecture",
+          "lessons": [
+            {
+              "id": "7.6.1",
+              "title": "Layered architecture"
+            },
+            {
+              "id": "7.6.2",
+              "title": "Clean architecture"
+            },
+            {
+              "id": "7.6.3",
+              "title": "Vertical slices"
+            },
+            {
+              "id": "7.6.4",
+              "title": "CQRS"
+            },
+            {
+              "id": "7.6.5",
+              "title": "Domain-driven design basics"
+            },
+            {
+              "id": "7.6.6",
+              "title": "Entities, value objects and aggregates"
+            },
+            {
+              "id": "7.6.7",
+              "title": "Domain events"
+            },
+            {
+              "id": "7.6.8",
+              "title": "MVVM"
+            },
+            {
+              "id": "7.6.9",
+              "title": "Choosing an architecture"
+            }
+          ]
+        },
+        {
+          "id": "7.7",
+          "title": "Projects, packages and tooling",
+          "lessons": [
+            {
+              "id": "7.7.1",
+              "title": "Solutions and projects"
+            },
+            {
+              "id": "7.7.2",
+              "title": "Class libraries"
+            },
+            {
+              "id": "7.7.3",
+              "title": "Project references"
+            },
+            {
+              "id": "7.7.4",
+              "title": "NuGet packages"
+            },
+            {
+              "id": "7.7.5",
+              "title": "Versioning"
+            },
+            {
+              "id": "7.7.6",
+              "title": "The dotnet CLI"
+            },
+            {
+              "id": "7.7.7",
+              "title": "Analyzers and .editorconfig"
+            },
+            {
+              "id": "7.7.8",
+              "title": "Directory.Build.props"
+            }
+          ]
+        },
+        {
+          "id": "7.8",
+          "title": "Git and version control",
+          "lessons": [
+            {
+              "id": "7.8.1",
+              "title": "Why version control"
+            },
+            {
+              "id": "7.8.2",
+              "title": "Commits"
+            },
+            {
+              "id": "7.8.3",
+              "title": "Branches"
+            },
+            {
+              "id": "7.8.4",
+              "title": "Merging and conflicts"
+            },
+            {
+              "id": "7.8.5",
+              "title": "Remotes and GitHub"
+            },
+            {
+              "id": "7.8.6",
+              "title": "Pull requests"
+            },
+            {
+              "id": "7.8.7",
+              "title": "Good commit messages"
+            },
+            {
+              "id": "7.8.8",
+              "title": "Git from your phone"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 8,
+      "title": "Building real apps",
+      "band": "Professional",
+      "project": {
+        "title": "Full-stack task app: API, Blazor dashboard and Android app",
+        "hours": 50
+      },
+      "crmThread": "Give PocketCRM a web API, a Blazor admin dashboard and an Android front end.",
+      "units": [
+        {
+          "id": "8.1",
+          "title": "Great console apps",
+          "lessons": [
+            {
+              "id": "8.1.1",
+              "title": "Command-line arguments"
+            },
+            {
+              "id": "8.1.2",
+              "title": "System.CommandLine"
+            },
+            {
+              "id": "8.1.3",
+              "title": "Spectre.Console tables and prompts"
+            },
+            {
+              "id": "8.1.4",
+              "title": "Colours and progress bars"
+            },
+            {
+              "id": "8.1.5",
+              "title": "Packaging a .NET tool"
+            },
+            {
+              "id": "8.1.6",
+              "title": "Single-file and file-based apps"
+            }
+          ]
+        },
+        {
+          "id": "8.2",
+          "title": "How the web works",
+          "lessons": [
+            {
+              "id": "8.2.1",
+              "title": "HTTP requests and responses"
+            },
+            {
+              "id": "8.2.2",
+              "title": "Methods and status codes"
+            },
+            {
+              "id": "8.2.3",
+              "title": "Headers and cookies"
+            },
+            {
+              "id": "8.2.4",
+              "title": "JSON APIs"
+            },
+            {
+              "id": "8.2.5",
+              "title": "REST principles"
+            },
+            {
+              "id": "8.2.6",
+              "title": "Calling APIs with HttpClient"
+            }
+          ]
+        },
+        {
+          "id": "8.3",
+          "title": "ASP.NET Core minimal APIs",
+          "lessons": [
+            {
+              "id": "8.3.1",
+              "title": "Creating a web API"
+            },
+            {
+              "id": "8.3.2",
+              "title": "Routing"
+            },
+            {
+              "id": "8.3.3",
+              "title": "Route and query parameters"
+            },
+            {
+              "id": "8.3.4",
+              "title": "Request bodies"
+            },
+            {
+              "id": "8.3.5",
+              "title": "Results and status codes"
+            },
+            {
+              "id": "8.3.6",
+              "title": "Validation"
+            },
+            {
+              "id": "8.3.7",
+              "title": "The middleware pipeline"
+            },
+            {
+              "id": "8.3.8",
+              "title": "DI in APIs"
+            },
+            {
+              "id": "8.3.9",
+              "title": "OpenAPI documentation"
+            },
+            {
+              "id": "8.3.10",
+              "title": "ProblemDetails errors"
+            }
+          ]
+        },
+        {
+          "id": "8.4",
+          "title": "ASP.NET Core in depth",
+          "lessons": [
+            {
+              "id": "8.4.1",
+              "title": "Controllers"
+            },
+            {
+              "id": "8.4.2",
+              "title": "Filters"
+            },
+            {
+              "id": "8.4.3",
+              "title": "Per-environment configuration"
+            },
+            {
+              "id": "8.4.4",
+              "title": "Authentication basics"
+            },
+            {
+              "id": "8.4.5",
+              "title": "JWT bearer tokens"
+            },
+            {
+              "id": "8.4.6",
+              "title": "Authorization and policies"
+            },
+            {
+              "id": "8.4.7",
+              "title": "ASP.NET Core Identity"
+            },
+            {
+              "id": "8.4.8",
+              "title": "Rate limiting"
+            },
+            {
+              "id": "8.4.9",
+              "title": "Caching and output caching"
+            }
+          ]
+        },
+        {
+          "id": "8.5",
+          "title": "Real-time and services",
+          "lessons": [
+            {
+              "id": "8.5.1",
+              "title": "SignalR"
+            },
+            {
+              "id": "8.5.2",
+              "title": "WebSockets"
+            },
+            {
+              "id": "8.5.3",
+              "title": "gRPC"
+            },
+            {
+              "id": "8.5.4",
+              "title": "Background workers"
+            },
+            {
+              "id": "8.5.5",
+              "title": "Health checks"
+            }
+          ]
+        },
+        {
+          "id": "8.6",
+          "title": "Blazor",
+          "lessons": [
+            {
+              "id": "8.6.1",
+              "title": "What Blazor is"
+            },
+            {
+              "id": "8.6.2",
+              "title": "Components"
+            },
+            {
+              "id": "8.6.3",
+              "title": "Parameters and events"
+            },
+            {
+              "id": "8.6.4",
+              "title": "Data binding"
+            },
+            {
+              "id": "8.6.5",
+              "title": "Forms and validation"
+            },
+            {
+              "id": "8.6.6",
+              "title": "Routing"
+            },
+            {
+              "id": "8.6.7",
+              "title": "Render modes"
+            },
+            {
+              "id": "8.6.8",
+              "title": "Calling APIs"
+            },
+            {
+              "id": "8.6.9",
+              "title": "State management"
+            }
+          ]
+        },
+        {
+          "id": "8.7",
+          "title": ".NET MAUI for Android",
+          "lessons": [
+            {
+              "id": "8.7.1",
+              "title": "MAUI project structure"
+            },
+            {
+              "id": "8.7.2",
+              "title": "XAML basics"
+            },
+            {
+              "id": "8.7.3",
+              "title": "Layouts"
+            },
+            {
+              "id": "8.7.4",
+              "title": "Controls"
+            },
+            {
+              "id": "8.7.5",
+              "title": "Data binding"
+            },
+            {
+              "id": "8.7.6",
+              "title": "MVVM with the Community Toolkit"
+            },
+            {
+              "id": "8.7.7",
+              "title": "Shell navigation"
+            },
+            {
+              "id": "8.7.8",
+              "title": "Lists and CollectionView"
+            },
+            {
+              "id": "8.7.9",
+              "title": "Camera, location and notifications"
+            },
+            {
+              "id": "8.7.10",
+              "title": "Local storage"
+            },
+            {
+              "id": "8.7.11",
+              "title": "Themes and dark mode"
+            },
+            {
+              "id": "8.7.12",
+              "title": "Publishing to Google Play"
+            }
+          ]
+        },
+        {
+          "id": "8.8",
+          "title": "Integrations",
+          "lessons": [
+            {
+              "id": "8.8.1",
+              "title": "HttpClient best practices"
+            },
+            {
+              "id": "8.8.2",
+              "title": "Resilience and retries"
+            },
+            {
+              "id": "8.8.3",
+              "title": "OAuth sign-in"
+            },
+            {
+              "id": "8.8.4",
+              "title": "Sending email"
+            },
+            {
+              "id": "8.8.5",
+              "title": "Webhooks"
+            },
+            {
+              "id": "8.8.6",
+              "title": "Working with third-party APIs"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 9,
+      "title": "Advanced C# and performance",
+      "band": "Professional",
+      "project": {
+        "title": "Make a slow app 10x faster and ship a source generator",
+        "hours": 30
+      },
+      "crmThread": "Profile PocketCRM, cut allocations and startup time, generate mapping code.",
+      "units": [
+        {
+          "id": "9.1",
+          "title": "How .NET runs your code",
+          "lessons": [
+            {
+              "id": "9.1.1",
+              "title": "The CLR"
+            },
+            {
+              "id": "9.1.2",
+              "title": "IL and the JIT"
+            },
+            {
+              "id": "9.1.3",
+              "title": "Tiered compilation"
+            },
+            {
+              "id": "9.1.4",
+              "title": "Native AOT"
+            },
+            {
+              "id": "9.1.5",
+              "title": "Assemblies and metadata"
+            },
+            {
+              "id": "9.1.6",
+              "title": "Type loading"
+            },
+            {
+              "id": "9.1.7",
+              "title": "Trimming"
+            },
+            {
+              "id": "9.1.8",
+              "title": "CoreCLR and Mono on Android"
+            }
+          ]
+        },
+        {
+          "id": "9.2",
+          "title": "Memory and the garbage collector",
+          "lessons": [
+            {
+              "id": "9.2.1",
+              "title": "Stack vs heap revisited"
+            },
+            {
+              "id": "9.2.2",
+              "title": "Generations"
+            },
+            {
+              "id": "9.2.3",
+              "title": "The large object heap"
+            },
+            {
+              "id": "9.2.4",
+              "title": "Allocations and GC pressure"
+            },
+            {
+              "id": "9.2.5",
+              "title": "Weak references"
+            },
+            {
+              "id": "9.2.6",
+              "title": "Managed memory leaks"
+            },
+            {
+              "id": "9.2.7",
+              "title": "Diagnosing memory"
+            },
+            {
+              "id": "9.2.8",
+              "title": "GC modes"
+            }
+          ]
+        },
+        {
+          "id": "9.3",
+          "title": "High-performance C#",
+          "lessons": [
+            {
+              "id": "9.3.1",
+              "title": "Span<T>"
+            },
+            {
+              "id": "9.3.2",
+              "title": "ReadOnlySpan<T>"
+            },
+            {
+              "id": "9.3.3",
+              "title": "Memory<T>"
+            },
+            {
+              "id": "9.3.4",
+              "title": "stackalloc"
+            },
+            {
+              "id": "9.3.5",
+              "title": "ref returns and ref locals"
+            },
+            {
+              "id": "9.3.6",
+              "title": "ref fields and scoped"
+            },
+            {
+              "id": "9.3.7",
+              "title": "ref struct interfaces"
+            },
+            {
+              "id": "9.3.8",
+              "title": "ArrayPool and object pooling"
+            },
+            {
+              "id": "9.3.9",
+              "title": "Inline arrays"
+            },
+            {
+              "id": "9.3.10",
+              "title": "SearchValues"
+            },
+            {
+              "id": "9.3.11",
+              "title": "UTF-8 and string performance"
+            }
+          ]
+        },
+        {
+          "id": "9.4",
+          "title": "Benchmarking and profiling",
+          "lessons": [
+            {
+              "id": "9.4.1",
+              "title": "BenchmarkDotNet"
+            },
+            {
+              "id": "9.4.2",
+              "title": "Measuring allocations"
+            },
+            {
+              "id": "9.4.3",
+              "title": "Profilers"
+            },
+            {
+              "id": "9.4.4",
+              "title": "dotnet-counters and dotnet-trace"
+            },
+            {
+              "id": "9.4.5",
+              "title": "An optimisation workflow"
+            }
+          ]
+        },
+        {
+          "id": "9.5",
+          "title": "Reflection and attributes",
+          "lessons": [
+            {
+              "id": "9.5.1",
+              "title": "Reflection basics"
+            },
+            {
+              "id": "9.5.2",
+              "title": "Reading types and members"
+            },
+            {
+              "id": "9.5.3",
+              "title": "Invoking members dynamically"
+            },
+            {
+              "id": "9.5.4",
+              "title": "Attributes"
+            },
+            {
+              "id": "9.5.5",
+              "title": "Custom attributes"
+            },
+            {
+              "id": "9.5.6",
+              "title": "Caller info attributes"
+            },
+            {
+              "id": "9.5.7",
+              "title": "dynamic and the DLR"
+            },
+            {
+              "id": "9.5.8",
+              "title": "Reflection costs and AOT"
+            }
+          ]
+        },
+        {
+          "id": "9.6",
+          "title": "Metaprogramming",
+          "lessons": [
+            {
+              "id": "9.6.1",
+              "title": "Source generators"
+            },
+            {
+              "id": "9.6.2",
+              "title": "Incremental generators"
+            },
+            {
+              "id": "9.6.3",
+              "title": "Roslyn analyzers"
+            },
+            {
+              "id": "9.6.4",
+              "title": "Code fixes"
+            },
+            {
+              "id": "9.6.5",
+              "title": "Interceptors"
+            },
+            {
+              "id": "9.6.6",
+              "title": "Writing your own generator"
+            }
+          ]
+        },
+        {
+          "id": "9.7",
+          "title": "Unsafe code and interop",
+          "lessons": [
+            {
+              "id": "9.7.1",
+              "title": "Pointers and unsafe code"
+            },
+            {
+              "id": "9.7.2",
+              "title": "The new memory-safety model"
+            },
+            {
+              "id": "9.7.3",
+              "title": "fixed and pinning"
+            },
+            {
+              "id": "9.7.4",
+              "title": "Function pointers"
+            },
+            {
+              "id": "9.7.5",
+              "title": "P/Invoke"
+            },
+            {
+              "id": "9.7.6",
+              "title": "Marshalling"
+            },
+            {
+              "id": "9.7.7",
+              "title": "Native libraries on Android"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 10,
+      "title": "Professional skills",
+      "band": "Professional",
+      "project": {
+        "title": "Algorithm set plus a deployed, monitored API",
+        "hours": 40
+      },
+      "crmThread": "Security review, CI/CD pipeline and monitoring for PocketCRM.",
+      "units": [
+        {
+          "id": "10.1",
+          "title": "Algorithmic thinking",
+          "lessons": [
+            {
+              "id": "10.1.1",
+              "title": "Big-O notation"
+            },
+            {
+              "id": "10.1.2",
+              "title": "Time vs space"
+            },
+            {
+              "id": "10.1.3",
+              "title": "Analysing loops"
+            },
+            {
+              "id": "10.1.4",
+              "title": "Best, average and worst case"
+            },
+            {
+              "id": "10.1.5",
+              "title": "Amortised cost"
+            },
+            {
+              "id": "10.1.6",
+              "title": "Choosing data structures"
+            },
+            {
+              "id": "10.1.7",
+              "title": "Problem-solving patterns"
+            }
+          ]
+        },
+        {
+          "id": "10.2",
+          "title": "Data structures from scratch",
+          "lessons": [
+            {
+              "id": "10.2.1",
+              "title": "Dynamic arrays"
+            },
+            {
+              "id": "10.2.2",
+              "title": "Linked lists"
+            },
+            {
+              "id": "10.2.3",
+              "title": "Stacks and queues"
+            },
+            {
+              "id": "10.2.4",
+              "title": "Hash tables"
+            },
+            {
+              "id": "10.2.5",
+              "title": "Binary trees"
+            },
+            {
+              "id": "10.2.6",
+              "title": "Binary search trees"
+            },
+            {
+              "id": "10.2.7",
+              "title": "Heaps"
+            },
+            {
+              "id": "10.2.8",
+              "title": "Tries"
+            },
+            {
+              "id": "10.2.9",
+              "title": "Graphs"
+            },
+            {
+              "id": "10.2.10",
+              "title": "Disjoint sets"
+            }
+          ]
+        },
+        {
+          "id": "10.3",
+          "title": "Algorithms",
+          "lessons": [
+            {
+              "id": "10.3.1",
+              "title": "Linear and binary search"
+            },
+            {
+              "id": "10.3.2",
+              "title": "Simple sorts"
+            },
+            {
+              "id": "10.3.3",
+              "title": "Merge sort"
+            },
+            {
+              "id": "10.3.4",
+              "title": "Quicksort"
+            },
+            {
+              "id": "10.3.5",
+              "title": "Two pointers and sliding window"
+            },
+            {
+              "id": "10.3.6",
+              "title": "Backtracking"
+            },
+            {
+              "id": "10.3.7",
+              "title": "Breadth-first search"
+            },
+            {
+              "id": "10.3.8",
+              "title": "Depth-first search"
+            },
+            {
+              "id": "10.3.9",
+              "title": "Dijkstra's shortest path"
+            },
+            {
+              "id": "10.3.10",
+              "title": "Greedy algorithms"
+            },
+            {
+              "id": "10.3.11",
+              "title": "Dynamic programming"
+            },
+            {
+              "id": "10.3.12",
+              "title": "Dynamic programming practice"
+            }
+          ]
+        },
+        {
+          "id": "10.4",
+          "title": "Security",
+          "lessons": [
+            {
+              "id": "10.4.1",
+              "title": "Thinking like an attacker"
+            },
+            {
+              "id": "10.4.2",
+              "title": "OWASP Top 10"
+            },
+            {
+              "id": "10.4.3",
+              "title": "Input validation"
+            },
+            {
+              "id": "10.4.4",
+              "title": "SQL injection"
+            },
+            {
+              "id": "10.4.5",
+              "title": "Cross-site scripting"
+            },
+            {
+              "id": "10.4.6",
+              "title": "Password hashing"
+            },
+            {
+              "id": "10.4.7",
+              "title": "Encryption and Data Protection"
+            },
+            {
+              "id": "10.4.8",
+              "title": "Secrets management"
+            },
+            {
+              "id": "10.4.9",
+              "title": "Securing APIs and HTTPS"
+            }
+          ]
+        },
+        {
+          "id": "10.5",
+          "title": "DevOps and deployment",
+          "lessons": [
+            {
+              "id": "10.5.1",
+              "title": "Build and publish"
+            },
+            {
+              "id": "10.5.2",
+              "title": "Environments"
+            },
+            {
+              "id": "10.5.3",
+              "title": "Docker containers"
+            },
+            {
+              "id": "10.5.4",
+              "title": "CI with GitHub Actions"
+            },
+            {
+              "id": "10.5.5",
+              "title": "Tests in CI"
+            },
+            {
+              "id": "10.5.6",
+              "title": "Deploying to the cloud"
+            },
+            {
+              "id": "10.5.7",
+              "title": "Monitoring and logs"
+            },
+            {
+              "id": "10.5.8",
+              "title": "OpenTelemetry"
+            },
+            {
+              "id": "10.5.9",
+              "title": "Releasing mobile apps"
+            }
+          ]
+        },
+        {
+          "id": "10.6",
+          "title": "Working as a developer",
+          "lessons": [
+            {
+              "id": "10.6.1",
+              "title": "Reading documentation"
+            },
+            {
+              "id": "10.6.2",
+              "title": "Asking good questions"
+            },
+            {
+              "id": "10.6.3",
+              "title": "Estimating work"
+            },
+            {
+              "id": "10.6.4",
+              "title": "Writing specs"
+            },
+            {
+              "id": "10.6.5",
+              "title": "Code review etiquette"
+            },
+            {
+              "id": "10.6.6",
+              "title": "Contributing to open source"
+            },
+            {
+              "id": "10.6.7",
+              "title": "Keeping up with new C# releases"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "capstone": [
+    {
+      "stage": 1,
+      "title": "Requirements and design",
+      "scope": "users, stories, data model, screen flows",
+      "hours": 15
+    },
+    {
+      "stage": 2,
+      "title": "Domain model",
+      "scope": "contacts, companies, deals, pipeline stages, activities",
+      "hours": 25
+    },
+    {
+      "stage": 3,
+      "title": "Database",
+      "scope": "SQLite and EF Core, migrations, seed data",
+      "hours": 25
+    },
+    {
+      "stage": 4,
+      "title": "Core features",
+      "scope": "create, edit, delete, search, filters, tags, notes",
+      "hours": 35
+    },
+    {
+      "stage": 5,
+      "title": "Pipeline and deals",
+      "scope": "kanban board, stage history, forecasting",
+      "hours": 30
+    },
+    {
+      "stage": 6,
+      "title": "Tasks and reminders",
+      "scope": "follow-ups, due dates, background notifications",
+      "hours": 25
+    },
+    {
+      "stage": 7,
+      "title": "Activity timeline",
+      "scope": "every call, email and change in one feed, plus an audit log",
+      "hours": 20
+    },
+    {
+      "stage": 8,
+      "title": "Import and export",
+      "scope": "CSV, vCard and JSON backups",
+      "hours": 20
+    },
+    {
+      "stage": 9,
+      "title": "Reports and dashboards",
+      "scope": "LINQ aggregates, charts, sales metrics",
+      "hours": 30
+    },
+    {
+      "stage": 10,
+      "title": "Test suite",
+      "scope": "unit, integration and UI tests",
+      "hours": 30
+    },
+    {
+      "stage": 11,
+      "title": "Web API",
+      "scope": "ASP.NET Core with sign-in, roles and multiple users",
+      "hours": 40
+    },
+    {
+      "stage": 12,
+      "title": "Android app",
+      "scope": ".NET MAUI front end with offline-first sync",
+      "hours": 50
+    },
+    {
+      "stage": 13,
+      "title": "Email and integrations",
+      "scope": "send and log email, calendar, webhooks",
+      "hours": 25
+    },
+    {
+      "stage": 14,
+      "title": "Security, performance and polish",
+      "scope": "threat review, profiling, accessibility",
+      "hours": 25
+    },
+    {
+      "stage": 15,
+      "title": "Ship it",
+      "scope": "cloud hosting, CI/CD, Google Play internal release",
+      "hours": 25
+    }
+  ],
+  "electives": [
+    {
+      "title": "Games",
+      "scope": "Godot with C#, MonoGame and Unity scripting",
+      "hours": 60
+    },
+    {
+      "title": "AI-powered apps",
+      "scope": "calling language models, retrieval, agents with Microsoft.Extensions.AI",
+      "hours": 50
+    },
+    {
+      "title": "Desktop apps",
+      "scope": "Avalonia, WinUI and WPF",
+      "hours": 40
+    },
+    {
+      "title": "Cloud-native and microservices",
+      "scope": ".NET Aspire, messaging, containers",
+      "hours": 40
+    },
+    {
+      "title": "Data science and ML.NET",
+      "scope": "data wrangling, models, predictions",
+      "hours": 30
+    },
+    {
+      "title": "IoT and hardware",
+      "scope": ".NET IoT on Raspberry Pi, sensors, displays",
+      "hours": 30
+    },
+    {
+      "title": "WebAssembly",
+      "scope": "C# in the browser beyond Blazor",
+      "hours": 30
+    },
+    {
+      "title": "Developer tools and automation",
+      "scope": "CLI tools, file-based scripts, Roslyn tooling",
+      "hours": 30
+    }
+  ],
+  "totals": {
+    "units": 94,
+    "lessons": 765,
+    "lessonHours": 1530.0,
+    "unitBuildHours": 470.0,
+    "partProjectHours": 310,
+    "partsHours": 2310.0,
+    "capstoneHours": 420,
+    "electiveHours": 310,
+    "grandTotalHours": 3040.0
+  }
+}

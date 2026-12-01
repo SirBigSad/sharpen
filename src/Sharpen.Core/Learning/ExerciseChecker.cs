@@ -1,0 +1,135 @@
+using Sharpen.Core.Compilation;
+using Sharpen.Core.Execution;
+
+namespace Sharpen.Core.Learning;
+
+public enum CheckVerdict
+{
+    Passed,
+    WrongOutput,
+    MissingRequirement,
+    CompileError,
+    Crashed,
+    TimedOut,
+    Busy,
+}
+
+/// <summary>What happened when an exercise, drill or example was run.</summary>
+public sealed record CheckResult(
+    CheckVerdict Verdict,
+    string Message,
+    string Output,
+    IReadOnlyList<CodeDiagnostic> Diagnostics)
+{
+    public bool Passed => Verdict == CheckVerdict.Passed;
+}
+
+/// <summary>Compiles and runs learner code for lessons, and decides whether an exercise is solved.</summary>
+public sealed class ExerciseChecker(ICSharpCompiler compiler, IProgramRunner runner)
+{
+    /// <summary>Runs code and reports its output, with no expectations. Used for "Run" on examples.</summary>
+    public Task<CheckResult> RunAsync(string code, IReadOnlyList<string>? input = null, CancellationToken cancellationToken = default) =>
+        ExecuteAsync(code, input ?? [], expectedOutput: null, [], [], cancellationToken);
+
+    public Task<CheckResult> CheckAsync(Exercise exercise, string code, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(exercise);
+        return ExecuteAsync(code, exercise.Input, exercise.ExpectedOutput, exercise.MustContain, exercise.MustNotContain, cancellationToken);
+    }
+
+    public Task<CheckResult> CheckAsync(DebugDrill drill, string code, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(drill);
+        return ExecuteAsync(code, drill.Input, drill.ExpectedOutput, [], [], cancellationToken);
+    }
+
+    /// <summary>Normalises line endings and trailing spaces so only real differences count.</summary>
+    public static string NormalizeOutput(string output) =>
+        string.Join("\n", output.Replace("\r\n", "\n").Split('\n').Select(line => line.TrimEnd())).TrimEnd('\n');
+
+    private async Task<CheckResult> ExecuteAsync(
+        string code,
+        IReadOnlyList<string> input,
+        string? expectedOutput,
+        IReadOnlyList<string> mustContain,
+        IReadOnlyList<string> mustNotContain,
+        CancellationToken cancellationToken)
+    {
+        var missing = mustContain.FirstOrDefault(snippet => !code.Contains(snippet, StringComparison.Ordinal));
+        if (missing is not null)
+        {
+            return new CheckResult(CheckVerdict.MissingRequirement, $"This exercise asks you to use `{missing}`.", string.Empty, []);
+        }
+
+        var forbidden = mustNotContain.FirstOrDefault(snippet => code.Contains(snippet, StringComparison.Ordinal));
+        if (forbidden is not null)
+        {
+            return new CheckResult(CheckVerdict.MissingRequirement, $"Try solving it without `{forbidden}`.", string.Empty, []);
+        }
+
+        var compiled = await Task.Run(() => compiler.Compile([new SourceFile("Program.cs", code)], cancellationToken), cancellationToken)
+            .ConfigureAwait(false);
+        if (!compiled.Succeeded)
+        {
+            var errors = compiled.ErrorCount;
+            return new CheckResult(
+                CheckVerdict.CompileError,
+                errors == 1 ? "The code has 1 error." : $"The code has {errors} errors.",
+                string.Empty,
+                compiled.Diagnostics);
+        }
+
+        RunSession session;
+        try
+        {
+            session = runner.Start(compiled.Image!, RunOptions.Check(input));
+        }
+        catch (InvalidOperationException exception)
+        {
+            return new CheckResult(CheckVerdict.Busy, exception.Message, string.Empty, compiled.Diagnostics);
+        }
+
+        RunState state;
+        using (cancellationToken.Register(session.Stop))
+        {
+            state = await session.Completion.ConfigureAwait(false);
+        }
+
+        var transcript = string.Concat(session.Chunks.Select(c => c.Text));
+        var output = session.StandardOutput;
+
+        return state switch
+        {
+            RunState.TimedOut => new CheckResult(CheckVerdict.TimedOut, "The program ran for over 10 seconds. Is there a loop that never ends?", transcript, compiled.Diagnostics),
+            RunState.Failed => new CheckResult(CheckVerdict.Crashed, session.FailureMessage ?? "The program crashed.", transcript, compiled.Diagnostics),
+            RunState.Stopped => new CheckResult(CheckVerdict.Crashed, "The program was stopped.", transcript, compiled.Diagnostics),
+            _ when expectedOutput is null => new CheckResult(CheckVerdict.Passed, "Ran successfully.", transcript, compiled.Diagnostics),
+            _ when NormalizeOutput(output) == NormalizeOutput(expectedOutput) => new CheckResult(CheckVerdict.Passed, "Correct!", transcript, compiled.Diagnostics),
+            _ => new CheckResult(CheckVerdict.WrongOutput, DescribeDifference(output, expectedOutput), transcript, compiled.Diagnostics),
+        };
+    }
+
+    private static string DescribeDifference(string actual, string expected)
+    {
+        var actualLines = NormalizeOutput(actual).Split('\n');
+        var expectedLines = NormalizeOutput(expected).Split('\n');
+        for (var i = 0; i < Math.Max(actualLines.Length, expectedLines.Length); i++)
+        {
+            var got = i < actualLines.Length ? actualLines[i] : null;
+            var want = i < expectedLines.Length ? expectedLines[i] : null;
+            if (got == want)
+            {
+                continue;
+            }
+
+            return (got, want) switch
+            {
+                (null, _) => $"Line {i + 1} is missing. Expected: {want}",
+                (_, null) => $"There's an extra line {i + 1}: {got}",
+                _ => $"Line {i + 1} doesn't match.\nExpected: {want}\nYours:    {got}",
+            };
+        }
+
+        return "The output doesn't match.";
+    }
+}
