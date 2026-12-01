@@ -45,7 +45,8 @@ public class CompletionTests
 
         Assert.True(result.Items.Any(i => i.Label == "Length" && i.Kind == CompletionKind.Property), Labels(result));
         Assert.True(result.Items.Any(i => i.Label == "ToUpper"), Labels(result));
-        Assert.DoesNotContain(result.Items, i => i.Label == "Join");
+        // Static members belong after the type name (string.IsNullOrEmpty), not after a value.
+        Assert.DoesNotContain(result.Items, i => i.Label is "IsNullOrEmpty" or "Format");
 
         // The string's own members come before LINQ's extension methods.
         var labels = result.Items.Select(i => i.Label).ToList();
