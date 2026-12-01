@@ -32,8 +32,13 @@ internal sealed class KeyboardInsets : WindowInsetsAnimationCompat.Callback, IOn
         ViewCompat.SetWindowInsetsAnimationCallback(webView, tracker);
     }
 
-    public WindowInsetsCompat OnApplyWindowInsets(View view, WindowInsetsCompat insets)
+    public WindowInsetsCompat? OnApplyWindowInsets(View? view, WindowInsetsCompat? insets)
     {
+        if (view is null || insets is null)
+        {
+            return insets;
+        }
+
         // While the keyboard animates, Android sends its final position up front; following it would make the
         // page jump ahead of the keyboard. OnProgress follows the animation instead.
         if (!_animating)
@@ -45,9 +50,9 @@ internal sealed class KeyboardInsets : WindowInsetsAnimationCompat.Callback, IOn
         return ViewCompat.OnApplyWindowInsets(view, insets);
     }
 
-    public override void OnPrepare(WindowInsetsAnimationCompat animation)
+    public override void OnPrepare(WindowInsetsAnimationCompat? animation)
     {
-        if (IsKeyboard(animation))
+        if (animation is not null && IsKeyboard(animation))
         {
             _animating = true;
         }
@@ -55,15 +60,16 @@ internal sealed class KeyboardInsets : WindowInsetsAnimationCompat.Callback, IOn
         base.OnPrepare(animation);
     }
 
-    public override WindowInsetsCompat OnProgress(WindowInsetsCompat insets, IList<WindowInsetsAnimationCompat> runningAnimations)
+    public override WindowInsetsCompat OnProgress(WindowInsetsCompat? insets, IList<WindowInsetsAnimationCompat>? runningAnimations)
     {
+        ArgumentNullException.ThrowIfNull(insets);
         Report(insets);
         return insets;
     }
 
-    public override void OnEnd(WindowInsetsAnimationCompat animation)
+    public override void OnEnd(WindowInsetsAnimationCompat? animation)
     {
-        if (IsKeyboard(animation))
+        if (animation is not null && IsKeyboard(animation))
         {
             _animating = false;
             if (ViewCompat.GetRootWindowInsets(_webView) is { } settled)
@@ -86,7 +92,7 @@ internal sealed class KeyboardInsets : WindowInsetsAnimationCompat.Callback, IOn
             return;
         }
 
-        var keyboardTop = window.Height - insets.GetInsets(WindowInsetsCompat.Type.Ime()).Bottom;
+        var keyboardTop = window.Height - (insets.GetInsets(WindowInsetsCompat.Type.Ime())?.Bottom ?? 0);
         var location = new int[2];
         _webView.GetLocationInWindow(location);
         var covered = Math.Max(0, location[1] + _webView.Height - keyboardTop);
