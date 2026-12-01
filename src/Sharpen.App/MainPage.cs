@@ -9,17 +9,22 @@ public sealed class MainPage : ContentPage
     {
         BackgroundColor = Color.FromArgb("#0E0F13");
 
-        // .NET 10 pages draw edge to edge by default, so the keyboard covered the bottom of the app.
-        // "All" keeps the page clear of the system bars and the keyboard: when the keyboard opens the
-        // web view shrinks, and the code keys ride on top of it.
-        SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.All);
-
         var webView = new BlazorWebView { HostPage = "wwwroot/index.html" };
         webView.RootComponents.Add(new RootComponent
         {
             Selector = "#app",
             ComponentType = typeof(Components.Routes),
         });
+
+        // The page draws edge to edge (the CSS handles the status bar), so the keyboard slides over it.
+        // KeyboardInsets reports how far, and the page lifts its content, code keys included, above it.
+        webView.HandlerChanged += (_, _) =>
+        {
+            if (webView.Handler?.PlatformView is global::Android.Webkit.WebView platformView)
+            {
+                KeyboardInsets.Attach(platformView);
+            }
+        };
 
         Content = webView;
     }

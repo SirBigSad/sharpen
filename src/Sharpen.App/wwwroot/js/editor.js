@@ -620,14 +620,29 @@
     }
   };
 
-  // Hide the tab bar while the on-screen keyboard is open, to give the code more room.
+  // ----- On-screen keyboard -----
+  // The app draws edge to edge, so the keyboard slides over the page instead of shrinking it.
+  // The Android side reports how much of the page it covers (setKeyboardInset); the page lifts
+  // everything above it with the --keyboard-inset variable and hides the tab bar for more room.
+  // Where the page is resized instead (older Android), the viewport check below spots the keyboard.
+  let keyboardInset = 0;
   let tallest = window.innerHeight;
+
   function updateKeyboardState() {
     const height = window.visualViewport ? window.visualViewport.height : window.innerHeight;
     const focused = document.activeElement && /^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName);
     if (!focused) tallest = Math.max(tallest, height);
-    document.body.classList.toggle('keyboard-open', !!focused && height < tallest * 0.8);
+    const resized = !!focused && height < tallest * 0.8;
+    document.body.classList.toggle('keyboard-open', keyboardInset > 0 || resized);
   }
+
+  ui.setKeyboardInset = function (pixels) {
+    keyboardInset = Math.max(0, Math.round(Number(pixels) || 0));
+    document.documentElement.style.setProperty('--keyboard-inset', keyboardInset + 'px');
+    updateKeyboardState();
+    editors.forEach(function (state) { positionPopup(state); });
+  };
+
   (window.visualViewport || window).addEventListener('resize', updateKeyboardState);
   window.addEventListener('orientationchange', function () { tallest = 0; setTimeout(updateKeyboardState, 300); });
   document.addEventListener('focusin', function () { setTimeout(updateKeyboardState, 300); });
