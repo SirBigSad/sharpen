@@ -13,13 +13,16 @@ public class CompletionTests
     private static CompletionList CompleteAtEnd(string code) =>
         Engine.Complete([new SourceFile("Program.cs", code)], "Program.cs", code.Length);
 
+    private static string Labels(CompletionList list) => string.Join(", ", list.Items.Select(i => i.Label));
+
     [Fact]
-    public void Lists_members_after_a_dot()
+    public void Lists_every_member_after_a_dot()
     {
         var result = CompleteAtEnd("Console.");
 
-        Assert.Contains(result.Items, i => i.Label == "WriteLine" && i.Kind == CompletionKind.Method);
-        Assert.Contains(result.Items, i => i.Label == "ReadLine");
+        Assert.True(result.Items.Any(i => i.Label == "WriteLine" && i.Kind == CompletionKind.Method), Labels(result));
+        Assert.True(result.Items.Any(i => i.Label == "ReadLine"), Labels(result));
+        Assert.True(result.Items.Any(i => i.Label == "Title" && i.Kind == CompletionKind.Property), Labels(result));
     }
 
     [Fact]
@@ -40,9 +43,13 @@ public class CompletionTests
     {
         var result = CompleteAtEnd("var name = \"Ada\";\nname.");
 
-        Assert.Contains(result.Items, i => i.Label == "Length" && i.Kind == CompletionKind.Property);
-        Assert.Contains(result.Items, i => i.Label == "ToUpper");
+        Assert.True(result.Items.Any(i => i.Label == "Length" && i.Kind == CompletionKind.Property), Labels(result));
+        Assert.True(result.Items.Any(i => i.Label == "ToUpper"), Labels(result));
         Assert.DoesNotContain(result.Items, i => i.Label == "Join");
+
+        // The string's own members come before LINQ's extension methods.
+        var labels = result.Items.Select(i => i.Label).ToList();
+        Assert.True(labels.IndexOf("Length") < labels.IndexOf("Select"), Labels(result));
     }
 
     [Fact]

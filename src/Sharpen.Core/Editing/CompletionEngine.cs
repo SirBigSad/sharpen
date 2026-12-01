@@ -44,7 +44,11 @@ public sealed record CompletionList(int Start, int Length, IReadOnlyList<Complet
 /// </summary>
 public sealed class CompletionEngine(CompilationFactory factory)
 {
-    private const int MaxItems = 40;
+    /// <summary>
+    /// Enough for every member of a big type such as <c>string</c> plus LINQ, so nothing is cut off right after
+    /// a dot. The editor narrows the list itself as more letters are typed.
+    /// </summary>
+    private const int MaxItems = 300;
 
     private static readonly string[] Keywords =
     [
@@ -98,18 +102,25 @@ public sealed class CompletionEngine(CompilationFactory factory)
             ? MembersAfterDot(model, root.FindToken(start - 1), position)
             : model.LookupSymbols(start);
 
+        var keywords = afterDot
+            ? Enumerable.Empty<(CompletionItem Item, bool IsExtension)>()
+            : Keywords.Select(k => (Item: new CompletionItem(k, CompletionKind.Keyword, "keyword"), IsExtension: false));
+
+        // A type's own members come before extension methods, so "name." shows Length and ToUpper before LINQ.
         var items = symbols
             .Where(s => IsSuggestible(s, model, position))
             .GroupBy(s => s.Name, StringComparer.Ordinal)
-            .Select(group => ToItem(group.ToList(), model, position))
-            .Concat(afterDot ? Enumerable.Empty<CompletionItem>() : Keywords.Select(k => new CompletionItem(k, CompletionKind.Keyword, "keyword")))
-            .Where(item => item.Label.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-            .GroupBy(item => item.Label, StringComparer.Ordinal)
+            .Select(group => (Item: ToItem(group.ToList(), model, position), IsExtension: group.All(IsExtensionMethod)))
+            .Concat(keywords)
+            .Where(x => x.Item.Label.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            .GroupBy(x => x.Item.Label, StringComparer.Ordinal)
             .Select(group => group.First())
-            .OrderBy(item => item.Label.StartsWith(prefix, StringComparison.Ordinal) ? 0 : 1)
-            .ThenBy(item => Rank(item.Kind))
-            .ThenBy(item => item.Label, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(x => x.Item.Label.StartsWith(prefix, StringComparison.Ordinal) ? 0 : 1)
+            .ThenBy(x => x.IsExtension)
+            .ThenBy(x => Rank(x.Item.Kind))
+            .ThenBy(x => x.Item.Label, StringComparer.OrdinalIgnoreCase)
             .Take(MaxItems)
+            .Select(x => x.Item)
             .ToList();
 
         return items.Count == 0 ? CompletionList.Empty : new CompletionList(start, position - start, items);
@@ -173,6 +184,8 @@ public sealed class CompletionEngine(CompilationFactory factory)
 
         return new CompletionItem(first.Name, KindOf(first), detail);
     }
+
+    private static bool IsExtensionMethod(ISymbol symbol) => symbol is IMethodSymbol { ReducedFrom: not null };
 
     private static CompletionKind KindOf(ISymbol symbol) => symbol switch
     {
