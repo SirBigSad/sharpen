@@ -1,0 +1,219 @@
+@page "/learn"
+@inject CurriculumCatalog Catalog
+@inject ILessonLibrary Library
+@inject ProgressService Progress
+
+<header class="page-header">
+    <h1 class="page-title">Learn C#</h1>
+</header>
+
+<div class="segmented page-segmented" role="tablist" aria-label="Learn sections">
+    <button type="button" role="tab" aria-selected="@(_tab == Tab.Path ? "true" : "false")" class="@(_tab == Tab.Path ? "active" : "")" @onclick="() => _tab = Tab.Path">Path</button>
+    <button type="button" role="tab" aria-selected="@(_tab == Tab.Review ? "true" : "false")" class="@(_tab == Tab.Review ? "active" : "")" @onclick="() => _tab = Tab.Review">
+        Review
+        @if (_dueCount > 0)
+        {
+            <span class="count accent">@_dueCount</span>
+        }
+    </button>
+    <button type="button" role="tab" aria-selected="@(_tab == Tab.Projects ? "true" : "false")" class="@(_tab == Tab.Projects ? "active" : "")" @onclick="() => _tab = Tab.Projects">Projects</button>
+</div>
+
+@if (_completed is null)
+{
+    <main class="page-scroll"><p class="muted center">Loading…</p></main>
+}
+else if (_tab == Tab.Path)
+{
+    <main class="page-scroll stack">
+        <section class="card" aria-label="Course progress">
+            <div class="eyebrow">ZERO TO CRM</div>
+            <div class="stats">
+                <span><b>@Catalog.Lessons.Count.ToString("N0", CultureInfo.InvariantCulture)</b> lessons</span>
+                <span><b>@Catalog.Map.Totals.Units</b> units</span>
+                <span><b>~@Catalog.Map.Totals.GrandTotalHours.ToString("N0", CultureInfo.InvariantCulture)</b> hours</span>
+            </div>
+            <div class="progress"><div class="progress-fill" style="width: @Percent(_completed.Count, Catalog.Lessons.Count)%"></div></div>
+            <div class="muted small">@_completed.Count.ToString("N0", CultureInfo.InvariantCulture) of @Catalog.Lessons.Count.ToString("N0", CultureInfo.InvariantCulture) lessons done · @Library.WrittenLessonCount written so far</div>
+        </section>
+
+        @if (_next is not null)
+        {
+            <a class="card card-accent up-next" href="@($"lesson/{_next.Lesson.Id}")">
+                <span class="up-next-text">
+                    <span class="accent-text small strong">Up next · @_next.Unit.Id @_next.Unit.Title · @_next.LessonNumber of @_next.Unit.Lessons.Count</span>
+                    <span class="card-title">@_next.Lesson.Title</span>
+                </span>
+                <span class="pill">Resume</span>
+            </a>
+        }
+
+        <h2 class="section-title">@Catalog.Parts.Count Parts, then the capstone</h2>
+
+        @foreach (var part in Catalog.Parts)
+        {
+            var done = part.Units.SelectMany(u => u.Lessons).Count(l => _completed.Contains(l.Id));
+            var expanded = _expandedParts.Contains(part.Number);
+            <section class="part @(expanded ? "expanded" : "")">
+                <button type="button" class="part-head" @onclick="() => TogglePart(part.Number)" aria-expanded="@(expanded ? "true" : "false")">
+                    <span class="part-badge @(done == part.LessonCount ? "done" : done > 0 ? "current" : "")">
+                        @if (done == part.LessonCount)
+                        {
+                            <Icon Name="check" Size="15" StrokeWidth="3" />
+                        }
+                        else
+                        {
+                            <text>@part.Number</text>
+                        }
+                    </span>
+                    <span class="part-text">
+                        <span class="part-title">Part @part.Number · @part.Title</span>
+                        <span class="part-meta">@part.Units.Count units · @part.LessonCount lessons · @part.EstimatedHours.ToString("N0", CultureInfo.InvariantCulture) h · @part.Band</span>
+                        @if (done > 0 && done < part.LessonCount)
+                        {
+                            <span class="progress thin"><span class="progress-fill" style="width: @Percent(done, part.LessonCount)%"></span></span>
+                        }
+                    </span>
+                    <Icon Name="@(expanded ? "down" : "chevron")" Size="16" Class="muted" />
+                </button>
+
+                @if (expanded)
+                {
+                    <div class="units">
+                        @foreach (var unit in part.Units)
+                        {
+                            var unitDone = unit.Lessons.Count(l => _completed.Contains(l.Id));
+                            var unitOpen = _expandedUnits.Contains(unit.Id);
+                            <button type="button" class="unit-row" @onclick="() => ToggleUnit(unit.Id)" aria-expanded="@(unitOpen ? "true" : "false")">
+                                <span class="unit-title">@unit.Id @unit.Title</span>
+                                <span class="unit-count @(unitDone == unit.Lessons.Count ? "good-text" : "")">@unitDone/@unit.Lessons.Count</span>
+                            </button>
+                            if (unitOpen)
+                            {
+                                <div class="lessons">
+                                    @foreach (var lesson in unit.Lessons)
+                                    {
+                                        var complete = _completed.Contains(lesson.Id);
+                                        var written = Library.HasContent(lesson.Id);
+                                        <a class="lesson-row @(complete ? "complete" : "") @(written ? "" : "unwritten")" href="@($"lesson/{lesson.Id}")">
+                                            <span class="lesson-status" aria-hidden="true">
+                                                @if (complete)
+                                                {
+                                                    <Icon Name="check" Size="14" StrokeWidth="3" />
+                                                }
+                                            </span>
+                                            <span class="lesson-title">@lesson.Id · @lesson.Title</span>
+                                            @if (!written)
+                                            {
+                                                <span class="soon">Soon</span>
+                                            }
+                                        </a>
+                                    }
+                                </div>
+                            }
+                        }
+                        <div class="part-project">
+                            <span class="eyebrow">PART PROJECT · ABOUT @part.Project.Hours H</span>
+                            <span>@part.Project.Title</span>
+                            <span class="muted small">PocketCRM: @part.CrmThread</span>
+                        </div>
+                    </div>
+                }
+            </section>
+        }
+
+        <section class="card capstone">
+            <div class="eyebrow warn-text">CAPSTONE · ABOUT @Catalog.Map.Totals.CapstoneHours.ToString("N0", CultureInfo.InvariantCulture) H</div>
+            <div class="card-title">PocketCRM, start to finish</div>
+            <p class="muted">@Catalog.Map.Capstone.Count stages: database, pipeline, reminders, reports, web API, Android app, then ship it. Unlocks after Part @Catalog.Parts.Count.</p>
+        </section>
+    </main>
+}
+else if (_tab == Tab.Review)
+{
+    <main class="page-scroll stack">
+        <ReviewDeck />
+    </main>
+}
+else
+{
+    <main class="page-scroll stack">
+        @foreach (var part in Catalog.Parts)
+        {
+            var unlocked = part.Units.SelectMany(u => u.Lessons).All(l => _completed.Contains(l.Id));
+            <div class="card row-card">
+                <span class="row-card-text">
+                    <span class="muted small">Part @part.Number project · about @part.Project.Hours h</span>
+                    <span class="strong">@part.Project.Title</span>
+                </span>
+                @if (unlocked)
+                {
+                    <span class="good-text small strong">Unlocked</span>
+                }
+                else
+                {
+                    <span class="muted small">After @(part.Units[^1].Id)</span>
+                }
+            </div>
+        }
+        <section class="card capstone">
+            <div class="eyebrow warn-text">CAPSTONE STAGES</div>
+            <ol class="capstone-stages">
+                @foreach (var stage in Catalog.Map.Capstone)
+                {
+                    <li><strong>@stage.Title</strong> (@stage.Hours h): @stage.Scope</li>
+                }
+            </ol>
+        </section>
+        <section class="card">
+            <div class="eyebrow">ELECTIVES · OPTIONAL</div>
+            @foreach (var elective in Catalog.Map.Electives)
+            {
+                <p><strong>@elective.Title</strong> (@elective.Hours h): @elective.Scope</p>
+            }
+        </section>
+    </main>
+}
+
+@code {
+    private enum Tab { Path, Review, Projects }
+
+    private Tab _tab;
+    private IReadOnlySet<string>? _completed;
+    private LessonLocation? _next;
+    private int _dueCount;
+    private readonly HashSet<int> _expandedParts = [];
+    private readonly HashSet<string> _expandedUnits = new(StringComparer.Ordinal);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _completed = await Progress.CompletedLessonsAsync();
+        _next = await Progress.NextLessonAsync();
+        _dueCount = (await Progress.DueCardsAsync()).Count;
+
+        if (_next is not null)
+        {
+            _expandedParts.Add(_next.Part.Number);
+            _expandedUnits.Add(_next.Unit.Id);
+        }
+    }
+
+    private void TogglePart(int number)
+    {
+        if (!_expandedParts.Remove(number))
+        {
+            _expandedParts.Add(number);
+        }
+    }
+
+    private void ToggleUnit(string id)
+    {
+        if (!_expandedUnits.Remove(id))
+        {
+            _expandedUnits.Add(id);
+        }
+    }
+
+    private static string Percent(int value, int total) =>
+        (total == 0 ? 0 : Math.Round(100.0 * value / total, 1)).ToString(CultureInfo.InvariantCulture);
+}

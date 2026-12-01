@@ -1,0 +1,28 @@
+@inject ErrorExplainer Explainer
+
+@* What happened when code was checked or run: verdict, output and any errors explained. *@
+<div class="result @(Result.Passed ? "good" : "bad")" role="status">
+    <div class="result-title">
+        <Icon Name="@(Result.Passed ? "check" : "alert")" Size="16" />
+        <span>@Result.Message</span>
+    </div>
+
+    @foreach (var diagnostic in Result.Diagnostics.Where(d => d.Severity == IssueSeverity.Error).Take(3))
+    {
+        <ProblemCard Diagnostic="diagnostic" Compact="true" />
+    }
+
+    @if (Result.Verdict == CheckVerdict.Crashed && Explainer.ExplainException(Result.Message) is { } crash)
+    {
+        <p class="result-explain"><strong>@crash.Title.</strong> @crash.PlainEnglish @crash.HowToFix</p>
+    }
+
+    @if (!string.IsNullOrEmpty(Result.Output))
+    {
+        <div class="console console-small">@Result.Output</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public CheckResult Result { get; set; } = default!;
+}

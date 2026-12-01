@@ -1,0 +1,57 @@
+@* A multiple-choice question, used for both "Predict" and the quick-check quiz. *@
+<section class="card choice">
+    @if (!string.IsNullOrEmpty(Code))
+    {
+        <CodeBlock Code="@Code" />
+    }
+    <p class="choice-question">@Question</p>
+    <div class="choice-options" role="radiogroup" aria-label="Answers">
+        @foreach (var index in _order)
+        {
+            var option = Options[index];
+            <button type="button" role="radio" aria-checked="@(_picked == index ? "true" : "false")"
+                    class="choice-option @OptionClass(index)" disabled="@(_picked is not null)"
+                    @onclick="() => Pick(index)">
+                <span class="choice-dot" aria-hidden="true"></span>
+                <span>@option</span>
+            </button>
+        }
+    </div>
+    @if (_picked is { } picked)
+    {
+        <div class="feedback @(picked == CorrectIndex ? "good" : "bad")" role="status">
+            <strong>@(picked == CorrectIndex ? "Right." : "Not quite.")</strong>
+            @Explanation
+        </div>
+    }
+</section>
+
+@code {
+    private int[] _order = [];
+    private int? _picked;
+
+    /// <summary>Stable identity, used to shuffle the options the same way every visit.</summary>
+    [Parameter, EditorRequired] public string ShuffleKey { get; set; } = string.Empty;
+
+    [Parameter] public string? Code { get; set; }
+
+    [Parameter, EditorRequired] public string Question { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public IReadOnlyList<string> Options { get; set; } = [];
+
+    [Parameter] public int CorrectIndex { get; set; }
+
+    [Parameter, EditorRequired] public string Explanation { get; set; } = string.Empty;
+
+    protected override void OnParametersSet() => _order = OptionOrder.For(ShuffleKey, Options.Count);
+
+    private void Pick(int index) => _picked ??= index;
+
+    private string OptionClass(int index) => _picked switch
+    {
+        null => string.Empty,
+        _ when index == CorrectIndex => "correct",
+        var picked when picked == index => "wrong",
+        _ => "dim",
+    };
+}

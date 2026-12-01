@@ -1,0 +1,287 @@
+@page "/run/{ProjectId}"
+@implements IDisposable
+@inject RunCoordinator Runs
+@inject IProjectStore Projects
+@inject ErrorExplainer Explainer
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<header class="page-header compact">
+    <a class="icon-btn" href="@($"editor/{ProjectId}")" aria-label="Back to the editor"><Icon Name="back" Size="22" StrokeWidth="2.2" /></a>
+    <div class="header-text">
+        <span class="header-title">Run</span>
+        <span class="header-sub">@(Runs.ProjectName ?? "Project")</span>
+    </div>
+    @if (IsMine && Runs.Phase == RunPhase.Running)
+    {
+        <button type="button" class="btn btn-stop" @onclick="Runs.Stop"><span class="stop-square" aria-hidden="true"></span>Stop</button>
+    }
+    else
+    {
+        <button type="button" class="icon-btn" aria-label="Run again" disabled="@(IsMine && Runs.IsActive)" @onclick="RunAgainAsync"><Icon Name="refresh" Size="20" /></button>
+    }
+</header>
+
+<div class="run-top">
+    <div class="status-line">
+        <span class="dot dot-@StatusTone" aria-hidden="true"></span>
+        <span>@StatusText</span>
+    </div>
+    <div class="segmented" role="tablist" aria-label="Run panels">
+        <button type="button" role="tab" aria-selected="@(!_showProblems ? "true" : "false")" class="@(!_showProblems ? "active" : "")" @onclick="() => _showProblems = false">Output</button>
+        <button type="button" role="tab" aria-selected="@(_showProblems ? "true" : "false")" class="@(_showProblems ? "active" : "")" @onclick="() => _showProblems = true">
+            Problems
+            @if (ProblemCount > 0)
+            {
+                <span class="count">@ProblemCount</span>
+            }
+        </button>
+    </div>
+</div>
+
+@if (!IsMine)
+{
+    <main class="page-scroll center-content">
+        <div class="empty">
+            <p class="muted">Nothing has run for this project yet.</p>
+            <button type="button" class="btn btn-primary" @onclick="RunAgainAsync"><Icon Name="play" Size="14" /> Run it</button>
+        </div>
+    </main>
+}
+else if (_showProblems)
+{
+    <main class="page-scroll stack">
+        @if (Runs.LastCompile is { } compile && compile.Diagnostics.Count > 0)
+        {
+            foreach (var diagnostic in compile.Diagnostics)
+            {
+                <ProblemCard Diagnostic="diagnostic" OnGoToLine="GoToLine" />
+            }
+        }
+        else
+        {
+            <p class="muted center">No problems. Nice.</p>
+        }
+    </main>
+}
+else
+{
+    <main class="run-output">
+        @if (Runs.LastCompile is { Succeeded: false } failed)
+        {
+            <button type="button" class="banner banner-error" @onclick="() => _showProblems = true">
+                <Icon Name="alert" Size="17" />
+                <span>@Display.Plural(failed.ErrorCount, "error") stopped the build. Tap to see them explained.</span>
+            </button>
+        }
+        else if (Runs.LastCompile is { WarningCount: > 0 } warned)
+        {
+            <button type="button" class="banner banner-warning" @onclick="() => _showProblems = true">
+                <Icon Name="alert" Size="17" />
+                <span>@Display.Plural(warned.WarningCount, "warning"). Tap for plain-English explanations.</span>
+            </button>
+        }
+
+        <div class="console" @ref="_console" aria-live="polite">
+            @foreach (var segment in Segments)
+            {
+                <span class="@($"out-{segment.Kind.ToString().ToLowerInvariant()}")">@segment.Text</span>
+            }
+            @if (Runs.Phase == RunPhase.Running && Runs.Session?.IsWaitingForInput == true)
+            {
+                <span class="caret" aria-hidden="true"></span>
+            }
+        </div>
+
+        @if (Runs.Session is { State: RunState.Failed } crashed && crashed.FailureMessage is { } failure)
+        {
+            var explanation = Explainer.ExplainException(failure);
+            <section class="card crash">
+                <div class="eyebrow danger-text">THE PROGRAM CRASHED</div>
+                <p class="mono small">@failure.Split('\n')[0]</p>
+                @if (explanation is not null)
+                {
+                    <p><strong>@explanation.Title.</strong> @explanation.PlainEnglish</p>
+                    <p><strong>Fix:</strong> @explanation.HowToFix</p>
+                    if (explanation.LessonId is { } lessonId)
+                    {
+                        <a class="btn btn-secondary" href="@($"lesson/{lessonId}")">Learn why</a>
+                    }
+                }
+            </section>
+        }
+
+        @if (!string.IsNullOrEmpty(Runs.StartError))
+        {
+            <p class="field-error">@Runs.StartError</p>
+        }
+
+        @if (Runs.Phase == RunPhase.Running)
+        {
+            <div class="input-row">
+                <input class="field mono" placeholder="Type input, press Enter" aria-label="Console input"
+                       @bind="_input" @bind:event="oninput" @onkeydown="OnInputKeyAsync"
+                       autocomplete="off" autocapitalize="off" spellcheck="false" />
+                <button type="button" class="btn btn-primary btn-square" aria-label="Send input" @onclick="SendAsync">
+                    <Icon Name="send" Size="18" StrokeWidth="2.4" />
+                </button>
+            </div>
+        }
+    </main>
+}
+
+@code {
+    private ElementReference _console;
+    private string _input = string.Empty;
+    private bool _showProblems;
+    private bool _autoSwitched;
+    private int _renderQueued;
+
+    [Parameter] public string ProjectId { get; set; } = string.Empty;
+
+    private bool IsMine => Runs.ProjectId == ProjectId && Runs.Phase != RunPhase.Idle;
+
+    private int ProblemCount => IsMine ? Runs.LastCompile?.Diagnostics.Count ?? 0 : 0;
+
+    private string StatusTone => (Runs.Phase, Runs.LastCompile?.Succeeded, Runs.Session?.State) switch
+    {
+        (RunPhase.Compiling, _, _) => "busy",
+        (_, false, _) => "error",
+        (RunPhase.Running, _, _) => "good",
+        (_, _, RunState.Failed or RunState.TimedOut) => "error",
+        (_, _, RunState.Stopped) => "warn",
+        _ => "good",
+    };
+
+    private string StatusText
+    {
+        get
+        {
+            if (!IsMine)
+            {
+                return "Ready";
+            }
+
+            var compile = Runs.LastCompile;
+            var session = Runs.Session;
+            if (Runs.Phase == RunPhase.Compiling || compile is null)
+            {
+                return "Compiling…";
+            }
+
+            if (!compile.Succeeded)
+            {
+                return $"Build failed · {Display.Plural(compile.ErrorCount, "error")}";
+            }
+
+            var warnings = compile.WarningCount > 0 ? $" · {Display.Plural(compile.WarningCount, "warning")}" : string.Empty;
+            return session?.State switch
+            {
+                RunState.Running => session.IsWaitingForInput ? $"Waiting for input{warnings}" : $"Running{warnings}",
+                RunState.Completed => $"Finished in {session.Elapsed.TotalSeconds:0.0}s{warnings}",
+                RunState.Failed => "Crashed",
+                RunState.Stopped => "Stopped",
+                RunState.TimedOut => "Timed out",
+                _ => $"Built{warnings}",
+            };
+        }
+    }
+
+    /// <summary>Consecutive output of the same kind merged, so the console renders as few elements as possible.</summary>
+    private IEnumerable<OutputChunk> Segments
+    {
+        get
+        {
+            if (!IsMine || Runs.Session is null)
+            {
+                yield break;
+            }
+
+            OutputKind? kind = null;
+            var text = new System.Text.StringBuilder();
+            foreach (var chunk in Runs.Session.Chunks)
+            {
+                if (kind is not null && chunk.Kind != kind)
+                {
+                    yield return new OutputChunk(text.ToString(), kind.Value);
+                    text.Clear();
+                }
+
+                kind = chunk.Kind;
+                text.Append(chunk.Text);
+            }
+
+            if (kind is not null)
+            {
+                yield return new OutputChunk(text.ToString(), kind.Value);
+            }
+        }
+    }
+
+    protected override void OnInitialized() => Runs.Changed += OnRunChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (IsMine && !_showProblems)
+        {
+            await JS.InvokeVoidAsync("Sharpen.ui.scrollToBottom", _console);
+        }
+    }
+
+    private void OnRunChanged() => _ = RenderSoonAsync();
+
+    /// <summary>Output can arrive thousands of times a second; re-render at most every 50 ms.</summary>
+    private async Task RenderSoonAsync()
+    {
+        if (Interlocked.Exchange(ref _renderQueued, 1) == 1)
+        {
+            return;
+        }
+
+        await Task.Delay(50);
+        Interlocked.Exchange(ref _renderQueued, 0);
+        await InvokeAsync(() =>
+        {
+            if (!_autoSwitched && IsMine && Runs.LastCompile is { Succeeded: false })
+            {
+                _autoSwitched = true;
+                _showProblems = true;
+            }
+
+            StateHasChanged();
+        });
+    }
+
+    private async Task RunAgainAsync()
+    {
+        var project = await Projects.LoadAsync(ProjectId);
+        if (project is null)
+        {
+            return;
+        }
+
+        _autoSwitched = false;
+        _showProblems = false;
+        _ = Runs.RunAsync(project);
+    }
+
+    private async Task OnInputKeyAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await SendAsync();
+        }
+    }
+
+    private Task SendAsync()
+    {
+        Runs.SendInput(_input);
+        _input = string.Empty;
+        return Task.CompletedTask;
+    }
+
+    private void GoToLine(CodeDiagnostic diagnostic) =>
+        Navigation.NavigateTo($"editor/{ProjectId}?file={Uri.EscapeDataString(diagnostic.FileName)}&line={diagnostic.Line}");
+
+    public void Dispose() => Runs.Changed -= OnRunChanged;
+}

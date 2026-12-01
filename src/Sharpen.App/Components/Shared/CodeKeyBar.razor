@@ -1,0 +1,52 @@
+@* The symbols that are awkward to reach on a phone keyboard, one tap away. *@
+<div class="key-bar" role="toolbar" aria-label="Code keys">
+    <button type="button" class="key key-accent" @onclick="() => Insert(Tab, 0)">Tab</button>
+    <button type="button" class="key" aria-label="Move left" @onclick="() => Move(-1)">←</button>
+    <button type="button" class="key" aria-label="Move right" @onclick="() => Move(1)">→</button>
+    @foreach (var k in Keys)
+    {
+        <button type="button" class="key" @onclick="() => Insert(k.Text, k.CaretBack)">@k.Label</button>
+    }
+</div>
+
+@code {
+    private const string Tab = "    ";
+
+    private static readonly (string Label, string Text, int CaretBack)[] Keys =
+    [
+        ("{ }", "{}", 1),
+        ("( )", "()", 1),
+        (";", ";", 0),
+        ("\" \"", "\"\"", 1),
+        ("=>", " => ", 0),
+        (".", ".", 0),
+        ("[ ]", "[]", 1),
+        ("< >", "<>", 1),
+        ("=", " = ", 0),
+        ("+", " + ", 0),
+        ("!", "!", 0),
+        ("&&", " && ", 0),
+        ("||", " || ", 0),
+        ("$\"", "$\"\"", 1),
+        ("//", "// ", 0),
+    ];
+
+    /// <summary>Returns the editor to type into. A function, because the editor reference only exists after it renders.</summary>
+    [Parameter, EditorRequired] public Func<CodeEditor?> GetEditor { get; set; } = () => null;
+
+    private async Task Insert(string text, int caretBack)
+    {
+        if (GetEditor() is { } editor)
+        {
+            await editor.InsertAsync(text, caretBack);
+        }
+    }
+
+    private async Task Move(int delta)
+    {
+        if (GetEditor() is { } editor)
+        {
+            await editor.MoveCaretAsync(delta);
+        }
+    }
+}

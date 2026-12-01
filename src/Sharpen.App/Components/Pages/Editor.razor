@@ -1,0 +1,309 @@
+@page "/editor/{ProjectId}"
+@implements IDisposable
+@inject IProjectStore Projects
+@inject RunCoordinator Runs
+@inject NavigationManager Navigation
+
+@if (_project is null)
+{
+    <main class="page-scroll center-content">
+        <p class="muted">@(_loaded ? "This project couldn't be found." : "Opening…")</p>
+    </main>
+}
+else
+{
+    <header class="page-header compact">
+        <a class="icon-btn" href="" aria-label="Back to projects"><Icon Name="back" Size="22" StrokeWidth="2.2" /></a>
+        <button type="button" class="header-title-btn" @onclick="() => _sheet = Sheet.Actions" aria-label="File and project actions">
+            <span class="header-title">@_active?.Name</span>
+            <span class="header-sub">@_project.Name</span>
+        </button>
+        <button type="button" class="btn btn-primary btn-run" @onclick="RunAsync">
+            <Icon Name="play" Size="14" />
+            Run
+        </button>
+    </header>
+
+    <div class="file-tabs" role="tablist" aria-label="Open files">
+        @foreach (var file in _project.Files)
+        {
+            <button type="button" role="tab" aria-selected="@(file == _active ? "true" : "false")"
+                    class="file-tab @(file == _active ? "active" : "")" @onclick="() => SwitchToAsync(file)">
+                @FileLabel(file.Name)
+            </button>
+        }
+        <button type="button" class="file-tab-add" aria-label="New file" @onclick="() => _sheet = Sheet.NewFile">
+            <Icon Name="plus" Size="16" StrokeWidth="2.2" />
+        </button>
+    </div>
+
+    <CodeEditor @ref="_editor" Text="@(_active?.Text ?? string.Empty)" TextChanged="OnTextChangedAsync" Class="main-editor" />
+
+    <div class="status-strip">
+        <span>@_saveStatus</span>
+        <span>@StatusText</span>
+    </div>
+
+    <CodeKeyBar GetEditor="() => _editor" />
+
+    if (_sheet == Sheet.Actions)
+    {
+        <div class="sheet-backdrop" @onclick="CloseSheet"></div>
+        <div class="sheet" role="dialog" aria-modal="true" aria-label="Actions">
+            <h2 class="sheet-title">@_active?.Name</h2>
+            <div class="sheet-list">
+                <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.NewFile">New file</button>
+                <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.RenameFile">Rename file</button>
+                <button type="button" class="sheet-item danger" disabled="@(_project.Files.Count <= 1)" @onclick="() => _sheet = Sheet.DeleteFile">Delete file</button>
+                <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.RenameProject">Rename project</button>
+                <button type="button" class="sheet-item danger" @onclick="() => _sheet = Sheet.DeleteProject">Delete project</button>
+            </div>
+            <div class="sheet-actions">
+                <button type="button" class="btn btn-secondary" @onclick="CloseSheet">Close</button>
+            </div>
+        </div>
+    }
+
+    if (_sheet is Sheet.DeleteFile or Sheet.DeleteProject)
+    {
+        <div class="sheet-backdrop" @onclick="CloseSheet"></div>
+        <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+            <h2 id="confirm-title" class="sheet-title">@(_sheet == Sheet.DeleteFile ? $"Delete {_active?.Name}?" : $"Delete {_project.Name}?")</h2>
+            <p class="muted">This can't be undone.</p>
+            <div class="sheet-actions">
+                <button type="button" class="btn btn-secondary" @onclick="CloseSheet">Cancel</button>
+                <button type="button" class="btn btn-danger" @onclick="ConfirmDeleteAsync">Delete</button>
+            </div>
+        </div>
+    }
+
+    <NameSheet Visible="_sheet == Sheet.NewFile" Title="New file" Label="File name" InitialValue="NewClass.cs"
+               Description="Use folders with a slash, like Models/Customer.cs." ConfirmText="Create"
+               Validate="ValidateFileName" OnConfirm="AddFileAsync" OnCancel="CloseSheet" />
+    <NameSheet Visible="_sheet == Sheet.RenameFile" Title="Rename file" Label="File name" InitialValue="@(_active?.Name ?? string.Empty)"
+               Validate="ValidateFileName" OnConfirm="RenameFileAsync" OnCancel="CloseSheet" />
+    <NameSheet Visible="_sheet == Sheet.RenameProject" Title="Rename project" Label="Project name" InitialValue="@_project.Name"
+               OnConfirm="RenameProjectAsync" OnCancel="CloseSheet" />
+}
+
+@code {
+    private enum Sheet { None, Actions, NewFile, RenameFile, DeleteFile, RenameProject, DeleteProject }
+
+    private CodeProject? _project;
+    private CodeFile? _active;
+    private CodeEditor? _editor;
+    private bool _loaded;
+    private bool _pendingGoToLine;
+    private string _saveStatus = "Saved";
+    private Sheet _sheet;
+
+    [Parameter] public string ProjectId { get; set; } = string.Empty;
+
+    [SupplyParameterFromQuery(Name = "file")] public string? FileName { get; set; }
+
+    [SupplyParameterFromQuery(Name = "line")] public int? Line { get; set; }
+
+    private string StatusText
+    {
+        get
+        {
+            if (_project is null || _active is null)
+            {
+                return string.Empty;
+            }
+
+            var diagnostics = Runs.DiagnosticsFor(_project.Id, _active.Name);
+            var errors = diagnostics.Count(d => d.Severity == IssueSeverity.Error);
+            var warnings = diagnostics.Count(d => d.Severity == IssueSeverity.Warning);
+            return errors + warnings == 0
+                ? Display.Plural(_active.Text.Split('\n').Length, "line")
+                : $"{Display.Plural(errors, "error")} · {Display.Plural(warnings, "warning")}";
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_project?.Id == ProjectId)
+        {
+            return;
+        }
+
+        _project = await Projects.LoadAsync(ProjectId);
+        _loaded = true;
+        _active = _project?.FindFile(FileName ?? "Program.cs") ?? _project?.Files.FirstOrDefault();
+        _pendingGoToLine = Line is > 0;
+    }
+
+    protected override void OnInitialized() => Runs.Changed += OnRunChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_editor is null || _active is null || _project is null)
+        {
+            return;
+        }
+
+        if (firstRender || _pendingGoToLine)
+        {
+            await _editor.SetMarkersAsync(Runs.DiagnosticsFor(_project.Id, _active.Name));
+        }
+
+        if (_pendingGoToLine && Line is { } line)
+        {
+            _pendingGoToLine = false;
+            await _editor.GoToLineAsync(line);
+        }
+    }
+
+    private async Task OnTextChangedAsync(string text)
+    {
+        if (_project is null || _active is null)
+        {
+            return;
+        }
+
+        _active.Text = text;
+        _saveStatus = "Saving…";
+        await Projects.SaveAsync(_project);
+        _saveStatus = "Saved";
+    }
+
+    private async Task FlushAsync()
+    {
+        if (_editor is not null && _active is not null && _project is not null)
+        {
+            _active.Text = await _editor.GetTextAsync();
+            await Projects.SaveAsync(_project);
+        }
+    }
+
+    private async Task SwitchToAsync(CodeFile file)
+    {
+        if (file == _active || _editor is null || _project is null)
+        {
+            return;
+        }
+
+        await FlushAsync();
+        _active = file;
+        await _editor.SetTextAsync(file.Text);
+        await _editor.SetMarkersAsync(Runs.DiagnosticsFor(_project.Id, file.Name));
+    }
+
+    private async Task RunAsync()
+    {
+        if (_project is null)
+        {
+            return;
+        }
+
+        await FlushAsync();
+        _ = RunInBackgroundAsync(_project);
+        Navigation.NavigateTo($"run/{_project.Id}");
+    }
+
+    private async Task RunInBackgroundAsync(CodeProject project)
+    {
+        try
+        {
+            await Runs.RunAsync(project);
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Debug.WriteLine($"Run failed: {exception}");
+        }
+    }
+
+    private string? ValidateFileName(string name)
+    {
+        if (!name.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
+        {
+            return "C# files end in .cs";
+        }
+
+        if (name.IndexOfAny(['\\', ':', '*', '?', '"', '<', '>', '|']) >= 0 || name.StartsWith('/') || name.Contains(".."))
+        {
+            return "Use letters, numbers, dots and slashes only.";
+        }
+
+        var clash = _project?.Files.Any(f =>
+            (_sheet == Sheet.NewFile || f != _active) && string.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase)) == true;
+        return clash ? "A file with that name already exists." : null;
+    }
+
+    private async Task AddFileAsync(string name)
+    {
+        if (_project is null || _editor is null)
+        {
+            return;
+        }
+
+        await FlushAsync();
+        var typeName = Path.GetFileNameWithoutExtension(name.Split('/')[^1]);
+        var file = new CodeFile { Name = name, Text = $"public class {typeName}\n{{\n}}\n" };
+        _project.Files.Add(file);
+        await Projects.SaveAsync(_project);
+        _sheet = Sheet.None;
+        _active = file;
+        await _editor.SetTextAsync(file.Text);
+        await _editor.SetMarkersAsync([]);
+    }
+
+    private async Task RenameFileAsync(string name)
+    {
+        if (_project is null || _active is null)
+        {
+            return;
+        }
+
+        _active.Name = name;
+        await Projects.SaveAsync(_project);
+        _sheet = Sheet.None;
+    }
+
+    private async Task RenameProjectAsync(string name)
+    {
+        if (_project is null)
+        {
+            return;
+        }
+
+        _project.Name = name;
+        await Projects.SaveAsync(_project);
+        _sheet = Sheet.None;
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (_project is null)
+        {
+            return;
+        }
+
+        if (_sheet == Sheet.DeleteProject)
+        {
+            await Projects.DeleteAsync(_project.Id);
+            Navigation.NavigateTo("");
+            return;
+        }
+
+        if (_active is not null && _project.Files.Count > 1 && _editor is not null)
+        {
+            _project.Files.Remove(_active);
+            await Projects.SaveAsync(_project);
+            _active = _project.Files[0];
+            await _editor.SetTextAsync(_active.Text);
+            await _editor.SetMarkersAsync(Runs.DiagnosticsFor(_project.Id, _active.Name));
+        }
+
+        _sheet = Sheet.None;
+    }
+
+    private void CloseSheet() => _sheet = Sheet.None;
+
+    private static string FileLabel(string name) => name.Contains('/') ? name[(name.LastIndexOf('/') + 1)..] : name;
+
+    private void OnRunChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Runs.Changed -= OnRunChanged;
+}

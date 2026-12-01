@@ -1,0 +1,45 @@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<nav class="tab-bar" aria-label="Main">
+    <a href="" class="tab @(Active == Tab.Home ? "active" : "")" aria-current="@(Active == Tab.Home ? "page" : null)">
+        <Icon Name="home" Size="22" />
+        <span>Home</span>
+    </a>
+    <a href="code" class="tab @(Active == Tab.Code ? "active" : "")" aria-current="@(Active == Tab.Code ? "page" : null)">
+        <Icon Name="code" Size="22" />
+        <span>Code</span>
+    </a>
+    <a href="learn" class="tab @(Active == Tab.Learn ? "active" : "")" aria-current="@(Active == Tab.Learn ? "page" : null)">
+        <Icon Name="book" Size="22" />
+        <span>Learn</span>
+    </a>
+</nav>
+
+@code {
+    private enum Tab { Home, Code, Learn }
+
+    private Tab Active
+    {
+        get
+        {
+            var path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0];
+            if (path.StartsWith("code", StringComparison.Ordinal)
+                || path.StartsWith("editor", StringComparison.Ordinal)
+                || path.StartsWith("run", StringComparison.Ordinal))
+            {
+                return Tab.Code;
+            }
+
+            return path.StartsWith("learn", StringComparison.Ordinal) || path.StartsWith("lesson", StringComparison.Ordinal)
+                ? Tab.Learn
+                : Tab.Home;
+        }
+    }
+
+    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+}

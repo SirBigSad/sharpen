@@ -1,0 +1,20 @@
+@inject IJSRuntime JS
+
+@* Read-only, highlighted code. *@
+<pre class="code-block" @key="Code" @ref="_element"><code data-lang="csharp">@Code</code></pre>
+
+@code {
+    private ElementReference _element;
+    private string? _highlighted;
+
+    [Parameter, EditorRequired] public string Code { get; set; } = string.Empty;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_highlighted != Code)
+        {
+            _highlighted = Code;
+            await JS.InvokeVoidAsync("Sharpen.ui.highlightIn", _element);
+        }
+    }
+}

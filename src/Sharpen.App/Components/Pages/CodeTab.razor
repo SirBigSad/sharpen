@@ -1,0 +1,32 @@
+@page "/code"
+@inject IProjectStore Projects
+@inject NavigationManager Navigation
+
+@* The Code tab opens the most recently edited project. *@
+<main class="page-scroll center-content">
+    @if (_empty)
+    {
+        <div class="empty">
+            <Icon Name="code" Size="36" />
+            <h2 class="card-title">No projects yet</h2>
+            <p class="muted">Create one from the Home screen, or open the Scratchpad.</p>
+            <a class="btn btn-primary" href="">Go to Home</a>
+        </div>
+    }
+</main>
+
+@code {
+    private bool _empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var latest = (await Projects.ListAsync()).FirstOrDefault();
+        if (latest is null)
+        {
+            _empty = true;
+            return;
+        }
+
+        Navigation.NavigateTo($"editor/{latest.Id}", replace: true);
+    }
+}

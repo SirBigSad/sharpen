@@ -1,0 +1,80 @@
+@inject ProgressService Progress
+
+@* Today's flashcards: show the question, reveal the answer, rate how well you remembered. *@
+@if (_cards is null)
+{
+    <p class="muted center">Loading…</p>
+}
+else if (_cards.Count == 0)
+{
+    <section class="card">
+        <div class="eyebrow">DAILY REVIEW</div>
+        <h2 class="card-title">Nothing due right now</h2>
+        <p class="muted">Each lesson you finish adds its recap cards here. They come back just before you'd forget them.</p>
+    </section>
+}
+else if (!_started)
+{
+    <section class="card">
+        <div class="eyebrow">DAILY REVIEW</div>
+        <h2 class="card-title">@Display.Plural(_cards.Count, "card") due today</h2>
+        <p class="muted">About @Math.Max(1, (int)Math.Ceiling(_cards.Count * 0.5)) minutes. Old ideas come back just before you'd forget them.</p>
+        <button type="button" class="btn btn-primary btn-block" @onclick="() => _started = true">Start review</button>
+    </section>
+}
+else if (_index >= _cards.Count)
+{
+    <section class="card">
+        <div class="eyebrow">DONE</div>
+        <h2 class="card-title">Review complete</h2>
+        <p class="muted">You reviewed @Display.Plural(_reviewed, "card"). See you tomorrow.</p>
+    </section>
+}
+else
+{
+    var card = _cards[_index].Card;
+    <section class="card flashcard">
+        <div class="eyebrow">CARD @(_index + 1) OF @_cards.Count</div>
+        <p class="flash-front">@card.Front</p>
+        @if (_revealed)
+        {
+            <p class="flash-back">@card.Back</p>
+            <div class="rating">
+                <button type="button" class="btn rate-again" @onclick="() => RateAsync(ReviewRating.Again)">Again</button>
+                <button type="button" class="btn rate-hard" @onclick="() => RateAsync(ReviewRating.Hard)">Hard</button>
+                <button type="button" class="btn rate-good" @onclick="() => RateAsync(ReviewRating.Good)">Good</button>
+                <button type="button" class="btn rate-easy" @onclick="() => RateAsync(ReviewRating.Easy)">Easy</button>
+            </div>
+        }
+        else
+        {
+            <button type="button" class="btn btn-primary btn-block" @onclick="() => _revealed = true">Show answer</button>
+        }
+    </section>
+}
+
+@code {
+    private List<(ReviewCardState State, RecapCard Card)>? _cards;
+    private int _index;
+    private int _reviewed;
+    private bool _started;
+    private bool _revealed;
+
+    protected override async Task OnInitializedAsync() => _cards = (await Progress.DueCardsAsync()).ToList();
+
+    private async Task RateAsync(ReviewRating rating)
+    {
+        var current = _cards![_index];
+        await Progress.RateCardAsync(current.Card.Id, rating);
+        _reviewed++;
+
+        if (rating == ReviewRating.Again)
+        {
+            // Forgotten cards go to the back of today's queue.
+            _cards.Add(current);
+        }
+
+        _index++;
+        _revealed = false;
+    }
+}

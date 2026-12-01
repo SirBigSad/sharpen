@@ -1,0 +1,144 @@
+@page "/"
+@inject IProjectStore Projects
+@inject ProgressService Progress
+@inject CurriculumCatalog Catalog
+@inject NavigationManager Navigation
+@inject TimeProvider Clock
+
+<header class="page-header">
+    <div class="brand">
+        <div class="brand-mark" aria-hidden="true">C#</div>
+        <span class="brand-name">Sharpen</span>
+    </div>
+</header>
+
+<main class="page-scroll stack">
+    <div class="grid-2">
+        <button type="button" class="btn btn-primary btn-tall" @onclick="() => _creating = true">
+            <Icon Name="plus" Size="18" StrokeWidth="2.4" />
+            New project
+        </button>
+        <button type="button" class="btn btn-secondary btn-tall" @onclick="OpenScratchpadAsync">
+            <Icon Name="code" Size="18" />
+            Scratchpad
+        </button>
+    </div>
+
+    @if (_next is not null)
+    {
+        <section class="card" aria-label="Continue learning">
+            <div class="row-between">
+                <span class="eyebrow">CONTINUE LEARNING</span>
+                <span class="muted small">Part @_next.Part.Number of @Catalog.Parts.Count</span>
+            </div>
+            <div>
+                <div class="card-title">@_next.Unit.Title</div>
+                <div class="muted">Unit @_next.Unit.Id · Lesson @_next.LessonNumber · @_next.Lesson.Title</div>
+            </div>
+            <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="@Catalog.Lessons.Count" aria-valuenow="@_completed">
+                <div class="progress-fill" style="width: @(ProgressPercent.ToString(CultureInfo.InvariantCulture))%"></div>
+            </div>
+            <div class="row-between">
+                <span class="muted small">@_completed.ToString("N0", CultureInfo.InvariantCulture) of @Catalog.Lessons.Count.ToString("N0", CultureInfo.InvariantCulture) lessons</span>
+                <a class="pill-link" href="@($"lesson/{_next.Lesson.Id}")">Resume <Icon Name="chevron" Size="16" /></a>
+            </div>
+        </section>
+    }
+
+    <section aria-label="Projects" class="stack-tight">
+        <h2 class="section-title">Projects</h2>
+        @if (_projects is null)
+        {
+            <p class="muted">Loading…</p>
+        }
+        else if (_projects.Count == 0)
+        {
+            <p class="muted">No projects yet. Start one from a template below.</p>
+        }
+        else
+        {
+            <div class="list">
+                @foreach (var project in _projects)
+                {
+                    <a class="list-row" href="@($"editor/{project.Id}")">
+                        <span class="badge badge-@project.Template" aria-hidden="true">@Badge(project.Template)</span>
+                        <span class="list-main">
+                            <span class="list-title">@project.Name</span>
+                            <span class="list-sub">@Display.TemplateTitle(project.Template) · @Display.Plural(project.FileCount, "file")</span>
+                        </span>
+                        <span class="muted small">@Display.Ago(project.UpdatedAt, Clock.GetUtcNow())</span>
+                    </a>
+                }
+            </div>
+        }
+    </section>
+
+    <section aria-label="Templates" class="stack-tight">
+        <h2 class="section-title">Start from a template</h2>
+        <div class="grid-3">
+            @foreach (var template in ProjectTemplates.All.Where(t => t.Key != ProjectTemplates.Scratchpad))
+            {
+                <button type="button" class="template" @onclick="() => CreateAsync(template.Key, template.Title)">
+                    <span class="template-glyph glyph-@template.Key" aria-hidden="true">@Badge(template.Key)</span>
+                    <span class="template-title">@template.Title</span>
+                </button>
+            }
+        </div>
+    </section>
+</main>
+
+<NameSheet Visible="_creating" Title="New project" Label="Project name" InitialValue="My program" ConfirmText="Create"
+           OnConfirm="name => CreateAsync(_templateKey, name)" OnCancel="() => _creating = false">
+    <div class="field-label">Template</div>
+    <div class="chips">
+        @foreach (var template in ProjectTemplates.All)
+        {
+            <button type="button" class="chip @(template.Key == _templateKey ? "selected" : "")" @onclick="() => _templateKey = template.Key">@template.Title</button>
+        }
+    </div>
+</NameSheet>
+
+@code {
+    private IReadOnlyList<ProjectSummary>? _projects;
+    private LessonLocation? _next;
+    private int _completed;
+    private bool _creating;
+    private string _templateKey = ProjectTemplates.ConsoleApp;
+
+    private double ProgressPercent => Catalog.Lessons.Count == 0 ? 0 : Math.Round(100.0 * _completed / Catalog.Lessons.Count, 1);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _projects = await Projects.ListAsync();
+        _next = await Progress.NextLessonAsync();
+        _completed = await Progress.CompletedLessonCountAsync();
+    }
+
+    private static string Badge(string templateKey) => templateKey switch
+    {
+        ProjectTemplates.CrmStarter => "CRM",
+        ProjectTemplates.ClassLibrary => "{ }",
+        ProjectTemplates.Scratchpad => "//",
+        _ => ">_",
+    };
+
+    private async Task CreateAsync(string templateKey, string name)
+    {
+        var project = ProjectTemplates.Create(templateKey, name);
+        await Projects.SaveAsync(project);
+        _creating = false;
+        Navigation.NavigateTo($"editor/{project.Id}");
+    }
+
+    private async Task OpenScratchpadAsync()
+    {
+        var existing = (_projects ?? await Projects.ListAsync()).FirstOrDefault(p => p.Template == ProjectTemplates.Scratchpad);
+        if (existing is not null)
+        {
+            Navigation.NavigateTo($"editor/{existing.Id}");
+            return;
+        }
+
+        await CreateAsync(ProjectTemplates.Scratchpad, "Scratchpad");
+    }
+}

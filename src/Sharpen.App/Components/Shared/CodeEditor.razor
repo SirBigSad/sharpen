@@ -1,0 +1,101 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* The editor's text, colours and keys are handled in wwwroot/js/editor.js for instant typing;
+   this component is the C# side of that bridge. *@
+<div class="code-editor @Class" @ref="_host"></div>
+
+@code {
+    private ElementReference _host;
+    private DotNetObjectReference<CodeEditor>? _self;
+    private bool _ready;
+
+    /// <summary>The starting text. Later changes come from the user; use <see cref="SetTextAsync"/> to replace it.</summary>
+    [Parameter] public string Text { get; set; } = string.Empty;
+
+    [Parameter] public EventCallback<string> TextChanged { get; set; }
+
+    [Parameter] public bool ReadOnly { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("Sharpen.editor.create", _host, _self, Text, new { readOnly = ReadOnly });
+            _ready = true;
+        }
+    }
+
+    [JSInvokable]
+    public Task OnTextChanged(string text) => TextChanged.InvokeAsync(text);
+
+    public async ValueTask SetTextAsync(string text)
+    {
+        if (_ready)
+        {
+            await JS.InvokeVoidAsync("Sharpen.editor.setText", _host, text);
+        }
+    }
+
+    public async ValueTask<string> GetTextAsync() =>
+        _ready ? await JS.InvokeAsync<string>("Sharpen.editor.getText", _host) : Text;
+
+    public async ValueTask InsertAsync(string text, int caretBack = 0)
+    {
+        if (_ready)
+        {
+            await JS.InvokeVoidAsync("Sharpen.editor.insert", _host, text, caretBack);
+        }
+    }
+
+    public async ValueTask MoveCaretAsync(int delta)
+    {
+        if (_ready)
+        {
+            await JS.InvokeVoidAsync("Sharpen.editor.moveCaret", _host, delta);
+        }
+    }
+
+    public async ValueTask GoToLineAsync(int line)
+    {
+        if (_ready)
+        {
+            await JS.InvokeVoidAsync("Sharpen.editor.goToLine", _host, line);
+        }
+    }
+
+    public async ValueTask SetMarkersAsync(IEnumerable<CodeDiagnostic> diagnostics)
+    {
+        if (_ready)
+        {
+            var markers = diagnostics
+                .Where(d => d.HasLocation)
+                .Select(d => new { line = d.Line, error = d.Severity == IssueSeverity.Error })
+                .ToArray();
+            await JS.InvokeVoidAsync("Sharpen.editor.setMarkers", _host, markers);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_ready)
+            {
+                await JS.InvokeVoidAsync("Sharpen.editor.destroy", _host);
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The web view is already gone; nothing to clean up.
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+
+        _self?.Dispose();
+    }
+}

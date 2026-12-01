@@ -1,0 +1,137 @@
+@inject ExerciseChecker Checker
+@inject ProgressService Progress
+@inject AttemptCache Attempts
+
+@* One exercise or debug drill: prompt, an editor, and an automatic check. *@
+<article class="card exercise @(_open ? "open" : "")">
+    <button type="button" class="exercise-head" @onclick="Toggle" aria-expanded="@(_open ? "true" : "false")">
+        <span class="tier tier-@TierClass">@TierLabel</span>
+        <span class="exercise-title">@Title</span>
+        @if (_passed)
+        {
+            <Icon Name="check" Size="18" Class="passed" />
+        }
+        <Icon Name="@(_open ? "down" : "chevron")" Size="16" Class="muted" />
+    </button>
+
+    @if (_open)
+    {
+        <div class="exercise-body">
+            <Markdown Text="@Prompt" />
+            <CodeEditor @ref="_editor" Text="@_code" TextChanged="OnCodeChanged" Class="exercise-editor" />
+            <CodeKeyBar GetEditor="() => _editor" />
+
+            <div class="exercise-actions">
+                <button type="button" class="btn btn-primary" disabled="@_checking" @onclick="CheckAsync">
+                    <Icon Name="play" Size="14" />
+                    @(_checking ? "Checking…" : "Check")
+                </button>
+                <button type="button" class="btn btn-secondary" @onclick="() => _showHint = !_showHint">
+                    <Icon Name="bulb" Size="16" />
+                    Hint
+                </button>
+                @if (_attempts > 0 || _showHint)
+                {
+                    <button type="button" class="btn btn-ghost" @onclick="() => _showSolution = !_showSolution">
+                        <Icon Name="eye" Size="16" />
+                        Solution
+                    </button>
+                }
+                <button type="button" class="btn btn-ghost" @onclick="ResetAsync">Reset</button>
+            </div>
+
+            @if (_showHint)
+            {
+                <div class="hint"><strong>Hint:</strong> @Hint</div>
+            }
+            @if (_showSolution)
+            {
+                <div class="solution">
+                    <div class="eyebrow">ONE SOLUTION</div>
+                    <CodeBlock Code="@Solution" />
+                </div>
+            }
+            @if (_result is not null)
+            {
+                <CheckResultView Result="_result" />
+            }
+        </div>
+    }
+</article>
+
+@code {
+    private CodeEditor? _editor;
+    private string _code = string.Empty;
+    private bool _open;
+    private bool _passed;
+    private bool _checking;
+    private bool _showHint;
+    private bool _showSolution;
+    private int _attempts;
+    private CheckResult? _result;
+
+    [Parameter] public Exercise? Exercise { get; set; }
+
+    [Parameter] public DebugDrill? Drill { get; set; }
+
+    private string Id => Exercise?.Id ?? Drill!.Id;
+    private string Title => Exercise?.Title ?? "Fix the bug";
+    private string Prompt => Exercise?.Prompt ?? Drill!.Prompt;
+    private string Starter => Exercise?.StarterCode ?? Drill!.BrokenCode;
+    private string Hint => Exercise?.Hint ?? Drill!.Hint;
+    private string Solution => Exercise?.Solution ?? Drill!.Solution;
+    private string TierLabel => Exercise is null ? "Debug" : Display.TierLabel(Exercise.Tier);
+    private string TierClass => TierLabel.ToLowerInvariant();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _code = Attempts.Get(Id, Starter);
+        _passed = await Progress.IsExercisePassedAsync(Id);
+    }
+
+    private void Toggle() => _open = !_open;
+
+    private void OnCodeChanged(string code)
+    {
+        _code = code;
+        Attempts.Set(Id, code);
+    }
+
+    private async Task CheckAsync()
+    {
+        if (_editor is null)
+        {
+            return;
+        }
+
+        _checking = true;
+        _code = await _editor.GetTextAsync();
+        Attempts.Set(Id, _code);
+
+        _result = Exercise is not null
+            ? await Checker.CheckAsync(Exercise, _code)
+            : await Checker.CheckAsync(Drill!, _code);
+
+        _attempts++;
+        _checking = false;
+        await _editor.SetMarkersAsync(_result.Diagnostics);
+
+        if (_result.Passed && !_passed)
+        {
+            _passed = true;
+            await Progress.MarkExercisePassedAsync(Id);
+        }
+    }
+
+    private async Task ResetAsync()
+    {
+        _code = Starter;
+        Attempts.Set(Id, _code);
+        _result = null;
+        if (_editor is not null)
+        {
+            await _editor.SetTextAsync(_code);
+            await _editor.SetMarkersAsync([]);
+        }
+    }
+}

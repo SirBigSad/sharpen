@@ -20,6 +20,13 @@ public class CurriculumTests
     }
 
     [Fact]
+    public void Part_estimates_add_up_to_the_documented_total()
+    {
+        Assert.Equal(Catalog.Map.Totals.PartsHours, Catalog.Parts.Sum(p => p.EstimatedHours));
+        Assert.Equal(3040, Catalog.Map.Totals.GrandTotalHours);
+    }
+
+    [Fact]
     public void Lessons_can_be_located_and_followed()
     {
         var location = Catalog.Locate("2.2.2");

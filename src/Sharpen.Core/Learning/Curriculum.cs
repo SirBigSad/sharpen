@@ -20,6 +20,20 @@ public sealed record CurriculumPart
     public required IReadOnlyList<CurriculumUnit> Units { get; init; }
 
     public int LessonCount => Units.Sum(u => u.Lessons.Count);
+
+    /// <summary>Lessons with practice, unit builds and mastery tests, plus the Part project.</summary>
+    public double EstimatedHours =>
+        LessonCount * CoursePace.HoursPerLesson + Units.Count * CoursePace.HoursPerUnit + Project.Hours;
+}
+
+/// <summary>The time estimates behind the course totals. They match the curriculum doc.</summary>
+public static class CoursePace
+{
+    /// <summary>Concept, under the hood, examples, predict, 8–15 exercises, a debug drill, a quiz and a recap.</summary>
+    public const double HoursPerLesson = 2;
+
+    /// <summary>A unit build (about 4 hours) plus a mastery test (about 1 hour).</summary>
+    public const double HoursPerUnit = 5;
 }
 
 public sealed record PartProject

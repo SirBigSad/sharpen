@@ -1,0 +1,24 @@
+@inject IJSRuntime JS
+
+<div class="md @Class" @key="Text" @ref="_element">@((MarkupString)_html)</div>
+
+@code {
+    private ElementReference _element;
+    private string _html = string.Empty;
+    private string? _rendered;
+
+    [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+
+    [Parameter] public string? Class { get; set; }
+
+    protected override void OnParametersSet() => _html = MiniMarkdown.ToHtml(Text);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_rendered != Text)
+        {
+            _rendered = Text;
+            await JS.InvokeVoidAsync("Sharpen.ui.highlightIn", _element);
+        }
+    }
+}

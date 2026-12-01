@@ -1,0 +1,82 @@
+@* A small bottom sheet that asks for a name, used for new files, renames and new projects. *@
+@if (Visible)
+{
+    <div class="sheet-backdrop" @onclick="CancelAsync"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+        <h2 id="sheet-title" class="sheet-title">@Title</h2>
+        @if (!string.IsNullOrEmpty(Description))
+        {
+            <p class="muted">@Description</p>
+        }
+        <label class="field-label" for="sheet-input">@Label</label>
+        <input id="sheet-input" class="field" @bind="_value" @bind:event="oninput" @onkeydown="OnKeyDown"
+               autocomplete="off" autocapitalize="off" spellcheck="false" />
+        @if (_error is not null)
+        {
+            <p class="field-error">@_error</p>
+        }
+        @ChildContent
+        <div class="sheet-actions">
+            <button type="button" class="btn btn-secondary" @onclick="CancelAsync">Cancel</button>
+            <button type="button" class="btn btn-primary" @onclick="ConfirmAsync">@ConfirmText</button>
+        </div>
+    </div>
+}
+
+@code {
+    private string _value = string.Empty;
+    private string? _error;
+    private bool _wasVisible;
+
+    [Parameter] public bool Visible { get; set; }
+
+    [Parameter] public string Title { get; set; } = "Name";
+
+    [Parameter] public string? Description { get; set; }
+
+    [Parameter] public string Label { get; set; } = "Name";
+
+    [Parameter] public string InitialValue { get; set; } = string.Empty;
+
+    [Parameter] public string ConfirmText { get; set; } = "Save";
+
+    /// <summary>Returns an error message for an unacceptable name, or null when it's fine.</summary>
+    [Parameter] public Func<string, string?>? Validate { get; set; }
+
+    [Parameter] public EventCallback<string> OnConfirm { get; set; }
+
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (Visible && !_wasVisible)
+        {
+            _value = InitialValue;
+            _error = null;
+        }
+
+        _wasVisible = Visible;
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await ConfirmAsync();
+        }
+    }
+
+    private async Task ConfirmAsync()
+    {
+        var name = _value.Trim();
+        _error = name.Length == 0 ? "Please enter a name." : Validate?.Invoke(name);
+        if (_error is null)
+        {
+            await OnConfirm.InvokeAsync(name);
+        }
+    }
+
+    private Task CancelAsync() => OnCancel.InvokeAsync();
+}

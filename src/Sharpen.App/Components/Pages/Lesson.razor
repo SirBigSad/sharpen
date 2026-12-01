@@ -1,0 +1,260 @@
+@page "/lesson/{LessonId}"
+@layout FocusLayout
+@inject CurriculumCatalog Catalog
+@inject ILessonLibrary Library
+@inject ProgressService Progress
+@inject ExerciseChecker Checker
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+@if (_location is null)
+{
+    <main class="page-scroll center-content">
+        <div class="empty">
+            <p class="muted">This lesson doesn't exist.</p>
+            <a class="btn btn-primary" href="learn">Back to Learn</a>
+        </div>
+    </main>
+}
+else if (_content is null)
+{
+    <header class="lesson-header">
+        <a class="icon-btn" href="learn" aria-label="Close lesson"><Icon Name="close" Size="20" StrokeWidth="2.2" /></a>
+        <span class="lesson-crumb">Unit @_location.Unit.Id · Lesson @_location.LessonNumber of @_location.Unit.Lessons.Count</span>
+    </header>
+    <main class="page-scroll lesson-body stack">
+        <div class="eyebrow">@_location.Unit.Title.ToUpperInvariant()</div>
+        <h1 class="lesson-title">@_location.Lesson.Title</h1>
+        <section class="card">
+            <div class="card-title">Being written</div>
+            <p class="muted">This lesson is on the map, but its eight steps aren't written yet. Lessons are added in course order, so the ones you need next come first.</p>
+            <p class="muted">Until then, read about it in the Microsoft docs and experiment in the Scratchpad. If you already know it, mark it done to move on.</p>
+        </section>
+        <div class="grid-2">
+            <a class="btn btn-secondary" href="code">Open the editor</a>
+            <button type="button" class="btn btn-primary" @onclick="FinishAsync">@(_alreadyComplete ? "Done" : "Mark as done")</button>
+        </div>
+    </main>
+}
+else if (_finished)
+{
+    <main class="page-scroll lesson-body center-content">
+        <div class="empty">
+            <div class="done-badge"><Icon Name="check" Size="32" StrokeWidth="3" /></div>
+            <h1 class="lesson-title">Lesson complete</h1>
+            <p class="muted">@Display.Plural(_content.RecapCards.Count, "card") joined your review deck.</p>
+            @if (_nextLesson is not null)
+            {
+                <a class="btn btn-primary btn-block" href="@($"lesson/{_nextLesson.Id}")">Next: @_nextLesson.Title</a>
+            }
+            <a class="btn btn-secondary btn-block" href="learn">Back to Learn</a>
+        </div>
+    </main>
+}
+else
+{
+    <header class="lesson-header">
+        <a class="icon-btn" href="learn" aria-label="Close lesson"><Icon Name="close" Size="20" StrokeWidth="2.2" /></a>
+        <div class="segments" role="progressbar" aria-label="Lesson progress" aria-valuemin="1" aria-valuemax="@StepCount" aria-valuenow="@((int)_step + 1)">
+            @for (var i = 0; i < StepCount; i++)
+            {
+                <span class="segment @(i <= (int)_step ? "on" : "")"></span>
+            }
+        </div>
+        <span class="muted small">@((int)_step + 1)/@StepCount</span>
+    </header>
+
+    <main class="page-scroll lesson-body stack" @ref="_body">
+        <div>
+            <div class="eyebrow">UNIT @_location.Unit.Id · LESSON @_location.LessonNumber OF @_location.Unit.Lessons.Count · @Display.StepTitle(_step).ToUpperInvariant()</div>
+            <h1 class="lesson-title">@_location.Lesson.Title</h1>
+        </div>
+
+        @switch (_step)
+        {
+            case LessonStep.Concept:
+                <Markdown Text="@_content.Concept" Class="lesson-text" />
+                break;
+
+            case LessonStep.UnderTheHood:
+                <Markdown Text="@_content.UnderTheHood" Class="lesson-text" />
+                break;
+
+            case LessonStep.Examples:
+                for (var i = 0; i < _content.Examples.Count; i++)
+                {
+                    var index = i;
+                    var example = _content.Examples[index];
+                    <section class="card example">
+                        <div class="row-between">
+                            <span class="card-title">@example.Title</span>
+                            <button type="button" class="btn btn-small btn-accent" disabled="@_runningExamples.Contains(index)" @onclick="() => RunExampleAsync(index)">
+                                <Icon Name="play" Size="11" />
+                                Run
+                            </button>
+                        </div>
+                        <CodeBlock Code="@example.Code" />
+                        @if (_exampleResults.TryGetValue(index, out var result))
+                        {
+                            <CheckResultView Result="result" />
+                        }
+                        <Markdown Text="@example.Walkthrough" />
+                    </section>
+                }
+                break;
+
+            case LessonStep.Predict:
+                <p class="muted">Decide on your answer before you look at the options too closely.</p>
+                for (var i = 0; i < _content.Predictions.Count; i++)
+                {
+                    var question = _content.Predictions[i];
+                    <ChoiceQuestion ShuffleKey="@($"{LessonId}.p{i}")" Code="@question.Code" Question="@question.Question"
+                                    Options="question.Options" CorrectIndex="question.CorrectIndex" Explanation="@question.Explanation" />
+                }
+                break;
+
+            case LessonStep.Practice:
+                <p class="muted">Do every Core exercise, most Stretch ones, and Challenges when you're curious. Each one is checked automatically.</p>
+                foreach (var tier in Enum.GetValues<ExerciseTier>())
+                {
+                    var exercises = _content.Exercises.Where(e => e.Tier == tier).ToList();
+                    if (exercises.Count == 0)
+                    {
+                        continue;
+                    }
+
+                    <h2 class="section-title">@Display.TierLabel(tier)</h2>
+                    foreach (var exercise in exercises)
+                    {
+                        <ExerciseCard @key="exercise.Id" Exercise="exercise" />
+                    }
+                }
+                break;
+
+            case LessonStep.Debug:
+                <p class="muted">Bugs are normal. Reading carefully and fixing them is a skill of its own.</p>
+                foreach (var drill in _content.DebugDrills)
+                {
+                    <ExerciseCard @key="drill.Id" Drill="drill" />
+                }
+                break;
+
+            case LessonStep.QuickCheck:
+                for (var i = 0; i < _content.Quiz.Count; i++)
+                {
+                    var question = _content.Quiz[i];
+                    <ChoiceQuestion ShuffleKey="@($"{LessonId}.q{i}")" Code="@question.Code" Question="@question.Prompt"
+                                    Options="question.Options" CorrectIndex="question.CorrectIndex" Explanation="@question.Explanation" />
+                }
+                break;
+
+            default:
+                <p class="muted">These cards join your review deck when you finish, and come back just before you'd forget them.</p>
+                foreach (var card in _content.RecapCards)
+                {
+                    <section class="card recap">
+                        <p class="strong">@card.Front</p>
+                        <p class="muted">@card.Back</p>
+                    </section>
+                }
+                break;
+        }
+    </main>
+
+    <footer class="lesson-footer">
+        <button type="button" class="btn btn-secondary" disabled="@(_step == LessonStep.Concept)" @onclick="BackAsync">Back</button>
+        @if (_step == LessonStep.Recap)
+        {
+            <button type="button" class="btn btn-primary" @onclick="FinishAsync">Finish lesson</button>
+        }
+        else
+        {
+            <button type="button" class="btn btn-primary" @onclick="NextAsync">Next: @Display.StepTitle(_step + 1)</button>
+        }
+    </footer>
+}
+
+@code {
+    private static readonly int StepCount = Enum.GetValues<LessonStep>().Length;
+
+    private LessonLocation? _location;
+    private LessonContent? _content;
+    private LessonInfo? _nextLesson;
+    private LessonStep _step;
+    private bool _finished;
+    private bool _alreadyComplete;
+    private bool _scrollToTop;
+    private ElementReference _body;
+    private readonly Dictionary<int, CheckResult> _exampleResults = [];
+    private readonly HashSet<int> _runningExamples = [];
+
+    [Parameter] public string LessonId { get; set; } = string.Empty;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _location = Catalog.Locate(LessonId);
+        _content = Library.Find(LessonId);
+        _nextLesson = Catalog.Next(LessonId);
+        _finished = false;
+        _exampleResults.Clear();
+        _alreadyComplete = await Progress.IsLessonCompleteAsync(LessonId);
+        _step = _content is null ? LessonStep.Concept : await Progress.StepForAsync(LessonId);
+        _scrollToTop = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_scrollToTop)
+        {
+            _scrollToTop = false;
+            await JS.InvokeVoidAsync("Sharpen.ui.scrollTop", _body);
+        }
+    }
+
+    private async Task NextAsync() => await GoToAsync(_step + 1);
+
+    private async Task BackAsync() => await GoToAsync(_step - 1);
+
+    private async Task GoToAsync(LessonStep step)
+    {
+        if (!Enum.IsDefined(step))
+        {
+            return;
+        }
+
+        _step = step;
+        _scrollToTop = true;
+        await Progress.SaveStepAsync(LessonId, step);
+    }
+
+    private async Task FinishAsync()
+    {
+        await Progress.CompleteLessonAsync(LessonId);
+        _alreadyComplete = true;
+
+        if (_content is null)
+        {
+            Navigation.NavigateTo(_nextLesson is null ? "learn" : $"lesson/{_nextLesson.Id}");
+            return;
+        }
+
+        _finished = true;
+    }
+
+    private async Task RunExampleAsync(int index)
+    {
+        if (_content is null || !_runningExamples.Add(index))
+        {
+            return;
+        }
+
+        try
+        {
+            _exampleResults[index] = await Checker.RunAsync(_content.Examples[index].Code);
+        }
+        finally
+        {
+            _runningExamples.Remove(index);
+        }
+    }
+}

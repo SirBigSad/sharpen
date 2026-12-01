@@ -1,0 +1,49 @@
+@inject ErrorExplainer Explainer
+
+@* One compiler message, retold in plain English. *@
+<article class="problem @(Diagnostic.Severity == IssueSeverity.Error ? "error" : "warning") @(Compact ? "compact" : "")">
+    <header class="problem-head">
+        <Icon Name="alert" Size="16" />
+        <span class="problem-code">@Diagnostic.Id</span>
+        @if (Diagnostic.HasLocation)
+        {
+            <span class="problem-where">@Diagnostic.FileName · line @Diagnostic.Line</span>
+        }
+    </header>
+    <p class="problem-message">@Diagnostic.Message</p>
+
+    @if (_explanation is not null)
+    {
+        <div class="problem-explain">
+            <div class="eyebrow">IN PLAIN ENGLISH · @_explanation.Title</div>
+            <p>@_explanation.PlainEnglish</p>
+            <p><strong>Fix:</strong> @_explanation.HowToFix</p>
+        </div>
+    }
+
+    @if (!Compact)
+    {
+        <div class="problem-actions">
+            @if (OnGoToLine.HasDelegate && Diagnostic.HasLocation)
+            {
+                <button type="button" class="btn btn-primary" @onclick="() => OnGoToLine.InvokeAsync(Diagnostic)">Go to line @Diagnostic.Line</button>
+            }
+            @if (_explanation?.LessonId is { } lessonId)
+            {
+                <a class="btn btn-secondary" href="@($"lesson/{lessonId}")">Learn why</a>
+            }
+        </div>
+    }
+</article>
+
+@code {
+    private ErrorExplanation? _explanation;
+
+    [Parameter, EditorRequired] public CodeDiagnostic Diagnostic { get; set; } = default!;
+
+    [Parameter] public bool Compact { get; set; }
+
+    [Parameter] public EventCallback<CodeDiagnostic> OnGoToLine { get; set; }
+
+    protected override void OnParametersSet() => _explanation = Explainer.Explain(Diagnostic.Id);
+}
