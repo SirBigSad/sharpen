@@ -1,3 +1,5 @@
+using Sharpen.Core.Packages;
+
 namespace Sharpen.Core.Learning;
 
 /// <summary>The eight steps every lesson walks through, in order.</summary>
@@ -28,6 +30,12 @@ public sealed record LessonContent
     public required string UnderTheHood { get; init; }
 
     public required IReadOnlyList<WorkedExample> Examples { get; init; }
+
+    /// <summary>
+    /// NuGet packages every program in the lesson uses, such as Microsoft.Data.Sqlite. Sharpen downloads them the first
+    /// time the lesson runs a program, and they work offline after that.
+    /// </summary>
+    public IReadOnlyList<PackageReference> Packages { get; init; } = [];
 
     public required IReadOnlyList<PredictQuestion> Predictions { get; init; }
 

@@ -126,7 +126,7 @@ else
                     <h2 class="section-title">@Display.TierLabel(tier)</h2>
                     foreach (var exercise in exercises)
                     {
-                        <ExerciseCard @key="exercise.Id" Exercise="exercise" />
+                        <ExerciseCard @key="exercise.Id" Exercise="exercise" Packages="_content.Packages" />
                     }
                 }
                 break;
@@ -135,7 +135,7 @@ else
                 <p class="muted">Bugs are normal. Reading carefully and fixing them is a skill of its own.</p>
                 foreach (var drill in _content.DebugDrills)
                 {
-                    <ExerciseCard @key="drill.Id" Drill="drill" />
+                    <ExerciseCard @key="drill.Id" Drill="drill" Packages="_content.Packages" />
                 }
                 break;
 
@@ -250,7 +250,7 @@ else
 
         try
         {
-            _exampleResults[index] = await Checker.RunAsync(_content.Examples[index].Code);
+            _exampleResults[index] = await Checker.RunAsync(_content.Examples[index].Code, _content.Packages);
         }
         finally
         {

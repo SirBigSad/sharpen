@@ -95,8 +95,11 @@ An exercise passes when the program compiles, runs within 10 seconds, prints exa
   reads the next line as its text. `Run` returns when `Quit` is called, when a page has nothing to press, or
   when input runs out. For tests, `app.Open(page)`, `app.Render()`, `app.Press(label)` and
   `app.Type(label, text)` drive pages from code.
-- Lesson programs can't use NuGet packages yet. When the next unit needs one (such as SQLite in 9.3), stop
-  before it and report that, so support for packages in lessons is added first.
+- A lesson whose programs need NuGet packages lists them in `Packages`, such as
+  `Packages = [new PackageReference("Microsoft.Data.Sqlite", "10.0.0")]` (with `using Sharpen.Core.Packages;` in
+  the unit file): every example, exercise and drill
+  in the lesson then compiles and runs with them. Pin exact versions so checks never change, and only use
+  packages that work offline and on Android: plain .NET libraries, or SQLite, which Sharpen carries.
 - `args` is empty. The exit code is shown on the Run screen but isn't checked.
 - Each check runs in a fresh, empty folder that's deleted afterwards, so a program can save a file and
   load it again within one run (`File.WriteAllText("save.json", ...)`), but nothing carries over.

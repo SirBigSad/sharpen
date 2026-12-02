@@ -23,13 +23,7 @@ public sealed class ExportTests : IDisposable
 
     private static GameExporter Exporter => new(TestSupport.Compiler);
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_root))
-        {
-            Directory.Delete(_root, recursive: true);
-        }
-    }
+    public void Dispose() => TestSupport.DeleteFolder(_root);
 
     [Theory]
     [InlineData("Emberfall", "Emberfall")]

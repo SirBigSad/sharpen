@@ -15,13 +15,7 @@ public sealed class PackageTests : IDisposable
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "sharpen-package-tests-" + Guid.NewGuid().ToString("N"));
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_root))
-        {
-            Directory.Delete(_root, recursive: true);
-        }
-    }
+    public void Dispose() => TestSupport.DeleteFolder(_root);
 
     [Theory]
     [InlineData("1.0", "1.0.0")]

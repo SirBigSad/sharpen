@@ -1,5 +1,6 @@
 using Sharpen.Core.Compilation;
 using Sharpen.Core.Execution;
+using Sharpen.Core.Packages;
 
 namespace Sharpen.Core.Learning;
 
@@ -12,6 +13,9 @@ public enum CheckVerdict
     Crashed,
     TimedOut,
     Busy,
+
+    /// <summary>The lesson's packages couldn't be downloaded, usually because there's no internet the first time.</summary>
+    PackagesUnavailable,
 }
 
 /// <summary>What happened when an exercise, drill or example was run.</summary>
@@ -24,23 +28,26 @@ public sealed record CheckResult(
     public bool Passed => Verdict == CheckVerdict.Passed;
 }
 
-/// <summary>Compiles and runs learner code for lessons, and decides whether an exercise is solved.</summary>
-public sealed class ExerciseChecker(ICSharpCompiler compiler, IProgramRunner runner)
+/// <summary>
+/// Compiles and runs learner code for lessons, and decides whether an exercise is solved. Every method takes the
+/// lesson's packages (see <see cref="LessonContent.Packages"/>), which most lessons don't have.
+/// </summary>
+public sealed class ExerciseChecker(ICSharpCompiler compiler, IProgramRunner runner, PackageRestorer restorer)
 {
     /// <summary>Runs code and reports its output, with no expectations. Used for "Run" on examples.</summary>
-    public Task<CheckResult> RunAsync(string code, IReadOnlyList<string>? input = null, CancellationToken cancellationToken = default) =>
-        ExecuteAsync(code, input ?? [], expectedOutput: null, [], [], cancellationToken);
+    public Task<CheckResult> RunAsync(string code, IReadOnlyList<PackageReference> packages, CancellationToken cancellationToken = default) =>
+        ExecuteAsync(code, packages, [], expectedOutput: null, [], [], cancellationToken);
 
-    public Task<CheckResult> CheckAsync(Exercise exercise, string code, CancellationToken cancellationToken = default)
+    public Task<CheckResult> CheckAsync(Exercise exercise, string code, IReadOnlyList<PackageReference> packages, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(exercise);
-        return ExecuteAsync(code, exercise.Input, exercise.ExpectedOutput, exercise.MustContain, exercise.MustNotContain, cancellationToken);
+        return ExecuteAsync(code, packages, exercise.Input, exercise.ExpectedOutput, exercise.MustContain, exercise.MustNotContain, cancellationToken);
     }
 
-    public Task<CheckResult> CheckAsync(DebugDrill drill, string code, CancellationToken cancellationToken = default)
+    public Task<CheckResult> CheckAsync(DebugDrill drill, string code, IReadOnlyList<PackageReference> packages, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(drill);
-        return ExecuteAsync(code, drill.Input, drill.ExpectedOutput, [], [], cancellationToken);
+        return ExecuteAsync(code, packages, drill.Input, drill.ExpectedOutput, [], [], cancellationToken);
     }
 
     /// <summary>Normalises line endings and trailing spaces so only real differences count.</summary>
@@ -49,6 +56,7 @@ public sealed class ExerciseChecker(ICSharpCompiler compiler, IProgramRunner run
 
     private async Task<CheckResult> ExecuteAsync(
         string code,
+        IReadOnlyList<PackageReference> packages,
         IReadOnlyList<string> input,
         string? expectedOutput,
         IReadOnlyList<string> mustContain,
@@ -67,10 +75,16 @@ public sealed class ExerciseChecker(ICSharpCompiler compiler, IProgramRunner run
             return new CheckResult(CheckVerdict.MissingRequirement, $"Try solving it without `{forbidden}`.", string.Empty, []);
         }
 
+        var restore = await restorer.RestoreAsync(packages, cancellationToken).ConfigureAwait(false);
+        if (restore.Packages is not { } resolved)
+        {
+            return new CheckResult(CheckVerdict.PackagesUnavailable, restore.Error ?? "The lesson's packages couldn't be restored.", string.Empty, []);
+        }
+
         CompileResult compiled;
         try
         {
-            compiled = await Task.Run(() => compiler.Compile([new SourceFile("Program.cs", code)], cancellationToken: cancellationToken), cancellationToken)
+            compiled = await Task.Run(() => compiler.Compile([new SourceFile("Program.cs", code)], resolved, cancellationToken), cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -94,7 +108,7 @@ public sealed class ExerciseChecker(ICSharpCompiler compiler, IProgramRunner run
         RunSession session;
         try
         {
-            session = runner.Start(compiled.Image!, RunOptions.Check(input));
+            session = runner.Start(compiled.Image!, RunOptions.Check(input) with { Packages = resolved });
         }
         catch (InvalidOperationException exception)
         {

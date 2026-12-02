@@ -75,6 +75,9 @@
 
     [Parameter] public DebugDrill? Drill { get; set; }
 
+    /// <summary>The NuGet packages the lesson's programs use.</summary>
+    [Parameter] public IReadOnlyList<PackageReference> Packages { get; set; } = [];
+
     private string Id => Exercise?.Id ?? Drill!.Id;
     private string Title => Exercise?.Title ?? "Fix the bug";
     private string Prompt => Exercise?.Prompt ?? Drill!.Prompt;
@@ -110,8 +113,8 @@
         Attempts.Set(Id, _code);
 
         _result = Exercise is not null
-            ? await Checker.CheckAsync(Exercise, _code)
-            : await Checker.CheckAsync(Drill!, _code);
+            ? await Checker.CheckAsync(Exercise, _code, Packages)
+            : await Checker.CheckAsync(Drill!, _code, Packages);
 
         _attempts++;
         _checking = false;

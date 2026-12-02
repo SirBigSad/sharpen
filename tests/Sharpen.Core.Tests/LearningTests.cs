@@ -166,11 +166,12 @@ public class LessonContentTests
     [MemberData(nameof(LessonIds))]
     public async Task Every_exercise_solution_passes(string lessonId)
     {
-        var checker = new ExerciseChecker(TestSupport.Compiler, new ProgramRunner());
+        var checker = TestSupport.Checker();
+        var lesson = Library.Find(lessonId)!;
 
-        foreach (var exercise in Library.Find(lessonId)!.Exercises)
+        foreach (var exercise in lesson.Exercises)
         {
-            var result = await checker.CheckAsync(exercise, exercise.Solution);
+            var result = await checker.CheckAsync(exercise, exercise.Solution, lesson.Packages);
             Assert.True(result.Passed, $"{exercise.Id}: {result.Verdict} {result.Message}");
         }
     }
@@ -179,12 +180,13 @@ public class LessonContentTests
     [MemberData(nameof(LessonIds))]
     public async Task Debug_drills_start_broken_and_their_solutions_pass(string lessonId)
     {
-        var checker = new ExerciseChecker(TestSupport.Compiler, new ProgramRunner());
+        var checker = TestSupport.Checker();
+        var lesson = Library.Find(lessonId)!;
 
-        foreach (var drill in Library.Find(lessonId)!.DebugDrills)
+        foreach (var drill in lesson.DebugDrills)
         {
-            Assert.False((await checker.CheckAsync(drill, drill.BrokenCode)).Passed, $"{drill.Id} isn't broken.");
-            var fixedResult = await checker.CheckAsync(drill, drill.Solution);
+            Assert.False((await checker.CheckAsync(drill, drill.BrokenCode, lesson.Packages)).Passed, $"{drill.Id} isn't broken.");
+            var fixedResult = await checker.CheckAsync(drill, drill.Solution, lesson.Packages);
             Assert.True(fixedResult.Passed, $"{drill.Id}: {fixedResult.Message}");
         }
     }
@@ -193,11 +195,12 @@ public class LessonContentTests
     [MemberData(nameof(LessonIds))]
     public async Task Starter_code_is_not_already_a_solution(string lessonId)
     {
-        var checker = new ExerciseChecker(TestSupport.Compiler, new ProgramRunner());
+        var checker = TestSupport.Checker();
+        var lesson = Library.Find(lessonId)!;
 
-        foreach (var exercise in Library.Find(lessonId)!.Exercises)
+        foreach (var exercise in lesson.Exercises)
         {
-            Assert.False((await checker.CheckAsync(exercise, exercise.StarterCode)).Passed, $"{exercise.Id} passes before any work.");
+            Assert.False((await checker.CheckAsync(exercise, exercise.StarterCode, lesson.Packages)).Passed, $"{exercise.Id} passes before any work.");
         }
     }
 
@@ -205,11 +208,12 @@ public class LessonContentTests
     [MemberData(nameof(LessonIds))]
     public async Task Worked_examples_run(string lessonId)
     {
-        var checker = new ExerciseChecker(TestSupport.Compiler, new ProgramRunner());
+        var checker = TestSupport.Checker();
+        var lesson = Library.Find(lessonId)!;
 
-        foreach (var example in Library.Find(lessonId)!.Examples)
+        foreach (var example in lesson.Examples)
         {
-            var result = await checker.RunAsync(example.Code);
+            var result = await checker.RunAsync(example.Code, lesson.Packages);
             Assert.True(result.Passed, $"{example.Title}: {result.Message}");
         }
     }

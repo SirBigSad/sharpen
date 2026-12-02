@@ -21,13 +21,7 @@ public sealed class OnlinePackageTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "sharpen-online-packages-" + Guid.NewGuid().ToString("N"));
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_root))
-        {
-            Directory.Delete(_root, recursive: true);
-        }
-    }
+    public void Dispose() => TestSupport.DeleteFolder(_root);
 
     [OnlineFact]
     public async Task A_program_can_use_sqlite()
