@@ -12,9 +12,12 @@ fails CI and never ships.
 - One file per unit: `src/Sharpen.Core/Learning/Content/Unit_<part>_<unit>.cs`, holding
   `internal static class Unit_<part>_<unit>` with a `Lessons` list and one private method per lesson.
   `Unit_1_2.cs` is the model to copy.
-- Register each unit in `CourseContent.All`, in course order.
-- **Write lessons in course order with no gaps.** Finish the current unit before starting the next.
-  The test `Written_lessons_follow_course_order_with_no_gaps` fails otherwise.
+- Unit files are found automatically (`CourseContent` finds every `Unit_<part>_<unit>` class), so there's
+  nothing to register.
+- **Within a unit, write lessons in order with no gaps,** starting from its first lesson. Several writers
+  may work on different units at the same time, so units can be written in any order; never start a unit
+  whose file already exists, because another writer has it. The test
+  `Each_unit_is_written_from_its_first_lesson_with_no_gaps` checks this.
 - `LessonId` must match the curriculum exactly, such as `"1.3.4"`.
 
 ## The eight steps

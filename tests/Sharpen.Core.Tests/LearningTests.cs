@@ -105,12 +105,18 @@ public class LessonContentTests
     }
 
     [Fact]
-    public void Written_lessons_follow_course_order_with_no_gaps()
+    public void Each_unit_is_written_from_its_first_lesson_with_no_gaps()
     {
+        var position = Catalog.Lessons.Select((lesson, index) => (lesson.Id, index)).ToDictionary(p => p.Id, p => p.index);
         var written = Library.All.Select(l => l.LessonId).ToList();
-        var expected = Catalog.Lessons.Take(written.Count).Select(l => l.Id).ToList();
+        Assert.All(written, id => Assert.True(position.ContainsKey(id), $"{id} isn't a lesson in the course."));
+        Assert.Equal(written.OrderBy(id => position[id]), written);
 
-        Assert.Equal(expected, written);
+        foreach (var unit in written.GroupBy(id => id[..id.LastIndexOf('.')]))
+        {
+            var expected = Catalog.FindUnit(unit.Key)!.Lessons.Take(unit.Count()).Select(l => l.Id);
+            Assert.Equal(expected, unit);
+        }
     }
 
     [Fact]

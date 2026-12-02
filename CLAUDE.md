@@ -68,6 +68,6 @@ A run takes about 5 minutes. Never leave `main` red: fix forward straight away.
 
 ## Writing lessons
 
-Read `docs/LESSON_GUIDE.md` first, every time. In short: course order, no gaps, all eight steps,
+Read `docs/LESSON_GUIDE.md` first, every time. In short: whole units, in order inside, no gaps, all eight steps,
 at least 8 self-checking exercises per lesson, ids never change once released, and every program
 must be deterministic. Use `Content/Unit_1_2.cs` as the model.
