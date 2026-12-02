@@ -26,8 +26,15 @@ public sealed class CodeProject
 
     public List<CodeFile> Files { get; init; } = [];
 
-    /// <summary>The NuGet packages the program uses, each at the version chosen when it was added.</summary>
-    public List<PackageReference> Packages { get; init; } = [];
+    /// <summary>
+    /// The NuGet packages the program uses, each at the version chosen when it was added. Never null: projects saved
+    /// before packages existed have no list in their file, and the JSON reader gives a missing list as null.
+    /// </summary>
+    public List<PackageReference> Packages
+    {
+        get;
+        init => field = value ?? [];
+    } = [];
 
     public CodeFile? FindFile(string name) =>
         Files.FirstOrDefault(f => string.Equals(f.Name, name, StringComparison.Ordinal));

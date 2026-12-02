@@ -17,6 +17,23 @@ public sealed class ProjectTests : IDisposable
     }
 
     [Fact]
+    public async Task Projects_saved_before_packages_existed_load_with_none()
+    {
+        var store = new JsonProjectStore(_directory);
+        var project = ProjectTemplates.Create(ProjectTemplates.TextAdventure, "Emberfall");
+        await store.SaveAsync(project);
+        var file = Directory.GetFiles(_directory, "*.json").Single(f => Path.GetFileNameWithoutExtension(f) == project.Id);
+        var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file))!.AsObject();
+        Assert.True(json.Remove("packages"));
+        File.WriteAllText(file, json.ToJsonString());
+
+        var loaded = await store.LoadAsync(project.Id);
+
+        Assert.NotNull(loaded);
+        Assert.Empty(loaded.Packages);
+    }
+
+    [Fact]
     public async Task Projects_round_trip_through_the_store()
     {
         var store = new JsonProjectStore(_directory);
