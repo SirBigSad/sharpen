@@ -40,7 +40,8 @@ public sealed class CSharpCompiler(CompilationFactory factory) : ICSharpCompiler
             return CompileResult.Failure(emitDiagnostics.Count > 0 ? emitDiagnostics : diagnostics, stopwatch.Elapsed);
         }
 
-        return CompileResult.Success(peStream.ToArray(), diagnostics, stopwatch.Elapsed);
+        var tests = TestDiscovery.Find(compilation, userTrees, cancellationToken);
+        return CompileResult.Success(peStream.ToArray(), diagnostics, stopwatch.Elapsed, tests);
     }
 
     public IReadOnlyList<CodeDiagnostic> Analyze(IReadOnlyList<SourceFile> sources, CancellationToken cancellationToken = default) =>
@@ -80,7 +81,7 @@ public sealed class CSharpCompiler(CompilationFactory factory) : ICSharpCompiler
 
     private static bool IsFromSupportSource(Diagnostic diagnostic) =>
         diagnostic.Location.IsInSource &&
-        diagnostic.Location.SourceTree?.FilePath == SupportSource.FileName;
+        SupportSource.IsSupportFile(diagnostic.Location.SourceTree?.FilePath);
 
     private static CodeDiagnostic ToCodeDiagnostic(Diagnostic diagnostic)
     {

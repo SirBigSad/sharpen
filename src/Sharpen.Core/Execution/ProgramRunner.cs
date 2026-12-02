@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Reflection;
+using Sharpen.Core.Compilation;
 
 namespace Sharpen.Core.Execution;
 
@@ -29,6 +30,9 @@ public sealed record RunOptions
     /// includes: paths relative to it (like "Data/items.json"), and their text.
     /// </summary>
     public IReadOnlyDictionary<string, string> Files { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>Tests to run instead of the program, as a compile found them. <see langword="null"/> runs the program.</summary>
+    public IReadOnlyList<TestCase>? Tests { get; init; }
 
     /// <summary>The console's size in characters, as <c>Console.WindowWidth</c> and <c>WindowHeight</c> report it.</summary>
     public (int Width, int Height) WindowSize { get; init; } = (80, 25);
@@ -138,12 +142,19 @@ public sealed class ProgramRunner : IProgramRunner
             Console.SetError(new SessionWriter(session, OutputKind.Error));
             Console.SetIn(new SessionReader(session));
 
-            object?[]? arguments = entryPoint.GetParameters().Length == 0
-                ? null
-                : new object?[] { Array.Empty<string>() };
-            if (entryPoint.Invoke(null, arguments) is int exitCode)
+            if (options.Tests is { } tests)
             {
-                session.ExitCode = exitCode;
+                TestHarness.Run(assembly, tests, session);
+            }
+            else
+            {
+                object?[]? arguments = entryPoint.GetParameters().Length == 0
+                    ? null
+                    : new object?[] { Array.Empty<string>() };
+                if (entryPoint.Invoke(null, arguments) is int exitCode)
+                {
+                    session.ExitCode = exitCode;
+                }
             }
 
             session.Finish(RunState.Completed);

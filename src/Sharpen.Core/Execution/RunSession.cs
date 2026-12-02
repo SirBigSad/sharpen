@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
+using Sharpen.Core.Compilation;
 
 namespace Sharpen.Core.Execution;
 
@@ -38,6 +39,7 @@ public sealed class RunSession
 
     private readonly object _gate = new();
     private readonly List<OutputChunk> _chunks = [];
+    private readonly List<TestResult> _testResults = [];
     private readonly StringBuilder _standardOutput = new();
     private readonly ConsoleScreen _screen = new();
     private readonly BlockingCollection<string> _input = new(new ConcurrentQueue<string>());
@@ -68,6 +70,7 @@ public sealed class RunSession
         }
 
         WindowSize = options.WindowSize;
+        Tests = options.Tests;
     }
 
     private enum InputRequest
@@ -80,7 +83,7 @@ public sealed class RunSession
     /// <summary>Raised whenever what the console shows changes: new text, or a cleared screen.</summary>
     public event Action? ScreenChanged;
 
-    /// <summary>Raised when the state, the elapsed time, the title or what the program is waiting for changes.</summary>
+    /// <summary>Raised when the state, the title, what the program is waiting for, or a test's result changes.</summary>
     public event Action? Changed;
 
     /// <summary>Raised when the program beeps (<c>Console.Beep</c>), with the frequency in hertz and the length in milliseconds.</summary>
@@ -100,6 +103,17 @@ public sealed class RunSession
 
     /// <summary>The console's size in characters, which the program reads as <c>Console.WindowWidth</c> and <c>WindowHeight</c>.</summary>
     public (int Width, int Height) WindowSize { get; }
+
+    /// <summary>The tests this run is running instead of the program, or <see langword="null"/> for a normal run.</summary>
+    public IReadOnlyList<TestCase>? Tests { get; }
+
+    public bool IsTestRun => Tests is not null;
+
+    /// <summary>How each test went so far, in the order they ran.</summary>
+    public IReadOnlyList<TestResult> TestResults
+    {
+        get { lock (_gate) { return _testResults.ToArray(); } }
+    }
 
     /// <summary>Waiting in <c>Console.ReadLine()</c> for a line of input.</summary>
     public bool IsWaitingForInput
@@ -340,6 +354,16 @@ public sealed class RunSession
         UseKeys();
         _stop.Token.ThrowIfCancellationRequested();
         return _interactive ? _keys.Count > 0 : _input.Count > 0;
+    }
+
+    internal void AddTestResult(TestResult result)
+    {
+        lock (_gate)
+        {
+            _testResults.Add(result);
+        }
+
+        RaiseChanged();
     }
 
     internal void Finish(RunState state, string? failureMessage = null)

@@ -41,10 +41,11 @@ public sealed class DefinitionFinder(CompilationFactory factory)
         }
 
         var definition = symbol.OriginalDefinition;
-        var location = definition.Locations.FirstOrDefault(l => l.IsInSource && l.SourceTree?.FilePath != SupportSource.FileName);
+        var location = definition.Locations.FirstOrDefault(l => l.IsInSource && !SupportSource.IsSupportFile(l.SourceTree?.FilePath));
         if (location is null)
         {
-            return DefinitionResult.NotFound($"{definition.ToDisplayString(Display)} is part of .NET, so its code isn't in your project.");
+            var source = definition.Locations.Any(l => l.SourceTree?.FilePath == TestingSource.FileName) ? "Sharpen's xUnit" : ".NET";
+            return DefinitionResult.NotFound($"{definition.ToDisplayString(Display)} is part of {source}, so its code isn't in your project.");
         }
 
         var span = location.GetLineSpan();

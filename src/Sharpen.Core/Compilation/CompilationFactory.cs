@@ -33,7 +33,10 @@ public sealed class CompilationFactory
         _template = new Lazy<CSharpCompilation>(
             () => CSharpCompilation.Create(
                 AssemblyName,
-                [Parse(SupportSource.Text, SupportSource.FileName, CancellationToken.None)],
+                [
+                    Parse(SupportSource.Text, SupportSource.FileName, CancellationToken.None),
+                    Parse(TestingSource.Text, TestingSource.FileName, CancellationToken.None),
+                ],
                 references.GetReferences(),
                 CompilationOptions),
             LazyThreadSafetyMode.ExecutionAndPublication);
