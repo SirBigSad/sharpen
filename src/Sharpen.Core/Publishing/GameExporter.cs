@@ -65,11 +65,13 @@ public sealed class GameExporter(ICSharpCompiler compiler)
             return new ExportResult(null, null, compiled.Diagnostics);
         }
 
+        var pack = RuntimePack.Read(runtime);
         var folder = Path.Combine(exportsFolder, name);
         Directory.CreateDirectory(folder);
-        var version = CopyRuntime(runtime, folder);
+        var runtimeFiles = CopyRuntime(pack, runtime.AppDirectory, folder);
         File.WriteAllBytes(Path.Combine(folder, name + ".dll"), compiled.Image!);
-        File.WriteAllText(Path.Combine(folder, name + ".runtimeconfig.json"), RuntimeConfig(version));
+        File.WriteAllText(Path.Combine(folder, name + ".runtimeconfig.json"), RuntimeConfig(pack));
+        File.WriteAllText(Path.Combine(folder, name + ".deps.json"), DependencyList(pack, runtimeFiles, name));
         File.WriteAllBytes(Path.Combine(folder, name + ".exe"), Launcher(File.ReadAllBytes(runtime.AppHostPath), name + ".dll"));
         foreach (var (path, text) in project.DataFiles())
         {
@@ -105,45 +107,98 @@ public sealed class GameExporter(ICSharpCompiler compiler)
         return launcher;
     }
 
-    /// <summary>Copies the .NET runtime that Sharpen runs on, as its .deps.json lists it, and returns its version.</summary>
-    private static string CopyRuntime(ExportRuntime runtime, string folder)
+    /// <summary>
+    /// Copies the .NET runtime that Sharpen runs on (the files its .deps.json lists, and the host that starts it) and
+    /// returns the list of what was copied, in the same shape, for the game's own .deps.json.
+    /// </summary>
+    private static JsonObject CopyRuntime(RuntimePack pack, string appDirectory, string folder)
     {
-        var deps = JsonNode.Parse(File.ReadAllText(Path.Combine(runtime.AppDirectory, runtime.AppName + ".deps.json")))
-            ?? throw new InvalidOperationException("Sharpen's list of runtime files is empty.");
-        var target = deps["runtimeTarget"]?["name"]?.GetValue<string>() ?? throw new InvalidOperationException("Sharpen's list of runtime files has no target.");
-        var runtimePack = deps["targets"]?[target]?.AsObject()
-            .FirstOrDefault(library => library.Key.StartsWith($"runtimepack.{RuntimeName}.Runtime.", StringComparison.Ordinal));
-        if (runtimePack is not { Value: { } pack } found)
+        var copied = new JsonObject();
+        foreach (var kind in new[] { "runtime", "native" })
         {
-            throw new InvalidOperationException("This copy of Sharpen doesn't carry its own .NET runtime, so it can't export games.");
-        }
-
-        var files = new[] { "runtime", "native" }
-            .SelectMany(kind => pack[kind]?.AsObject().Select(file => file.Key) ?? [])
-            .Concat(["hostfxr.dll", "hostpolicy.dll"])
-            .Select(Path.GetFileName)
-            .Distinct(StringComparer.OrdinalIgnoreCase);
-        foreach (var file in files)
-        {
-            var source = Path.Combine(runtime.AppDirectory, file!);
-            if (File.Exists(source))
+            var files = new JsonObject();
+            foreach (var (path, details) in pack.Assets[kind]?.AsObject() ?? new JsonObject())
             {
-                File.Copy(source, Path.Combine(folder, file!), overwrite: true);
+                if (CopyIfPresent(appDirectory, Path.GetFileName(path), folder))
+                {
+                    files[path] = details?.DeepClone() ?? new JsonObject();
+                }
             }
+
+            copied[kind] = files;
         }
 
-        // The library is named "runtimepack.Microsoft.NETCore.App.Runtime.win-x64/10.0.1".
-        return found.Key[(found.Key.IndexOf('/', StringComparison.Ordinal) + 1)..];
+        CopyIfPresent(appDirectory, "hostfxr.dll", folder);
+        CopyIfPresent(appDirectory, "hostpolicy.dll", folder);
+        return copied;
+    }
+
+    private static bool CopyIfPresent(string fromFolder, string fileName, string toFolder)
+    {
+        var source = Path.Combine(fromFolder, fileName);
+        if (!File.Exists(source))
+        {
+            return false;
+        }
+
+        File.Copy(source, Path.Combine(toFolder, fileName), overwrite: true);
+        return true;
     }
 
     /// <summary>Tells .NET the game carries its own runtime (self-contained), and which version.</summary>
-    private static string RuntimeConfig(string version) =>
+    private static string RuntimeConfig(RuntimePack pack) =>
         new JsonObject
         {
             ["runtimeOptions"] = new JsonObject
             {
                 ["tfm"] = "net10.0",
-                ["includedFrameworks"] = new JsonArray(new JsonObject { ["name"] = RuntimeName, ["version"] = version }),
+                ["includedFrameworks"] = new JsonArray(new JsonObject { ["name"] = RuntimeName, ["version"] = pack.Version }),
             },
         }.ToJsonString(Indented);
+
+    /// <summary>
+    /// The game's .deps.json: the game and the runtime's files. A self-contained app needs one, or .NET starts it in
+    /// a mode that expects command-line options and prints its usage instead.
+    /// </summary>
+    private static string DependencyList(RuntimePack pack, JsonObject runtimeFiles, string name) =>
+        new JsonObject
+        {
+            ["runtimeTarget"] = new JsonObject { ["name"] = pack.Target, ["signature"] = string.Empty },
+            ["compilationOptions"] = new JsonObject(),
+            ["targets"] = new JsonObject
+            {
+                [pack.Target] = new JsonObject
+                {
+                    [$"{name}/1.0.0"] = new JsonObject { ["runtime"] = new JsonObject { [$"{name}.dll"] = new JsonObject() } },
+                    [pack.Library] = runtimeFiles,
+                },
+            },
+            ["libraries"] = new JsonObject
+            {
+                [$"{name}/1.0.0"] = new JsonObject { ["type"] = "project", ["serviceable"] = false, ["sha512"] = string.Empty },
+                [pack.Library] = new JsonObject { ["type"] = "runtimepack", ["serviceable"] = false, ["sha512"] = string.Empty },
+            },
+        }.ToJsonString(Indented);
+
+    /// <summary>The .NET runtime Sharpen for Windows carries, as its .deps.json describes it.</summary>
+    /// <param name="Target">The runtime target, like ".NETCoreApp,Version=v10.0/win-x64".</param>
+    /// <param name="Library">The runtime's library name, like "runtimepack.Microsoft.NETCore.App.Runtime.win-x64/10.0.1".</param>
+    /// <param name="Assets">Its files, as "runtime" and "native" lists.</param>
+    private sealed record RuntimePack(string Target, string Library, JsonNode Assets)
+    {
+        public string Version => Library[(Library.IndexOf('/', StringComparison.Ordinal) + 1)..];
+
+        public static RuntimePack Read(ExportRuntime runtime)
+        {
+            var deps = JsonNode.Parse(File.ReadAllText(Path.Combine(runtime.AppDirectory, runtime.AppName + ".deps.json")))
+                ?? throw new InvalidOperationException("Sharpen's list of runtime files is empty.");
+            var target = deps["runtimeTarget"]?["name"]?.GetValue<string>()
+                ?? throw new InvalidOperationException("Sharpen's list of runtime files has no target.");
+            var library = deps["targets"]?[target]?.AsObject()
+                .FirstOrDefault(entry => entry.Key.StartsWith($"runtimepack.{RuntimeName}.Runtime.", StringComparison.Ordinal));
+            return library is { Value: { } assets } found
+                ? new RuntimePack(target, found.Key, assets)
+                : throw new InvalidOperationException("This copy of Sharpen doesn't carry its own .NET runtime, so it can't export games.");
+        }
+    }
 }

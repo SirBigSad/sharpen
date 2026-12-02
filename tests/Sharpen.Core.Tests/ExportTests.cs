@@ -80,6 +80,10 @@ public sealed class ExportTests : IDisposable
         Assert.Contains("Emberfall.dll", Encoding.UTF8.GetString(File.ReadAllBytes(Path.Combine(folder, "Emberfall.exe"))), StringComparison.Ordinal);
         Assert.Contains("\"version\": \"10.0.1\"", File.ReadAllText(Path.Combine(folder, "Emberfall.runtimeconfig.json")), StringComparison.Ordinal);
         Assert.Equal("[\"sword\"]", File.ReadAllText(Path.Combine(folder, "Data", "items.json")));
+        var deps = File.ReadAllText(Path.Combine(folder, "Emberfall.deps.json"));
+        Assert.Contains("\"Emberfall.dll\"", deps, StringComparison.Ordinal);
+        Assert.Contains("\"runtimepack.Microsoft.NETCore.App.Runtime.win-x64/10.0.1\"", deps, StringComparison.Ordinal);
+        Assert.Contains("\"coreclr.dll\"", deps, StringComparison.Ordinal);
 
         using var zip = ZipFile.OpenRead(result.ZipFile!);
         Assert.Contains(zip.Entries, e => e.FullName.Replace('\\', '/') == "Emberfall/Emberfall.exe");
