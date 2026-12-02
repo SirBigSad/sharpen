@@ -1,0 +1,269 @@
+using Sharpen.Core.Execution;
+
+namespace Sharpen.Core.Tests;
+
+/// <summary>Sharpen UI: pages on screen in interactive runs, and numbered text menus everywhere else.</summary>
+public class PagesTests
+{
+    private const string Shop = """
+        using Sharpen.UI;
+
+        var health = 12;
+        var gold = 30;
+        var app = new App("Emberfall");
+        app.Header(top =>
+        {
+            top.Bar("Health", health, 30, ConsoleColor.Red);
+            top.Text($"Gold: {gold}");
+        });
+        app.AddPage("camp", page =>
+        {
+            page.Title("Camp");
+            page.Text("The fire crackles.");
+            page.Button("Rest", () => health = 30);
+            page.Link("Shop", "shop");
+            page.Button("Leave", app.Quit);
+        });
+        app.AddPage("shop", page =>
+        {
+            page.Title("Shop");
+            page.Table(["Item", "Price"], [["Potion", "10"], ["Rope", "4"]]);
+            page.Button("Buy potion", () => gold -= 10, enabled: gold >= 10);
+            page.Button("Back", app.Back);
+        });
+        app.Run("camp");
+        Console.WriteLine($"Left with {health} health and {gold} gold.");
+        """;
+
+    [Fact]
+    public async Task Pages_are_numbered_text_menus_when_input_is_preset()
+    {
+        var session = await RunAsync(Shop, RunOptions.Check(["Rest", "2", "1", "back", "9", "3"]));
+
+        Assert.Equal(RunState.Completed, session.State);
+        Assert.Equal(
+            """
+            Health [########------------] 12/30
+            Gold: 30
+            ----------------------------------------
+            == Camp ==
+            The fire crackles.
+            [1] Rest
+            [2] Shop
+            [3] Leave
+
+            Health [####################] 30/30
+            Gold: 30
+            ----------------------------------------
+            == Camp ==
+            The fire crackles.
+            [1] Rest
+            [2] Shop
+            [3] Leave
+
+            Health [####################] 30/30
+            Gold: 30
+            ----------------------------------------
+            == Shop ==
+            Item    Price
+            ------  -----
+            Potion  10
+            Rope    4
+            [1] Buy potion
+            [2] Back
+
+            Health [####################] 30/30
+            Gold: 20
+            ----------------------------------------
+            == Shop ==
+            Item    Price
+            ------  -----
+            Potion  10
+            Rope    4
+            [1] Buy potion
+            [2] Back
+
+            Health [####################] 30/30
+            Gold: 20
+            ----------------------------------------
+            == Camp ==
+            The fire crackles.
+            [1] Rest
+            [2] Shop
+            [3] Leave
+            Choose a number from 1 to 3.
+            Left with 30 health and 20 gold.
+
+            """,
+            session.StandardOutput.ReplaceLineEndings("\n"));
+        Assert.Contains(session.Screen, run => run.Text.Contains("Health", StringComparison.Ordinal) && run.Style.Foreground == ConsoleColor.Red);
+    }
+
+    [Fact]
+    public async Task Pages_can_be_rendered_and_pressed_from_code()
+    {
+        var session = await RunAsync("""
+            using Sharpen.UI;
+
+            var hp = 5;
+            var app = new App("Test");
+            app.AddPage("camp", page =>
+            {
+                page.Bar("HP", hp, 10);
+                page.Button("Heal", () => hp = 10);
+                page.Button("Locked", () => { }, enabled: false);
+                page.TextBox("Name", "Ayla", name => Console.WriteLine($"Named {name}"));
+            });
+            app.Open("camp");
+            Console.WriteLine(app.Render());
+            app.Press("Heal");
+            app.Type("Name", "Bryn");
+            Console.WriteLine(app.Render());
+            try { app.Press("Locked"); } catch (InvalidOperationException e) { Console.WriteLine(e.Message); }
+            try { app.Press("Fly"); } catch (InvalidOperationException e) { Console.WriteLine(e.Message); }
+            """);
+
+        Assert.Equal(
+            """
+            HP [##########----------] 5/10
+            [1] Heal
+            [-] Locked
+            [2] Name: Ayla
+            Named Bryn
+            HP [####################] 10/10
+            [1] Heal
+            [-] Locked
+            [2] Name: Ayla
+            "Locked" is turned off on the camp page.
+            There's no button or text box called "Fly" on the camp page.
+
+            """,
+            session.StandardOutput.ReplaceLineEndings("\n"));
+    }
+
+    [Fact]
+    public async Task A_page_with_nothing_to_press_ends_the_run()
+    {
+        var session = await RunAsync("""
+            using Sharpen.UI;
+
+            var app = new App("Emberfall");
+            app.AddPage("end", page => page.Title("The End"));
+            app.Run("end");
+            Console.WriteLine("done");
+            """);
+
+        Assert.Equal("== The End ==\ndone\n", session.StandardOutput.ReplaceLineEndings("\n"));
+    }
+
+    [Fact]
+    public async Task Interactive_runs_show_pages_on_screen_and_take_presses_and_typing()
+    {
+        var session = new ProgramRunner().Start(TestSupport.CompileOrFail("""
+            using Sharpen.UI;
+
+            var name = "Ayla";
+            var app = new App("Emberfall");
+            app.Header(top => top.Text($"Hero: {name}", ConsoleColor.Yellow));
+            app.AddPage("camp", page =>
+            {
+                page.Title("Camp");
+                page.Row(row =>
+                {
+                    row.Button("Rest", () => Console.WriteLine("Rested"));
+                    row.Button("Leave", app.Quit);
+                });
+                page.Panel("Bag", bag => bag.Log(["a", "b", "c"], count: 2));
+                page.TextBox("Name", name, value => name = value);
+                page.Divider();
+            });
+            app.Run("camp");
+            Console.WriteLine($"Bye, {name}");
+            """));
+
+        var first = await PageAsync(session, version: 1);
+        Assert.Equal(("Emberfall", "camp"), (first.Title, first.Name));
+        Assert.Equal(new UiText(UiTextStyle.Body, "Hero: Ayla", ConsoleColor.Yellow), Assert.Single(first.Header));
+        Assert.Equal(new UiText(UiTextStyle.Title, "Camp", null), first.Body[0]);
+        var row = Assert.IsType<UiRow>(first.Body[1]);
+        Assert.Equal(new UiButton(0, "Rest", true), row.Children[0]);
+        var panel = Assert.IsType<UiPanel>(first.Body[2]);
+        Assert.Equal("Bag", panel.Title);
+        Assert.Equal(new[] { "b", "c" }, Assert.IsType<UiLog>(Assert.Single(panel.Children)).Lines);
+        var box = Assert.IsType<UiTextBox>(first.Body[3]);
+        Assert.Equal(new UiTextBox(2, "Name", "Ayla"), box);
+        Assert.IsType<UiDivider>(first.Body[4]);
+
+        session.Ui.Submit(first, box, "Bryn Ash");
+        var second = await PageAsync(session, first.Version + 1);
+        Assert.Equal("Hero: Bryn Ash", Assert.IsType<UiText>(second.Header[0]).Text);
+
+        session.Ui.Press(first, (UiButton)row.Children[0]);
+        var third = await PageAsync(session, second.Version + 1);
+        Assert.DoesNotContain("Rested", session.StandardOutput, StringComparison.Ordinal);
+
+        session.Ui.Press(third, (UiButton)((UiRow)third.Body[1]).Children[0]);
+        var fourth = await PageAsync(session, third.Version + 1);
+        session.Ui.Press(fourth, (UiButton)((UiRow)fourth.Body[1]).Children[1]);
+
+        Assert.Equal(RunState.Completed, await TestSupport.WaitAsync(session));
+        Assert.Equal("Rested\nBye, Bryn Ash\n", session.StandardOutput.ReplaceLineEndings("\n"));
+    }
+
+    [Fact]
+    public async Task Stopping_a_program_that_shows_a_page_ends_it()
+    {
+        var session = new ProgramRunner().Start(TestSupport.CompileOrFail("""
+            using Sharpen.UI;
+
+            var app = new App("Emberfall");
+            app.AddPage("camp", page => page.Button("Wait", () => { }));
+            app.Run("camp");
+            """));
+        await PageAsync(session, version: 1);
+
+        session.Stop();
+
+        Assert.Equal(RunState.Stopped, await TestSupport.WaitAsync(session));
+    }
+
+    [Fact]
+    public void A_learners_own_Element_and_Control_classes_do_not_clash_with_sharpen_ui()
+    {
+        var result = TestSupport.Compile("""
+            using Sharpen.UI;
+
+            var app = new App("Emberfall");
+            Console.WriteLine(new Element().Name + new Control().Name + app.Title);
+
+            class Element { public string Name => "fire"; }
+            class Control { public string Name => "pad"; }
+            """);
+
+        Assert.True(result.Succeeded, string.Join("\n", result.Diagnostics.Select(d => d.Message)));
+    }
+
+    private static async Task<RunSession> RunAsync(string code, RunOptions? options = null)
+    {
+        var session = new ProgramRunner().Start(TestSupport.CompileOrFail(code), options ?? RunOptions.Check([]));
+        await TestSupport.WaitAsync(session);
+        Assert.True(session.State == RunState.Completed, session.FailureMessage);
+        return session;
+    }
+
+    private static async Task<UiPage> PageAsync(RunSession session, int version)
+    {
+        for (var i = 0; i < 500; i++)
+        {
+            if (session.Ui.Page is { } page && page.Version >= version)
+            {
+                return page;
+            }
+
+            Assert.True(session.IsRunning, session.FailureMessage ?? "The program finished before showing the page.");
+            await Task.Delay(20);
+        }
+
+        throw new TimeoutException($"Page version {version} never appeared.");
+    }
+}

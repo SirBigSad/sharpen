@@ -1,0 +1,76 @@
+@* The things on a page, in order. Rows and panels hold more of them, so this shows itself for their contents. *@
+@foreach (var element in Elements)
+{
+    switch (element)
+    {
+        case UiText { Style: UiTextStyle.Title } title:
+            <h2 class="ui-title @ColorClass(title.Color)">@title.Text</h2>
+            break;
+        case UiText { Style: UiTextStyle.Heading } heading:
+            <h3 class="ui-heading @ColorClass(heading.Color)">@heading.Text</h3>
+            break;
+        case UiText text:
+            <p class="ui-text @ColorClass(text.Color)">@text.Text</p>
+            break;
+        case UiBar bar:
+            <div class="ui-bar" role="meter" aria-label="@bar.Label" aria-valuemin="0" aria-valuemax="@bar.Max" aria-valuenow="@bar.Value">
+                <div class="ui-bar-label"><span>@bar.Label</span><span class="mono">@bar.Value / @bar.Max</span></div>
+                <div class="ui-bar-track"><div class="ui-bar-fill @ColorClass(bar.Color)" style="width: @Percent(bar)"></div></div>
+            </div>
+            break;
+        case UiButton button:
+            <button type="button" class="btn btn-secondary ui-button" disabled="@(!Live || !button.Enabled)" @onclick="() => Ui.Press(Page, button)">@button.Label</button>
+            break;
+        case UiTextBox box:
+            <PageTextBox @key="(Page.Version, box.Id)" Box="box" Enabled="Live" OnSubmit="text => Ui.Submit(Page, box, text)" />
+            break;
+        case UiTable table:
+            <div class="ui-table-wrap">
+                <table class="ui-table">
+                    <thead><tr>@foreach (var header in table.Headers) { <th>@header</th> }</tr></thead>
+                    <tbody>
+                        @foreach (var row in table.Rows)
+                        {
+                            <tr>@foreach (var cell in row) { <td>@cell</td> }</tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            break;
+        case UiRow row:
+            <div class="ui-row"><PageElements Elements="row.Children" Page="Page" Ui="Ui" Live="Live" /></div>
+            break;
+        case UiPanel panel:
+            <section class="ui-panel">
+                <div class="ui-panel-title">@panel.Title</div>
+                <PageElements Elements="panel.Children" Page="Page" Ui="Ui" Live="Live" />
+            </section>
+            break;
+        case UiLog log:
+            <div class="ui-log">
+                @foreach (var line in log.Lines)
+                {
+                    <div>@line</div>
+                }
+            </div>
+            break;
+        case UiDivider:
+            <hr class="ui-divider" />
+            break;
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<UiElement> Elements { get; set; } = [];
+
+    [Parameter, EditorRequired] public UiPage Page { get; set; } = default!;
+
+    [Parameter, EditorRequired] public ProgramUi Ui { get; set; } = default!;
+
+    [Parameter] public bool Live { get; set; }
+
+    private static string? ColorClass(ConsoleColor? color) =>
+        color is { } chosen ? $"fg-{chosen.ToString().ToLowerInvariant()}" : null;
+
+    private static string Percent(UiBar bar) => (bar.Fraction * 100).ToString("0.#", CultureInfo.InvariantCulture) + "%";
+}

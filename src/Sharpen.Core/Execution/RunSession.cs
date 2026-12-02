@@ -71,6 +71,7 @@ public sealed class RunSession
 
         WindowSize = options.WindowSize;
         Tests = options.Tests;
+        Ui = new ProgramUi(_stop.Token);
     }
 
     private enum InputRequest
@@ -108,6 +109,12 @@ public sealed class RunSession
     public IReadOnlyList<TestCase>? Tests { get; }
 
     public bool IsTestRun => Tests is not null;
+
+    /// <summary>The pages the program shows with Sharpen UI, on interactive runs.</summary>
+    public ProgramUi Ui { get; }
+
+    /// <summary>Whether someone can answer the program as it runs, rather than it reading preset input.</summary>
+    internal bool IsInteractive => _interactive;
 
     /// <summary>How each test went so far, in the order they ran.</summary>
     public IReadOnlyList<TestResult> TestResults
@@ -382,6 +389,7 @@ public sealed class RunSession
         _stopwatch.Stop();
         _input.CompleteAdding();
         _keys.CompleteAdding();
+        Ui.Complete();
         RaiseChanged();
         _completion.TrySetResult(state);
     }

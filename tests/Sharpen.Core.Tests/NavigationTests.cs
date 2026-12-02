@@ -52,6 +52,17 @@ public class NavigationTests
     }
 
     [Fact]
+    public void Explains_that_sharpen_ui_has_no_code_in_the_project()
+    {
+        const string code = "using Sharpen.UI;\nvar app = new App(\"Emberfall\");";
+
+        var result = Finder.Find([new SourceFile("Program.cs", code)], "Program.cs", code.IndexOf("App(", StringComparison.Ordinal) + 1);
+
+        Assert.False(result.Found);
+        Assert.Contains("is part of Sharpen UI", result.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Asks_for_a_name_when_the_caret_is_not_on_one()
     {
         var result = Finder.Find(Sources, "Program.cs", Program.IndexOf(';', StringComparison.Ordinal) + 1);

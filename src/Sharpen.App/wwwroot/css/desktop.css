@@ -236,6 +236,7 @@ body.resizing { cursor: row-resize; user-select: none; }
 .desktop .panel-body { flex: 1; min-height: 0; }
 .desktop .panel-body.run-output { padding: 2px 12px 12px; gap: 8px; }
 .desktop .panel-body .console { min-height: 0; border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+.desktop .panel-body .ui-page { min-height: 0; border-radius: 8px; }
 .desktop .console-empty { display: flex; align-items: center; justify-content: center; text-align: center; font-family: var(--sans); }
 .desktop .panel-body .crash { flex-shrink: 0; }
 .desktop .panel-problems {

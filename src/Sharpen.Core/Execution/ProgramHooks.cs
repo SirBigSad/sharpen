@@ -5,8 +5,8 @@ namespace Sharpen.Core.Execution;
 
 /// <summary>
 /// Connects the support code compiled into every program (see <see cref="SupportSource"/>) to the session running
-/// it: the stop guard, so Stop can end any loop, and Sharpen's console, so colours, the cursor, clearing, key
-/// presses, the title and beeps reach the app.
+/// it: the stop guard, so Stop can end any loop; Sharpen's console, so colours, the cursor, clearing, key presses,
+/// the title and beeps reach the app; and Sharpen UI (see <see cref="PagesSource"/>), so pages reach the screen.
 /// </summary>
 internal static class ProgramHooks
 {
@@ -21,6 +21,7 @@ internal static class ProgramHooks
             session.StopHook();
         }
 
+        ConnectPages(program, session);
         if (program.GetType(SupportSource.ConsoleTypeName) is not { } console)
         {
             return;
@@ -37,6 +38,22 @@ internal static class ProgramHooks
         Set(console, SupportSource.BeeperHook, (Action<int, int>)session.Beep);
     }
 
-    private static void Set(Type console, string hook, Delegate handler) =>
-        console.GetField(hook, SupportFields)?.SetValue(null, handler);
+    /// <summary>Interactive runs show pages on screen. Checks and tests get them as text, which they can read back.</summary>
+    private static void ConnectPages(Assembly program, RunSession session)
+    {
+        if (program.GetType(PagesSource.HostTypeName) is not { } host)
+        {
+            return;
+        }
+
+        host.GetField(PagesSource.HostedField, SupportFields)?.SetValue(null, true);
+        if (session.IsInteractive && !session.IsTestRun)
+        {
+            Set(host, PagesSource.ShowerField, (Action<string>)session.Ui.Show);
+            Set(host, PagesSource.EventReaderField, (Func<string?>)session.Ui.ReadEvent);
+        }
+    }
+
+    private static void Set(Type type, string hook, Delegate handler) =>
+        type.GetField(hook, SupportFields)?.SetValue(null, handler);
 }

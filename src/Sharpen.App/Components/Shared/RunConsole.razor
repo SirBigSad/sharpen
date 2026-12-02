@@ -4,7 +4,8 @@
 @inject IJSRuntime JS
 
 @* A running program's console: what it shows, in colour, what you type back, single key presses for games, and what
-   went wrong. The Run screen shows it on phones; the desktop editor shows it in the panel under the code. *@
+   went wrong. A program that shows pages with Sharpen UI gets its page instead, with a switch back to the console.
+   The Run screen shows it on phones; the desktop editor shows it in the panel under the code. *@
 <div class="run-output @Class">
     @if (Session is not { } session)
     {
@@ -29,19 +30,34 @@
             </button>
         }
 
-        <div class="console @BackgroundClass(session.ScreenBackground) @(KeyMode ? "takes-keys" : null)" @ref="_console"
-             tabindex="@(KeyMode ? 0 : -1)" aria-live="polite"
-             aria-label="@(KeyMode ? "Program output. Keys you press here go to the program." : "Program output")"
-             @onkeydown="OnConsoleKey" @onkeydown:preventDefault="KeyMode">
-            @foreach (var run in session.Screen)
-            {
-                <span class="@StyleClass(run.Style)">@run.Text</span>
-            }
-            @if (IsWaiting)
-            {
-                <span class="caret" aria-hidden="true"></span>
-            }
-        </div>
+        if (session.Ui.Page is not null)
+        {
+            <div class="segmented ui-switch" role="tablist" aria-label="Show the program's page or its console">
+                <button type="button" role="tab" aria-selected="@(ShowsPage ? "true" : "false")" class="@(ShowsPage ? "active" : null)" @onclick="() => _consoleFor = null">Page</button>
+                <button type="button" role="tab" aria-selected="@(ShowsPage ? "false" : "true")" class="@(ShowsPage ? null : "active")" @onclick="() => _consoleFor = session">Console</button>
+            </div>
+        }
+
+        if (ShowsPage)
+        {
+            <PageView Ui="session.Ui" Live="Runs.Phase == RunPhase.Running" />
+        }
+        else
+        {
+            <div class="console @BackgroundClass(session.ScreenBackground) @(KeyMode ? "takes-keys" : null)" @ref="_console"
+                 tabindex="@(KeyMode ? 0 : -1)" aria-live="polite"
+                 aria-label="@(KeyMode ? "Program output. Keys you press here go to the program." : "Program output")"
+                 @onkeydown="OnConsoleKey" @onkeydown:preventDefault="KeyMode">
+                @foreach (var run in session.Screen)
+                {
+                    <span class="@StyleClass(run.Style)">@run.Text</span>
+                }
+                @if (IsWaiting)
+                {
+                    <span class="caret" aria-hidden="true"></span>
+                }
+            </div>
+        }
 
         if (session is { State: RunState.Failed, FailureMessage: { } failure })
         {
@@ -107,6 +123,9 @@
     private bool _wasWaitingForKey;
     private RenderThrottle? _throttle;
 
+    // The run whose console was chosen over its page. Each new run starts on its page.
+    private RunSession? _consoleFor;
+
     [Parameter, EditorRequired] public string ProjectId { get; set; } = string.Empty;
 
     /// <summary>Opens the plain-English explanations of the build's errors and warnings.</summary>
@@ -127,6 +146,9 @@
     /// <summary>The program reads single key presses, so the console passes them on.</summary>
     private bool KeyMode => Runs.Phase == RunPhase.Running && Session is { UsesKeys: true };
 
+    /// <summary>The program shows a page, and the console hasn't been chosen instead.</summary>
+    private bool ShowsPage => Session is { Ui.Page: not null } session && !ReferenceEquals(_consoleFor, session);
+
     private bool IsWaiting => Runs.Phase == RunPhase.Running && Session is { IsWaitingForInput: true } or { IsWaitingForKey: true };
 
     protected override void OnInitialized()
@@ -142,7 +164,10 @@
             return;
         }
 
-        await JS.InvokeVoidAsync("Sharpen.ui.scrollToBottom", _console);
+        if (!ShowsPage)
+        {
+            await JS.InvokeVoidAsync("Sharpen.ui.scrollToBottom", _console);
+        }
 
         var running = Runs.Phase == RunPhase.Running;
         var waitingForLine = running && session.IsWaitingForInput;
@@ -151,7 +176,7 @@
         {
             await _inputBox.FocusAsync();
         }
-        else if (FollowInput && waitingForKey && !_wasWaitingForKey)
+        else if (FollowInput && waitingForKey && !_wasWaitingForKey && !ShowsPage)
         {
             await _console.FocusAsync();
         }

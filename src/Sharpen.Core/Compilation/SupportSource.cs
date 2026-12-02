@@ -9,8 +9,8 @@ internal static class SupportSource
 {
     public const string FileName = "Sharpen.Support.g.cs";
 
-    /// <summary>Whether a file is code Sharpen adds to every program (this or <see cref="TestingSource"/>), not the learner's.</summary>
-    public static bool IsSupportFile(string? path) => path is FileName or TestingSource.FileName;
+    /// <summary>Whether a file is code Sharpen adds to every program (this, <see cref="TestingSource"/> or <see cref="PagesSource"/>), not the learner's.</summary>
+    public static bool IsSupportFile(string? path) => path is FileName or TestingSource.FileName or PagesSource.FileName;
 
     public const string GuardTypeName = "__SharpenGuard";
 

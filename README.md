@@ -40,6 +40,7 @@ Sharpen then syncs when it opens, when you switch back to it or away from it, ev
 - **Run** compiles with Roslyn, the real C# compiler, inside the app. No internet needed.
 - A console that shows output and accepts typed input, plus a Stop button that ends even infinite loops.
 - Everything a console game needs, with the standard `System.Console` API: colours, `Clear()`, drawing anywhere with `SetCursorPosition`, single key presses with `ReadKey()` and `KeyAvailable` (on a phone, a key pad appears), `Title` and `Beep()`.
+- Pages: `using Sharpen.UI;` gives a program real pages, such as a character sheet, an inventory and a map, with titles, text, health bars, buttons, text boxes, tables, panels, logs and a status strip on every page. Tap them on a phone, click them on a PC. Exported games show the same pages as numbered menus in the console.
 - Files: each project's program saves into its own folder (`File.WriteAllText("save.json", …)`), and projects can hold data files such as `Data/items.json` for the game to read.
 - Tests: write xUnit tests (`[Fact]`, `[Theory]`, `[InlineData]`, `Assert`) in any project and run them with **Test**. They run unchanged in Visual Studio later.
 - Find and replace, search across the whole project, Go to definition (F12 or Ctrl+click) and Go to line.
@@ -55,7 +56,7 @@ Sharpen then syncs when it opens, when you switch back to it or away from it, ev
 - Practice exercises in Core, Stretch and Challenge tiers, checked automatically by running your code.
 - A spaced-repetition review deck built from each lesson's recap cards.
 - Search every lesson by topic.
-- Units 1.1 and 1.2 and lessons 1.3.1 to 1.3.5 are written so far. New lessons are written and tested automatically twice a day, in course order, and arrive as app updates.
+- Units 1.1 and 1.2 and lessons 1.3.1 to 1.3.5 are written so far. New lessons are written and tested automatically every 3 hours, in course order, and arrive as app updates.
 
 ## How it's built
 

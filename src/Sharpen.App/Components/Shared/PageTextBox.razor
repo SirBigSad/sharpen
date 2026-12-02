@@ -1,0 +1,32 @@
+@* A text box on a program's page: the player types, then presses Enter or the button to send the text. *@
+<div class="ui-textbox">
+    <label class="field-label" for="@_id">@Box.Label</label>
+    <div class="input-row">
+        <input id="@_id" class="field" value="@_draft" disabled="@(!Enabled)" autocomplete="off" spellcheck="false"
+               @oninput="e => _draft = e.Value?.ToString() ?? string.Empty" @onkeydown="OnKeyAsync" />
+        <button type="button" class="btn btn-primary" disabled="@(!Enabled)" @onclick="SubmitAsync">Enter</button>
+    </div>
+</div>
+
+@code {
+    private readonly string _id = $"ui-box-{Guid.NewGuid():N}";
+    private string _draft = string.Empty;
+
+    [Parameter, EditorRequired] public UiTextBox Box { get; set; } = default!;
+
+    [Parameter] public bool Enabled { get; set; }
+
+    [Parameter] public EventCallback<string> OnSubmit { get; set; }
+
+    protected override void OnInitialized() => _draft = Box.Value;
+
+    private async Task OnKeyAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await SubmitAsync();
+        }
+    }
+
+    private Task SubmitAsync() => OnSubmit.InvokeAsync(_draft);
+}

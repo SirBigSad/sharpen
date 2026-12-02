@@ -85,6 +85,16 @@ An exercise passes when the program compiles, runs within 10 seconds, prints exa
   `using`, which is worth teaching when it comes up.
 - Culture is `en-US`, so `1234.5.ToString("N2")` is `1,234.50` and dates format the US way.
   Prefer explicit formats when output must be exact.
+- Sharpen UI (`using Sharpen.UI;`, taught from unit 5.5) gives programs pages. In checks, pages are
+  printed as text: `== Title ==`, `-- Heading --`, text as it is, bars as `Health [########------------] 12/30`
+  (20 characters, rounded down), buttons and text boxes numbered in order as `[1] Rest` and `[2] Name: Ayla`
+  (a turned-off button shows `[-]` and takes no number), tables with columns two spaces apart under a dashed
+  line, panels as `[ Bag ]` with their contents indented two spaces, a row's parts on one line two spaces
+  apart, and a line of 40 dashes under the header and for `Divider()`. A blank line comes before each page
+  after the first. Each `Input` line chooses by number or label; choosing a text box prints `Name: ` and
+  reads the next line as its text. `Run` returns when `Quit` is called, when a page has nothing to press, or
+  when input runs out. For tests, `app.Open(page)`, `app.Render()`, `app.Press(label)` and
+  `app.Type(label, text)` drive pages from code.
 - `args` is empty. The exit code is shown on the Run screen but isn't checked.
 - Each check runs in a fresh, empty folder that's deleted afterwards, so a program can save a file and
   load it again within one run (`File.WriteAllText("save.json", ...)`), but nothing carries over.

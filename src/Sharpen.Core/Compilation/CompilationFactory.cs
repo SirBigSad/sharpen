@@ -7,7 +7,7 @@ namespace Sharpen.Core.Compilation;
 
 /// <summary>
 /// Builds Roslyn compilations from a shared template. The template holds the references and the
-/// support source, and every compilation made from it reuses the template's bound references.
+/// support sources, and every compilation made from it reuses the template's bound references.
 /// Binding ~160 reference assemblies is the slow part of compiling, so this makes repeat compiles,
 /// live error checks and autocomplete fast. One instance is shared by the whole app.
 /// </summary>
@@ -36,6 +36,7 @@ public sealed class CompilationFactory
                 [
                     Parse(SupportSource.Text, SupportSource.FileName, CancellationToken.None),
                     Parse(TestingSource.Text, TestingSource.FileName, CancellationToken.None),
+                    Parse(PagesSource.Text, PagesSource.FileName, CancellationToken.None),
                 ],
                 references.GetReferences(),
                 CompilationOptions),

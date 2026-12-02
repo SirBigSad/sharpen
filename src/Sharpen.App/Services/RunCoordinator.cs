@@ -126,6 +126,7 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
 
         _session.ScreenChanged += Notify;
         _session.Changed += Notify;
+        _session.Ui.Changed += Notify;
         _session.Beeped += OnBeeped;
         Phase = RunPhase.Running;
         Notify();
@@ -162,6 +163,7 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
         {
             _session.ScreenChanged -= Notify;
             _session.Changed -= Notify;
+            _session.Ui.Changed -= Notify;
             _session.Beeped -= OnBeeped;
             _session = null;
         }

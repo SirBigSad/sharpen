@@ -11,7 +11,8 @@ or multiplayer game development. Owner: SirBigSad.
   - `Compilation/`: Roslyn compiler (`CompilationFactory`, `CSharpCompiler`), reference assemblies,
     the loop guard that makes Stop work, and the code compiled into every program: `SupportSource`
     (Sharpen's console, which `ConsoleRedirectRewriter` points colours, the cursor, keys and the like
-    at) and `TestingSource` (built-in xUnit, found by `TestDiscovery`).
+    at), `TestingSource` (built-in xUnit, found by `TestDiscovery`) and `PagesSource` (Sharpen UI: pages
+    that `Execution/ProgramUi` shows on screen in interactive runs, and text menus everywhere else).
   - `Execution/`: `ProgramRunner` runs one program at a time on its own thread, with the console
     redirected. **Never touch `Console.In`**: the getter throws on Android.
   - `Editing/CompletionEngine.cs`: suggestions for the editor.
