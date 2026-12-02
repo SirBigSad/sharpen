@@ -159,45 +159,57 @@ public sealed class GitHubSyncRemote : ISyncRemote
             request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
         }
 
-        HttpResponseMessage response;
         try
         {
-            response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            return await ReadAsync(response, method, cancellationToken).ConfigureAwait(false);
         }
-        catch (HttpRequestException exception)
+        catch (Exception exception) when (IsConnectionFailure(exception, cancellationToken))
         {
             throw new SyncException("Couldn't reach GitHub. Check the internet connection and try again.", exception);
         }
-
-        using (response)
-        {
-            if (response.IsSuccessStatusCode)
-            {
-                var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-                return await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
-            }
-
-            if (response.StatusCode == HttpStatusCode.NotFound && method == HttpMethod.Get)
-            {
-                return null;
-            }
-
-            throw response.StatusCode switch
-            {
-                HttpStatusCode.NotFound =>
-                    new SyncException("GitHub can't find the repository any more. Check it still exists and the token can use it."),
-                HttpStatusCode.Unauthorized =>
-                    new SyncException("GitHub didn't accept the token. It may have expired: make a new one and connect again."),
-                HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests when IsRateLimited(response) =>
-                    new SyncException("GitHub's hourly request limit was reached. Sync will work again within the hour."),
-                HttpStatusCode.Forbidden =>
-                    new SyncException("The token isn't allowed to change this repository. Give it Contents: Read and write access."),
-                HttpStatusCode.Conflict or HttpStatusCode.UnprocessableEntity =>
-                    new SyncConflictException("Another device changed the same file at the same moment."),
-                _ => new SyncException($"GitHub answered with an error ({(int)response.StatusCode}). Try again in a minute."),
-            };
-        }
     }
+
+    private static async Task<JsonDocument?> ReadAsync(HttpResponseMessage response, HttpMethod method, CancellationToken cancellationToken)
+    {
+        if (response.IsSuccessStatusCode)
+        {
+            var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+            return await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        if (response.StatusCode == HttpStatusCode.NotFound && method == HttpMethod.Get)
+        {
+            return null;
+        }
+
+        throw response.StatusCode switch
+        {
+            HttpStatusCode.NotFound =>
+                new SyncException("GitHub can't find the repository any more. Check it still exists and the token can use it."),
+            HttpStatusCode.Unauthorized =>
+                new SyncException("GitHub didn't accept the token. It may have expired: make a new one and connect again."),
+            HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests when IsRateLimited(response) =>
+                new SyncException("GitHub's hourly request limit was reached. Sync will work again within the hour."),
+            HttpStatusCode.Forbidden =>
+                new SyncException("The token isn't allowed to change this repository. Give it Contents: Read and write access."),
+            HttpStatusCode.Conflict or HttpStatusCode.UnprocessableEntity =>
+                new SyncConflictException("Another device changed the same file at the same moment."),
+            _ => new SyncException($"GitHub answered with an error ({(int)response.StatusCode}). Try again in a minute."),
+        };
+    }
+
+    /// <summary>
+    /// True when the connection failed rather than GitHub answering: no network, a connection dropped part-way
+    /// (Android reports that as a <see cref="WebException"/>, and a reply cut off mid-way as an <see cref="IOException"/>),
+    /// or the client's timeout, which cancels the request without the caller asking.
+    /// </summary>
+    private static bool IsConnectionFailure(Exception exception, CancellationToken cancellationToken) => exception switch
+    {
+        HttpRequestException or WebException or IOException => true,
+        OperationCanceledException => !cancellationToken.IsCancellationRequested,
+        _ => false,
+    };
 
     private static bool IsRateLimited(HttpResponseMessage response) =>
         response.Headers.TryGetValues("x-ratelimit-remaining", out var remaining) && remaining.FirstOrDefault() == "0";

@@ -54,6 +54,39 @@ internal sealed class InMemoryRemote : ISyncRemote
     private static string Sha(byte[] bytes) => Convert.ToHexStringLower(SHA1.HashData(bytes));
 }
 
+/// <summary>Passes calls through until a set number of writes, then fails every write as a dropped connection does.</summary>
+internal sealed class DroppingRemote(ISyncRemote inner, int writesBeforeDrop) : ISyncRemote
+{
+    private int _writes;
+
+    public string Description => inner.Description;
+
+    public Task<IReadOnlyList<RemoteFile>> ListAsync(string folder, CancellationToken cancellationToken) =>
+        inner.ListAsync(folder, cancellationToken);
+
+    public Task<RemoteContent?> GetAsync(string path, CancellationToken cancellationToken) => inner.GetAsync(path, cancellationToken);
+
+    public Task<string> PutAsync(string path, byte[] bytes, string? expectedSha, string message, CancellationToken cancellationToken)
+    {
+        CountWrite();
+        return inner.PutAsync(path, bytes, expectedSha, message, cancellationToken);
+    }
+
+    public Task DeleteAsync(string path, string expectedSha, string message, CancellationToken cancellationToken)
+    {
+        CountWrite();
+        return inner.DeleteAsync(path, expectedSha, message, cancellationToken);
+    }
+
+    private void CountWrite()
+    {
+        if (++_writes > writesBeforeDrop)
+        {
+            throw new SyncException("Couldn't reach GitHub. Check the internet connection and try again.");
+        }
+    }
+}
+
 /// <summary>One phone or PC: its own folder, projects, progress and sync engine.</summary>
 internal sealed class Device
 {
@@ -218,6 +251,24 @@ public sealed class SyncEngineTests : IDisposable
     }
 
     [Fact]
+    public async Task A_sync_cut_short_remembers_what_already_went_up()
+    {
+        var phone = NewDevice("Phone");
+        await phone.CreateAsync("Emberfall", "// v1");
+        await phone.CreateAsync("Ashen Road", "// v1");
+
+        await Assert.ThrowsAsync<SyncException>(() => phone.SyncAsync(new DroppingRemote(_remote, writesBeforeDrop: 1)));
+        var uploaded = Assert.Single(await _remote.ListAsync(SyncEngine.ProjectsFolder, default)).Name[..^".json".Length];
+        await phone.EditAsync(uploaded, "// v2");
+        var report = await phone.SyncAsync(_remote);
+
+        Assert.Equal(0, report.Conflicts);
+        Assert.Equal(2, (await phone.AllAsync()).Count);
+        var remoteCopy = await _remote.GetAsync($"{SyncEngine.ProjectsFolder}/{uploaded}.json", default);
+        Assert.Contains("// v2", Encoding.UTF8.GetString(remoteCopy!.Bytes), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Progress_from_both_devices_is_combined()
     {
         var phone = NewDevice("Phone");
@@ -313,6 +364,12 @@ public class GitHubSyncRemoteTests
         }
     }
 
+    private sealed class FailingHandler(Exception failure) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromException<HttpResponseMessage>(failure);
+    }
+
     private static HttpResponseMessage Json(HttpStatusCode status, string json) =>
         new(status) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
 
@@ -366,6 +423,37 @@ public class GitHubSyncRemoteTests
         await Assert.ThrowsAsync<SyncConflictException>(() => conflicted.PutAsync("progress.json", [1], "sha", "m", default));
 
         Assert.Contains("token", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Lost_connections_become_plain_english()
+    {
+        Exception[] failures =
+        [
+            new HttpRequestException("No such host is known."),
+            new WebException("Software caused connection abort"),
+            new IOException("The response ended prematurely."),
+            new TaskCanceledException("The request timed out."),
+        ];
+
+        foreach (var failure in failures)
+        {
+            var remote = new GitHubSyncRemote(new HttpClient(new FailingHandler(failure)), Repo, "token");
+
+            var error = await Assert.ThrowsAsync<SyncException>(() => remote.PutAsync("progress.json", [1], null, "m", default));
+
+            Assert.StartsWith("Couldn't reach GitHub.", error.Message, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task Stopping_a_sync_is_not_a_lost_connection()
+    {
+        var remote = new GitHubSyncRemote(new HttpClient(new FailingHandler(new TaskCanceledException())), Repo, "token");
+        using var stop = new CancellationTokenSource();
+        await stop.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => remote.ListAsync("projects", stop.Token));
     }
 
     [Fact]

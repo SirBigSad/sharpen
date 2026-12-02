@@ -92,14 +92,20 @@ public sealed class SyncEngine(IProjectStore projects, ProgressService progress,
                 .Order(StringComparer.Ordinal)
                 .ToList();
 
-            foreach (var id in ids)
+            try
             {
-                await SyncProjectAsync(id, local.GetValueOrDefault(id), remoteFiles.GetValueOrDefault(id), cancellationToken)
-                    .ConfigureAwait(false);
+                foreach (var id in ids)
+                {
+                    await SyncProjectAsync(id, local.GetValueOrDefault(id), remoteFiles.GetValueOrDefault(id), cancellationToken)
+                        .ConfigureAwait(false);
+                }
             }
-
-            // Saved after every run, even a partial one, so the next run starts from what really happened.
-            await engine._stateStore.SaveAsync(state, cancellationToken).ConfigureAwait(false);
+            finally
+            {
+                // Saved even when the run is cut short (a dropped connection, say), so the next run knows which
+                // projects already went up and doesn't mistake this device's own uploads for another device's edits.
+                await engine._stateStore.SaveAsync(state, CancellationToken.None).ConfigureAwait(false);
+            }
         }
 
         public async Task SyncProgressAsync(CancellationToken cancellationToken)
