@@ -5,6 +5,9 @@
 @inject ILessonLibrary Library
 @inject CurriculumCatalog Catalog
 @inject IJSRuntime JS
+@inject SyncCoordinator Sync
+@inject TimeProvider Clock
+@implements IDisposable
 
 <header class="page-header compact">
     <a class="icon-btn" href="" aria-label="Back"><Icon Name="back" Size="22" StrokeWidth="2.2" /></a>
@@ -34,6 +37,44 @@
         </div>
         <pre class="editor-preview" aria-label="Preview" @ref="_previewHost"><code data-lang="csharp">Console.WriteLine("Hello, Sharpen!");</code></pre>
         <p class="muted small">Tip: suggestions appear as you type. Tap one, or press the Tab key, to accept it.</p>
+    </section>
+
+    <section class="card" aria-labelledby="sync-heading">
+        <h2 id="sync-heading" class="card-title">Sync with GitHub</h2>
+        @if (Sync.Repository is { } repo)
+        {
+            <p>Projects and progress sync with <b>@repo.FullName</b> on every device you connect.</p>
+            @if (!repo.IsPrivate)
+            {
+                <p class="warn-text small">This repository is public, so anyone can see your code. Make it private on GitHub under Settings → Danger Zone.</p>
+            }
+            <p class="@(Sync.Status == SyncStatus.Failed ? "field-error" : "muted small")" role="status">@SyncStatusText</p>
+            <div class="grid-2">
+                <button type="button" class="btn btn-primary" disabled="@(Sync.Status == SyncStatus.Syncing)" @onclick="Sync.SyncNowAsync">
+                    <Icon Name="refresh" Size="16" />
+                    Sync now
+                </button>
+                <button type="button" class="btn btn-secondary" @onclick="() => _confirm = Confirm.Disconnect">Disconnect</button>
+            </div>
+        }
+        else
+        {
+            <p class="muted">Keep your projects and course progress the same on your phone and your PC. Sharpen keeps them in a private GitHub repository of yours, and every change stays in its history.</p>
+            <ol class="steps muted small">
+                <li><a href="https://github.com/new" target="_blank" rel="noopener">Create a private repository</a> on GitHub, for example <code>sharpen-sync</code>.</li>
+                <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a fine-grained token</a>. Under Repository access choose Only select repositories and pick that repository. Under Permissions set Contents to Read and write.</li>
+                <li>Enter both below. Then do the same on your other device.</li>
+            </ol>
+            <label class="field-label" for="sync-repo">Repository</label>
+            <input id="sync-repo" class="field" @bind="_syncRepository" placeholder="sharpen-sync" autocomplete="off" autocapitalize="off" spellcheck="false" />
+            <label class="field-label" for="sync-token">Token</label>
+            <input id="sync-token" class="field" type="password" @bind="_syncToken" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false" />
+            @if (_syncError is not null)
+            {
+                <p class="field-error" role="alert">@_syncError</p>
+            }
+            <button type="button" class="btn btn-primary" disabled="@_connecting" @onclick="ConnectSyncAsync">@(_connecting ? "Connecting…" : "Connect")</button>
+        }
     </section>
 
     <section class="card" aria-labelledby="backup-heading">
@@ -77,6 +118,18 @@
         </div>
     </div>
 }
+else if (_confirm == Confirm.Disconnect)
+{
+    <div class="sheet-backdrop" @onclick="CloseConfirm"></div>
+    <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="disconnect-title">
+        <h2 id="disconnect-title" class="sheet-title">Stop syncing this device?</h2>
+        <p class="muted">Nothing is deleted, here or on GitHub. This device stops sending and receiving changes and forgets the token.</p>
+        <div class="sheet-actions">
+            <button type="button" class="btn btn-secondary" @onclick="CloseConfirm">Cancel</button>
+            <button type="button" class="btn btn-danger" @onclick="DisconnectSync">Disconnect</button>
+        </div>
+    </div>
+}
 else if (_confirm == Confirm.Restore)
 {
     <div class="sheet-backdrop" @onclick="CloseConfirm"></div>
@@ -91,7 +144,12 @@ else if (_confirm == Confirm.Restore)
 }
 
 @code {
-    private enum Confirm { None, ResetProgress, Restore }
+    private enum Confirm { None, ResetProgress, Restore, Disconnect }
+
+    private string _syncRepository = string.Empty;
+    private string _syncToken = string.Empty;
+    private string? _syncError;
+    private bool _connecting;
 
     private int _fontSize;
     private int _completedCount;
@@ -101,8 +159,17 @@ else if (_confirm == Confirm.Restore)
     private string? _pendingBackup;
     private Confirm _confirm;
 
+    private string SyncStatusText => Sync.Status switch
+    {
+        SyncStatus.Syncing => "Syncing…",
+        SyncStatus.Failed => Sync.LastError ?? "The last sync didn't finish.",
+        _ when Sync.LastSyncedAt is { } at => $"Last synced: {Display.Ago(at, Clock.GetLocalNow())}.",
+        _ => "Not synced yet.",
+    };
+
     protected override async Task OnInitializedAsync()
     {
+        Sync.Changed += OnSyncChanged;
         _fontSize = Settings.EditorFontSize;
         _completedCount = await Progress.CompletedLessonCountAsync();
     }
@@ -132,6 +199,17 @@ else if (_confirm == Confirm.Restore)
         {
             var json = await Backups.CreateAsync();
             var fileName = $"sharpen-backup-{DateTime.Now:yyyy-MM-dd-HHmm}.json";
+            if (DeviceInfo.Current.Platform == DevicePlatform.WinUI)
+            {
+                // On a PC a backup simply goes in Documents, where it's easy to find and copy.
+                var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Sharpen");
+                Directory.CreateDirectory(folder);
+                var saved = Path.Combine(folder, fileName);
+                await File.WriteAllTextAsync(saved, json);
+                ShowMessage($"Backup saved to {saved}.", isError: false);
+                return;
+            }
+
             var path = Path.Combine(Microsoft.Maui.Storage.FileSystem.CacheDirectory, fileName);
             await File.WriteAllTextAsync(path, json);
             await Microsoft.Maui.ApplicationModel.DataTransfer.Share.Default.RequestAsync(new Microsoft.Maui.ApplicationModel.DataTransfer.ShareFileRequest
@@ -206,10 +284,48 @@ else if (_confirm == Confirm.Restore)
         }
     }
 
+    private async Task ConnectSyncAsync()
+    {
+        _connecting = true;
+        _syncError = null;
+        try
+        {
+            await Sync.ConnectAsync(_syncRepository, _syncToken);
+            _syncToken = string.Empty;
+            _completedCount = await Progress.CompletedLessonCountAsync();
+        }
+        catch (Sharpen.Core.Sync.SyncException exception)
+        {
+            _syncError = exception.Message;
+        }
+        catch (Exception exception)
+        {
+            _syncError = $"Couldn't connect: {exception.Message}";
+        }
+        finally
+        {
+            _connecting = false;
+        }
+    }
+
+    private void DisconnectSync()
+    {
+        _confirm = Confirm.None;
+        Sync.Disconnect();
+    }
+
+    private void OnSyncChanged() => _ = InvokeAsync(async () =>
+    {
+        _completedCount = await Progress.CompletedLessonCountAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose() => Sync.Changed -= OnSyncChanged;
+
     private async Task ResetProgressAsync()
     {
         _confirm = Confirm.None;
-        await Progress.ReplaceAsync(new ProgressData());
+        await Progress.StartOverAsync();
         _completedCount = 0;
         ShowMessage("Progress cleared. Lesson 1.1.1 is waiting for you.", isError: false);
     }

@@ -16,6 +16,7 @@ public sealed class MainPage : ContentPage
             ComponentType = typeof(Components.Routes),
         });
 
+#if ANDROID
         // The page draws edge to edge (the CSS handles the status bar), so the keyboard slides over it.
         // KeyboardInsets reports how far, and the page lifts its content, code keys included, above it.
         webView.HandlerChanged += (_, _) =>
@@ -25,6 +26,7 @@ public sealed class MainPage : ContentPage
                 KeyboardInsets.Attach(platformView);
             }
         };
+#endif
 
         Content = webView;
     }

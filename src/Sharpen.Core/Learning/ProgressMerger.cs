@@ -1,0 +1,73 @@
+using System.Text.Json;
+using Sharpen.Core.Storage;
+
+namespace Sharpen.Core.Learning;
+
+/// <summary>
+/// Combines progress from two devices. The rules are the same whichever device merges, and merging
+/// twice changes nothing, so devices can sync in any order and always agree.
+/// </summary>
+public static class ProgressMerger
+{
+    /// <summary>
+    /// Everything finished on either device stays finished. Starting over wins: if one side started the
+    /// course over more recently, the other side's older progress is dropped.
+    /// </summary>
+    public static ProgressData Merge(ProgressData a, ProgressData b)
+    {
+        ArgumentNullException.ThrowIfNull(a);
+        ArgumentNullException.ThrowIfNull(b);
+
+        if (a.ResetAt != b.ResetAt)
+        {
+            return Canonical((a.ResetAt ?? DateTimeOffset.MinValue) > (b.ResetAt ?? DateTimeOffset.MinValue) ? a : b);
+        }
+
+        var completed = a.CompletedLessons.Union(b.CompletedLessons).ToHashSet(StringComparer.Ordinal);
+        var steps = new Dictionary<string, LessonStep>(StringComparer.Ordinal);
+        foreach (var (lessonId, step) in a.LessonSteps.Concat(b.LessonSteps))
+        {
+            if (!completed.Contains(lessonId))
+            {
+                steps[lessonId] = steps.TryGetValue(lessonId, out var other) && other > step ? other : step;
+            }
+        }
+
+        var cards = new Dictionary<string, ReviewCardState>(StringComparer.Ordinal);
+        foreach (var (cardId, card) in a.ReviewCards.Concat(b.ReviewCards))
+        {
+            cards[cardId] = cards.TryGetValue(cardId, out var other) && IsFurther(other, card) ? other : card;
+        }
+
+        return Canonical(new ProgressData
+        {
+            CompletedLessons = completed,
+            PassedExercises = a.PassedExercises.Union(b.PassedExercises).ToHashSet(StringComparer.Ordinal),
+            LessonSteps = steps,
+            ReviewCards = cards,
+            ResetAt = a.ResetAt,
+        });
+    }
+
+    /// <summary>The same progress with everything in a fixed order, so equal progress always saves to equal JSON.</summary>
+    public static ProgressData Canonical(ProgressData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        return new ProgressData
+        {
+            CompletedLessons = data.CompletedLessons.Order(StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal),
+            PassedExercises = data.PassedExercises.Order(StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal),
+            LessonSteps = data.LessonSteps.OrderBy(p => p.Key, StringComparer.Ordinal).ToDictionary(StringComparer.Ordinal),
+            ReviewCards = data.ReviewCards.OrderBy(p => p.Key, StringComparer.Ordinal).ToDictionary(StringComparer.Ordinal),
+            ResetAt = data.ResetAt,
+        };
+    }
+
+    public static bool AreEqual(ProgressData a, ProgressData b) => ToJson(Canonical(a)) == ToJson(Canonical(b));
+
+    public static string ToJson(ProgressData data) => JsonSerializer.Serialize(data, SharpenJsonContext.Default.ProgressData);
+
+    /// <summary>The card that has been reviewed further along: later due date, then more repetitions.</summary>
+    private static bool IsFurther(ReviewCardState a, ReviewCardState b) =>
+        (a.Due, a.Repetitions, a.IntervalDays, a.Ease).CompareTo((b.Due, b.Repetitions, b.IntervalDays, b.Ease)) > 0;
+}

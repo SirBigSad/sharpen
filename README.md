@@ -1,6 +1,6 @@
 # Sharpen
 
-Write and run C# on your Android phone, and learn it from your first line of code to building your own big RPG, with systems as deep as a world like World of Warcraft's, made for one player and offline.
+Write and run C# on your Android phone or Windows PC, and learn it from your first line of code to building your own big RPG, with systems as deep as a world like World of Warcraft's, made for one player and offline.
 
 ## Install it on your phone
 
@@ -9,6 +9,24 @@ Write and run C# on your Android phone, and learn it from your first line of cod
 3. Open the download. If Android asks, allow your browser to install apps, then tap **Install**.
 
 New versions install over the old one and keep your projects and progress.
+
+## Install it on Windows
+
+1. On your PC, open **[the latest release](https://github.com/SirBigSad/sharpen/releases/latest)** and download **Sharpen-Windows.zip**.
+2. Right-click the zip, choose **Extract All**, and pick a folder you'll keep, such as `Documents\Sharpen`.
+3. Open the folder and run **Sharpen.App.exe**. Windows may warn that the app is from an unknown publisher: choose **More info**, then **Run anyway**.
+
+To update, extract the new zip over the old folder. Your projects and progress live separately and stay.
+
+## Sync your phone and PC
+
+Sync keeps projects and course progress the same on every device, through a private GitHub repository of yours. Every change is a commit, so you also get a full history of your code.
+
+1. [Create a private repository](https://github.com/new), for example `sharpen-sync`. Leave it empty.
+2. [Create a fine-grained token](https://github.com/settings/personal-access-tokens/new). Under **Repository access**, choose **Only select repositories** and pick `sharpen-sync`. Under **Permissions**, set **Contents** to **Read and write**. Copy the token.
+3. In Sharpen, open **Settings** (the gear on Home), enter the repository name and the token, and tap **Connect**. Do the same on your other device.
+
+Sharpen then syncs when it opens, when you switch back to it or away from it, every couple of minutes, and shortly after you change something. If the same project is changed on both devices before they sync, nothing is lost: the other device's version is kept as a copy.
 
 ## What's in it
 
@@ -21,6 +39,7 @@ New versions install over the old one and keep your projects and progress.
 - A console that shows output and accepts typed input, plus a Stop button that ends even infinite loops.
 - Every compiler error and crash explained in plain English, with a fix and a link to the lesson that teaches it.
 - Copy a program's output, and see its exit code.
+- Sync with GitHub between your phone and PC.
 - Settings: editor text size, a one-file backup of every project and all progress (save it to Drive, restore it on a new phone), and a course reset.
 
 **Learn**

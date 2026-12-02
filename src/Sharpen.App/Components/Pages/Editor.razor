@@ -3,6 +3,7 @@
 @inject IProjectStore Projects
 @inject RunCoordinator Runs
 @inject CodeAssist Assist
+@inject SyncCoordinator Sync
 @inject NavigationManager Navigation
 
 @if (_project is null)
@@ -190,7 +191,11 @@ else
         _pendingGoToLine = Line is > 0;
     }
 
-    protected override void OnInitialized() => Runs.Changed += OnRunChanged;
+    protected override void OnInitialized()
+    {
+        Runs.Changed += OnRunChanged;
+        Sync.ProjectsUpdated += OnProjectsSynced;
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -231,6 +236,7 @@ else
         _saveStatus = "Saving…";
         await Projects.SaveAsync(_project);
         _saveStatus = "Saved";
+        Sync.SyncSoon();
     }
 
     private Task<CompletionList> CompleteAsync(string text, int caret, CancellationToken cancellationToken)
@@ -453,9 +459,40 @@ else
 
     private void OnRunChanged() => InvokeAsync(StateHasChanged);
 
+    /// <summary>Another device changed this project: show its version, or leave if it was deleted.</summary>
+    private void OnProjectsSynced(IReadOnlySet<string> projectIds)
+    {
+        if (_project is null || !projectIds.Contains(_project.Id))
+        {
+            return;
+        }
+
+        _ = InvokeAsync(async () =>
+        {
+            var updated = await Projects.LoadAsync(_project.Id);
+            if (updated is null)
+            {
+                Navigation.NavigateTo("code");
+                return;
+            }
+
+            var fileName = _active?.Name;
+            _project = updated;
+            _active = updated.FindFile(fileName ?? "Program.cs") ?? updated.Files.FirstOrDefault();
+            if (_editor is not null && _active is not null)
+            {
+                await _editor.SetTextAsync(_active.Text);
+            }
+
+            ScheduleAnalysis(delayMilliseconds: 0);
+            StateHasChanged();
+        });
+    }
+
     public void Dispose()
     {
         Runs.Changed -= OnRunChanged;
+        Sync.ProjectsUpdated -= OnProjectsSynced;
         _analysisCancel?.Cancel();
         _analysisCancel?.Dispose();
     }

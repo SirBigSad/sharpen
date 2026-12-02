@@ -128,12 +128,64 @@ jobs:
           name: Sharpen-apk
           path: Sharpen.apk
 
+  windows:
+    name: Build the Windows app
+    needs: test
+    if: github.event_name != 'schedule'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install the .NET MAUI Windows workload
+        run: $REPORT "Workload install" dotnet workload install maui-windows
+
+      - name: Build the Windows app
+        run: >
+          $REPORT "Windows build" dotnet publish src/Sharpen.App/Sharpen.App.csproj
+          -f net10.0-windows10.0.19041.0 -c Release -o out-windows
+          -p:ApplicationVersion=${{ github.run_number }}
+          -p:ApplicationDisplayVersion=0.1.${{ github.run_number }}
+
+      - name: Zip it
+        shell: pwsh
+        run: |
+          if (-not (Test-Path out-windows/Sharpen.App.exe)) {
+            Write-Output "::error title=Windows app missing::Sharpen.App.exe wasn't produced."
+            Get-ChildItem out-windows | Select-Object -First 40
+            exit 1
+          }
+          Compress-Archive -Path out-windows/* -DestinationPath Sharpen-Windows.zip
+          Get-Item Sharpen-Windows.zip | Select-Object Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sharpen-windows
+          path: Sharpen-Windows.zip
+
+  release:
+    name: Publish the release
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           version="0.1.${{ github.run_number }}"
-          gh release create "v$version" Sharpen.apk \
+          gh release create "v$version" Sharpen.apk Sharpen-Windows.zip \
             --title "Sharpen $version" \
-            --notes "Install on Android: download Sharpen.apk below, open it, and allow installs from your browser if asked. Built from ${GITHUB_SHA::7}." \
+            --notes "Android: download Sharpen.apk, open it, and allow installs from your browser if asked. Windows: download Sharpen-Windows.zip, unzip it anywhere, and run Sharpen.App.exe. Built from ${GITHUB_SHA::7}." \
             --latest

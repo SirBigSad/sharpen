@@ -79,7 +79,7 @@ public sealed class BackupService(IProjectStore projects, ProgressService progre
 
         foreach (var project in backup.Projects)
         {
-            await projects.SaveAsync(project, cancellationToken).ConfigureAwait(false);
+            await projects.ImportAsync(project, cancellationToken).ConfigureAwait(false);
         }
 
         await progress.ReplaceAsync(backup.Progress).ConfigureAwait(false);

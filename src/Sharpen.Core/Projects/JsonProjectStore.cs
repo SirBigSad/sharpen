@@ -9,7 +9,11 @@ public interface IProjectStore
 
     Task<CodeProject?> LoadAsync(string id, CancellationToken cancellationToken = default);
 
+    /// <summary>Saves an edit and stamps the project as just updated.</summary>
     Task SaveAsync(CodeProject project, CancellationToken cancellationToken = default);
+
+    /// <summary>Saves a project exactly as given, keeping its timestamps: for sync and restoring backups.</summary>
+    Task ImportAsync(CodeProject project, CancellationToken cancellationToken = default);
 
     Task DeleteAsync(string id, CancellationToken cancellationToken = default);
 }
@@ -45,11 +49,16 @@ public sealed class JsonProjectStore : IProjectStore
     public Task<CodeProject?> LoadAsync(string id, CancellationToken cancellationToken = default) =>
         ReadAsync(PathFor(id), cancellationToken);
 
-    public async Task SaveAsync(CodeProject project, CancellationToken cancellationToken = default)
+    public Task SaveAsync(CodeProject project, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(project);
         project.UpdatedAt = DateTimeOffset.UtcNow;
+        return ImportAsync(project, cancellationToken);
+    }
 
+    public async Task ImportAsync(CodeProject project, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(project);
         await _lock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {

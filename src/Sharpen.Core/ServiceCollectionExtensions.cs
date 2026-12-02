@@ -6,6 +6,7 @@ using Sharpen.Core.Execution;
 using Sharpen.Core.Learning;
 using Sharpen.Core.Projects;
 using Sharpen.Core.Storage;
+using Sharpen.Core.Sync;
 
 namespace Sharpen.Core;
 
@@ -31,6 +32,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ProgressService>();
         services.AddSingleton<ExerciseChecker>();
         services.AddSingleton<BackupService>();
+        services.AddSingleton<ISyncStateStore>(_ => new JsonSyncStateStore(Path.Combine(dataDirectory, "sync-state.json")));
+        services.AddSingleton<SyncEngine>();
         return services;
     }
 }

@@ -40,7 +40,7 @@ public static class CrashReporter
         {
             var report = new StringBuilder()
                 .AppendLine($"{context} at {DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss zzz}")
-                .AppendLine($"Sharpen {AppInfo.Current.VersionString} (build {AppInfo.Current.BuildString}), Android {DeviceInfo.Current.VersionString}")
+                .AppendLine($"Sharpen {AppInfo.Current.VersionString} (build {AppInfo.Current.BuildString}), {DeviceInfo.Current.Platform} {DeviceInfo.Current.VersionString}")
                 .AppendLine()
                 .AppendLine(exception.ToString())
                 .ToString();

@@ -14,6 +14,9 @@ public sealed class ProgressData
     public Dictionary<string, LessonStep> LessonSteps { get; init; } = new(StringComparer.Ordinal);
 
     public Dictionary<string, ReviewCardState> ReviewCards { get; init; } = new(StringComparer.Ordinal);
+
+    /// <summary>When the learner last started the course over. Progress from before it never comes back through sync.</summary>
+    public DateTimeOffset? ResetAt { get; init; }
 }
 
 public interface IProgressStore
@@ -140,7 +143,44 @@ public sealed class ProgressService(IProgressStore store, CurriculumCatalog cata
         }
     }
 
-    /// <summary>Replaces all progress, for restoring a backup or starting over.</summary>
+    /// <summary>Clears all progress, on this device and, through sync, on every other.</summary>
+    public Task StartOverAsync() => ReplaceAsync(new ProgressData { ResetAt = clock.GetUtcNow() });
+
+    /// <summary>
+    /// Folds progress from another device into this one in a single step, so nothing earned here in the
+    /// meantime is lost. Returns the merged progress in canonical form.
+    /// </summary>
+    public async Task<ProgressData> MergeAsync(ProgressData other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        var data = await DataAsync().ConfigureAwait(false);
+        bool changed;
+        ProgressData merged;
+        await _lock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            merged = ProgressMerger.Merge(data, other);
+            changed = !ProgressMerger.AreEqual(data, merged);
+            if (changed)
+            {
+                _data = merged;
+                await store.SaveAsync(merged).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            _lock.Release();
+        }
+
+        if (changed)
+        {
+            Changed?.Invoke();
+        }
+
+        return ProgressMerger.Canonical(merged);
+    }
+
+    /// <summary>Replaces all progress, for restoring a backup.</summary>
     public async Task ReplaceAsync(ProgressData replacement)
     {
         ArgumentNullException.ThrowIfNull(replacement);

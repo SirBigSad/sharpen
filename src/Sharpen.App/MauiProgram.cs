@@ -23,6 +23,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<AttemptCache>();
         builder.Services.AddSingleton<CodeAssist>();
         builder.Services.AddSingleton<AppSettings>();
+        builder.Services.AddSingleton<SyncCoordinator>();
 
         return builder.Build();
     }

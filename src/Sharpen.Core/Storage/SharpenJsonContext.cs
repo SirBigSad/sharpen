@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Sharpen.Core.Learning;
 using Sharpen.Core.Projects;
+using Sharpen.Core.Sync;
 
 namespace Sharpen.Core.Storage;
 
@@ -13,6 +14,7 @@ namespace Sharpen.Core.Storage;
 [JsonSerializable(typeof(CurriculumMap))]
 [JsonSerializable(typeof(ProgressData))]
 [JsonSerializable(typeof(BackupData))]
+[JsonSerializable(typeof(SyncState))]
 internal sealed partial class SharpenJsonContext : JsonSerializerContext
 {
 }

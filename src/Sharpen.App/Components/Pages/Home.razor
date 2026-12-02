@@ -4,6 +4,8 @@
 @inject CurriculumCatalog Catalog
 @inject NavigationManager Navigation
 @inject TimeProvider Clock
+@inject SyncCoordinator Sync
+@implements IDisposable
 
 <header class="page-header">
     <div class="brand">
@@ -128,10 +130,24 @@
     protected override async Task OnInitializedAsync()
     {
         _lastCrash = CrashReporter.Read();
+        Sync.ProjectsUpdated += OnProjectsSynced;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
         _projects = await Projects.ListAsync();
         _next = await Progress.NextLessonAsync();
         _completed = await Progress.CompletedLessonCountAsync();
     }
+
+    private void OnProjectsSynced(IReadOnlySet<string> projectIds) => _ = InvokeAsync(async () =>
+    {
+        await LoadAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose() => Sync.ProjectsUpdated -= OnProjectsSynced;
 
     private async Task CopyCrashAsync()
     {
