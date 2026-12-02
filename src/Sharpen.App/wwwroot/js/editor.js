@@ -621,32 +621,56 @@
   };
 
   // ----- On-screen keyboard -----
-  // The app draws edge to edge, so the keyboard slides over the page instead of shrinking it.
-  // The Android side reports how much of the page it covers (setKeyboardInset); the page lifts
-  // everything above it with the --keyboard-inset variable and hides the tab bar for more room.
-  // Where the page is resized instead (older Android), the viewport check below spots the keyboard.
+  // The app is drawn edge to edge, so the keyboard covers part of the page instead of resizing it.
+  // Two things can report that: the Android side (setKeyboardInset, the CSS pixels of the web view the
+  // keyboard covers) and the browser's visual viewport, which shrinks and may pan to show the focused
+  // field. The app shell is pinned to whatever is actually visible, so the code keys always sit on top
+  // of the keyboard and nothing slides up under the status bar.
   let keyboardInset = 0;
   let tallest = window.innerHeight;
 
-  function updateKeyboardState() {
-    const height = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  function updateViewport() {
+    const viewport = window.visualViewport;
+    const pageHeight = document.documentElement.clientHeight || window.innerHeight;
+    const top = viewport ? viewport.offsetTop : 0;
+    const visible = Math.min(viewport ? viewport.height : pageHeight, pageHeight - keyboardInset);
+    const style = document.documentElement.style;
+    style.setProperty('--viewport-top', top + 'px');
+    style.setProperty('--viewport-height', visible + 'px');
+    // How far the bottom of the visible area is from the bottom of the page, for fixed elements.
+    style.setProperty('--keyboard-gap', Math.max(0, pageHeight - top - visible) + 'px');
+
     const focused = document.activeElement && /^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName);
-    if (!focused) tallest = Math.max(tallest, height);
-    const resized = !!focused && height < tallest * 0.8;
-    document.body.classList.toggle('keyboard-open', keyboardInset > 0 || resized);
+    if (!focused) tallest = Math.max(tallest, viewport ? viewport.height : pageHeight);
+    document.body.classList.toggle('keyboard-open', keyboardInset > 0 || (!!focused && visible < tallest * 0.8));
+    editors.forEach(function (state) { positionPopup(state); });
   }
 
   ui.setKeyboardInset = function (pixels) {
     keyboardInset = Math.max(0, Math.round(Number(pixels) || 0));
-    document.documentElement.style.setProperty('--keyboard-inset', keyboardInset + 'px');
-    updateKeyboardState();
-    editors.forEach(function (state) { positionPopup(state); });
+    updateViewport();
   };
 
-  (window.visualViewport || window).addEventListener('resize', updateKeyboardState);
-  window.addEventListener('orientationchange', function () { tallest = 0; setTimeout(updateKeyboardState, 300); });
-  document.addEventListener('focusin', function () { setTimeout(updateKeyboardState, 300); });
-  document.addEventListener('focusout', function () { setTimeout(updateKeyboardState, 300); });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', updateViewport);
+    window.visualViewport.addEventListener('scroll', updateViewport);
+  }
+  window.addEventListener('resize', updateViewport);
+  window.addEventListener('orientationchange', function () { tallest = 0; setTimeout(updateViewport, 300); });
+  document.addEventListener('focusin', function () { setTimeout(updateViewport, 300); });
+  document.addEventListener('focusout', function () { setTimeout(updateViewport, 300); });
+
+  // Tapping a code key or a suggestion mustn't take focus from the code: that would close the
+  // keyboard for a moment and make everything jump.
+  document.addEventListener('mousedown', function (event) {
+    if (event.target.closest && event.target.closest('.key-bar, .ce-complete')) event.preventDefault();
+  }, true);
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', updateViewport);
+  } else {
+    updateViewport();
+  }
 
   window.Sharpen = { editor: editor, ui: ui, highlight: highlight };
 })();

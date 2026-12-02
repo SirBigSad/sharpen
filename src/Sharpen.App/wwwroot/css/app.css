@@ -67,13 +67,15 @@ strong, b { font-weight: 600; }
 
 /* ---------- Layout ---------- */
 .app-shell {
+  /* Pinned to the part of the screen the keyboard leaves visible (see the keyboard code in editor.js). */
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--viewport-top, 0px);
+  height: var(--viewport-height, 100dvh);
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  height: 100dvh;
   padding-top: env(safe-area-inset-top, 0px);
-  /* The app is drawn edge to edge, so the keyboard slides over it. The app reports how much it covers. */
-  padding-bottom: var(--keyboard-inset, 0px);
 }
 .app-page { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .page-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 20px 24px; -webkit-overflow-scrolling: touch; }
@@ -344,6 +346,13 @@ body.keyboard-open .tab-bar { display: none; }
 .exercise-body { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 12px; }
 .exercise-editor { height: 220px; border-radius: 12px; border: 1px solid var(--divider); overflow: hidden; }
 .exercise-body .key-bar { margin: -6px -14px 0; }
+/* Typing in an exercise: its code keys dock on top of the keyboard, and the lesson buttons step aside. */
+body.keyboard-open .exercise:focus-within .key-bar {
+  position: fixed; left: 0; right: 0; bottom: var(--keyboard-gap, 0px); z-index: 6; margin: 0;
+  background: var(--bar); border-top: 1px solid var(--divider);
+}
+body.keyboard-open .lesson-footer { display: none; }
+body.keyboard-open .lesson-body { padding-bottom: 80px; }
 .exercise-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .tier { font-size: 10.5px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; padding: 3px 7px; border-radius: 6px; }
 .tier-core { background: #15302D; color: var(--tk-type); }
@@ -373,7 +382,7 @@ body.keyboard-open .tab-bar { display: none; }
 
 /* ---------- Sheets and fields ---------- */
 .sheet-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); z-index: 10; }
-.sheet { position: fixed; left: 0; right: 0; bottom: var(--keyboard-inset, 0px); z-index: 11; background: var(--surface); border-top: 1px solid var(--border); border-radius: 20px 20px 0 0; padding: 20px 20px calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; max-height: 85vh; overflow-y: auto; }
+.sheet { position: fixed; left: 0; right: 0; bottom: var(--keyboard-gap, 0px); z-index: 11; background: var(--surface); border-top: 1px solid var(--border); border-radius: 20px 20px 0 0; padding: 20px 20px calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; max-height: 85vh; overflow-y: auto; }
 .sheet-title { margin: 0; font-size: 18px; font-weight: 650; }
 .sheet-list { display: flex; flex-direction: column; }
 .sheet-item { min-height: 50px; padding: 0 4px; border: 0; border-bottom: 1px solid var(--surface-3); background: none; text-align: left; font-size: 15px; cursor: pointer; }
