@@ -50,7 +50,7 @@ Sharpen then syncs when it opens, when you switch back to it or away from it, ev
 - Practice exercises in Core, Stretch and Challenge tiers, checked automatically by running your code.
 - A spaced-repetition review deck built from each lesson's recap cards.
 - Search every lesson by topic.
-- Units 1.1 and 1.2 are written so far. New lessons are written and tested automatically twice a day, in course order, and arrive as app updates.
+- Units 1.1 and 1.2 and lessons 1.3.1 to 1.3.5 are written so far. New lessons are written and tested automatically twice a day, in course order, and arrive as app updates.
 
 ## How it's built
 

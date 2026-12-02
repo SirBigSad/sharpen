@@ -10,5 +10,6 @@ internal static class CourseContent
     [
         .. Unit_1_1.Lessons,
         .. Unit_1_2.Lessons,
+        .. Unit_1_3.Lessons,
     ];
 }
