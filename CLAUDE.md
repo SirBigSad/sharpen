@@ -9,14 +9,19 @@ or multiplayer game development. Owner: SirBigSad.
 
 - `src/Sharpen.Core`: everything that isn't UI, and fully unit-tested.
   - `Compilation/`: Roslyn compiler (`CompilationFactory`, `CSharpCompiler`), reference assemblies,
-    the loop guard that makes Stop work.
+    the loop guard that makes Stop work, and the code compiled into every program: `SupportSource`
+    (Sharpen's console, which `ConsoleRedirectRewriter` points colours, the cursor, keys and the like
+    at) and `TestingSource` (built-in xUnit, found by `TestDiscovery`).
   - `Execution/`: `ProgramRunner` runs one program at a time on its own thread, with the console
     redirected. **Never touch `Console.In`**: the getter throws on Android.
   - `Editing/CompletionEngine.cs`: suggestions for the editor.
   - `Diagnostics/`: plain-English explanations of compiler errors and exceptions.
   - `Learning/`: the course map, lesson content (`Content/Unit_*.cs`), exercise checking, progress
     and spaced review.
-  - `Projects/`, `Storage/`: projects, backups and atomic JSON storage.
+  - `Projects/`, `Storage/`: projects (code and data files), each program's saves folder, project
+    search, backups and atomic JSON storage.
+  - `Publishing/`: exporting a project as a Windows game. CI's Windows job runs a real exported
+    .exe (`ExportTests`, with `SHARPEN_WINDOWS_APP` set), so keep that check passing.
 - `src/Sharpen.App`: .NET MAUI Blazor Hybrid app for Android and Windows. Razor components in `Components/`,
   the code editor in `wwwroot/js/editor.js` (plain JS, no frameworks), styles in `wwwroot/css/app.css`.
   The Windows build has its own layout (`FormFactor.IsDesktop`): a side bar, an IDE-style editor with the
