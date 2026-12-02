@@ -1,7 +1,8 @@
 # Sharpen
 
-An Android app for writing and running C# on a phone, with a full course (765 lessons, about 3,040
-hours) that takes a beginner to building a production-quality CRM. Owner: SirBigSad.
+An Android app for writing and running C# on a phone, with a full course (1,038 lessons, about 4,000
+hours) that takes a beginner to building RPG systems and, in the end, Emberfall: an online text RPG with
+the architecture of an MMO like World of Warcraft. Owner: SirBigSad.
 
 ## Layout
 
@@ -18,7 +19,9 @@ hours) that takes a beginner to building a production-quality CRM. Owner: SirBig
 - `src/Sharpen.App`: .NET MAUI Blazor Hybrid app for Android. Razor components in `Components/`,
   the code editor in `wwwroot/js/editor.js` (plain JS, no frameworks), styles in `wwwroot/css/app.css`.
 - `tests/Sharpen.Core.Tests`: xUnit. Every lesson's programs run here.
-- `docs/curriculum.md`: the whole course. `docs/LESSON_GUIDE.md`: how lessons are written.
+- `docs/curriculum_generator.py`: the course plan. It writes `docs/curriculum.md` (`python3 docs/curriculum_generator.py doc docs/curriculum.md`)
+  and the app's map, `Learning/Resources/curriculum.json` (`... json <path>`). Change the plan there, never by hand.
+- `docs/LESSON_GUIDE.md`: how lessons are written.
 
 ## Building and testing
 

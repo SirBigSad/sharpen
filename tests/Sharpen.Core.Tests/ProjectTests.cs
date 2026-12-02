@@ -20,14 +20,14 @@ public sealed class ProjectTests : IDisposable
     public async Task Projects_round_trip_through_the_store()
     {
         var store = new JsonProjectStore(_directory);
-        var project = ProjectTemplates.Create(ProjectTemplates.CrmStarter, "PocketCRM");
+        var project = ProjectTemplates.Create(ProjectTemplates.TextAdventure, "Emberfall");
 
         await store.SaveAsync(project);
         var loaded = await store.LoadAsync(project.Id);
         var list = await store.ListAsync();
 
         Assert.NotNull(loaded);
-        Assert.Equal("PocketCRM", loaded.Name);
+        Assert.Equal("Emberfall", loaded.Name);
         Assert.Equal(project.Files.Count, loaded.Files.Count);
         Assert.Equal(project.Files[1].Text, loaded.Files[1].Text);
         Assert.Single(list);
@@ -56,7 +56,7 @@ public sealed class ProjectTests : IDisposable
     [Theory]
     [InlineData(ProjectTemplates.ConsoleApp)]
     [InlineData(ProjectTemplates.ClassLibrary)]
-    [InlineData(ProjectTemplates.CrmStarter)]
+    [InlineData(ProjectTemplates.TextAdventure)]
     [InlineData(ProjectTemplates.Scratchpad)]
     public async Task Every_template_compiles_and_runs(string templateKey)
     {
@@ -70,15 +70,24 @@ public sealed class ProjectTests : IDisposable
     }
 
     [Fact]
-    public async Task Crm_starter_advances_a_customer()
+    public async Task Text_adventure_plays_through_its_map()
     {
-        var project = ProjectTemplates.Create(ProjectTemplates.CrmStarter, "PocketCRM");
+        var project = ProjectTemplates.Create(ProjectTemplates.TextAdventure, "Emberfall");
         var compiled = TestSupport.Compiler.Compile(project.ToSources());
 
-        var session = new ProgramRunner().Start(compiled.Image!);
-        await TestSupport.WaitAsync(session);
+        var session = new ProgramRunner().Start(compiled.Image!, new RunOptions
+        {
+            Input = ["take torch", "go north", "e", "take rusty sword", "i", "fly", "quit"],
+            Interactive = false,
+        });
+        Assert.Equal(RunState.Completed, await TestSupport.WaitAsync(session));
 
-        Assert.Equal("Ada Lovelace is now at the Prospect stage.", session.StandardOutput.Trim());
+        var output = session.StandardOutput;
+        Assert.Contains("You take the torch.", output);
+        Assert.Contains("Abandoned camp", output);
+        Assert.Contains("You're carrying: torch, rusty sword.", output);
+        Assert.Contains("You don't know how to 'fly'.", output);
+        Assert.EndsWith("Farewell, adventurer.", output.TrimEnd());
     }
 
     [Fact]

@@ -16,7 +16,8 @@ public sealed record CurriculumPart
     public required string Title { get; init; }
     public required string Band { get; init; }
     public required PartProject Project { get; init; }
-    public required string CrmThread { get; init; }
+    /// <summary>What this Part adds to Emberfall, the online RPG built across the course.</summary>
+    public required string RpgThread { get; init; }
     public required IReadOnlyList<CurriculumUnit> Units { get; init; }
 
     public int LessonCount => Units.Sum(u => u.Lessons.Count);

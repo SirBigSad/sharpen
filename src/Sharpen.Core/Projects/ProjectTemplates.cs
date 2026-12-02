@@ -8,7 +8,7 @@ public static class ProjectTemplates
 {
     public const string ConsoleApp = "console";
     public const string ClassLibrary = "library";
-    public const string CrmStarter = "crm";
+    public const string TextAdventure = "adventure";
     public const string Scratchpad = "scratchpad";
 
     public static IReadOnlyList<ProjectTemplate> All { get; } =
@@ -54,42 +54,64 @@ public static class ProjectTemplates
                     """,
             },
         ]),
-        new(CrmStarter, "CRM starter", "The first pieces of PocketCRM: customers and a sales pipeline.",
+        new(TextAdventure, "Text adventure", "A small world to explore: rooms, items and a command loop to grow into an RPG.",
         [
             new CodeFile
             {
                 Name = "Program.cs",
                 Text = """
-                    using PocketCrm.Models;
+                    using Adventure;
 
-                    var ada = new Customer { Name = "Ada Lovelace", Email = "ada@example.com" };
-                    ada.Advance();
+                    // Type commands like: look, go north, take torch, inventory, quit.
+                    var player = new Player(World.Create());
 
-                    Console.WriteLine($"{ada.Name} is now at the {ada.Stage} stage.");
+                    Console.WriteLine("You wake on the cold floor of a cave.");
+                    Console.WriteLine(player.Location.Describe());
+
+                    while (true)
+                    {
+                        Console.Write("> ");
+                        var input = Console.ReadLine();
+                        if (input is null || input.Trim().Equals("quit", StringComparison.OrdinalIgnoreCase))
+                        {
+                            break;
+                        }
+
+                        Console.WriteLine(Commands.Run(player, input));
+                    }
+
+                    Console.WriteLine();
+                    Console.WriteLine("Farewell, adventurer.");
 
                     """,
             },
             new CodeFile
             {
-                Name = "Models/Customer.cs",
+                Name = "Commands.cs",
                 Text = """
-                    namespace PocketCrm.Models;
+                    namespace Adventure;
 
-                    // A person or company you sell to.
-                    public class Customer
+                    /// <summary>Turns what the player types into actions. Add a case to teach the game a new verb.</summary>
+                    public static class Commands
                     {
-                        public int Id { get; init; }
-                        public required string Name { get; set; }
-                        public string? Email { get; set; }
-                        public Stage Stage { get; private set; } = Stage.Lead;
-
-                        public void Advance()
+                        public static string Run(Player player, string input)
                         {
-                            Stage = Stage switch
+                            var words = input.Trim().ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                            if (words.Length == 0)
                             {
-                                Stage.Lead => Stage.Prospect,
-                                Stage.Prospect => Stage.Won,
-                                _ => Stage,
+                                return "Try: look, go north, take torch, inventory, help.";
+                            }
+
+                            var rest = string.Join(' ', words.Skip(1));
+                            return words[0] switch
+                            {
+                                "look" or "l" => player.Location.Describe(),
+                                "go" or "walk" => player.Go(rest),
+                                "north" or "south" or "east" or "west" or "n" or "s" or "e" or "w" => player.Go(words[0]),
+                                "take" or "get" => player.Take(rest),
+                                "inventory" or "i" => player.DescribeInventory(),
+                                "help" => "Commands: look, go <direction>, take <item>, inventory, quit.",
+                                _ => $"You don't know how to '{words[0]}'.",
                             };
                         }
                     }
@@ -98,16 +120,118 @@ public static class ProjectTemplates
             },
             new CodeFile
             {
-                Name = "Models/Stage.cs",
+                Name = "Player.cs",
                 Text = """
-                    namespace PocketCrm.Models;
+                    namespace Adventure;
 
-                    public enum Stage
+                    public sealed class Player(Room start)
                     {
-                        Lead,
-                        Prospect,
-                        Won,
-                        Lost,
+                        private static readonly Dictionary<string, string> ShortDirections = new()
+                        {
+                            ["n"] = "north",
+                            ["s"] = "south",
+                            ["e"] = "east",
+                            ["w"] = "west",
+                        };
+
+                        public Room Location { get; private set; } = start;
+
+                        public List<string> Inventory { get; } = new();
+
+                        public string Go(string direction)
+                        {
+                            if (direction.Length == 0)
+                            {
+                                return "Go where?";
+                            }
+
+                            direction = ShortDirections.GetValueOrDefault(direction, direction);
+                            if (!Location.Exits.TryGetValue(direction, out var next))
+                            {
+                                return "You can't go that way.";
+                            }
+
+                            Location = next;
+                            return Location.Describe();
+                        }
+
+                        public string Take(string item)
+                        {
+                            if (item.Length == 0)
+                            {
+                                return "Take what?";
+                            }
+
+                            if (!Location.Items.Remove(item))
+                            {
+                                return $"There's no {item} here.";
+                            }
+
+                            Inventory.Add(item);
+                            return $"You take the {item}.";
+                        }
+
+                        public string DescribeInventory() =>
+                            Inventory.Count == 0 ? "You're carrying nothing." : $"You're carrying: {string.Join(", ", Inventory)}.";
+                    }
+
+                    """,
+            },
+            new CodeFile
+            {
+                Name = "Room.cs",
+                Text = """
+                    namespace Adventure;
+
+                    public sealed class Room(string name, string description)
+                    {
+                        public string Name { get; } = name;
+
+                        public string Description { get; } = description;
+
+                        public Dictionary<string, Room> Exits { get; } = new();
+
+                        public List<string> Items { get; } = new();
+
+                        public string Describe()
+                        {
+                            var text = $"{Name}\n{Description}";
+                            if (Items.Count > 0)
+                            {
+                                text += $"\nYou see: {string.Join(", ", Items)}.";
+                            }
+
+                            return text + $"\nExits: {string.Join(", ", Exits.Keys)}.";
+                        }
+                    }
+
+                    """,
+            },
+            new CodeFile
+            {
+                Name = "World.cs",
+                Text = """
+                    namespace Adventure;
+
+                    /// <summary>Builds the map. Add rooms here, link them with exits, and put items in them.</summary>
+                    public static class World
+                    {
+                        public static Room Create()
+                        {
+                            var cave = new Room("Dark cave", "Water drips somewhere in the dark. A faint light glows to the north.");
+                            var tunnel = new Room("Narrow tunnel", "Old claw marks scar the walls. The air smells of smoke.");
+                            var camp = new Room("Abandoned camp", "A cold fire pit and a torn bedroll. Someone left in a hurry.");
+
+                            cave.Exits["north"] = tunnel;
+                            tunnel.Exits["south"] = cave;
+                            tunnel.Exits["east"] = camp;
+                            camp.Exits["west"] = tunnel;
+
+                            cave.Items.Add("torch");
+                            camp.Items.Add("rusty sword");
+
+                            return cave;
+                        }
                     }
 
                     """,

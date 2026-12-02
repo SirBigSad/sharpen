@@ -148,12 +148,12 @@ strong, b { font-weight: 600; }
 .list-title { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .list-sub { font-size: 13px; color: var(--muted); }
 .badge { width: 40px; height: 40px; border-radius: 11px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 12.5px; font-weight: 600; background: #15302D; color: var(--tk-type); }
-.badge-crm { background: var(--accent-bg); color: var(--accent-soft); }
+.badge-adventure { background: var(--accent-bg); color: var(--accent-soft); }
 .badge-library { background: #33281A; color: var(--warn); }
 .badge-scratchpad { background: var(--surface-3); color: var(--muted); }
 .template { padding: 12px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; text-align: left; cursor: pointer; min-height: 84px; }
 .template-glyph { font-family: var(--mono); font-size: 15px; color: var(--tk-type); }
-.glyph-crm { color: var(--accent-soft); }
+.glyph-adventure { color: var(--accent-soft); }
 .glyph-library { color: var(--warn); }
 .template-title { font-size: 13px; font-weight: 600; line-height: 1.25; }
 .progress { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; display: block; }

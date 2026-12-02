@@ -1467,12 +1467,12 @@ internal static class Unit_1_1
                 Id = "1.1.6.e3",
                 Tier = ExerciseTier.Stretch,
                 Title = "Days to go",
-                Prompt = "The full course is about 3,040 hours. At 2 hours a day, how many days is that? Print the answer, calculated with `/`.",
-                ExpectedOutput = "1520",
-                MustNotContain = ["1520"],
+                Prompt = "The full course is about 4,000 hours. At 2 hours a day, how many days is that? Print the answer, calculated with `/`.",
+                ExpectedOutput = "2000",
+                MustNotContain = ["2000"],
                 MustContain = ["/"],
-                Hint = "Divide the total hours by the hours per day. Write numbers without commas: 3040.",
-                Solution = "Console.WriteLine(3040 / 2);",
+                Hint = "Divide the total hours by the hours per day. Write numbers without commas: 4000.",
+                Solution = "Console.WriteLine(4000 / 2);",
             },
             new Exercise
             {

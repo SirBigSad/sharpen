@@ -127,7 +127,7 @@ public sealed class BackupTests : IDisposable
     public async Task A_backup_restores_projects_and_progress_on_another_install()
     {
         var oldPhone = CreateApp("old");
-        await oldPhone.Projects.SaveAsync(ProjectTemplates.Create(ProjectTemplates.CrmStarter, "PocketCRM"));
+        await oldPhone.Projects.SaveAsync(ProjectTemplates.Create(ProjectTemplates.TextAdventure, "Emberfall"));
         await oldPhone.Progress.CompleteLessonAsync("1.1.1");
         var json = await oldPhone.Backup.CreateAsync();
 
@@ -135,7 +135,7 @@ public sealed class BackupTests : IDisposable
         var summary = await newPhone.Backup.RestoreAsync(json);
 
         Assert.Equal(1, summary.ProjectCount);
-        Assert.Equal("PocketCRM", Assert.Single(await newPhone.Projects.ListAsync()).Name);
+        Assert.Equal("Emberfall", Assert.Single(await newPhone.Projects.ListAsync()).Name);
         Assert.True(await newPhone.Progress.IsLessonCompleteAsync("1.1.1"));
     }
 

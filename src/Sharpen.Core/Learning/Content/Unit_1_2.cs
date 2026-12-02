@@ -1675,21 +1675,21 @@ internal static class Unit_1_2
             - `using static System.Math;` lets you use a class's static members without the class name: `Max(3, 9)` instead of `Math.Max(3, 9)`.
             - `using Big = System.Numerics.BigInteger;` creates an **alias**, a short nickname for a long name. Aliases also settle clashes when two namespaces both have a type with the same name.
 
-            **Your own namespaces.** As your programs grow, you'll put your own classes in namespaces too, usually named after your app: `Crm.Customers`, `Crm.Billing`. There are two ways to write one:
+            **Your own namespaces.** As your programs grow, you'll put your own classes in namespaces too, usually named after your game: `Emberfall.Combat`, `Emberfall.Items`. There are two ways to write one:
 
             ```
-            namespace Crm.Customers
+            namespace Emberfall.Items
             {
-                class Customer { }
+                class Sword { }
             }
             ```
 
             or, applying to the whole file and saving a level of indentation:
 
             ```
-            namespace Crm.Customers;
+            namespace Emberfall.Items;
 
-            class Customer { }
+            class Sword { }
             ```
 
             The second form is called **file-scoped**. It's the modern default, but a file with top-level statements can't use it: use the braces form there, or put your classes in their own file.
@@ -2084,19 +2084,19 @@ internal static class Unit_1_2
             {
                 Id = "1.2.5.e9",
                 Tier = ExerciseTier.Challenge,
-                Title = "Your CRM's first file",
-                Prompt = "Write a complete program from scratch: a **file-scoped** namespace `Crm`, a `Program` class, and a `static void Main()` that prints `CRM starting...`. No top-level statements this time.",
-                ExpectedOutput = "CRM starting...",
-                MustContain = ["namespace Crm;", "class Program", "static void Main"],
-                Hint = "Start with namespace Crm; on the first line. The class and Main come after it, with no braces around the namespace.",
+                Title = "Your game's first file",
+                Prompt = "Write a complete program from scratch: a **file-scoped** namespace `Emberfall`, a `Program` class, and a `static void Main()` that prints `Emberfall is starting...`. No top-level statements this time.",
+                ExpectedOutput = "Emberfall is starting...",
+                MustContain = ["namespace Emberfall;", "class Program", "static void Main"],
+                Hint = "Start with namespace Emberfall; on the first line. The class and Main come after it, with no braces around the namespace.",
                 Solution = """
-                    namespace Crm;
+                    namespace Emberfall;
 
                     class Program
                     {
                         static void Main()
                         {
-                            Console.WriteLine("CRM starting...");
+                            Console.WriteLine("Emberfall is starting...");
                         }
                     }
                     """,
@@ -2108,13 +2108,13 @@ internal static class Unit_1_2
             {
                 Id = "1.2.5.d1",
                 Prompt = "Should print `True`, because the text contains digits. The compiler says the name `Regex` does not exist. `Regex` lives in the `System.Text.RegularExpressions` namespace.",
-                BrokenCode = "Console.WriteLine(Regex.IsMatch(\"CRM-2026\", \"[0-9]+\"));",
+                BrokenCode = "Console.WriteLine(Regex.IsMatch(\"QUEST-2026\", \"[0-9]+\"));",
                 ExpectedOutput = "True",
                 Hint = "Add a using directive for System.Text.RegularExpressions at the top.",
                 Solution = """
                     using System.Text.RegularExpressions;
 
-                    Console.WriteLine(Regex.IsMatch("CRM-2026", "[0-9]+"));
+                    Console.WriteLine(Regex.IsMatch("QUEST-2026", "[0-9]+"));
                     """,
             },
             new DebugDrill

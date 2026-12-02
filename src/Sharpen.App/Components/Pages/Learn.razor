@@ -59,7 +59,7 @@ else if (_tab == Tab.Path)
         else
         {
             <section class="card" aria-label="Course progress">
-                <div class="eyebrow">ZERO TO CRM</div>
+                <div class="eyebrow">ZERO TO YOUR OWN ONLINE RPG</div>
                 <div class="stats">
                     <span><b>@Catalog.Lessons.Count.ToString("N0", CultureInfo.InvariantCulture)</b> lessons</span>
                     <span><b>@Catalog.Map.Totals.Units</b> units</span>
@@ -147,7 +147,7 @@ else if (_tab == Tab.Path)
                             <div class="part-project">
                                 <span class="eyebrow">PART PROJECT · ABOUT @part.Project.Hours H</span>
                                 <span>@part.Project.Title</span>
-                                <span class="muted small">PocketCRM: @part.CrmThread</span>
+                                <span class="muted small">Emberfall: @part.RpgThread</span>
                             </div>
                         </div>
                     }
@@ -156,8 +156,8 @@ else if (_tab == Tab.Path)
 
             <section class="card capstone">
                 <div class="eyebrow warn-text">CAPSTONE · ABOUT @Catalog.Map.Totals.CapstoneHours.ToString("N0", CultureInfo.InvariantCulture) H</div>
-                <div class="card-title">PocketCRM, start to finish</div>
-                <p class="muted">@Catalog.Map.Capstone.Count stages: database, pipeline, reminders, reports, web API, Android app, then ship it. Unlocks after Part @Catalog.Parts.Count.</p>
+                <div class="card-title">Emberfall, your online RPG</div>
+                <p class="muted">@Catalog.Map.Capstone.Count stages: engine, world, characters, combat, loot, quests, a game server, dungeons, an economy, scaling up and running it live. Unlocks after Part @Catalog.Parts.Count.</p>
             </section>
         }
     </main>

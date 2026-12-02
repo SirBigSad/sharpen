@@ -223,7 +223,7 @@ internal static class ExplanationCatalog
         new("CS1998", "async method never awaits",
             "This method is marked async but never uses await, so it runs entirely synchronously.",
             "Add an await where it waits for something, or remove async.",
-            "5.2.2"),
+            "8.2.2"),
     ];
 
     public static IReadOnlyList<ErrorExplanation> RuntimeExceptions { get; } =
