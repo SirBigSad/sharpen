@@ -18,13 +18,15 @@ New versions install over the old one and keep your projects and progress.
 
 To update, extract the new zip over the old folder. Your projects and progress live separately and stay.
 
+On a PC, Sharpen is laid out like a code editor: your files down the left, the code in the middle, and your program's output underneath as it runs. Press **F5** to run, **Shift+F5** to stop and **Ctrl+/** to comment out lines; **Settings** lists every shortcut.
+
 ## Sync your phone and PC
 
 Sync keeps projects and course progress the same on every device, through a private GitHub repository of yours. Every change is a commit, so you also get a full history of your code.
 
 1. [Create a private repository](https://github.com/new), for example `sharpen-sync`. Leave it empty.
 2. [Create a fine-grained token](https://github.com/settings/personal-access-tokens/new). Under **Repository access**, choose **Only select repositories** and pick `sharpen-sync`. Under **Permissions**, set **Contents** to **Read and write**. Copy the token.
-3. In Sharpen, open **Settings** (the gear on Home), enter the repository name and the token, and tap **Connect**. Do the same on your other device.
+3. In Sharpen, open **Settings** (the gear on Home, or the side bar on a PC), enter the repository name and the token, and tap **Connect**. Do the same on your other device.
 
 Sharpen then syncs when it opens, when you switch back to it or away from it, every couple of minutes, and shortly after you change something. If the same project is changed on both devices before they sync, nothing is lost: the other device's version is kept as a copy.
 

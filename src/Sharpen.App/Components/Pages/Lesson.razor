@@ -22,7 +22,7 @@ else if (_content is null)
         <a class="icon-btn" href="learn" aria-label="Close lesson"><Icon Name="close" Size="20" StrokeWidth="2.2" /></a>
         <span class="lesson-crumb">Unit @_location.Unit.Id · Lesson @_location.LessonNumber of @_location.Unit.Lessons.Count</span>
     </header>
-    <main class="page-scroll lesson-body stack">
+    <main class="page-scroll lesson-body narrow stack">
         <div class="eyebrow">@_location.Unit.Title.ToUpperInvariant()</div>
         <h1 class="lesson-title">@_location.Lesson.Title</h1>
         <section class="card">
@@ -38,7 +38,7 @@ else if (_content is null)
 }
 else if (_finished)
 {
-    <main class="page-scroll lesson-body center-content">
+    <main class="page-scroll lesson-body narrow center-content">
         <div class="empty">
             <div class="done-badge"><Icon Name="check" Size="32" StrokeWidth="3" /></div>
             <h1 class="lesson-title">Lesson complete</h1>
@@ -64,7 +64,7 @@ else
         <span class="muted small">@((int)_step + 1)/@StepCount</span>
     </header>
 
-    <main class="page-scroll lesson-body stack" @ref="_body">
+    <main class="page-scroll lesson-body narrow stack" @ref="_body">
         <div>
             <div class="eyebrow">UNIT @_location.Unit.Id · LESSON @_location.LessonNumber OF @_location.Unit.Lessons.Count · @Display.StepTitle(_step).ToUpperInvariant()</div>
             <h1 class="lesson-title">@_location.Lesson.Title</h1>

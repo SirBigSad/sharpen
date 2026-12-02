@@ -145,10 +145,12 @@
 
     const textarea = state.textarea;
     textarea.value = text || '';
+    textarea.setSelectionRange(0, 0);
     textarea.readOnly = !!(options && options.readOnly);
 
     state.onInput = function () {
       render(state);
+      showCaret(state);
       scheduleNotify(state);
       if (state.suppressComplete) {
         state.suppressComplete = false;
@@ -166,7 +168,10 @@
     };
     state.onBeforeInput = function (event) { handleBeforeInput(state, event); };
     state.onKeyDown = function (event) { handleKeyDown(state, event); };
-    state.onCaretMoved = function () { filterPopup(state, false); };
+    state.onCaretMoved = function () {
+      filterPopup(state, false);
+      showCaret(state);
+    };
     state.onCompositionStart = function () { state.composing = true; };
     state.onCompositionEnd = function () { state.composing = false; };
     state.onPopupPointerDown = function (event) { event.preventDefault(); };
@@ -181,6 +186,7 @@
     textarea.addEventListener('keydown', state.onKeyDown);
     textarea.addEventListener('click', state.onCaretMoved);
     textarea.addEventListener('keyup', state.onCaretMoved);
+    textarea.addEventListener('mouseup', state.onCaretMoved);
     textarea.addEventListener('compositionstart', state.onCompositionStart);
     textarea.addEventListener('compositionend', state.onCompositionEnd);
     // Keep the keyboard open while a suggestion is tapped.
@@ -191,6 +197,11 @@
   }
 
   function handleKeyDown(state, event) {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key === '/') {
+      event.preventDefault();
+      if (!state.textarea.readOnly) editLines(state, toggleComment);
+      return;
+    }
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     const open = isPopupOpen(state);
     if (open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
@@ -208,15 +219,86 @@
     }
     if (event.key === 'Tab') {
       event.preventDefault();
-      tab(state);
+      if (event.shiftKey) {
+        if (!state.textarea.readOnly) editLines(state, outdent);
+      } else {
+        tab(state);
+      }
     }
   }
 
   function tab(state) {
-    if (state.textarea.readOnly) return;
-    if (!(isPopupOpen(state) && accept(state, state.completion.selected))) {
-      insertText(state.textarea, INDENT);
+    const textarea = state.textarea;
+    if (textarea.readOnly) return;
+    if (isPopupOpen(state) && accept(state, state.completion.selected)) return;
+    const selected = textarea.value.slice(textarea.selectionStart, textarea.selectionEnd);
+    if (selected.includes('\n')) {
+      editLines(state, indent);
+    } else {
+      insertText(textarea, INDENT);
     }
+  }
+
+  // ----- Whole-line edits: indent, outdent, comment -----
+
+  function indent(lines) {
+    return lines.map(function (line) { return line.trim() ? INDENT + line : line; });
+  }
+
+  function outdent(lines) {
+    return lines.map(function (line) { return line.replace(/^(?: {1,4}|\t)/, ''); });
+  }
+
+  // Comments out the lines at their shared indentation, or uncomments them if they're all comments already.
+  function toggleComment(lines) {
+    const code = lines.filter(function (line) { return line.trim(); });
+    if (code.length === 0) return lines;
+    if (code.every(function (line) { return /^\s*\/\//.test(line); })) {
+      return lines.map(function (line) { return line.replace(/^(\s*)\/\/ ?/, '$1'); });
+    }
+    const column = Math.min.apply(null, code.map(function (line) { return line.match(/^\s*/)[0].length; }));
+    return lines.map(function (line) { return line.trim() ? line.slice(0, column) + '// ' + line.slice(column) : line; });
+  }
+
+  // Rewrites every line the selection touches as one undoable edit. A bare caret stays put on its line;
+  // a selection grows to cover the whole lines, so the edit can be repeated.
+  function editLines(state, transform) {
+    const textarea = state.textarea;
+    const value = textarea.value;
+    const selectionStart = textarea.selectionStart;
+    const selectionEnd = textarea.selectionEnd;
+    const start = lineStart(value, selectionStart);
+    // A selection that ends at the very start of a line doesn't include that line.
+    const last = selectionEnd > selectionStart && value[selectionEnd - 1] === '\n' ? selectionEnd - 1 : selectionEnd;
+    const newline = value.indexOf('\n', last);
+    const end = newline === -1 ? value.length : newline;
+    const before = value.slice(start, end);
+    const after = transform(before.split('\n')).join('\n');
+    if (after === before) return;
+
+    state.suppressComplete = true;
+    textarea.setSelectionRange(start, end);
+    insertText(textarea, after);
+    if (selectionStart === selectionEnd) {
+      const caret = Math.max(start, selectionStart + after.length - before.length);
+      textarea.setSelectionRange(caret, caret);
+    } else {
+      textarea.setSelectionRange(start, start + after.length);
+    }
+    showCaret(state);
+  }
+
+  // ----- Caret position, for the desktop status bar -----
+
+  function showCaret(state) {
+    const label = state.caretLabel;
+    if (!label) return;
+    const textarea = state.textarea;
+    const before = textarea.value.slice(0, textarea.selectionStart);
+    const line = before.split('\n').length;
+    const column = textarea.selectionStart - lineStart(before, before.length) + 1;
+    const selected = textarea.selectionEnd - textarea.selectionStart;
+    label.textContent = 'Ln ' + line + ', Col ' + column + (selected > 0 ? ' (' + selected + ' selected)' : '');
   }
 
   function handleBeforeInput(state, event) {
@@ -494,9 +576,11 @@
       const state = get(host);
       hidePopup(state);
       state.textarea.value = text || '';
+      state.textarea.setSelectionRange(0, 0);
       state.textarea.scrollTop = 0;
       state.dirty = false;
       render(state);
+      showCaret(state);
     },
 
     getText: function (host) {
@@ -534,6 +618,14 @@
       textarea.setSelectionRange(index, index + lines[target - 1].length);
       textarea.scrollTop = Math.max(0, (target - 1) * metrics(state).line - textarea.clientHeight / 3);
       syncScroll(state);
+      showCaret(state);
+    },
+
+    // Keeps an element's text at the caret's line and column, like "Ln 4, Col 12".
+    trackCaret: function (host, element) {
+      const state = get(host);
+      state.caretLabel = element;
+      showCaret(state);
     },
 
     setMarkers: function (host, markers) {
@@ -571,12 +663,14 @@
       textarea.removeEventListener('keydown', state.onKeyDown);
       textarea.removeEventListener('click', state.onCaretMoved);
       textarea.removeEventListener('keyup', state.onCaretMoved);
+      textarea.removeEventListener('mouseup', state.onCaretMoved);
       textarea.removeEventListener('compositionstart', state.onCompositionStart);
       textarea.removeEventListener('compositionend', state.onCompositionEnd);
       state.popup.removeEventListener('pointerdown', state.onPopupPointerDown);
       state.popup.removeEventListener('mousedown', state.onPopupPointerDown);
       state.popup.removeEventListener('click', state.onPopupClick);
       state.dotnet = null;
+      state.caretLabel = null;
       delete host.__sharpenEditor;
     }
   };
@@ -628,6 +722,7 @@
   // of the keyboard and nothing slides up under the status bar.
   let keyboardInset = 0;
   let tallest = window.innerHeight;
+  let desktopMode = false;
 
   function updateViewport() {
     const viewport = window.visualViewport;
@@ -642,7 +737,9 @@
 
     const focused = document.activeElement && /^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName);
     if (!focused) tallest = Math.max(tallest, viewport ? viewport.height : pageHeight);
-    document.body.classList.toggle('keyboard-open', keyboardInset > 0 || (!!focused && visible < tallest * 0.8));
+    // A desktop window shrinks because someone resized it, never because of an on-screen keyboard.
+    const keyboardOpen = !desktopMode && (keyboardInset > 0 || (!!focused && visible < tallest * 0.8));
+    document.body.classList.toggle('keyboard-open', keyboardOpen);
     editors.forEach(function (state) { positionPopup(state); });
   }
 
@@ -665,6 +762,111 @@
   document.addEventListener('mousedown', function (event) {
     if (event.target.closest && event.target.closest('.key-bar, .ce-complete')) event.preventDefault();
   }, true);
+
+  // ----- Desktop -----
+  // The Windows app is a web view inside a native window. These make it behave like an app rather than a
+  // browser tab: keyboard shortcuts, Escape to close dialogs, no reloading or printing the page, and panels
+  // that can be resized with the mouse.
+
+  const BROWSER_KEYS = new Set(['F5', 'Ctrl+R', 'Ctrl+Shift+R', 'Ctrl+P', 'Ctrl+F', 'Ctrl+G', 'Ctrl+U', 'F3', 'F7']);
+  const shortcutSets = new Map();
+  let nextShortcutSet = 1;
+
+  // "Ctrl+Shift+F5" style, matching KeyboardShortcuts on the C# side.
+  function shortcutName(event) {
+    const key = event.key === ' ' ? 'Space' : event.key.length === 1 ? event.key.toUpperCase() : event.key;
+    return (event.ctrlKey || event.metaKey ? 'Ctrl+' : '') + (event.shiftKey ? 'Shift+' : '') + (event.altKey ? 'Alt+' : '') + key;
+  }
+
+  function onDesktopKeyDown(event) {
+    if (event.isComposing) return;
+    const name = shortcutName(event);
+
+    if (name === 'Escape') {
+      const dismissers = document.querySelectorAll('.sheet-backdrop, .menu-backdrop');
+      if (dismissers.length > 0) {
+        event.preventDefault();
+        event.stopPropagation();
+        dismissers[dismissers.length - 1].click();
+      }
+      return;
+    }
+
+    if (BROWSER_KEYS.has(name)) event.preventDefault();
+    // A dialog is in charge while it's open.
+    if (document.querySelector('[aria-modal="true"]')) return;
+
+    const sets = Array.from(shortcutSets.values()).reverse();
+    for (let i = 0; i < sets.length; i++) {
+      if (sets[i].keys.has(name)) {
+        event.preventDefault();
+        event.stopPropagation();
+        sets[i].dotnet.invokeMethodAsync('OnShortcut', name).catch(function () { });
+        return;
+      }
+    }
+  }
+
+  ui.useDesktopMode = function () {
+    if (desktopMode) return;
+    desktopMode = true;
+    document.addEventListener('keydown', onDesktopKeyDown, true);
+    updateViewport();
+  };
+
+  ui.addShortcuts = function (dotnet, keys) {
+    const id = nextShortcutSet++;
+    shortcutSets.set(id, { dotnet: dotnet, keys: new Set(keys) });
+    return id;
+  };
+
+  ui.removeShortcuts = function (id) {
+    shortcutSets.delete(id);
+  };
+
+  function readSetting(key) {
+    try { return window.localStorage.getItem(key); } catch (e) { return null; }
+  }
+
+  function writeSetting(key, value) {
+    try { window.localStorage.setItem(key, String(value)); } catch (e) { /* Remembering the size is a nicety. */ }
+  }
+
+  // Lets the handle drag the panel's top edge up and down. The height lives in --panel-height, so a class can
+  // still collapse the panel, and it's remembered for next time.
+  ui.makeResizable = function (handle, panel, storageKey) {
+    if (!handle || !panel || handle.dataset.resizable === 'true') return;
+    handle.dataset.resizable = 'true';
+    const saved = parseFloat(readSetting(storageKey));
+    if (saved > 0) panel.style.setProperty('--panel-height', saved + 'px');
+
+    handle.addEventListener('pointerdown', function (event) {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      handle.setPointerCapture(event.pointerId);
+      const startY = event.clientY;
+      const startHeight = panel.getBoundingClientRect().height;
+      const room = panel.parentElement.getBoundingClientRect().height;
+      document.body.classList.add('resizing');
+
+      function move(e) {
+        const height = Math.max(96, Math.min(room - 140, startHeight + startY - e.clientY));
+        panel.style.setProperty('--panel-height', height + 'px');
+      }
+
+      function end() {
+        handle.removeEventListener('pointermove', move);
+        handle.removeEventListener('pointerup', end);
+        handle.removeEventListener('pointercancel', end);
+        document.body.classList.remove('resizing');
+        writeSetting(storageKey, Math.round(panel.getBoundingClientRect().height));
+      }
+
+      handle.addEventListener('pointermove', move);
+      handle.addEventListener('pointerup', end);
+      handle.addEventListener('pointercancel', end);
+    });
+  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', updateViewport);

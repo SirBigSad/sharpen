@@ -8,6 +8,7 @@
 @code {
     private ElementReference _host;
     private DotNetObjectReference<CodeEditor>? _self;
+    private readonly TaskCompletionSource _created = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private CancellationTokenSource? _completionCancel;
     private bool _ready;
 
@@ -26,6 +27,12 @@
     /// </summary>
     [Parameter] public Func<string, int, CancellationToken, Task<CompletionList>>? Completions { get; set; }
 
+    /// <summary>
+    /// Completes once the editor is in the page. Until then, calls that change it are ignored, so a parent that
+    /// sets the editor up straight after its own first render should wait for this.
+    /// </summary>
+    public Task Created => _created.Task;
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
@@ -33,6 +40,7 @@
             _self = DotNetObjectReference.Create(this);
             await JS.InvokeVoidAsync("Sharpen.editor.create", _host, _self, Text, new { readOnly = ReadOnly, completions = Completions is not null });
             _ready = true;
+            _created.TrySetResult();
         }
     }
 
@@ -119,6 +127,15 @@
         if (_ready)
         {
             await JS.InvokeVoidAsync("Sharpen.editor.goToLine", _host, line);
+        }
+    }
+
+    /// <summary>Keeps the element's text at the caret's line and column, like "Ln 4, Col 12", for a status bar.</summary>
+    public async ValueTask TrackCaretAsync(ElementReference label)
+    {
+        if (_ready)
+        {
+            await JS.InvokeVoidAsync("Sharpen.editor.trackCaret", _host, label);
         }
     }
 

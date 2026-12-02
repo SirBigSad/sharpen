@@ -1,16 +1,175 @@
 @page "/editor/{ProjectId}"
-@implements IDisposable
+@implements IAsyncDisposable
 @inject IProjectStore Projects
 @inject RunCoordinator Runs
 @inject CodeAssist Assist
 @inject SyncCoordinator Sync
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 @if (_project is null)
 {
     <main class="page-scroll center-content">
         <p class="muted">@(_loaded ? "This project couldn't be found." : "Opening…")</p>
     </main>
+}
+else if (FormFactor.IsDesktop)
+{
+    @* The desktop editor: files on the left, code in the middle, the program's output underneath. *@
+    <div class="ide">
+        <header class="ide-toolbar">
+            <nav class="crumbs" aria-label="Location">
+                <a class="crumb" href="">Projects</a>
+                <Icon Name="chevron" Size="13" Class="crumb-sep" />
+                <span class="crumb">@_project.Name</span>
+                <Icon Name="chevron" Size="13" Class="crumb-sep" />
+                <span class="crumb current">@_active?.Name</span>
+            </nav>
+            @if (IsRunning)
+            {
+                <button type="button" class="btn btn-stop btn-compact" title="Stop (Shift+F5)" @onclick="Runs.Stop">
+                    <span class="stop-square" aria-hidden="true"></span>
+                    Stop
+                </button>
+            }
+            else
+            {
+                <button type="button" class="btn btn-primary btn-compact" title="Run (F5)" disabled="@IsCompiling" @onclick="RunAsync">
+                    <Icon Name="play" Size="12" />
+                    Run
+                </button>
+            }
+        </header>
+
+        <div class="ide-body">
+            <aside class="explorer" aria-label="Files">
+                <div class="explorer-head">
+                    <span class="explorer-title">Files</span>
+                    <button type="button" class="icon-btn tiny" title="New file (Ctrl+N)" aria-label="New file" @onclick="() => _sheet = Sheet.NewFile">
+                        <Icon Name="plus" Size="15" StrokeWidth="2.2" />
+                    </button>
+                    <div class="menu-anchor">
+                        <button type="button" class="icon-btn tiny" title="Project" aria-label="Project actions" aria-haspopup="menu"
+                                aria-expanded="@(_sheet == Sheet.Actions ? "true" : "false")" @onclick="() => _sheet = Sheet.Actions">
+                            <Icon Name="more" Size="15" />
+                        </button>
+                        @if (_sheet == Sheet.Actions)
+                        {
+                            <div class="menu-backdrop" @onclick="CloseSheet"></div>
+                            <div class="menu" role="menu" aria-label="Project">
+                                <button type="button" role="menuitem" class="menu-item" @onclick="() => _sheet = Sheet.RenameProject">Rename project…</button>
+                                <button type="button" role="menuitem" class="menu-item danger" @onclick="() => _sheet = Sheet.DeleteProject">Delete project…</button>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="explorer-tree" role="tree" aria-label="@_project.Name">
+                    @foreach (var folder in FileTree)
+                    {
+                        if (folder.Key.Length > 0)
+                        {
+                            <div class="tree-folder"><Icon Name="folder" Size="14" /> @folder.Key</div>
+                        }
+
+                        foreach (var file in folder)
+                        {
+                            var problems = Problems.Where(d => d.FileName == file.Name).ToList();
+                            <div class="tree-item @(file == _active ? "active" : null) @(folder.Key.Length > 0 ? "nested" : null)"
+                                 role="treeitem" aria-selected="@(file == _active ? "true" : "false")">
+                                <button type="button" class="tree-name" title="@file.Name" @onclick="() => SwitchToAsync(file)"
+                                        @ondblclick="() => StartFileActionAsync(file, Sheet.RenameFile)">
+                                    <span class="file-glyph" aria-hidden="true">C#</span>
+                                    <span class="tree-label">@FileLabel(file.Name)</span>
+                                    @if (problems.Count > 0)
+                                    {
+                                        <span class="tree-count @(problems.Any(d => d.Severity == IssueSeverity.Error) ? "bad" : "warn")"
+                                              title="@Display.Plural(problems.Count, "problem")">@problems.Count</span>
+                                    }
+                                </button>
+                                <button type="button" class="icon-btn tiny tree-action" title="Rename (F2)" aria-label="Rename @file.Name"
+                                        @onclick="() => StartFileActionAsync(file, Sheet.RenameFile)">
+                                    <Icon Name="edit" Size="14" />
+                                </button>
+                                <button type="button" class="icon-btn tiny tree-action" title="Delete" aria-label="Delete @file.Name"
+                                        disabled="@(_project.Files.Count <= 1)" @onclick="() => StartFileActionAsync(file, Sheet.DeleteFile)">
+                                    <Icon Name="trash" Size="14" />
+                                </button>
+                            </div>
+                        }
+                    }
+                </div>
+            </aside>
+
+            <section class="ide-main">
+                @FileTabs
+                <CodeEditor @ref="_editor" Text="@(_active?.Text ?? string.Empty)" TextChanged="OnTextChangedAsync" Completions="CompleteAsync" Class="main-editor" />
+
+                <section class="ide-panel @(_panelOpen ? null : "collapsed")" @ref="_panelElement" aria-label="Output and problems">
+                    <div class="panel-resizer" @ref="_panelResizer" title="Drag to resize" aria-hidden="true"></div>
+                    <div class="panel-head">
+                        <div class="panel-tabs" role="tablist">
+                            <button type="button" role="tab" class="panel-tab @(_panelOpen && _panel == Panel.Output ? "active" : null)"
+                                    aria-selected="@(_panelOpen && _panel == Panel.Output ? "true" : "false")" @onclick="() => ShowPanel(Panel.Output)">
+                                Output
+                            </button>
+                            <button type="button" role="tab" class="panel-tab @(_panelOpen && _panel == Panel.Problems ? "active" : null)"
+                                    aria-selected="@(_panelOpen && _panel == Panel.Problems ? "true" : "false")" @onclick="() => ShowPanel(Panel.Problems)">
+                                Problems
+                                @if (Problems.Count > 0)
+                                {
+                                    <span class="count @(ErrorCount > 0 ? "bad" : null)">@Problems.Count</span>
+                                }
+                            </button>
+                        </div>
+                        <span class="panel-status">
+                            <span class="dot dot-@LastRun.Tone" aria-hidden="true"></span>
+                            @LastRun.Text
+                        </span>
+                        @if (_panelOpen && _panel == Panel.Output && Runs.HasRunFor(_project.Id))
+                        {
+                            <CopyButton GetText="() => Runs.OutputText" Class="btn btn-ghost btn-small" />
+                        }
+                        <button type="button" class="icon-btn tiny" title="@(_panelOpen ? "Hide the panel (Ctrl+J)" : "Show the panel (Ctrl+J)")"
+                                aria-label="@(_panelOpen ? "Hide the panel" : "Show the panel")" @onclick="TogglePanel">
+                            <Icon Name="@(_panelOpen ? "down" : "up")" Size="16" />
+                        </button>
+                    </div>
+
+                    @if (_panelOpen && _panel == Panel.Output)
+                    {
+                        <RunConsole ProjectId="@_project.Id" OnShowProblems="() => ShowPanel(Panel.Problems)" FocusInputWhenWaiting="true"
+                                    EmptyText="Press F5 or click Run to start your program. What it prints appears here." Class="panel-body" />
+                    }
+                    else if (_panelOpen)
+                    {
+                        <div class="panel-body panel-problems">
+                            @if (Problems.Count == 0)
+                            {
+                                <p class="muted">No problems. Nice.</p>
+                            }
+                            else
+                            {
+                                foreach (var problem in Problems)
+                                {
+                                    <ProblemCard Diagnostic="problem" OnGoToLine="GoToProblemAsync" />
+                                }
+                            }
+                        </div>
+                    }
+                </section>
+            </section>
+        </div>
+
+        <footer class="status-bar">
+            <span>@_saveStatus</span>
+            <button type="button" class="status-problems @ProblemTone" title="Show problems" @onclick="() => ShowPanel(Panel.Problems)">@StatusText</button>
+            <span class="status-spacer"></span>
+            <span @ref="_caretLabel"></span>
+            <span>Spaces: 4</span>
+            <span>C#</span>
+        </footer>
+    </div>
 }
 else
 {
@@ -26,18 +185,7 @@ else
         </button>
     </header>
 
-    <div class="file-tabs" role="tablist" aria-label="Open files">
-        @foreach (var file in _project.Files)
-        {
-            <button type="button" role="tab" aria-selected="@(file == _active ? "true" : "false")"
-                    class="file-tab @(file == _active ? "active" : "")" @onclick="() => SwitchToAsync(file)">
-                @FileLabel(file.Name)
-            </button>
-        }
-        <button type="button" class="file-tab-add" aria-label="New file" @onclick="() => _sheet = Sheet.NewFile">
-            <Icon Name="plus" Size="16" StrokeWidth="2.2" />
-        </button>
-    </div>
+    <text>@FileTabs</text>
 
     <CodeEditor @ref="_editor" Text="@(_active?.Text ?? string.Empty)" TextChanged="OnTextChangedAsync" Completions="CompleteAsync" Class="main-editor" />
 
@@ -85,7 +233,10 @@ else
             </div>
         </div>
     }
+}
 
+@if (_project is not null)
+{
     if (_sheet is Sheet.DeleteFile or Sheet.DeleteProject)
     {
         <div class="sheet-backdrop" @onclick="CloseSheet"></div>
@@ -100,7 +251,7 @@ else
     }
 
     <NameSheet Visible="_sheet == Sheet.NewFile" Title="New file" Label="File name" InitialValue="NewClass.cs"
-               Description="Use folders with a slash, like Models/Customer.cs." ConfirmText="Create"
+               Description="Use folders with a slash, like Combat/Weapon.cs." ConfirmText="Create"
                Validate="ValidateFileName" OnConfirm="AddFileAsync" OnCancel="CloseSheet" />
     <NameSheet Visible="_sheet == Sheet.RenameFile" Title="Rename file" Label="File name" InitialValue="@(_active?.Name ?? string.Empty)"
                Validate="ValidateFileName" OnConfirm="RenameFileAsync" OnCancel="CloseSheet" />
@@ -110,6 +261,8 @@ else
 
 @code {
     private enum Sheet { None, Actions, NewFile, RenameFile, DeleteFile, RenameProject, DeleteProject, Problems }
+
+    private enum Panel { Output, Problems }
 
     /// <summary>How long typing has to pause before the code is checked again.</summary>
     private const int AnalysisDelayMilliseconds = 350;
@@ -124,6 +277,16 @@ else
     private bool _pendingGoToLine;
     private string _saveStatus = "Saved";
     private Sheet _sheet;
+    private RenderThrottle? _runThrottle;
+
+    // Desktop only.
+    private Panel _panel;
+    private bool _panelOpen = true;
+    private bool _followBuild;
+    private ElementReference _panelElement;
+    private ElementReference _panelResizer;
+    private ElementReference _caretLabel;
+    private KeyboardShortcuts? _shortcuts;
 
     [Parameter] public string ProjectId { get; set; } = string.Empty;
 
@@ -175,6 +338,31 @@ else
         }
     }
 
+    private RunStatus LastRun => RunStatus.For(Runs, ProjectId);
+
+    private bool IsRunning => Runs.HasRunFor(ProjectId) && Runs.Phase == RunPhase.Running;
+
+    private bool IsCompiling => Runs.HasRunFor(ProjectId) && Runs.Phase == RunPhase.Compiling;
+
+    /// <summary>The project's files grouped by folder, the top level first, as a file explorer lists them.</summary>
+    private IEnumerable<IGrouping<string, CodeFile>> FileTree => _project!.Files
+        .OrderBy(f => FolderOf(f.Name), StringComparer.OrdinalIgnoreCase)
+        .ThenBy(f => f.Name, StringComparer.OrdinalIgnoreCase)
+        .GroupBy(f => FolderOf(f.Name), StringComparer.OrdinalIgnoreCase);
+
+    private RenderFragment FileTabs => @<div class="file-tabs" role="tablist" aria-label="Open files">
+        @foreach (var file in _project!.Files)
+        {
+            <button type="button" role="tab" aria-selected="@(file == _active ? "true" : "false")" title="@file.Name"
+                    class="file-tab @(file == _active ? "active" : null)" @onclick="() => SwitchToAsync(file)">
+                @FileLabel(file.Name)
+            </button>
+        }
+        <button type="button" class="file-tab-add" aria-label="New file" @onclick="() => _sheet = Sheet.NewFile">
+            <Icon Name="plus" Size="16" StrokeWidth="2.2" />
+        </button>
+    </div>;
+
     private IEnumerable<CodeDiagnostic> ProblemsIn(string fileName) =>
         _live is null ? Runs.DiagnosticsFor(_project!.Id, fileName) : _live.Where(d => d.FileName == fileName);
 
@@ -193,7 +381,8 @@ else
 
     protected override void OnInitialized()
     {
-        Runs.Changed += OnRunChanged;
+        _runThrottle = new RenderThrottle(() => InvokeAsync(OnRunUpdated));
+        Runs.Changed += _runThrottle.Request;
         Sync.ProjectsUpdated += OnProjectsSynced;
     }
 
@@ -210,6 +399,11 @@ else
         if (editorIsNew)
         {
             ScheduleAnalysis(delayMilliseconds: 0);
+            await _editor.Created;
+            if (FormFactor.IsDesktop)
+            {
+                await SetUpDesktopAsync(_editor);
+            }
         }
 
         if (editorIsNew || _pendingGoToLine)
@@ -222,6 +416,24 @@ else
             _pendingGoToLine = false;
             await _editor.GoToLineAsync(line);
         }
+    }
+
+    /// <summary>The status bar's caret position, the resizable output panel, and the keyboard shortcuts.</summary>
+    private async Task SetUpDesktopAsync(CodeEditor editor)
+    {
+        await editor.TrackCaretAsync(_caretLabel);
+        await JS.InvokeVoidAsync("Sharpen.ui.makeResizable", _panelResizer, _panelElement, "sharpen.outputPanelHeight");
+        _shortcuts = new KeyboardShortcuts(JS, new Dictionary<string, EventCallback>
+        {
+            ["F5"] = EventCallback.Factory.Create(this, RunAsync),
+            ["Ctrl+Enter"] = EventCallback.Factory.Create(this, RunAsync),
+            ["Shift+F5"] = EventCallback.Factory.Create(this, Runs.Stop),
+            ["Ctrl+S"] = EventCallback.Factory.Create(this, SaveNowAsync),
+            ["Ctrl+N"] = EventCallback.Factory.Create(this, () => _sheet = Sheet.NewFile),
+            ["F2"] = EventCallback.Factory.Create(this, () => _sheet = Sheet.RenameFile),
+            ["Ctrl+J"] = EventCallback.Factory.Create(this, TogglePanel),
+        });
+        await _shortcuts.StartAsync();
     }
 
     private async Task OnTextChangedAsync(string text)
@@ -343,14 +555,60 @@ else
 
     private async Task RunAsync()
     {
-        if (_project is null)
+        if (_project is null || IsCompiling)
         {
             return;
         }
 
         await FlushAsync();
         _ = RunInBackgroundAsync(_project);
-        Navigation.NavigateTo($"run/{_project.Id}");
+        if (FormFactor.IsDesktop)
+        {
+            _followBuild = true;
+            ShowPanel(Panel.Output);
+        }
+        else
+        {
+            Navigation.NavigateTo($"run/{_project.Id}");
+        }
+    }
+
+    /// <summary>On the desktop, a failed build opens the problems, once per run.</summary>
+    private void OnRunUpdated()
+    {
+        if (_followBuild && Runs.HasRunFor(ProjectId) && Runs.LastCompile is { } compile)
+        {
+            _followBuild = false;
+            if (!compile.Succeeded)
+            {
+                ShowPanel(Panel.Problems);
+            }
+        }
+
+        StateHasChanged();
+    }
+
+    private void ShowPanel(Panel panel)
+    {
+        _panel = panel;
+        _panelOpen = true;
+    }
+
+    private void TogglePanel() => _panelOpen = !_panelOpen;
+
+    /// <summary>Saving happens as you type; Ctrl+S just doesn't wait for the pause.</summary>
+    private async Task SaveNowAsync()
+    {
+        await FlushAsync();
+        _saveStatus = "Saved";
+        Sync.SyncSoon();
+    }
+
+    /// <summary>Opens the file, then the dialog for it: the rename and delete dialogs act on the open file.</summary>
+    private async Task StartFileActionAsync(CodeFile file, Sheet sheet)
+    {
+        await SwitchToAsync(file);
+        _sheet = sheet;
     }
 
     private async Task RunInBackgroundAsync(CodeProject project)
@@ -457,7 +715,7 @@ else
 
     private static string FileLabel(string name) => name.Contains('/') ? name[(name.LastIndexOf('/') + 1)..] : name;
 
-    private void OnRunChanged() => InvokeAsync(StateHasChanged);
+    private static string FolderOf(string name) => name.Contains('/') ? name[..name.LastIndexOf('/')] : string.Empty;
 
     /// <summary>Another device changed this project: show its version, or leave if it was deleted.</summary>
     private void OnProjectsSynced(IReadOnlySet<string> projectIds)
@@ -489,11 +747,19 @@ else
         });
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
-        Runs.Changed -= OnRunChanged;
+        if (_runThrottle is not null)
+        {
+            Runs.Changed -= _runThrottle.Request;
+        }
+
         Sync.ProjectsUpdated -= OnProjectsSynced;
         _analysisCancel?.Cancel();
         _analysisCancel?.Dispose();
+        if (_shortcuts is not null)
+        {
+            await _shortcuts.DisposeAsync();
+        }
     }
 }

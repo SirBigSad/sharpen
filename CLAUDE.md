@@ -17,8 +17,11 @@ or multiplayer game development. Owner: SirBigSad.
   - `Learning/`: the course map, lesson content (`Content/Unit_*.cs`), exercise checking, progress
     and spaced review.
   - `Projects/`, `Storage/`: projects, backups and atomic JSON storage.
-- `src/Sharpen.App`: .NET MAUI Blazor Hybrid app for Android. Razor components in `Components/`,
+- `src/Sharpen.App`: .NET MAUI Blazor Hybrid app for Android and Windows. Razor components in `Components/`,
   the code editor in `wwwroot/js/editor.js` (plain JS, no frameworks), styles in `wwwroot/css/app.css`.
+  The Windows build has its own layout (`FormFactor.IsDesktop`): a side bar, an IDE-style editor with the
+  output beside the code, dialogs and keyboard shortcuts. Its styles are in `wwwroot/css/desktop.css`, all
+  under `.desktop`; Windows-only native code is in `Platforms/Windows/`.
 - `tests/Sharpen.Core.Tests`: xUnit. Every lesson's programs run here.
 - `docs/curriculum_generator.py`: the course plan. It writes `docs/curriculum.md` (`python3 docs/curriculum_generator.py doc docs/curriculum.md`)
   and the app's map, `Learning/Resources/curriculum.json` (`... json <path>`). Change the plan there, never by hand.

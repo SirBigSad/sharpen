@@ -8,11 +8,28 @@
 @implements IDisposable
 
 <header class="page-header">
-    <div class="brand">
-        <div class="brand-mark" aria-hidden="true">C#</div>
-        <span class="brand-name">Sharpen</span>
-    </div>
-    <a class="icon-btn header-end" href="settings" aria-label="Settings"><Icon Name="settings" Size="21" /></a>
+    @if (FormFactor.IsDesktop)
+    {
+        <h1 class="page-title">Home</h1>
+        <div class="header-actions">
+            <button type="button" class="btn btn-secondary" @onclick="OpenScratchpadAsync">
+                <Icon Name="code" Size="16" />
+                Scratchpad
+            </button>
+            <button type="button" class="btn btn-primary" @onclick="() => _creating = true">
+                <Icon Name="plus" Size="16" StrokeWidth="2.4" />
+                New project
+            </button>
+        </div>
+    }
+    else
+    {
+        <div class="brand">
+            <div class="brand-mark" aria-hidden="true">C#</div>
+            <span class="brand-name">Sharpen</span>
+        </div>
+        <a class="icon-btn header-end" href="settings" aria-label="Settings"><Icon Name="settings" Size="21" /></a>
+    }
 </header>
 
 <main class="page-scroll stack">
@@ -23,22 +40,25 @@
             <p class="muted">Sorry about that. Copy this report or take a screenshot, and send it over so the bug can be fixed.</p>
             <pre class="code-block small crash-log">@_lastCrash</pre>
             <div class="grid-2">
-                <button type="button" class="btn btn-secondary" @onclick="CopyCrashAsync">@(_copied ? "Copied" : "Copy report")</button>
+                <CopyButton GetText="() => _lastCrash ?? string.Empty" Label="Copy report" Class="btn btn-secondary" ShowIcon="false" />
                 <button type="button" class="btn btn-primary" @onclick="DismissCrash">Dismiss</button>
             </div>
         </section>
     }
 
-    <div class="grid-2">
-        <button type="button" class="btn btn-primary btn-tall" @onclick="() => _creating = true">
-            <Icon Name="plus" Size="18" StrokeWidth="2.4" />
-            New project
-        </button>
-        <button type="button" class="btn btn-secondary btn-tall" @onclick="OpenScratchpadAsync">
-            <Icon Name="code" Size="18" />
-            Scratchpad
-        </button>
-    </div>
+    @if (!FormFactor.IsDesktop)
+    {
+        <div class="grid-2">
+            <button type="button" class="btn btn-primary btn-tall" @onclick="() => _creating = true">
+                <Icon Name="plus" Size="18" StrokeWidth="2.4" />
+                New project
+            </button>
+            <button type="button" class="btn btn-secondary btn-tall" @onclick="OpenScratchpadAsync">
+                <Icon Name="code" Size="18" />
+                Scratchpad
+            </button>
+        </div>
+    }
 
     @if (_next is not null)
     {
@@ -73,7 +93,7 @@
         }
         else
         {
-            <div class="list">
+            <div class="list project-list">
                 @foreach (var project in _projects)
                 {
                     <a class="list-row" href="@($"editor/{project.Id}")">
@@ -91,7 +111,7 @@
 
     <section aria-label="Templates" class="stack-tight">
         <h2 class="section-title">Start from a template</h2>
-        <div class="grid-3">
+        <div class="grid-3 templates">
             @foreach (var template in ProjectTemplates.All.Where(t => t.Key != ProjectTemplates.Scratchpad))
             {
                 <button type="button" class="template" @onclick="() => CreateAsync(template.Key, template.Title)">
@@ -123,7 +143,6 @@
     private bool _creating;
     private string _templateKey = ProjectTemplates.ConsoleApp;
     private string? _lastCrash;
-    private bool _copied;
 
     private double ProgressPercent => Catalog.Lessons.Count == 0 ? 0 : Math.Round(100.0 * _completed / Catalog.Lessons.Count, 1);
 
@@ -148,15 +167,6 @@
     });
 
     public void Dispose() => Sync.ProjectsUpdated -= OnProjectsSynced;
-
-    private async Task CopyCrashAsync()
-    {
-        if (_lastCrash is not null)
-        {
-            await Microsoft.Maui.ApplicationModel.DataTransfer.Clipboard.Default.SetTextAsync(_lastCrash);
-            _copied = true;
-        }
-    }
 
     private void DismissCrash()
     {

@@ -28,6 +28,16 @@ public sealed class MainPage : ContentPage
         };
 #endif
 
+#if WINDOWS
+        webView.BlazorWebViewInitialized += (_, e) =>
+        {
+            if (e.WebView.CoreWebView2 is { } coreWebView)
+            {
+                DesktopWebView.Configure(coreWebView);
+            }
+        };
+#endif
+
         Content = webView;
     }
 }

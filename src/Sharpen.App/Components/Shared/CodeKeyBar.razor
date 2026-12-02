@@ -1,15 +1,18 @@
-@* The symbols that are awkward to reach on a phone keyboard, one tap away. *@
-<div class="key-bar" role="toolbar" aria-label="Code keys">
-    <button type="button" class="key key-accent" aria-label="Tab, or accept the suggestion" @onclick="TabAsync">Tab</button>
-    <button type="button" class="key" aria-label="Move left" @onclick="() => Move(-1)">←</button>
-    <button type="button" class="key" aria-label="Move right" @onclick="() => Move(1)">→</button>
-    <button type="button" class="key" aria-label="Undo" @onclick="UndoAsync"><Icon Name="undo" Size="17" /></button>
-    <button type="button" class="key" aria-label="Redo" @onclick="RedoAsync"><Icon Name="redo" Size="17" /></button>
-    @foreach (var k in Keys)
-    {
-        <button type="button" class="key" @onclick="() => Insert(k.Text, k.CaretBack)">@k.Label</button>
-    }
-</div>
+@* The symbols that are awkward to reach on a phone keyboard, one tap away. A computer has a real keyboard, so the desktop app leaves it out. *@
+@if (!FormFactor.IsDesktop)
+{
+    <div class="key-bar" role="toolbar" aria-label="Code keys">
+        <button type="button" class="key key-accent" aria-label="Tab, or accept the suggestion" @onclick="TabAsync">Tab</button>
+        <button type="button" class="key" aria-label="Move left" @onclick="() => Move(-1)">←</button>
+        <button type="button" class="key" aria-label="Move right" @onclick="() => Move(1)">→</button>
+        <button type="button" class="key" aria-label="Undo" @onclick="UndoAsync"><Icon Name="undo" Size="17" /></button>
+        <button type="button" class="key" aria-label="Redo" @onclick="RedoAsync"><Icon Name="redo" Size="17" /></button>
+        @foreach (var k in Keys)
+        {
+            <button type="button" class="key" @onclick="() => Insert(k.Text, k.CaretBack)">@k.Label</button>
+        }
+    </div>
+}
 
 @code {
     private static readonly (string Label, string Text, int CaretBack)[] Keys =

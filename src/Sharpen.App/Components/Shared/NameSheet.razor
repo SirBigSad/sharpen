@@ -9,7 +9,7 @@
             <p class="muted">@Description</p>
         }
         <label class="field-label" for="sheet-input">@Label</label>
-        <input id="sheet-input" class="field" @bind="_value" @bind:event="oninput" @onkeydown="OnKeyDown"
+        <input id="sheet-input" class="field" @ref="_input" @bind="_value" @bind:event="oninput" @onkeydown="OnKeyDown"
                autocomplete="off" autocapitalize="off" spellcheck="false" />
         @if (_error is not null)
         {
@@ -27,6 +27,8 @@
     private string _value = string.Empty;
     private string? _error;
     private bool _wasVisible;
+    private bool _focusPending;
+    private ElementReference _input;
 
     [Parameter] public bool Visible { get; set; }
 
@@ -55,16 +57,31 @@
         {
             _value = InitialValue;
             _error = null;
+            _focusPending = true;
         }
 
         _wasVisible = Visible;
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusPending && Visible)
+        {
+            _focusPending = false;
+            await _input.FocusAsync();
+        }
+    }
+
     private async Task OnKeyDown(KeyboardEventArgs e)
     {
-        if (e.Key == "Enter")
+        switch (e.Key)
         {
-            await ConfirmAsync();
+            case "Enter":
+                await ConfirmAsync();
+                break;
+            case "Escape":
+                await CancelAsync();
+                break;
         }
     }
 

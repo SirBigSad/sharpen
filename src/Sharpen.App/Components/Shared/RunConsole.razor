@@ -1,0 +1,175 @@
+@implements IDisposable
+@inject RunCoordinator Runs
+@inject ErrorExplainer Explainer
+@inject IJSRuntime JS
+
+@* A running program's console: what it prints, what you type back, and what went wrong.
+   The Run screen shows it on phones; the desktop editor shows it in the panel under the code. *@
+<div class="run-output @Class">
+    @if (!Runs.HasRunFor(ProjectId))
+    {
+        <div class="console console-empty">
+            <span class="muted">@EmptyText</span>
+        </div>
+    }
+    else
+    {
+        if (Runs.LastCompile is { Succeeded: false } failed)
+        {
+            <button type="button" class="banner banner-error" @onclick="OnShowProblems">
+                <Icon Name="alert" Size="17" />
+                <span>@Display.Plural(failed.ErrorCount, "error") stopped the build. See what they mean.</span>
+            </button>
+        }
+        else if (Runs.LastCompile is { WarningCount: > 0 } warned)
+        {
+            <button type="button" class="banner banner-warning" @onclick="OnShowProblems">
+                <Icon Name="alert" Size="17" />
+                <span>@Display.Plural(warned.WarningCount, "warning"). See what they mean.</span>
+            </button>
+        }
+
+        <div class="console" @ref="_console" aria-live="polite">
+            @foreach (var segment in Segments)
+            {
+                <span class="@($"out-{segment.Kind.ToString().ToLowerInvariant()}")">@segment.Text</span>
+            }
+            @if (Runs.Phase == RunPhase.Running && Runs.Session?.IsWaitingForInput == true)
+            {
+                <span class="caret" aria-hidden="true"></span>
+            }
+        </div>
+
+        if (Runs.Session is { State: RunState.Failed } crashed && crashed.FailureMessage is { } failure)
+        {
+            var explanation = Explainer.ExplainException(failure);
+            <section class="card crash">
+                <div class="eyebrow danger-text">THE PROGRAM CRASHED</div>
+                <p class="mono small">@failure.Split('\n')[0]</p>
+                @if (explanation is not null)
+                {
+                    <p><strong>@explanation.Title.</strong> @explanation.PlainEnglish</p>
+                    <p><strong>Fix:</strong> @explanation.HowToFix</p>
+                    if (explanation.LessonId is { } lessonId)
+                    {
+                        <a class="btn btn-secondary" href="@($"lesson/{lessonId}")">Learn why</a>
+                    }
+                }
+            </section>
+        }
+
+        if (!string.IsNullOrEmpty(Runs.StartError))
+        {
+            <p class="field-error">@Runs.StartError</p>
+        }
+
+        if (Runs.Phase == RunPhase.Running)
+        {
+            <div class="input-row">
+                <input class="field mono" placeholder="Type input, press Enter" aria-label="Console input" @ref="_inputBox"
+                       @bind="_input" @bind:event="oninput" @onkeydown="OnInputKey"
+                       autocomplete="off" autocapitalize="off" spellcheck="false" />
+                <button type="button" class="btn btn-primary btn-square" aria-label="Send input" @onclick="Send">
+                    <Icon Name="send" Size="18" StrokeWidth="2.4" />
+                </button>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private ElementReference _console;
+    private ElementReference _inputBox;
+    private string _input = string.Empty;
+    private bool _wasWaiting;
+    private RenderThrottle? _throttle;
+
+    [Parameter, EditorRequired] public string ProjectId { get; set; } = string.Empty;
+
+    /// <summary>Opens the plain-English explanations of the build's errors and warnings.</summary>
+    [Parameter] public EventCallback OnShowProblems { get; set; }
+
+    /// <summary>Puts the cursor in the input box whenever the program waits for input. Right for a real keyboard.</summary>
+    [Parameter] public bool FocusInputWhenWaiting { get; set; }
+
+    [Parameter] public string EmptyText { get; set; } = "Nothing has run yet.";
+
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>The program's output, everything of one kind in a row merged, so the console is as few elements as possible.</summary>
+    private IEnumerable<OutputChunk> Segments
+    {
+        get
+        {
+            if (Runs.Session is null)
+            {
+                yield break;
+            }
+
+            OutputKind? kind = null;
+            var text = new System.Text.StringBuilder();
+            foreach (var chunk in Runs.Session.Chunks)
+            {
+                if (kind is not null && chunk.Kind != kind)
+                {
+                    yield return new OutputChunk(text.ToString(), kind.Value);
+                    text.Clear();
+                }
+
+                kind = chunk.Kind;
+                text.Append(chunk.Text);
+            }
+
+            if (kind is not null)
+            {
+                yield return new OutputChunk(text.ToString(), kind.Value);
+            }
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        _throttle = new RenderThrottle(() => InvokeAsync(StateHasChanged));
+        Runs.Changed += _throttle.Request;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!Runs.HasRunFor(ProjectId))
+        {
+            return;
+        }
+
+        await JS.InvokeVoidAsync("Sharpen.ui.scrollToBottom", _console);
+
+        var waiting = Runs.Phase == RunPhase.Running && Runs.Session?.IsWaitingForInput == true;
+        if (FocusInputWhenWaiting && waiting && !_wasWaiting)
+        {
+            await _inputBox.FocusAsync();
+        }
+
+        _wasWaiting = waiting;
+    }
+
+    private void OnInputKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            Send();
+        }
+    }
+
+    private void Send()
+    {
+        Runs.SendInput(_input);
+        _input = string.Empty;
+    }
+
+    public void Dispose()
+    {
+        if (_throttle is not null)
+        {
+            Runs.Changed -= _throttle.Request;
+        }
+    }
+}

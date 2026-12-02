@@ -1,4 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+#if WINDOWS
+using Microsoft.Maui.LifecycleEvents;
+#endif
 using Sharpen.App.Services;
 using Sharpen.Core;
 
@@ -12,6 +15,10 @@ public static class MauiProgram
 
         var builder = MauiApp.CreateBuilder();
         builder.UseMauiApp<App>();
+#if WINDOWS
+        builder.ConfigureLifecycleEvents(events =>
+            events.AddWindows(windows => windows.OnWindowCreated(DesktopWindow.StyleCaptionButtons)));
+#endif
 
         builder.Services.AddMauiBlazorWebView();
 #if DEBUG

@@ -1,0 +1,32 @@
+@* Copies text to the clipboard, and says so for a moment. *@
+<button type="button" class="@Class" @onclick="CopyAsync">
+    @if (ShowIcon)
+    {
+        <Icon Name="@(_copied ? "check" : "copy")" Size="15" />
+    }
+    @(_copied ? "Copied" : Label)
+</button>
+
+@code {
+    private static readonly TimeSpan ConfirmationTime = TimeSpan.FromSeconds(1.5);
+
+    private bool _copied;
+
+    /// <summary>The text to copy, read at the moment of the click.</summary>
+    [Parameter, EditorRequired] public Func<string> GetText { get; set; } = default!;
+
+    [Parameter] public string Label { get; set; } = "Copy";
+
+    [Parameter] public string Class { get; set; } = "btn btn-ghost btn-small";
+
+    [Parameter] public bool ShowIcon { get; set; } = true;
+
+    private async Task CopyAsync()
+    {
+        await Microsoft.Maui.ApplicationModel.DataTransfer.Clipboard.Default.SetTextAsync(GetText());
+        _copied = true;
+        StateHasChanged();
+        await Task.Delay(ConfirmationTime);
+        _copied = false;
+    }
+}

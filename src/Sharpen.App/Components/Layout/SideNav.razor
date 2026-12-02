@@ -1,0 +1,94 @@
+@inherits SectionNavigationBase
+@inject SyncCoordinator Sync
+@inject TimeProvider Clock
+@inject IJSRuntime JS
+
+@* The desktop app's navigation, down the left of the window. Narrow windows shrink it to icons. *@
+<nav class="side-nav" aria-label="Main">
+    <a class="side-brand" href="" title="Sharpen">
+        <span class="brand-mark" aria-hidden="true">C#</span>
+        <span class="side-label">Sharpen</span>
+    </a>
+
+    <div class="side-links">
+        @Link(AppSection.Home, "", "home", "Home", "Ctrl+1")
+        @Link(AppSection.Code, "code", "code", "Code", "Ctrl+2")
+        @Link(AppSection.Learn, "learn", "book", "Learn", "Ctrl+3")
+    </div>
+
+    <div class="side-foot">
+        @if (Sync.Status != SyncStatus.Off)
+        {
+            <a class="side-sync" href="settings" title="@SyncTooltip">
+                <span class="dot dot-@SyncTone" aria-hidden="true"></span>
+                <span class="side-label">@SyncText</span>
+            </a>
+        }
+        @Link(AppSection.Settings, "settings", "settings", "Settings", "Ctrl+,")
+    </div>
+</nav>
+
+@code {
+    private KeyboardShortcuts? _shortcuts;
+
+    private string SyncText => Sync.Status switch
+    {
+        SyncStatus.Syncing => "Syncing…",
+        SyncStatus.Failed => "Sync failed",
+        _ => "Synced",
+    };
+
+    private string SyncTone => Sync.Status switch
+    {
+        SyncStatus.Syncing => "busy",
+        SyncStatus.Failed => "error",
+        _ => "good",
+    };
+
+    private string SyncTooltip => Sync.Status switch
+    {
+        SyncStatus.Failed => Sync.LastError ?? "Sync failed",
+        _ when Sync.LastSyncedAt is { } at => $"Synced with {Sync.Repository?.FullName} · {Display.Ago(at, Clock.GetUtcNow())}",
+        _ => $"Syncing with {Sync.Repository?.FullName}",
+    };
+
+    private RenderFragment Link(AppSection section, string href, string icon, string label, string shortcut) =>
+        @<a href="@href" class="side-link @ActiveClass(section)" aria-current="@AriaCurrent(section)" title="@($"{label} ({shortcut})")">
+            <Icon Name="@icon" Size="19" />
+            <span class="side-label">@label</span>
+        </a>;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Sync.Changed += OnSyncChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _shortcuts = new KeyboardShortcuts(JS, new Dictionary<string, EventCallback>
+            {
+                ["Ctrl+1"] = GoTo(""),
+                ["Ctrl+2"] = GoTo("code"),
+                ["Ctrl+3"] = GoTo("learn"),
+                ["Ctrl+,"] = GoTo("settings"),
+            });
+            await _shortcuts.StartAsync();
+        }
+    }
+
+    private EventCallback GoTo(string href) => EventCallback.Factory.Create(this, () => Navigation.NavigateTo(href));
+
+    private void OnSyncChanged() => InvokeAsync(StateHasChanged);
+
+    protected override async ValueTask DisposeAsyncCore()
+    {
+        Sync.Changed -= OnSyncChanged;
+        if (_shortcuts is not null)
+        {
+            await _shortcuts.DisposeAsync();
+        }
+    }
+}

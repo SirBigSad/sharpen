@@ -26,14 +26,18 @@ public sealed class App : Application
         });
 
         _ = Task.Run(sync.StartAsync);
+
+#if WINDOWS
+        // Sharpen is dark through and through; this makes the window's own parts (the caption buttons, say) match.
+        UserAppTheme = AppTheme.Dark;
+#endif
     }
 
     protected override Window CreateWindow(IActivationState? activationState)
     {
         var window = new Window(new MainPage()) { Title = "Sharpen" };
 #if WINDOWS
-        window.Width = 1100;
-        window.Height = 860;
+        DesktopWindow.Configure(window);
 #endif
 
         // Pick up the other device's work on coming back, and push this one's on leaving.

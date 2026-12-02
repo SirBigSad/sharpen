@@ -1,23 +1,3 @@
 @inherits LayoutComponentBase
-@inject NavigationManager Navigation
-@inject AppSettings Settings
-@inject IJSRuntime JS
 
-<div class="app-shell">
-    <div class="app-page">
-        <ScreenErrorBoundary @key="Navigation.Uri">
-            @Body
-        </ScreenErrorBoundary>
-    </div>
-    <TabBar />
-</div>
-
-@code {
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-        {
-            await Settings.ApplyAsync(JS);
-        }
-    }
-}
+<AppShell ShowTabBar="true">@Body</AppShell>

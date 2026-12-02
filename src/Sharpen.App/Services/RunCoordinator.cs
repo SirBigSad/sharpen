@@ -37,6 +37,12 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
 
     public bool IsActive => Phase is RunPhase.Compiling or RunPhase.Running;
 
+    /// <summary>Everything the current or last program printed, and everything typed into it.</summary>
+    public string OutputText => _session is null ? string.Empty : string.Concat(_session.Chunks.Select(c => c.Text));
+
+    /// <summary>Whether the current or last run belongs to this project, so its output is the one to show.</summary>
+    public bool HasRunFor(string projectId) => ProjectId == projectId && Phase != RunPhase.Idle;
+
     public async Task RunAsync(CodeProject project)
     {
         ArgumentNullException.ThrowIfNull(project);

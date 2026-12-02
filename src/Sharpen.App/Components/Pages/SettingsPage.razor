@@ -16,7 +16,7 @@
     </div>
 </header>
 
-<main class="page-scroll stack">
+<main class="page-scroll narrow stack">
     @if (_message is not null)
     {
         <div class="banner @(_messageIsError ? "banner-error" : "banner-good")" role="status">
@@ -36,8 +36,27 @@
             </div>
         </div>
         <pre class="editor-preview" aria-label="Preview" @ref="_previewHost"><code data-lang="csharp">Console.WriteLine("Hello, Sharpen!");</code></pre>
-        <p class="muted small">Tip: suggestions appear as you type. Tap one, or press the Tab key, to accept it.</p>
+        <p class="muted small">Tip: suggestions appear as you type. @(FormFactor.IsDesktop ? "Click" : "Tap") one, or press the Tab key, to accept it.</p>
     </section>
+
+    @if (FormFactor.IsDesktop)
+    {
+        <section class="card" aria-labelledby="shortcuts-heading">
+            <h2 id="shortcuts-heading" class="card-title">Keyboard shortcuts</h2>
+            <dl class="shortcuts">
+                @foreach (var shortcut in Shortcuts)
+                {
+                    <dt>
+                        @foreach (var key in shortcut.Keys)
+                        {
+                            <kbd>@key</kbd>
+                        }
+                    </dt>
+                    <dd>@shortcut.Action</dd>
+                }
+            </dl>
+        </section>
+    }
 
     <section class="card" aria-labelledby="sync-heading">
         <h2 id="sync-heading" class="card-title">Sync with GitHub</h2>
@@ -145,6 +164,25 @@ else if (_confirm == Confirm.Restore)
 
 @code {
     private enum Confirm { None, ResetProgress, Restore, Disconnect }
+
+    private sealed record Shortcut(string[] Keys, string Action);
+
+    /// <summary>The desktop app's shortcuts, as SideNav, Editor and editor.js define them.</summary>
+    private static readonly Shortcut[] Shortcuts =
+    [
+        new(["F5", "Ctrl+Enter"], "Run your program"),
+        new(["Shift+F5"], "Stop it"),
+        new(["Ctrl+S"], "Save now (it also saves as you type)"),
+        new(["Ctrl+N"], "New file"),
+        new(["F2"], "Rename the open file"),
+        new(["Ctrl+J"], "Show or hide the output panel"),
+        new(["Ctrl+/"], "Comment or uncomment the selected lines"),
+        new(["Tab", "Shift+Tab"], "Indent or outdent the selected lines"),
+        new(["Ctrl+Z", "Ctrl+Y"], "Undo and redo"),
+        new(["Ctrl+1", "Ctrl+2", "Ctrl+3"], "Go to Home, Code or Learn"),
+        new(["Ctrl+,"], "Open Settings"),
+        new(["Esc"], "Close a dialog or menu"),
+    ];
 
     private string _syncRepository = string.Empty;
     private string _syncToken = string.Empty;
