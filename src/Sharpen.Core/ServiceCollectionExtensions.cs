@@ -26,6 +26,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IProgramRunner, ProgramRunner>();
         services.AddSingleton<ErrorExplainer>();
         services.AddSingleton<IProjectStore>(_ => new JsonProjectStore(Path.Combine(dataDirectory, "projects")));
+        services.AddSingleton(_ => new ProgramFolders(Path.Combine(dataDirectory, "program-files")));
         services.AddSingleton<IProgressStore>(_ => new JsonProgressStore(Path.Combine(dataDirectory, "progress.json")));
         services.AddSingleton(_ => new CurriculumCatalog());
         services.AddSingleton<ILessonLibrary>(_ => new LessonLibrary());

@@ -16,11 +16,14 @@ public enum RunPhase
 /// Owns the current project run, so its output survives moving between screens.
 /// <see cref="Changed"/> fires on background threads; components marshal with InvokeAsync.
 /// </summary>
-public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runner)
+public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runner, ProgramFolders folders)
 {
     private RunSession? _session;
 
     public event Action? Changed;
+
+    /// <summary>The program beeped: the frequency in hertz and the length in milliseconds.</summary>
+    public event Action<int, int>? Beeped;
 
     public RunPhase Phase { get; private set; } = RunPhase.Idle;
 
@@ -37,13 +40,14 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
 
     public bool IsActive => Phase is RunPhase.Compiling or RunPhase.Running;
 
-    /// <summary>Everything the current or last program printed, and everything typed into it.</summary>
-    public string OutputText => _session is null ? string.Empty : string.Concat(_session.Chunks.Select(c => c.Text));
+    /// <summary>What the current or last program's console shows.</summary>
+    public string OutputText => _session?.ScreenText ?? string.Empty;
 
     /// <summary>Whether the current or last run belongs to this project, so its output is the one to show.</summary>
     public bool HasRunFor(string projectId) => ProjectId == projectId && Phase != RunPhase.Idle;
 
-    public async Task RunAsync(CodeProject project)
+    /// <summary>Compiles and starts the project in its own folder, with its data files there and the console the given size.</summary>
+    public async Task RunAsync(CodeProject project, (int Width, int Height) windowSize)
     {
         ArgumentNullException.ThrowIfNull(project);
 
@@ -62,6 +66,12 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
         Notify();
 
         var sources = project.ToSources();
+        var options = new RunOptions
+        {
+            WorkingDirectory = folders.For(project.Id),
+            Files = project.DataFiles(),
+            WindowSize = windowSize,
+        };
         CompileResult compiled;
         try
         {
@@ -87,7 +97,7 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
 
         try
         {
-            _session = runner.Start(compiled.Image!);
+            _session = runner.Start(compiled.Image!, options);
         }
         catch (Exception exception)
         {
@@ -97,8 +107,9 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
             return;
         }
 
-        _session.OutputWritten += OnOutput;
+        _session.ScreenChanged += Notify;
         _session.Changed += Notify;
+        _session.Beeped += OnBeeped;
         Phase = RunPhase.Running;
         Notify();
 
@@ -111,20 +122,30 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
 
     public void SendInput(string line) => _session?.SendInput(line);
 
+    /// <summary>Passes a key press to the program, named as the browser names it ("ArrowUp", "w"). Other keys are ignored.</summary>
+    public void SendKey(string name, bool shift, bool alt, bool control)
+    {
+        if (_session is { } session && ConsoleKeys.TryCreate(name, shift, alt, control, out var key))
+        {
+            session.SendKey(key);
+        }
+    }
+
     /// <summary>The last compile's diagnostics for one file of a project, for the editor's gutter.</summary>
     public IReadOnlyList<CodeDiagnostic> DiagnosticsFor(string projectId, string fileName) =>
         ProjectId == projectId && LastCompile is { } compile
             ? compile.Diagnostics.Where(d => d.FileName == fileName && d.HasLocation).ToList()
             : [];
 
-    private void OnOutput(OutputChunk chunk) => Notify();
+    private void OnBeeped(int frequency, int duration) => Beeped?.Invoke(frequency, duration);
 
     private void Detach()
     {
         if (_session is not null)
         {
-            _session.OutputWritten -= OnOutput;
+            _session.ScreenChanged -= Notify;
             _session.Changed -= Notify;
+            _session.Beeped -= OnBeeped;
             _session = null;
         }
     }

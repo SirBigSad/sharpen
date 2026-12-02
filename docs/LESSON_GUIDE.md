@@ -65,6 +65,11 @@ An exercise passes when the program compiles, runs within 10 seconds, prints exa
   Check the checks against the solution: `MustNotContain` must not match the solution's own text.
 - `Input` lines feed `Console.ReadLine()` in order; after the last one, `ReadLine` returns null.
   Prompts printed with `Console.WriteLine` are part of the output, but the typed input is not.
+- `Console.ReadKey()` takes one `Input` line per key press: a character (`"w"`) or a key name
+  (`"UpArrow"`, `"Enter"`, `"Escape"`). `Console.KeyAvailable` is true while lines are left. A key
+  echoed by `ReadKey()` (without `intercept: true`) is typed input, so it isn't part of the output.
+- Output means the text written, in order. `Console.Clear()`, colours and `SetCursorPosition` change
+  what the screen shows, not the output an exercise checks, so check games' logic through what they print.
 - `Solution` is one good, idiomatic answer, written the way a professional would want a beginner
   to learn it. It must pass.
 - A drill's `BrokenCode` must fail and its `Solution` must pass. The tests check both.
@@ -81,7 +86,9 @@ An exercise passes when the program compiles, runs within 10 seconds, prints exa
 - Culture is `en-US`, so `1234.5.ToString("N2")` is `1,234.50` and dates format the US way.
   Prefer explicit formats when output must be exact.
 - `args` is empty. The exit code is shown on the Run screen but isn't checked.
-- No network, no real files, no environment variables, no randomness or clock in checked output.
+- Each check runs in a fresh, empty folder that's deleted afterwards, so a program can save a file and
+  load it again within one run (`File.WriteAllText("save.json", ...)`), but nothing carries over.
+- No network, no environment variables, no randomness or clock in checked output.
   Use `new Random(42)` when randomness matters, and fixed `DateTime` values instead of `DateTime.Now`.
 - Never rely on `HashSet` or `Dictionary` enumeration order, `GetHashCode` values, or timing.
 

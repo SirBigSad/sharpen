@@ -3,6 +3,7 @@
 @inject RunCoordinator Runs
 @inject IProjectStore Projects
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <header class="page-header compact">
     <a class="icon-btn" href="@($"editor/{ProjectId}")" aria-label="Back to the editor"><Icon Name="back" Size="22" StrokeWidth="2.2" /></a>
@@ -24,7 +25,7 @@
     <div class="status-line">
         <span class="dot dot-@Status.Tone" aria-hidden="true"></span>
         <span>@Status.Text</span>
-        @if (IsMine && Runs.Session is { Chunks.Count: > 0 })
+        @if (IsMine && Runs.Session is not null)
         {
             <CopyButton GetText="() => Runs.OutputText" Class="btn btn-ghost btn-small btn-copy" />
         }
@@ -112,7 +113,7 @@ else
 
         _autoSwitched = false;
         _showProblems = false;
-        _ = Runs.RunAsync(project);
+        _ = Runs.RunAsync(project, await ConsoleWindow.MeasureAsync(JS));
     }
 
     private void GoToLine(CodeDiagnostic diagnostic) =>

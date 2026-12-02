@@ -2,7 +2,7 @@ using Sharpen.Core.Compilation;
 
 namespace Sharpen.Core.Projects;
 
-/// <summary>One file in a project. <see cref="Name"/> may include folders, such as <c>Models/Customer.cs</c>.</summary>
+/// <summary>One file in a project. <see cref="Name"/> may include folders, such as <c>Combat/Weapon.cs</c> or <c>Data/items.json</c>.</summary>
 public sealed class CodeFile
 {
     public required string Name { get; set; }
@@ -29,9 +29,13 @@ public sealed class CodeProject
         Files.FirstOrDefault(f => string.Equals(f.Name, name, StringComparison.Ordinal));
 
     public IReadOnlyList<SourceFile> ToSources() =>
-        Files.Where(f => f.Name.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
+        Files.Where(f => ProjectFiles.IsCode(f.Name))
             .Select(f => new SourceFile(f.Name, f.Text))
             .ToList();
+
+    /// <summary>The project's data files, by path, as its program finds them in its folder when it runs.</summary>
+    public IReadOnlyDictionary<string, string> DataFiles() =>
+        Files.Where(f => ProjectFiles.IsData(f.Name)).ToDictionary(f => f.Name, f => f.Text, StringComparer.Ordinal);
 
     public static string NewId() => Guid.NewGuid().ToString("N")[..12];
 

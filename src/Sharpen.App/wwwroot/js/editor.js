@@ -130,6 +130,8 @@
       measure: host.querySelector('.ce-measure'),
       popup: host.querySelector('.ce-complete'),
       completions: !!(options && options.completions),
+      // 'csharp' (code), 'json' (coloured like code, no suggestions) or 'text' (plain).
+      language: (options && options.language) || 'csharp',
       completion: null,
       completeTimer: 0,
       completeSeq: 0,
@@ -343,7 +345,7 @@
 
   function render(state) {
     const value = state.textarea.value;
-    state.code.innerHTML = highlight(value) + '\n ';
+    state.code.innerHTML = (state.language === 'text' ? escapeHtml(value) : highlight(value)) + '\n ';
 
     const lines = value.split('\n').length;
     if (lines !== state.lineCount || state.markersChanged) {
@@ -430,7 +432,7 @@
 
   function wantsCompletion(state) {
     const textarea = state.textarea;
-    if (!state.completions || !state.dotnet || textarea.readOnly || textarea.selectionStart !== textarea.selectionEnd) {
+    if (!state.completions || state.language !== 'csharp' || !state.dotnet || textarea.readOnly || textarea.selectionStart !== textarea.selectionEnd) {
       return false;
     }
     const value = textarea.value;
@@ -621,6 +623,14 @@
       showCaret(state);
     },
 
+    setLanguage: function (host, language) {
+      const state = get(host);
+      if (state.language === language) return;
+      state.language = language;
+      hidePopup(state);
+      render(state);
+    },
+
     // Keeps an element's text at the caret's line and column, like "Ln 4, Col 12".
     trackCaret: function (host, element) {
       const state = get(host);
@@ -712,6 +722,56 @@
         positionPopup(state);
       });
     }
+  };
+
+  // ----- Running programs -----
+
+  // The console's size in characters, for Console.WindowWidth and WindowHeight. Measured from the console when one
+  // is on screen; otherwise estimated from the window, the way the phone's Run screen will lay it out.
+  ui.consoleSize = function () {
+    const output = document.querySelector('.console');
+    const probe = document.createElement('span');
+    probe.textContent = '0000000000';
+    probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;';
+    if (!output) probe.style.font = '12.5px ' + getComputedStyle(document.documentElement).getPropertyValue('--mono');
+    (output || document.body).appendChild(probe);
+    const charWidth = probe.getBoundingClientRect().width / 10 || 7.5;
+    probe.remove();
+
+    let width = window.innerWidth - 64;
+    let height = window.innerHeight - 290;
+    let lineHeight = 20;
+    if (output) {
+      const style = getComputedStyle(output);
+      width = output.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      height = output.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+      lineHeight = parseFloat(style.lineHeight) || lineHeight;
+    }
+    return { columns: Math.max(20, Math.floor(width / charWidth)), rows: Math.max(8, Math.floor(height / lineHeight)) };
+  };
+
+  // Console.Beep: a short square-wave tone, quiet enough not to startle.
+  let audio = null;
+  ui.beep = function (frequency, duration) {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      oscillator.type = 'square';
+      oscillator.frequency.value = frequency;
+      gain.gain.value = 0.06;
+      oscillator.connect(gain);
+      gain.connect(audio.destination);
+      oscillator.start();
+      oscillator.stop(audio.currentTime + duration / 1000);
+    } catch (e) {
+      // No sound is no reason to stop the program.
+    }
+  };
+
+  ui.clearValue = function (input) {
+    if (input) input.value = '';
   };
 
   // ----- On-screen keyboard -----

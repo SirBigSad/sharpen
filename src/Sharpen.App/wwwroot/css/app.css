@@ -271,6 +271,45 @@ body.keyboard-open .tab-bar { display: none; }
 .out-error { color: var(--bad-soft); }
 .out-input { color: var(--tk-type); }
 .out-system { color: var(--warn); }
+/* Console colours, as a program sets them with Console.ForegroundColor and BackgroundColor. Light grey on black is
+   the console's default, so it shows as the app's normal text. Tuned to read well on the dark console. */
+.fg-black { color: #000000; }
+.fg-darkblue { color: #4D7BE8; }
+.fg-darkgreen { color: #3FB950; }
+.fg-darkcyan { color: #39A7C4; }
+.fg-darkred { color: #E05252; }
+.fg-darkmagenta { color: #B25CD9; }
+.fg-darkyellow { color: #D4A72C; }
+.fg-gray { color: var(--text-soft); }
+.fg-darkgray { color: #8B93A3; }
+.fg-blue { color: #79A7FF; }
+.fg-green { color: #6EE7A0; }
+.fg-cyan { color: #67E8F9; }
+.fg-red { color: #FF7B7B; }
+.fg-magenta { color: #F07CF0; }
+.fg-yellow { color: #FDE68A; }
+.fg-white { color: #FFFFFF; }
+.bg-darkblue { background-color: #1D3A8A; }
+.bg-darkgreen { background-color: #1A5C2A; }
+.bg-darkcyan { background-color: #155E70; }
+.bg-darkred { background-color: #7A1F1F; }
+.bg-darkmagenta { background-color: #5E2A78; }
+.bg-darkyellow { background-color: #6E5512; }
+.bg-gray { background-color: #C0C4CC; }
+.bg-darkgray { background-color: #4A505E; }
+.bg-blue { background-color: #3B6FD8; }
+.bg-green { background-color: #2F9E58; }
+.bg-cyan { background-color: #2BA3B8; }
+.bg-red { background-color: #C93C3C; }
+.bg-magenta { background-color: #A845A8; }
+.bg-yellow { background-color: #C9A227; }
+.bg-white { background-color: #F2F2F2; }
+.console.takes-keys { outline: none; }
+.console.takes-keys:focus { border-color: var(--accent-line); box-shadow: 0 0 0 1px var(--accent-line); }
+.key-hint { font-size: 12px; color: var(--muted); }
+.key-pad { display: flex; flex-wrap: wrap; gap: 6px; }
+.key-pad .key { min-width: 48px; }
+.key-typer { flex: 1 1 120px; min-height: 44px; }
 .caret { display: inline-block; width: 8px; height: 15px; vertical-align: -3px; background: var(--accent); animation: pulse 0.8s infinite alternate; }
 .input-row { display: flex; gap: 8px; }
 .crash { border-color: var(--bad-line); }

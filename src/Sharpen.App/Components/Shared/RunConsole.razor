@@ -3,10 +3,10 @@
 @inject ErrorExplainer Explainer
 @inject IJSRuntime JS
 
-@* A running program's console: what it prints, what you type back, and what went wrong.
-   The Run screen shows it on phones; the desktop editor shows it in the panel under the code. *@
+@* A running program's console: what it shows, in colour, what you type back, single key presses for games, and what
+   went wrong. The Run screen shows it on phones; the desktop editor shows it in the panel under the code. *@
 <div class="run-output @Class">
-    @if (!Runs.HasRunFor(ProjectId))
+    @if (Session is not { } session)
     {
         <div class="console console-empty">
             <span class="muted">@EmptyText</span>
@@ -29,18 +29,21 @@
             </button>
         }
 
-        <div class="console" @ref="_console" aria-live="polite">
-            @foreach (var segment in Segments)
+        <div class="console @BackgroundClass(session.ScreenBackground) @(KeyMode ? "takes-keys" : null)" @ref="_console"
+             tabindex="@(KeyMode ? 0 : -1)" aria-live="polite"
+             aria-label="@(KeyMode ? "Program output. Keys you press here go to the program." : "Program output")"
+             @onkeydown="OnConsoleKey" @onkeydown:preventDefault="KeyMode">
+            @foreach (var run in session.Screen)
             {
-                <span class="@($"out-{segment.Kind.ToString().ToLowerInvariant()}")">@segment.Text</span>
+                <span class="@StyleClass(run.Style)">@run.Text</span>
             }
-            @if (Runs.Phase == RunPhase.Running && Runs.Session?.IsWaitingForInput == true)
+            @if (IsWaiting)
             {
                 <span class="caret" aria-hidden="true"></span>
             }
         </div>
 
-        if (Runs.Session is { State: RunState.Failed } crashed && crashed.FailureMessage is { } failure)
+        if (session is { State: RunState.Failed, FailureMessage: { } failure })
         {
             var explanation = Explainer.ExplainException(failure);
             <section class="card crash">
@@ -63,7 +66,7 @@
             <p class="field-error">@Runs.StartError</p>
         }
 
-        if (Runs.Phase == RunPhase.Running)
+        if (Runs.Phase == RunPhase.Running && session.IsWaitingForInput)
         {
             <div class="input-row">
                 <input class="field mono" placeholder="Type input, press Enter" aria-label="Console input" @ref="_inputBox"
@@ -74,14 +77,34 @@
                 </button>
             </div>
         }
+        else if (KeyMode && FormFactor.IsDesktop)
+        {
+            <p class="key-hint">Keys go to your program while its output has focus: click the output to give it focus. Shift+F5 stops it.</p>
+        }
+        else if (KeyMode)
+        {
+            <div class="key-pad" role="group" aria-label="Keys for your program">
+                <button type="button" class="key" aria-label="Left" @onclick='() => Press("ArrowLeft")'>←</button>
+                <button type="button" class="key" aria-label="Up" @onclick='() => Press("ArrowUp")'>↑</button>
+                <button type="button" class="key" aria-label="Down" @onclick='() => Press("ArrowDown")'>↓</button>
+                <button type="button" class="key" aria-label="Right" @onclick='() => Press("ArrowRight")'>→</button>
+                <button type="button" class="key" @onclick='() => Press("Space")'>Space</button>
+                <button type="button" class="key" @onclick='() => Press("Escape")'>Esc</button>
+                <button type="button" class="key key-accent" @onclick='() => Press("Enter")'>Enter</button>
+                <input class="field mono key-typer" placeholder="Type keys" aria-label="Type keys for your program" @ref="_keyTyper"
+                       @oninput="OnKeysTypedAsync" @onkeydown="OnTyperKey" autocomplete="off" autocapitalize="off" spellcheck="false" />
+            </div>
+        }
     }
 </div>
 
 @code {
     private ElementReference _console;
     private ElementReference _inputBox;
+    private ElementReference _keyTyper;
     private string _input = string.Empty;
-    private bool _wasWaiting;
+    private bool _wasWaitingForLine;
+    private bool _wasWaitingForKey;
     private RenderThrottle? _throttle;
 
     [Parameter, EditorRequired] public string ProjectId { get; set; } = string.Empty;
@@ -89,43 +112,22 @@
     /// <summary>Opens the plain-English explanations of the build's errors and warnings.</summary>
     [Parameter] public EventCallback OnShowProblems { get; set; }
 
-    /// <summary>Puts the cursor in the input box whenever the program waits for input. Right for a real keyboard.</summary>
-    [Parameter] public bool FocusInputWhenWaiting { get; set; }
+    /// <summary>
+    /// Moves the keyboard focus to wherever the program is reading from: the input box for a line, the output for a
+    /// key press. Right for a real keyboard; on a phone it would pop the keyboard up unasked.
+    /// </summary>
+    [Parameter] public bool FollowInput { get; set; }
 
     [Parameter] public string EmptyText { get; set; } = "Nothing has run yet.";
 
     [Parameter] public string? Class { get; set; }
 
-    /// <summary>The program's output, everything of one kind in a row merged, so the console is as few elements as possible.</summary>
-    private IEnumerable<OutputChunk> Segments
-    {
-        get
-        {
-            if (Runs.Session is null)
-            {
-                yield break;
-            }
+    private RunSession? Session => Runs.HasRunFor(ProjectId) ? Runs.Session : null;
 
-            OutputKind? kind = null;
-            var text = new System.Text.StringBuilder();
-            foreach (var chunk in Runs.Session.Chunks)
-            {
-                if (kind is not null && chunk.Kind != kind)
-                {
-                    yield return new OutputChunk(text.ToString(), kind.Value);
-                    text.Clear();
-                }
+    /// <summary>The program reads single key presses, so the console passes them on.</summary>
+    private bool KeyMode => Runs.Phase == RunPhase.Running && Session is { UsesKeys: true };
 
-                kind = chunk.Kind;
-                text.Append(chunk.Text);
-            }
-
-            if (kind is not null)
-            {
-                yield return new OutputChunk(text.ToString(), kind.Value);
-            }
-        }
-    }
+    private bool IsWaiting => Runs.Phase == RunPhase.Running && Session is { IsWaitingForInput: true } or { IsWaitingForKey: true };
 
     protected override void OnInitialized()
     {
@@ -135,20 +137,56 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!Runs.HasRunFor(ProjectId))
+        if (Session is not { } session)
         {
             return;
         }
 
         await JS.InvokeVoidAsync("Sharpen.ui.scrollToBottom", _console);
 
-        var waiting = Runs.Phase == RunPhase.Running && Runs.Session?.IsWaitingForInput == true;
-        if (FocusInputWhenWaiting && waiting && !_wasWaiting)
+        var running = Runs.Phase == RunPhase.Running;
+        var waitingForLine = running && session.IsWaitingForInput;
+        var waitingForKey = running && session.IsWaitingForKey;
+        if (FollowInput && waitingForLine && !_wasWaitingForLine)
         {
             await _inputBox.FocusAsync();
         }
+        else if (FollowInput && waitingForKey && !_wasWaitingForKey)
+        {
+            await _console.FocusAsync();
+        }
 
-        _wasWaiting = waiting;
+        _wasWaitingForLine = waitingForLine;
+        _wasWaitingForKey = waitingForKey;
+    }
+
+    private void OnConsoleKey(KeyboardEventArgs e)
+    {
+        if (KeyMode)
+        {
+            Runs.SendKey(e.Key, e.ShiftKey, e.AltKey, e.CtrlKey);
+        }
+    }
+
+    private void Press(string key) => Runs.SendKey(key, shift: false, alt: false, control: false);
+
+    /// <summary>On a phone, each character typed into the little box is a key press, and the box empties straight after.</summary>
+    private async Task OnKeysTypedAsync(ChangeEventArgs e)
+    {
+        foreach (var character in e.Value?.ToString() ?? string.Empty)
+        {
+            Press(character.ToString());
+        }
+
+        await JS.InvokeVoidAsync("Sharpen.ui.clearValue", _keyTyper);
+    }
+
+    private void OnTyperKey(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or "Backspace")
+        {
+            Press(e.Key);
+        }
     }
 
     private void OnInputKey(KeyboardEventArgs e)
@@ -164,6 +202,23 @@
         Runs.SendInput(_input);
         _input = string.Empty;
     }
+
+    /// <summary>The look of a run of text: where it came from, then any colours the program chose.</summary>
+    private static string StyleClass(CellStyle style)
+    {
+        var classes = $"out-{style.Kind.ToString().ToLowerInvariant()}";
+        if (style.Foreground != CellStyle.DefaultForeground)
+        {
+            classes += $" fg-{style.Foreground.ToString().ToLowerInvariant()}";
+        }
+
+        return style.Background != CellStyle.DefaultBackground
+            ? $"{classes} bg-{style.Background.ToString().ToLowerInvariant()}"
+            : classes;
+    }
+
+    private static string? BackgroundClass(ConsoleColor background) =>
+        background != CellStyle.DefaultBackground ? $"bg-{background.ToString().ToLowerInvariant()}" : null;
 
     public void Dispose()
     {

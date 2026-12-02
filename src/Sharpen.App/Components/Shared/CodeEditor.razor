@@ -21,6 +21,9 @@
 
     [Parameter] public string? Class { get; set; }
 
+    /// <summary>The starting language (see <see cref="EditorLanguage"/>). Use <see cref="SetLanguageAsync"/> to change it.</summary>
+    [Parameter] public string Language { get; set; } = EditorLanguage.CSharp;
+
     /// <summary>
     /// Supplies suggestions for the text and caret position as the user types. Leave unset to turn suggestions off.
     /// Called on the UI thread; do the work in the background and honour the token, because a newer request cancels it.
@@ -38,7 +41,7 @@
         if (firstRender)
         {
             _self = DotNetObjectReference.Create(this);
-            await JS.InvokeVoidAsync("Sharpen.editor.create", _host, _self, Text, new { readOnly = ReadOnly, completions = Completions is not null });
+            await JS.InvokeVoidAsync("Sharpen.editor.create", _host, _self, Text, new { readOnly = ReadOnly, completions = Completions is not null, language = Language });
             _ready = true;
             _created.TrySetResult();
         }
@@ -100,6 +103,14 @@
         if (_ready)
         {
             await JS.InvokeVoidAsync("Sharpen.editor.setText", _host, text);
+        }
+    }
+
+    public async ValueTask SetLanguageAsync(string language)
+    {
+        if (_ready)
+        {
+            await JS.InvokeVoidAsync("Sharpen.editor.setLanguage", _host, language);
         }
     }
 

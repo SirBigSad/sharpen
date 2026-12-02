@@ -134,7 +134,7 @@ public class RunnerTests
     {
         var image = TestSupport.CompileOrFail("Console.ReadLine();\nConsole.WriteLine(\"after\");");
         var session = new ProgramRunner().Start(image);
-        session.OutputWritten += _ => throw new InvalidOperationException("A UI bug.");
+        session.ScreenChanged += () => throw new InvalidOperationException("A UI bug.");
         session.Changed += () => throw new InvalidOperationException("Another UI bug.");
 
         await WaitUntilAsync(() => session.IsWaitingForInput);

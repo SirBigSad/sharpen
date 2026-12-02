@@ -4,6 +4,7 @@
 @inject RunCoordinator Runs
 @inject CodeAssist Assist
 @inject SyncCoordinator Sync
+@inject ProgramFolders Folders
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 
@@ -57,6 +58,9 @@ else if (FormFactor.IsDesktop)
                         {
                             <div class="menu-backdrop" @onclick="CloseSheet"></div>
                             <div class="menu" role="menu" aria-label="Project">
+                                <button type="button" role="menuitem" class="menu-item" @onclick="OpenSavedFilesFolder">Open saved files folder</button>
+                                <button type="button" role="menuitem" class="menu-item" @onclick="() => _sheet = Sheet.ClearSavedFiles">Delete saved files…</button>
+                                <div class="menu-divider" role="separator"></div>
                                 <button type="button" role="menuitem" class="menu-item" @onclick="() => _sheet = Sheet.RenameProject">Rename project…</button>
                                 <button type="button" role="menuitem" class="menu-item danger" @onclick="() => _sheet = Sheet.DeleteProject">Delete project…</button>
                             </div>
@@ -79,7 +83,7 @@ else if (FormFactor.IsDesktop)
                                  role="treeitem" aria-selected="@(file == _active ? "true" : "false")">
                                 <button type="button" class="tree-name" title="@file.Name" @onclick="() => SwitchToAsync(file)"
                                         @ondblclick="() => StartFileActionAsync(file, Sheet.RenameFile)">
-                                    <span class="file-glyph" aria-hidden="true">C#</span>
+                                    <span class="file-glyph" aria-hidden="true">@FileGlyph(file.Name)</span>
                                     <span class="tree-label">@FileLabel(file.Name)</span>
                                     @if (problems.Count > 0)
                                     {
@@ -103,7 +107,8 @@ else if (FormFactor.IsDesktop)
 
             <section class="ide-main">
                 @FileTabs
-                <CodeEditor @ref="_editor" Text="@(_active?.Text ?? string.Empty)" TextChanged="OnTextChangedAsync" Completions="CompleteAsync" Class="main-editor" />
+                <CodeEditor @ref="_editor" Text="@(_active?.Text ?? string.Empty)" Language="@EditorLanguage.For(_active?.Name ?? string.Empty)"
+                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" Class="main-editor" />
 
                 <section class="ide-panel @(_panelOpen ? null : "collapsed")" @ref="_panelElement" aria-label="Output and problems">
                     <div class="panel-resizer" @ref="_panelResizer" title="Drag to resize" aria-hidden="true"></div>
@@ -138,7 +143,7 @@ else if (FormFactor.IsDesktop)
 
                     @if (_panelOpen && _panel == Panel.Output)
                     {
-                        <RunConsole ProjectId="@_project.Id" OnShowProblems="() => ShowPanel(Panel.Problems)" FocusInputWhenWaiting="true"
+                        <RunConsole ProjectId="@_project.Id" OnShowProblems="() => ShowPanel(Panel.Problems)" FollowInput="true"
                                     EmptyText="Press F5 or click Run to start your program. What it prints appears here." Class="panel-body" />
                     }
                     else if (_panelOpen)
@@ -187,7 +192,8 @@ else
 
     <text>@FileTabs</text>
 
-    <CodeEditor @ref="_editor" Text="@(_active?.Text ?? string.Empty)" TextChanged="OnTextChangedAsync" Completions="CompleteAsync" Class="main-editor" />
+    <CodeEditor @ref="_editor" Text="@(_active?.Text ?? string.Empty)" Language="@EditorLanguage.For(_active?.Name ?? string.Empty)"
+                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" Class="main-editor" />
 
     <div class="status-strip">
         <span>@_saveStatus</span>
@@ -208,6 +214,7 @@ else
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.NewFile">New file</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.RenameFile">Rename file</button>
                 <button type="button" class="sheet-item danger" disabled="@(_project.Files.Count <= 1)" @onclick="() => _sheet = Sheet.DeleteFile">Delete file</button>
+                <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.ClearSavedFiles">Delete saved files</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.RenameProject">Rename project</button>
                 <button type="button" class="sheet-item danger" @onclick="() => _sheet = Sheet.DeleteProject">Delete project</button>
             </div>
@@ -250,8 +257,25 @@ else
         </div>
     }
 
+    if (_sheet == Sheet.ClearSavedFiles)
+    {
+        <div class="sheet-backdrop" @onclick="CloseSheet"></div>
+        <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="clear-title">
+            <h2 id="clear-title" class="sheet-title">Delete saved files?</h2>
+            <p class="muted">Save games and anything else @_project.Name has written go. Your code and data files stay.</p>
+            @if (IsProgramActive)
+            {
+                <p class="field-error">Stop the program first: it's using these files.</p>
+            }
+            <div class="sheet-actions">
+                <button type="button" class="btn btn-secondary" @onclick="CloseSheet">Cancel</button>
+                <button type="button" class="btn btn-danger" disabled="@IsProgramActive" @onclick="ClearSavedFiles">Delete</button>
+            </div>
+        </div>
+    }
+
     <NameSheet Visible="_sheet == Sheet.NewFile" Title="New file" Label="File name" InitialValue="NewClass.cs"
-               Description="Use folders with a slash, like Combat/Weapon.cs." ConfirmText="Create"
+               Description="Code ends in .cs. Data your game reads can be .json, .txt, .csv, .md or .xml. Use folders with a slash, like Data/items.json." ConfirmText="Create"
                Validate="ValidateFileName" OnConfirm="AddFileAsync" OnCancel="CloseSheet" />
     <NameSheet Visible="_sheet == Sheet.RenameFile" Title="Rename file" Label="File name" InitialValue="@(_active?.Name ?? string.Empty)"
                Validate="ValidateFileName" OnConfirm="RenameFileAsync" OnCancel="CloseSheet" />
@@ -260,7 +284,7 @@ else
 }
 
 @code {
-    private enum Sheet { None, Actions, NewFile, RenameFile, DeleteFile, RenameProject, DeleteProject, Problems }
+    private enum Sheet { None, Actions, NewFile, RenameFile, DeleteFile, RenameProject, DeleteProject, ClearSavedFiles, Problems }
 
     private enum Panel { Output, Problems }
 
@@ -343,6 +367,8 @@ else
     private bool IsRunning => Runs.HasRunFor(ProjectId) && Runs.Phase == RunPhase.Running;
 
     private bool IsCompiling => Runs.HasRunFor(ProjectId) && Runs.Phase == RunPhase.Compiling;
+
+    private bool IsProgramActive => Runs.HasRunFor(ProjectId) && Runs.IsActive;
 
     /// <summary>The project's files grouped by folder, the top level first, as a file explorer lists them.</summary>
     private IEnumerable<IGrouping<string, CodeFile>> FileTree => _project!.Files
@@ -548,8 +574,20 @@ else
         }
 
         await FlushAsync();
+        await OpenAsync(file);
+    }
+
+    /// <summary>Puts a file in the editor: its text, how it's coloured, and its problems.</summary>
+    private async Task OpenAsync(CodeFile file)
+    {
         _active = file;
+        if (_editor is null)
+        {
+            return;
+        }
+
         await _editor.SetTextAsync(file.Text);
+        await _editor.SetLanguageAsync(EditorLanguage.For(file.Name));
         await _editor.SetMarkersAsync(ProblemsIn(file.Name));
     }
 
@@ -561,7 +599,7 @@ else
         }
 
         await FlushAsync();
-        _ = RunInBackgroundAsync(_project);
+        _ = RunInBackgroundAsync(_project, await ConsoleWindow.MeasureAsync(JS));
         if (FormFactor.IsDesktop)
         {
             _followBuild = true;
@@ -611,11 +649,11 @@ else
         _sheet = sheet;
     }
 
-    private async Task RunInBackgroundAsync(CodeProject project)
+    private async Task RunInBackgroundAsync(CodeProject project, (int Width, int Height) windowSize)
     {
         try
         {
-            await Runs.RunAsync(project);
+            await Runs.RunAsync(project, windowSize);
         }
         catch (Exception exception)
         {
@@ -625,14 +663,9 @@ else
 
     private string? ValidateFileName(string name)
     {
-        if (!name.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
+        if (ProjectFiles.Problem(name) is { } problem)
         {
-            return "C# files end in .cs";
-        }
-
-        if (name.IndexOfAny(['\\', ':', '*', '?', '"', '<', '>', '|']) >= 0 || name.StartsWith('/') || name.Contains(".."))
-        {
-            return "Use letters, numbers, dots and slashes only.";
+            return problem;
         }
 
         var clash = _project?.Files.Any(f =>
@@ -648,14 +681,11 @@ else
         }
 
         await FlushAsync();
-        var typeName = Path.GetFileNameWithoutExtension(name.Split('/')[^1]);
-        var file = new CodeFile { Name = name, Text = $"public class {typeName}\n{{\n}}\n" };
+        var file = new CodeFile { Name = name, Text = StarterText(name) };
         _project.Files.Add(file);
         await Projects.SaveAsync(_project);
         _sheet = Sheet.None;
-        _active = file;
-        await _editor.SetTextAsync(file.Text);
-        await _editor.SetMarkersAsync([]);
+        await OpenAsync(file);
         ScheduleAnalysis(delayMilliseconds: 0);
     }
 
@@ -669,6 +699,11 @@ else
         _active.Name = name;
         await Projects.SaveAsync(_project);
         _sheet = Sheet.None;
+        if (_editor is not null)
+        {
+            await _editor.SetLanguageAsync(EditorLanguage.For(name));
+        }
+
         ScheduleAnalysis(delayMilliseconds: 0);
     }
 
@@ -693,23 +728,65 @@ else
 
         if (_sheet == Sheet.DeleteProject)
         {
+            if (IsProgramActive)
+            {
+                Runs.Stop();
+            }
+
             await Projects.DeleteAsync(_project.Id);
+            try
+            {
+                Folders.Clear(_project.Id);
+            }
+            catch (IOException)
+            {
+                // The program hasn't let go of its folder yet. An orphaned folder of saves does no harm.
+            }
+
             Navigation.NavigateTo("");
             return;
         }
 
-        if (_active is not null && _project.Files.Count > 1 && _editor is not null)
+        if (_active is not null && _project.Files.Count > 1)
         {
             _project.Files.Remove(_active);
             await Projects.SaveAsync(_project);
-            _active = _project.Files[0];
-            await _editor.SetTextAsync(_active.Text);
-            await _editor.SetMarkersAsync(ProblemsIn(_active.Name));
+            await OpenAsync(_project.Files[0]);
             ScheduleAnalysis(delayMilliseconds: 0);
         }
 
         _sheet = Sheet.None;
     }
+
+    private void ClearSavedFiles()
+    {
+        Folders.Clear(ProjectId);
+        _sheet = Sheet.None;
+    }
+
+    /// <summary>Opens the project's saved files folder in File Explorer, creating it if the program hasn't saved anything yet.</summary>
+    private void OpenSavedFilesFolder()
+    {
+        _sheet = Sheet.None;
+        var folder = Directory.CreateDirectory(Folders.For(ProjectId)).FullName;
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = folder, UseShellExecute = true });
+    }
+
+    /// <summary>What a new file starts with: an empty class named after it for code, an empty object for JSON.</summary>
+    private static string StarterText(string name) => EditorLanguage.For(name) switch
+    {
+        EditorLanguage.CSharp => $"public class {Path.GetFileNameWithoutExtension(FileLabel(name))}\n{{\n}}\n",
+        EditorLanguage.Json => "{\n}\n",
+        _ => string.Empty,
+    };
+
+    /// <summary>The little label beside a file in the explorer: C# for code, the extension for data.</summary>
+    private static string FileGlyph(string name) => EditorLanguage.For(name) switch
+    {
+        EditorLanguage.CSharp => "C#",
+        EditorLanguage.Json => "{ }",
+        _ => Path.GetExtension(name).TrimStart('.').ToUpperInvariant(),
+    };
 
     private void CloseSheet() => _sheet = Sheet.None;
 
@@ -736,10 +813,9 @@ else
 
             var fileName = _active?.Name;
             _project = updated;
-            _active = updated.FindFile(fileName ?? "Program.cs") ?? updated.Files.FirstOrDefault();
-            if (_editor is not null && _active is not null)
+            if ((updated.FindFile(fileName ?? "Program.cs") ?? updated.Files.FirstOrDefault()) is { } file)
             {
-                await _editor.SetTextAsync(_active.Text);
+                await OpenAsync(file);
             }
 
             ScheduleAnalysis(delayMilliseconds: 0);

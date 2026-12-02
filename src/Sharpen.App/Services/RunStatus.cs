@@ -35,9 +35,16 @@ public readonly record struct RunStatus(string Text, string Tone)
         var warnings = compile.WarningCount > 0 ? $" · {Display.Plural(compile.WarningCount, "warning")}" : string.Empty;
         var session = runs.Session;
         var exitCode = session?.ExitCode is int code and not 0 ? $" · exit code {code}" : string.Empty;
+        var activity = session switch
+        {
+            { IsWaitingForInput: true } => "Waiting for input",
+            { IsWaitingForKey: true } => "Waiting for a key",
+            _ => "Running",
+        };
+        var title = session?.Title is { Length: > 0 } named ? $"{named} · " : string.Empty;
         return session?.State switch
         {
-            RunState.Running => new RunStatus(session.IsWaitingForInput ? $"Waiting for input{warnings}" : $"Running{warnings}", "good"),
+            RunState.Running => new RunStatus($"{title}{activity}{warnings}", "good"),
             RunState.Completed => new RunStatus($"Finished in {session.Elapsed.TotalSeconds:0.0}s{exitCode}{warnings}", "good"),
             RunState.Failed => new RunStatus("Crashed", "error"),
             RunState.Stopped => new RunStatus("Stopped", "warn"),

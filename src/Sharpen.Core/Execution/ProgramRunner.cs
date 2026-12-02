@@ -1,13 +1,15 @@
 using System.Globalization;
 using System.Reflection;
-using Sharpen.Core.Compilation;
 
 namespace Sharpen.Core.Execution;
 
 /// <summary>How a program should be run.</summary>
 public sealed record RunOptions
 {
-    /// <summary>Lines to feed to <c>Console.ReadLine()</c> before asking the user.</summary>
+    /// <summary>
+    /// Lines to feed to <c>Console.ReadLine()</c> before asking the user. When the program asks for a key press
+    /// instead (<c>Console.ReadKey()</c>), a line is one key: a character like "w" or a name like "UpArrow".
+    /// </summary>
     public IReadOnlyList<string> Input { get; init; } = [];
 
     /// <summary>When false, reading past <see cref="Input"/> returns end-of-input instead of waiting.</summary>
@@ -15,6 +17,21 @@ public sealed record RunOptions
 
     /// <summary>Stops the program automatically after this long. <see langword="null"/> means no limit.</summary>
     public TimeSpan? Timeout { get; init; }
+
+    /// <summary>
+    /// The program's current directory, where <c>File.WriteAllText("save.json", …)</c> lands. <see langword="null"/>
+    /// gives it a new, empty folder that's deleted when it finishes.
+    /// </summary>
+    public string? WorkingDirectory { get; init; }
+
+    /// <summary>
+    /// Files put in <see cref="WorkingDirectory"/> before the program starts, such as the game data a project
+    /// includes: paths relative to it (like "Data/items.json"), and their text.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Files { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>The console's size in characters, as <c>Console.WindowWidth</c> and <c>WindowHeight</c> report it.</summary>
+    public (int Width, int Height) WindowSize { get; init; } = (80, 25);
 
     public static RunOptions InteractiveRun { get; } = new();
 
@@ -57,7 +74,7 @@ public sealed class ProgramRunner : IProgramRunner
         ArgumentNullException.ThrowIfNull(image);
         options ??= RunOptions.InteractiveRun;
 
-        var session = new RunSession(options.Input, options.Interactive);
+        var session = new RunSession(options);
         lock (_gate)
         {
             if (_active is { IsRunning: true })
@@ -68,7 +85,7 @@ public sealed class ProgramRunner : IProgramRunner
             _active = session;
         }
 
-        var thread = new Thread(() => Execute(image, session), ProgramStackSize)
+        var thread = new Thread(() => Execute(image, options, session), ProgramStackSize)
         {
             IsBackground = true,
             Name = "Sharpen program",
@@ -98,10 +115,11 @@ public sealed class ProgramRunner : IProgramRunner
     /// The body of the program thread. Nothing may escape it: an exception left unhandled on a
     /// background thread ends the whole app, so every failure becomes a <see cref="RunState.Failed"/> result.
     /// </summary>
-    private static void Execute(byte[] image, RunSession session)
+    private static void Execute(byte[] image, RunOptions options, RunSession session)
     {
         TextWriter? originalOut = null;
         TextWriter? originalError = null;
+        WorkingFolder? folder = null;
 
         try
         {
@@ -113,14 +131,8 @@ public sealed class ProgramRunner : IProgramRunner
             var entryPoint = assembly.EntryPoint
                 ?? throw new InvalidOperationException("The program has no entry point.");
 
-            var stopField = assembly
-                .GetType(SupportSource.GuardTypeName)?
-                .GetField(SupportSource.StopFieldName, BindingFlags.NonPublic | BindingFlags.Static);
-            session.StopHook = () => stopField?.SetValue(null, true);
-            if (session.StopToken.IsCancellationRequested)
-            {
-                session.StopHook();
-            }
+            ProgramHooks.Connect(assembly, session);
+            folder = WorkingFolder.Enter(options.WorkingDirectory, options.Files);
 
             Console.SetOut(new SessionWriter(session, OutputKind.Standard));
             Console.SetError(new SessionWriter(session, OutputKind.Error));
@@ -151,6 +163,7 @@ public sealed class ProgramRunner : IProgramRunner
         finally
         {
             RestoreConsole(originalOut, originalError);
+            folder?.Leave();
         }
     }
 

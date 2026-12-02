@@ -49,13 +49,16 @@ public sealed class CSharpCompiler(CompilationFactory factory) : ICSharpCompiler
     public void WarmUp() =>
         Compile([new SourceFile("WarmUp.cs", "System.Console.WriteLine(\"ready\");")]);
 
+    /// <summary>The copy that runs: Console pointed at Sharpen's console, and every loop able to stop.</summary>
     private static CSharpCompilation Instrument(CSharpCompilation compilation, IEnumerable<SyntaxTree> userTrees)
     {
-        var rewriter = new LoopGuardRewriter();
+        var original = compilation;
+        var loopGuard = new LoopGuardRewriter();
         foreach (var tree in userTrees)
         {
             var root = tree.GetRoot();
-            var rewritten = rewriter.Visit(root)!;
+            var redirected = new ConsoleRedirectRewriter(original.GetSemanticModel(tree)).Visit(root)!;
+            var rewritten = loopGuard.Visit(redirected)!;
             if (!ReferenceEquals(rewritten, root))
             {
                 compilation = compilation.ReplaceSyntaxTree(tree, tree.WithRootAndOptions(rewritten, tree.Options));

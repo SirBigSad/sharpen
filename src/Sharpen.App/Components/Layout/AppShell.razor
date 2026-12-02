@@ -1,5 +1,7 @@
+@implements IDisposable
 @inject NavigationManager Navigation
 @inject AppSettings Settings
+@inject RunCoordinator Runs
 @inject IJSRuntime JS
 
 @* The frame every screen sits in: the side bar on the desktop, the tab bar on phones. *@
@@ -25,6 +27,9 @@
     /// <summary>Whether phones show the tab bar. Lessons hide it so the learner can focus; the desktop side bar always shows.</summary>
     [Parameter] public bool ShowTabBar { get; set; }
 
+    // Beeps play wherever you are in the app, as they would from a real console.
+    protected override void OnInitialized() => Runs.Beeped += OnBeeped;
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
@@ -36,4 +41,9 @@
             }
         }
     }
+
+    private void OnBeeped(int frequency, int duration) =>
+        _ = InvokeAsync(() => JS.InvokeVoidAsync("Sharpen.ui.beep", frequency, duration).AsTask());
+
+    public void Dispose() => Runs.Beeped -= OnBeeped;
 }

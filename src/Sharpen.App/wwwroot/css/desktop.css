@@ -166,6 +166,7 @@
 }
 .desktop .menu-item:hover { background: var(--surface-3); }
 .desktop .menu-item.danger { color: var(--bad-soft); }
+.desktop .menu-divider { height: 1px; margin: 4px 6px; background: var(--border); }
 
 /* ---------- The editor, laid out like an IDE ---------- */
 .desktop .ide { flex: 1; min-height: 0; display: flex; flex-direction: column; }
