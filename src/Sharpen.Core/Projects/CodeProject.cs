@@ -1,4 +1,5 @@
 using Sharpen.Core.Compilation;
+using Sharpen.Core.Packages;
 
 namespace Sharpen.Core.Projects;
 
@@ -10,7 +11,7 @@ public sealed class CodeFile
     public string Text { get; set; } = string.Empty;
 }
 
-/// <summary>A program the learner is writing: a name and its files.</summary>
+/// <summary>A program the learner is writing: a name, its files and the NuGet packages it uses.</summary>
 public sealed class CodeProject
 {
     public required string Id { get; init; }
@@ -24,6 +25,9 @@ public sealed class CodeProject
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
 
     public List<CodeFile> Files { get; init; } = [];
+
+    /// <summary>The NuGet packages the program uses, each at the version chosen when it was added.</summary>
+    public List<PackageReference> Packages { get; init; } = [];
 
     public CodeFile? FindFile(string name) =>
         Files.FirstOrDefault(f => string.Equals(f.Name, name, StringComparison.Ordinal));

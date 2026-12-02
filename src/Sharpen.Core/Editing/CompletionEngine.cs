@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using Sharpen.Core.Compilation;
+using Sharpen.Core.Packages;
 
 namespace Sharpen.Core.Editing;
 
@@ -62,9 +63,14 @@ public sealed class CompletionEngine(CompilationFactory factory)
         "while", "with", "yield",
     ];
 
-    public CompletionList Complete(IReadOnlyList<SourceFile> sources, string fileName, int position, CancellationToken cancellationToken = default)
+    public CompletionList Complete(
+        IReadOnlyList<SourceFile> sources,
+        string fileName,
+        int position,
+        ResolvedPackages? packages = null,
+        CancellationToken cancellationToken = default)
     {
-        var compilation = factory.Create(sources, cancellationToken, out var trees);
+        var compilation = factory.Create(sources, packages, cancellationToken, out var trees);
         var tree = trees.FirstOrDefault(t => t.FilePath == fileName);
         if (tree is null)
         {

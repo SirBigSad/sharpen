@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Reflection;
 using Sharpen.Core.Compilation;
+using Sharpen.Core.Packages;
 
 namespace Sharpen.Core.Execution;
 
@@ -36,6 +37,9 @@ public sealed record RunOptions
 
     /// <summary>The console's size in characters, as <c>Console.WindowWidth</c> and <c>WindowHeight</c> report it.</summary>
     public (int Width, int Height) WindowSize { get; init; } = (80, 25);
+
+    /// <summary>The packages the program was compiled with, which it loads as it runs.</summary>
+    public ResolvedPackages Packages { get; init; } = ResolvedPackages.None;
 
     public static RunOptions InteractiveRun { get; } = new();
 
@@ -131,9 +135,13 @@ public sealed class ProgramRunner : IProgramRunner
             originalOut = Console.Out;
             originalError = Console.Error;
 
-            var assembly = Assembly.Load(image);
+            var context = new ProgramLoadContext(PackageLoadContext.For(options.Packages));
+            var assembly = context.LoadFromStream(new MemoryStream(image));
             var entryPoint = assembly.EntryPoint
                 ?? throw new InvalidOperationException("The program has no entry point.");
+
+            // Code that loads assemblies by name, as some packages do, looks in the program's context first.
+            using var reflection = context.EnterContextualReflection();
 
             ProgramHooks.Connect(assembly, session);
             folder = WorkingFolder.Enter(options.WorkingDirectory, options.Files);

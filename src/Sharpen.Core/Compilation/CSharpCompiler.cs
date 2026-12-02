@@ -2,23 +2,24 @@ using System.Diagnostics;
 using System.Globalization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Sharpen.Core.Packages;
 using RoslynSeverity = Microsoft.CodeAnalysis.DiagnosticSeverity;
 
 namespace Sharpen.Core.Compilation;
 
 public interface ICSharpCompiler
 {
-    /// <summary>Compiles the files into a runnable console program. Safe to call from any thread.</summary>
-    CompileResult Compile(IReadOnlyList<SourceFile> sources, CancellationToken cancellationToken = default);
+    /// <summary>Compiles the files, with any packages they use, into a runnable console program. Safe to call from any thread.</summary>
+    CompileResult Compile(IReadOnlyList<SourceFile> sources, ResolvedPackages? packages = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Compiles the files into a program that runs on its own, outside Sharpen, in a real console: no stop guard, and
     /// System.Console left as it is. The assembly gets the given name, as its .dll and .exe will.
     /// </summary>
-    CompileResult CompileStandalone(IReadOnlyList<SourceFile> sources, string assemblyName, CancellationToken cancellationToken = default);
+    CompileResult CompileStandalone(IReadOnlyList<SourceFile> sources, string assemblyName, ResolvedPackages? packages = null, CancellationToken cancellationToken = default);
 
     /// <summary>Checks the files for errors and warnings without producing a program. Used while typing.</summary>
-    IReadOnlyList<CodeDiagnostic> Analyze(IReadOnlyList<SourceFile> sources, CancellationToken cancellationToken = default);
+    IReadOnlyList<CodeDiagnostic> Analyze(IReadOnlyList<SourceFile> sources, ResolvedPackages? packages = null, CancellationToken cancellationToken = default);
 
     /// <summary>Loads the compiler and references so the first real compile is fast.</summary>
     void WarmUp();
@@ -27,20 +28,25 @@ public interface ICSharpCompiler
 /// <summary>Compiles learner code with Roslyn, the same compiler Visual Studio uses.</summary>
 public sealed class CSharpCompiler(CompilationFactory factory) : ICSharpCompiler
 {
-    public CompileResult Compile(IReadOnlyList<SourceFile> sources, CancellationToken cancellationToken = default) =>
-        Build(sources, Instrument, cancellationToken);
+    public CompileResult Compile(IReadOnlyList<SourceFile> sources, ResolvedPackages? packages = null, CancellationToken cancellationToken = default) =>
+        Build(sources, packages, Instrument, cancellationToken);
 
-    public CompileResult CompileStandalone(IReadOnlyList<SourceFile> sources, string assemblyName, CancellationToken cancellationToken = default) =>
-        Build(sources, (compilation, _) => compilation.WithAssemblyName(assemblyName), cancellationToken);
+    public CompileResult CompileStandalone(
+        IReadOnlyList<SourceFile> sources,
+        string assemblyName,
+        ResolvedPackages? packages = null,
+        CancellationToken cancellationToken = default) =>
+        Build(sources, packages, (compilation, _) => compilation.WithAssemblyName(assemblyName), cancellationToken);
 
     /// <summary>Compiles, reports problems, and if there are no errors emits the program as <paramref name="prepare"/> makes it.</summary>
     private CompileResult Build(
         IReadOnlyList<SourceFile> sources,
+        ResolvedPackages? packages,
         Func<CSharpCompilation, IEnumerable<SyntaxTree>, CSharpCompilation> prepare,
         CancellationToken cancellationToken)
     {
         var stopwatch = Stopwatch.StartNew();
-        var compilation = factory.Create(sources, cancellationToken, out var userTrees);
+        var compilation = factory.Create(sources, packages, cancellationToken, out var userTrees);
 
         var diagnostics = Map(compilation.GetDiagnostics(cancellationToken));
         if (diagnostics.Any(d => d.Severity == IssueSeverity.Error))
@@ -60,8 +66,8 @@ public sealed class CSharpCompiler(CompilationFactory factory) : ICSharpCompiler
         return CompileResult.Success(peStream.ToArray(), diagnostics, stopwatch.Elapsed, tests);
     }
 
-    public IReadOnlyList<CodeDiagnostic> Analyze(IReadOnlyList<SourceFile> sources, CancellationToken cancellationToken = default) =>
-        Map(factory.Create(sources, cancellationToken, out _).GetDiagnostics(cancellationToken));
+    public IReadOnlyList<CodeDiagnostic> Analyze(IReadOnlyList<SourceFile> sources, ResolvedPackages? packages = null, CancellationToken cancellationToken = default) =>
+        Map(factory.Create(sources, packages, cancellationToken, out _).GetDiagnostics(cancellationToken));
 
     public void WarmUp() =>
         Compile([new SourceFile("WarmUp.cs", "System.Console.WriteLine(\"ready\");")]);

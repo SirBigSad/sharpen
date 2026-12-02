@@ -1,5 +1,6 @@
 using Sharpen.Core.Compilation;
 using Sharpen.Core.Execution;
+using Sharpen.Core.Packages;
 using Sharpen.Core.Projects;
 
 namespace Sharpen.App.Services;
@@ -16,7 +17,7 @@ public enum RunPhase
 /// Owns the current project run, so its output survives moving between screens.
 /// <see cref="Changed"/> fires on background threads; components marshal with InvokeAsync.
 /// </summary>
-public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runner, ProgramFolders folders)
+public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runner, ProgramFolders folders, PackageRestorer restorer)
 {
     private RunSession? _session;
 
@@ -35,7 +36,7 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
 
     public RunSession? Session => _session;
 
-    /// <summary>Why the program couldn't start, if it compiled but another program was running.</summary>
+    /// <summary>Why the program couldn't start: its packages couldn't be restored, or another program was running.</summary>
     public string? StartError { get; private set; }
 
     public bool IsActive => Phase is RunPhase.Compiling or RunPhase.Running;
@@ -75,16 +76,26 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
         Notify();
 
         var sources = project.ToSources();
+        var restore = await restorer.RestoreAsync([.. project.Packages]).ConfigureAwait(false);
+        if (restore.Packages is not { } packages)
+        {
+            StartError = restore.Error;
+            Phase = RunPhase.Finished;
+            Notify();
+            return;
+        }
+
         var options = new RunOptions
         {
             WorkingDirectory = folders.For(project.Id),
             Files = project.DataFiles(),
             WindowSize = windowSize,
+            Packages = packages,
         };
         CompileResult compiled;
         try
         {
-            compiled = await Task.Run(() => compiler.Compile(sources)).ConfigureAwait(false);
+            compiled = await Task.Run(() => compiler.Compile(sources, packages)).ConfigureAwait(false);
         }
         catch (Exception exception)
         {

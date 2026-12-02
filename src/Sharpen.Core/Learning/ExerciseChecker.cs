@@ -70,7 +70,7 @@ public sealed class ExerciseChecker(ICSharpCompiler compiler, IProgramRunner run
         CompileResult compiled;
         try
         {
-            compiled = await Task.Run(() => compiler.Compile([new SourceFile("Program.cs", code)], cancellationToken), cancellationToken)
+            compiled = await Task.Run(() => compiler.Compile([new SourceFile("Program.cs", code)], cancellationToken: cancellationToken), cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

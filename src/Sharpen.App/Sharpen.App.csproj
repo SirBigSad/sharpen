@@ -56,4 +56,10 @@
     <ProjectReference Include="..\Sharpen.Core\Sharpen.Core.csproj" />
   </ItemGroup>
 
+  <!-- SQLite for programs that use Microsoft.Data.Sqlite or Entity Framework Core. Their packages carry SQLite for PCs,
+       but on Android native libraries load from inside the app, so Sharpen carries libe_sqlite3.so itself. -->
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3.android" Version="2.1.14" />
+  </ItemGroup>
+
 </Project>

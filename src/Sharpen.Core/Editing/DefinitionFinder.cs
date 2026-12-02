@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Sharpen.Core.Compilation;
+using Sharpen.Core.Packages;
 
 namespace Sharpen.Core.Editing;
 
@@ -23,11 +24,16 @@ public sealed class DefinitionFinder(CompilationFactory factory)
 {
     private static readonly SymbolDisplayFormat Display = SymbolDisplayFormat.CSharpShortErrorMessageFormat;
 
-    public DefinitionResult Find(IReadOnlyList<SourceFile> sources, string fileName, int position, CancellationToken cancellationToken = default)
+    public DefinitionResult Find(
+        IReadOnlyList<SourceFile> sources,
+        string fileName,
+        int position,
+        ResolvedPackages? packages = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(sources);
 
-        var compilation = factory.Create(sources, cancellationToken, out var userTrees);
+        var compilation = factory.Create(sources, packages, cancellationToken, out var userTrees);
         if (userTrees.FirstOrDefault(t => t.FilePath == fileName) is not { } tree)
         {
             return DefinitionResult.NotFound("Go to definition works in C# files.");
@@ -44,21 +50,28 @@ public sealed class DefinitionFinder(CompilationFactory factory)
         var location = definition.Locations.FirstOrDefault(l => l.IsInSource && !SupportSource.IsSupportFile(l.SourceTree?.FilePath));
         if (location is null)
         {
-            return DefinitionResult.NotFound($"{definition.ToDisplayString(Display)} is part of {Owner(definition)}, so its code isn't in your project.");
+            return DefinitionResult.NotFound($"{definition.ToDisplayString(Display)} is part of {Owner(definition, packages)}, so its code isn't in your project.");
         }
 
         var span = location.GetLineSpan();
         return DefinitionResult.At(span.Path, span.StartLinePosition.Line + 1, span.StartLinePosition.Character + 1, location.SourceSpan.Length);
     }
 
-    /// <summary>What a name with no code in the project belongs to.</summary>
-    private static string Owner(ISymbol definition) =>
-        definition.Locations.Select(l => l.SourceTree?.FilePath).FirstOrDefault(SupportSource.IsSupportFile) switch
+    /// <summary>What a name with no code in the project belongs to: Sharpen's own support code, a package, or .NET.</summary>
+    private static string Owner(ISymbol definition, ResolvedPackages? packages)
+    {
+        var supportFile = definition.Locations.Select(l => l.SourceTree?.FilePath).FirstOrDefault(SupportSource.IsSupportFile);
+        var assembly = definition.ContainingAssembly?.Name;
+        var package = packages?.Packages.FirstOrDefault(p => p.Assets.Compile.Any(path =>
+            string.Equals(Path.GetFileNameWithoutExtension(path), assembly, StringComparison.OrdinalIgnoreCase)));
+        return supportFile switch
         {
             TestingSource.FileName => "Sharpen's xUnit",
             PagesSource.FileName => "Sharpen UI",
+            _ when package is not null => $"the {package.Id} package",
             _ => ".NET",
         };
+    }
 
     /// <summary>The name the caret is in or just after, since a caret at the end of a word still means that word.</summary>
     private static SyntaxToken NameAt(SyntaxNode root, int position)

@@ -601,7 +601,7 @@ else
             .Where(f => f.Name.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
             .Select(f => new SourceFile(f.Name, f == active ? text : f.Text))
             .ToList();
-        return Assist.CompleteAsync(sources, active.Name, caret, cancellationToken);
+        return Assist.CompleteAsync(sources, [.. _project.Packages], active.Name, caret, cancellationToken);
     }
 
     /// <summary>Re-checks the whole project after a pause in typing. A newer request cancels an older one.</summary>
@@ -615,10 +615,10 @@ else
         _analysisCancel?.Cancel();
         _analysisCancel?.Dispose();
         var cancel = _analysisCancel = new CancellationTokenSource();
-        _ = AnalyzeAsync(_project.ToSources(), delayMilliseconds, cancel.Token);
+        _ = AnalyzeAsync(_project.ToSources(), [.. _project.Packages], delayMilliseconds, cancel.Token);
     }
 
-    private async Task AnalyzeAsync(IReadOnlyList<SourceFile> sources, int delayMilliseconds, CancellationToken cancellationToken)
+    private async Task AnalyzeAsync(IReadOnlyList<SourceFile> sources, IReadOnlyList<PackageReference> packages, int delayMilliseconds, CancellationToken cancellationToken)
     {
         try
         {
@@ -627,7 +627,7 @@ else
                 await Task.Delay(delayMilliseconds, cancellationToken);
             }
 
-            var diagnostics = await Assist.AnalyzeAsync(sources, cancellationToken);
+            var diagnostics = await Assist.AnalyzeAsync(sources, packages, cancellationToken);
             await InvokeAsync(async () =>
             {
                 if (cancellationToken.IsCancellationRequested)
@@ -819,7 +819,7 @@ else
         }
 
         await FlushAsync();
-        var result = await Assist.FindDefinitionAsync(_project.ToSources(), _active.Name, position);
+        var result = await Assist.FindDefinitionAsync(_project.ToSources(), [.. _project.Packages], _active.Name, position);
         if (result.FileName is { } fileName && _project.FindFile(fileName) is { } file)
         {
             await SwitchToAsync(file);

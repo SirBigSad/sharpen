@@ -1,3 +1,4 @@
+using Sharpen.Core.Packages;
 using Sharpen.Core.Projects;
 using Sharpen.Core.Publishing;
 
@@ -7,7 +8,7 @@ namespace Sharpen.App.Services;
 /// Exports projects as Windows games, into Documents\Sharpen\Exports. Only the Windows app can: it carries the .NET
 /// runtime a game needs and the launcher template (Export\apphost.exe) that becomes the game's .exe.
 /// </summary>
-public sealed class GameExports(GameExporter exporter)
+public sealed class GameExports(GameExporter exporter, PackageRestorer restorer)
 {
     public static string Folder { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Sharpen", "Exports");
 
@@ -18,6 +19,15 @@ public sealed class GameExports(GameExporter exporter)
         typeof(GameExports).Assembly.GetName().Name ?? "Sharpen.App",
         Path.Combine(AppContext.BaseDirectory, "Export", "apphost.exe"));
 
-    /// <summary>Exports on a background thread: copying .NET into the game's folder takes a few seconds.</summary>
-    public Task<ExportResult> ExportAsync(CodeProject project) => Task.Run(() => exporter.Export(project, Runtime, Folder));
+    /// <summary>
+    /// Restores the project's packages, then exports on a background thread: copying .NET into the game's folder takes a
+    /// few seconds.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The packages couldn't be restored.</exception>
+    public async Task<ExportResult> ExportAsync(CodeProject project)
+    {
+        var restore = await restorer.RestoreAsync(project.Packages).ConfigureAwait(false);
+        var packages = restore.Packages ?? throw new InvalidOperationException(restore.Error);
+        return await Task.Run(() => exporter.Export(project, packages, Runtime, Folder)).ConfigureAwait(false);
+    }
 }

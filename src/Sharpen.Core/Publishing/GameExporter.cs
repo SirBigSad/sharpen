@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Sharpen.Core.Compilation;
+using Sharpen.Core.Packages;
 using Sharpen.Core.Projects;
 
 namespace Sharpen.Core.Publishing;
@@ -23,8 +24,8 @@ public sealed record ExportResult(string? Folder, string? ZipFile, IReadOnlyList
 }
 
 /// <summary>
-/// Exports a project as a Windows game anyone can play: a folder with Game.exe, the compiled game, the .NET runtime
-/// and the project's data files, and the same folder zipped to share. The game runs in a real console, so colours,
+/// Exports a project as a Windows game anyone can play: a folder with Game.exe, the compiled game, the .NET runtime,
+/// the project's packages and data files, and the same folder zipped to share. The game runs in a real console, so colours,
 /// key presses and the rest of System.Console work as they do in Sharpen.
 /// </summary>
 public sealed class GameExporter(ICSharpCompiler compiler)
@@ -52,14 +53,23 @@ public sealed class GameExporter(ICSharpCompiler compiler)
         return name.Length == 0 ? "Game" : char.IsAsciiDigit(name[0]) ? "Game" + name : name;
     }
 
-    /// <summary>Builds the game into <c>exportsFolder/Name</c> and zips it to <c>exportsFolder/Name.zip</c>.</summary>
-    public ExportResult Export(CodeProject project, ExportRuntime runtime, string exportsFolder, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Builds the game into <c>exportsFolder/Name</c> and zips it to <c>exportsFolder/Name.zip</c>. The packages are the
+    /// project's, restored on this PC, so their files for Windows are on hand.
+    /// </summary>
+    public ExportResult Export(
+        CodeProject project,
+        ResolvedPackages packages,
+        ExportRuntime runtime,
+        string exportsFolder,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(project);
+        ArgumentNullException.ThrowIfNull(packages);
         ArgumentNullException.ThrowIfNull(runtime);
 
         var name = GameName(project.Name);
-        var compiled = compiler.CompileStandalone(project.ToSources(), name, cancellationToken);
+        var compiled = compiler.CompileStandalone(project.ToSources(), name, packages, cancellationToken);
         if (!compiled.Succeeded)
         {
             return new ExportResult(null, null, compiled.Diagnostics);
@@ -69,9 +79,10 @@ public sealed class GameExporter(ICSharpCompiler compiler)
         var folder = Path.Combine(exportsFolder, name);
         Directory.CreateDirectory(folder);
         var runtimeFiles = CopyRuntime(pack, runtime.AppDirectory, folder);
+        var packageFiles = CopyPackages(packages, folder);
         File.WriteAllBytes(Path.Combine(folder, name + ".dll"), compiled.Image!);
         File.WriteAllText(Path.Combine(folder, name + ".runtimeconfig.json"), RuntimeConfig(pack));
-        File.WriteAllText(Path.Combine(folder, name + ".deps.json"), DependencyList(pack, runtimeFiles, name));
+        File.WriteAllText(Path.Combine(folder, name + ".deps.json"), DependencyList(pack, runtimeFiles, packageFiles, name));
         File.WriteAllBytes(Path.Combine(folder, name + ".exe"), Launcher(File.ReadAllBytes(runtime.AppHostPath), name + ".dll"));
         foreach (var (path, text) in project.DataFiles())
         {
@@ -133,6 +144,43 @@ public sealed class GameExporter(ICSharpCompiler compiler)
         return copied;
     }
 
+    /// <summary>
+    /// Copies each package's assemblies and native libraries beside the game, and returns them by package, in the
+    /// .deps.json shape, so .NET finds them there.
+    /// </summary>
+    private static Dictionary<string, JsonObject> CopyPackages(ResolvedPackages packages, string folder)
+    {
+        var copied = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
+        var nativeNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var package in packages.Packages)
+        {
+            var runtime = package.Assets.Runtime
+                .Where(path => packages.FindRuntimeAssembly(Path.GetFileNameWithoutExtension(path)) == path)
+                .ToList();
+            var native = package.Assets.Native.Where(path => nativeNames.Add(Path.GetFileName(path))).ToList();
+            if (runtime.Count == 0 && native.Count == 0)
+            {
+                continue;
+            }
+
+            foreach (var path in runtime.Concat(native))
+            {
+                File.Copy(path, Path.Combine(folder, Path.GetFileName(path)), overwrite: true);
+            }
+
+            copied[$"{package.Id}/{package.Version}"] = new JsonObject
+            {
+                ["runtime"] = FileList(runtime),
+                ["native"] = FileList(native),
+            };
+        }
+
+        return copied;
+    }
+
+    private static JsonObject FileList(IEnumerable<string> paths) =>
+        new(paths.Select(path => KeyValuePair.Create(Path.GetFileName(path), (JsonNode?)new JsonObject())));
+
     private static bool CopyIfPresent(string fromFolder, string fileName, string toFolder)
     {
         var source = Path.Combine(fromFolder, fileName);
@@ -157,28 +205,39 @@ public sealed class GameExporter(ICSharpCompiler compiler)
         }.ToJsonString(Indented);
 
     /// <summary>
-    /// The game's .deps.json: the game and the runtime's files. A self-contained app needs one, or .NET starts it in
-    /// a mode that expects command-line options and prints its usage instead.
+    /// The game's .deps.json: the game, the runtime's files and the packages'. A self-contained app needs one, or .NET
+    /// starts it in a mode that expects command-line options and prints its usage instead. Packages are listed as
+    /// projects, so .NET looks for their files in the game's own folder.
     /// </summary>
-    private static string DependencyList(RuntimePack pack, JsonObject runtimeFiles, string name) =>
-        new JsonObject
+    private static string DependencyList(RuntimePack pack, JsonObject runtimeFiles, Dictionary<string, JsonObject> packageFiles, string name)
+    {
+        var targets = new JsonObject
+        {
+            [$"{name}/1.0.0"] = new JsonObject { ["runtime"] = new JsonObject { [$"{name}.dll"] = new JsonObject() } },
+            [pack.Library] = runtimeFiles,
+        };
+        var libraries = new JsonObject
+        {
+            [$"{name}/1.0.0"] = Library("project"),
+            [pack.Library] = Library("runtimepack"),
+        };
+        foreach (var (library, files) in packageFiles)
+        {
+            targets[library] = files;
+            libraries[library] = Library("project");
+        }
+
+        return new JsonObject
         {
             ["runtimeTarget"] = new JsonObject { ["name"] = pack.Target, ["signature"] = string.Empty },
             ["compilationOptions"] = new JsonObject(),
-            ["targets"] = new JsonObject
-            {
-                [pack.Target] = new JsonObject
-                {
-                    [$"{name}/1.0.0"] = new JsonObject { ["runtime"] = new JsonObject { [$"{name}.dll"] = new JsonObject() } },
-                    [pack.Library] = runtimeFiles,
-                },
-            },
-            ["libraries"] = new JsonObject
-            {
-                [$"{name}/1.0.0"] = new JsonObject { ["type"] = "project", ["serviceable"] = false, ["sha512"] = string.Empty },
-                [pack.Library] = new JsonObject { ["type"] = "runtimepack", ["serviceable"] = false, ["sha512"] = string.Empty },
-            },
+            ["targets"] = new JsonObject { [pack.Target] = targets },
+            ["libraries"] = libraries,
         }.ToJsonString(Indented);
+    }
+
+    private static JsonObject Library(string type) =>
+        new() { ["type"] = type, ["serviceable"] = false, ["sha512"] = string.Empty };
 
     /// <summary>The .NET runtime Sharpen for Windows carries, as its .deps.json describes it.</summary>
     /// <param name="Target">The runtime target, like ".NETCoreApp,Version=v10.0/win-x64".</param>

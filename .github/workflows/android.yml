@@ -53,6 +53,8 @@ jobs:
       - name: Run tests
         env:
           SHARPEN_LESSONS: ${{ steps.lessons.outputs.filter }}
+          # Also download real packages from nuget.org and run SQLite and EF Core programs with them.
+          SHARPEN_ONLINE_TESTS: '1'
         run: $REPORT "Tests" dotnet test tests/Sharpen.Core.Tests -c Release --logger "console;verbosity=normal"
 
   android:

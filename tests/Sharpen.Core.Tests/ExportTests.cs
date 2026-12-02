@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO.Compression;
 using System.Text;
 using Sharpen.Core.Compilation;
+using Sharpen.Core.Packages;
 using Sharpen.Core.Projects;
 using Sharpen.Core.Publishing;
 
@@ -67,7 +68,7 @@ public sealed class ExportTests : IDisposable
     {
         var runtime = FakeRuntime();
 
-        var result = Exporter.Export(Game(), runtime, Path.Combine(_root, "Exports"));
+        var result = Exporter.Export(Game(), ResolvedPackages.None, runtime, Path.Combine(_root, "Exports"));
 
         Assert.True(result.Succeeded);
         var folder = result.Folder!;
@@ -95,7 +96,7 @@ public sealed class ExportTests : IDisposable
         var project = Game();
         project.Files[0].Text = "Console.WriteLine(";
 
-        var result = Exporter.Export(project, FakeRuntime(), Path.Combine(_root, "Exports"));
+        var result = Exporter.Export(project, ResolvedPackages.None, FakeRuntime(), Path.Combine(_root, "Exports"));
 
         Assert.False(result.Succeeded);
         Assert.Contains(result.Problems, p => p.Severity == IssueSeverity.Error);
@@ -116,7 +117,7 @@ public sealed class ExportTests : IDisposable
         }
 
         var runtime = new ExportRuntime(app, "Sharpen.App", Path.Combine(app, "Export", "apphost.exe"));
-        var result = Exporter.Export(Game(), runtime, Path.Combine(_root, "Exports"));
+        var result = Exporter.Export(Game(), ResolvedPackages.None, runtime, Path.Combine(_root, "Exports"));
         Assert.True(result.Succeeded);
 
         using var game = Process.Start(new ProcessStartInfo(Path.Combine(result.Folder!, "Emberfall.exe"))
