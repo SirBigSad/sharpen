@@ -41,7 +41,7 @@ public sealed class ExportTests : IDisposable
     {
         var template = Encoding.UTF8.GetBytes("MZ start " + Placeholder + "\0\0\0 end");
 
-        var launcher = GameExporter.Launcher(template, "Emberfall.dll");
+        var launcher = ConsoleGame.Launcher(template, "Emberfall.dll");
 
         var text = Encoding.UTF8.GetString(launcher);
         Assert.Equal(template.Length, launcher.Length);
@@ -53,8 +53,8 @@ public sealed class ExportTests : IDisposable
     [Fact]
     public void A_launcher_without_exactly_one_placeholder_is_refused()
     {
-        Assert.Throws<InvalidOperationException>(() => GameExporter.Launcher(Encoding.UTF8.GetBytes("MZ no placeholder"), "Game.dll"));
-        Assert.Throws<InvalidOperationException>(() => GameExporter.Launcher(Encoding.UTF8.GetBytes(Placeholder + Placeholder), "Game.dll"));
+        Assert.Throws<InvalidOperationException>(() => ConsoleGame.Launcher(Encoding.UTF8.GetBytes("MZ no placeholder"), "Game.dll"));
+        Assert.Throws<InvalidOperationException>(() => ConsoleGame.Launcher(Encoding.UTF8.GetBytes(Placeholder + Placeholder), "Game.dll"));
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class ExportTests : IDisposable
     {
         var runtime = FakeRuntime();
 
-        var result = Exporter.Export(Game(), ResolvedPackages.None, runtime, Path.Combine(_root, "Exports"));
+        var result = Exporter.Export(Game(), ResolvedPackages.None, runtime, Path.Combine(_root, "Exports"), GameStyle.Console);
 
         Assert.True(result.Succeeded);
         var folder = result.Folder!;
@@ -85,12 +85,41 @@ public sealed class ExportTests : IDisposable
     }
 
     [Fact]
+    public void A_game_window_is_a_copy_of_sharpen_that_plays_the_game()
+    {
+        var runtime = FakeRuntime();
+        var exports = Path.Combine(_root, "Exports");
+        Directory.CreateDirectory(Path.Combine(exports, "Emberfall"));
+        File.WriteAllText(Path.Combine(exports, "Emberfall", "left-over.txt"), "from an earlier export");
+
+        var result = Exporter.Export(Game(), ResolvedPackages.None, runtime, exports, GameStyle.Window);
+
+        Assert.True(result.Succeeded);
+        var folder = result.Folder!;
+        Assert.True(File.Exists(Path.Combine(folder, "Emberfall.exe")));
+        Assert.False(File.Exists(Path.Combine(folder, "Sharpen.App.exe")));
+        Assert.True(File.Exists(Path.Combine(folder, "Sharpen.App.dll")));
+        Assert.True(File.Exists(Path.Combine(folder, "wwwroot", "index.html")));
+        Assert.True(File.Exists(Path.Combine(folder, "Emberfall.pri")));
+        Assert.False(File.Exists(Path.Combine(folder, "Sharpen.App.pdb")));
+        Assert.False(Directory.Exists(Path.Combine(folder, "Export")));
+        Assert.False(File.Exists(Path.Combine(folder, "left-over.txt")));
+        Assert.Equal("[\"sword\"]", File.ReadAllText(Path.Combine(folder, "Data", "items.json")));
+
+        var manifest = PlayManifest.Find(folder);
+        Assert.NotNull(manifest);
+        Assert.Equal("Emberfall", manifest.Title);
+        Assert.Equal("MZ"u8.ToArray(), File.ReadAllBytes(Path.Combine(folder, manifest.Program))[..2]);
+        Assert.True(manifest.Packages(folder).IsEmpty);
+    }
+
+    [Fact]
     public void A_game_that_does_not_compile_is_not_exported()
     {
         var project = Game();
         project.Files[0].Text = "Console.WriteLine(";
 
-        var result = Exporter.Export(project, ResolvedPackages.None, FakeRuntime(), Path.Combine(_root, "Exports"));
+        var result = Exporter.Export(project, ResolvedPackages.None, FakeRuntime(), Path.Combine(_root, "Exports"), GameStyle.Window);
 
         Assert.False(result.Succeeded);
         Assert.Contains(result.Problems, p => p.Severity == IssueSeverity.Error);
@@ -110,7 +139,7 @@ public sealed class ExportTests : IDisposable
             return;
         }
 
-        var result = Exporter.Export(Game(), ResolvedPackages.None, WindowsRuntime(app), Path.Combine(_root, "Exports"));
+        var result = Exporter.Export(Game(), ResolvedPackages.None, WindowsRuntime(app), Path.Combine(_root, "Exports"), GameStyle.Console);
         Assert.True(result.Succeeded);
 
         Assert.Equal("Hello from Emberfall [\"sword\"]", await PlayAsync(result.Folder!, "Emberfall"));
@@ -157,10 +186,67 @@ public sealed class ExportTests : IDisposable
         var restore = await restorer.RestoreAsync(project.Packages);
         Assert.True(restore.Succeeded, restore.Error);
 
-        var result = Exporter.Export(project, restore.Packages!, WindowsRuntime(app), Path.Combine(_root, "Exports"));
+        var result = Exporter.Export(project, restore.Packages!, WindowsRuntime(app), Path.Combine(_root, "Exports"), GameStyle.Console);
         Assert.True(result.Succeeded, string.Join("\n", result.Problems.Select(p => p.Message)));
 
         Assert.Equal("42", await PlayAsync(result.Folder!, "Ledger"));
+    }
+
+    /// <summary>The real thing for game windows: exports one, starts its .exe and waits for the game to begin.</summary>
+    [Fact]
+    public async Task Exported_game_windows_open_and_play_on_windows()
+    {
+        var app = Environment.GetEnvironmentVariable("SHARPEN_WINDOWS_APP");
+        if (string.IsNullOrEmpty(app) || !OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var project = new CodeProject
+        {
+            Id = "window",
+            Name = "Window Test",
+            Files =
+            [
+                new CodeFile
+                {
+                    Name = "Program.cs",
+                    Text = """
+                        using Sharpen.UI;
+
+                        File.WriteAllText("started.txt", "The game is running.");
+                        var game = new App("Window Test");
+                        game.AddPage("road", page =>
+                        {
+                            page.Paragraph(p => p.Add("You see ").Add("a wolf", ConsoleColor.Yellow, "Beast. Hunts in packs."));
+                            page.Button("Wait", () => { });
+                        });
+                        game.Run("road");
+                        """,
+                },
+            ],
+        };
+        var result = Exporter.Export(project, ResolvedPackages.None, WindowsRuntime(app), Path.Combine(_root, "Exports"), GameStyle.Window);
+        Assert.True(result.Succeeded, string.Join("\n", result.Problems.Select(p => p.Message)));
+
+        using var game = Process.Start(new ProcessStartInfo(Path.Combine(result.Folder!, "WindowTest.exe")) { WorkingDirectory = result.Folder! })!;
+        try
+        {
+            var started = Path.Combine(result.Folder!, "started.txt");
+            for (var waited = 0; waited < 120 && !File.Exists(started); waited++)
+            {
+                Assert.False(game.HasExited, $"The game window closed with {(game.HasExited ? game.ExitCode : 0)} before the game began.");
+                await Task.Delay(1000);
+            }
+
+            Assert.True(File.Exists(started), "The game window opened but the game never began.");
+            Assert.False(game.HasExited);
+        }
+        finally
+        {
+            game.Kill(entireProcessTree: true);
+            await game.WaitForExitAsync();
+        }
     }
 
     private static ExportRuntime WindowsRuntime(string app) => new(app, "Sharpen.App", Path.Combine(app, "Export", "apphost.exe"));
@@ -199,8 +285,9 @@ public sealed class ExportTests : IDisposable
     {
         var app = Path.Combine(_root, "App");
         Directory.CreateDirectory(app);
-        foreach (var file in new[] { "System.Runtime.dll", "coreclr.dll", "hostfxr.dll", "Sharpen.App.dll" })
+        foreach (var file in new[] { "System.Runtime.dll", "coreclr.dll", "hostfxr.dll", "Sharpen.App.dll", "Sharpen.App.exe", "Sharpen.App.pri", "Sharpen.App.pdb", "wwwroot/index.html" })
         {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(app, file))!);
             File.WriteAllText(Path.Combine(app, file), file);
         }
 

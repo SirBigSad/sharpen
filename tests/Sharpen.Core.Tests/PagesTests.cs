@@ -141,6 +141,59 @@ public class PagesTests
             session.StandardOutput.ReplaceLineEndings("\n"));
     }
 
+    private const string Road = """
+        using Sharpen.UI;
+
+        var app = new App("Emberfall");
+        app.AddPage("road", page =>
+        {
+            page.Text("A cold wind.", tip: "Weather: winter.");
+            page.Paragraph(p => p.Add("You see ").Add("a wolf", ConsoleColor.Yellow, "Beast. Hunts in packs.").Add(" and ").Add("Mara", ConsoleColor.Green, "A trader."));
+            page.Button("Fight", () => { }, tip: "Risky at level 1.");
+        });
+        """;
+
+    [Fact]
+    public async Task Tips_show_as_notes_when_pages_are_text()
+    {
+        var session = await RunAsync(Road + "app.Open(\"road\");\nConsole.WriteLine(app.Render());");
+
+        Assert.Equal(
+            """
+            A cold wind.*
+              * Weather: winter.
+            You see a wolf* and Mara*
+              * a wolf: Beast. Hunts in packs.
+              * Mara: A trader.
+            [1] Fight*
+              * Risky at level 1.
+
+            """,
+            session.StandardOutput.ReplaceLineEndings("\n"));
+    }
+
+    [Fact]
+    public async Task Tips_and_coloured_pieces_reach_the_screen()
+    {
+        var session = new ProgramRunner().Start(TestSupport.CompileOrFail(Road + "app.Run(\"road\");"));
+
+        var page = await PageAsync(session, version: 1);
+        session.Stop();
+        await TestSupport.WaitAsync(session);
+
+        Assert.Equal(new UiText(UiTextStyle.Body, "A cold wind.", null, "Weather: winter."), page.Body[0]);
+        Assert.Equal(
+            new[]
+            {
+                new UiPhrase("You see ", null, null),
+                new UiPhrase("a wolf", ConsoleColor.Yellow, "Beast. Hunts in packs."),
+                new UiPhrase(" and ", null, null),
+                new UiPhrase("Mara", ConsoleColor.Green, "A trader."),
+            },
+            Assert.IsType<UiParagraph>(page.Body[1]).Phrases);
+        Assert.Equal(new UiButton(0, "Fight", true, "Risky at level 1."), page.Body[2]);
+    }
+
     [Fact]
     public async Task A_page_with_nothing_to_press_ends_the_run()
     {

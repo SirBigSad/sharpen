@@ -1,8 +1,8 @@
 namespace Sharpen.Core.Compilation;
 
 /// <summary>
-/// Sharpen UI, compiled into every program: <c>using Sharpen.UI;</c> gives a program pages with titles, text, bars,
-/// buttons, text boxes, tables and panels. In Sharpen, a page is shown on screen and pressed or typed into there (see
+/// Sharpen UI, compiled into every program: <c>using Sharpen.UI;</c> gives a program pages with titles, text in
+/// colours with tips that explain things, bars, buttons, text boxes, tables and panels. In Sharpen, a page is shown on screen and pressed or typed into there (see
 /// ProgramUi). Anywhere else, such as an exported game or an exercise check, pages are printed as numbered text menus
 /// and read from the console, so the same program works everywhere.
 /// </summary>
@@ -248,9 +248,24 @@ internal static class PagesSource
                 /// <summary>A heading for a part of the page.</summary>
                 public void Heading(string text) => _elements.Add(new Element(ElementKind.Heading, text));
 
-                /// <summary>A paragraph of text, in a colour if you give one.</summary>
-                public void Text(string text, ConsoleColor? color = null) =>
-                    _elements.Add(new Element(ElementKind.Text, text) { Color = color });
+                /// <summary>
+                /// A paragraph of text, in a colour if you give one. A tip explains it when the player hovers over it, or
+                /// taps it on a phone.
+                /// </summary>
+                public void Text(string text, ConsoleColor? color = null, string? tip = null) =>
+                    _elements.Add(new Element(ElementKind.Text, text) { Color = color, Tip = tip });
+
+                /// <summary>
+                /// A paragraph built from pieces, each with its own colour and tip, such as a beast's name in yellow in the
+                /// middle of a sentence, with a tip that says what it is.
+                /// </summary>
+                public void Paragraph(Action<Paragraph> build)
+                {
+                    ArgumentNullException.ThrowIfNull(build);
+                    var paragraph = new Paragraph();
+                    build(paragraph);
+                    _elements.Add(new Element(ElementKind.Paragraph, string.Empty) { Phrases = paragraph.Phrases });
+                }
 
                 /// <summary>A bar filled to show a value out of a maximum, such as health or experience.</summary>
                 public void Bar(string label, int value, int max, ConsoleColor color = ConsoleColor.Green)
@@ -263,18 +278,21 @@ internal static class PagesSource
                     _elements.Add(new Element(ElementKind.Bar, label) { Value = value, Max = max, Color = color });
                 }
 
-                /// <summary>A button that runs onPress when it's pressed. Pass enabled: false to show it can't be used yet.</summary>
-                public void Button(string label, Action onPress, bool enabled = true)
+                /// <summary>
+                /// A button that runs onPress when it's pressed. Pass enabled: false to show it can't be used yet, and a tip
+                /// to say why, or what it does.
+                /// </summary>
+                public void Button(string label, Action onPress, bool enabled = true, string? tip = null)
                 {
                     ArgumentNullException.ThrowIfNull(onPress);
-                    AddControl(ElementKind.Button, label, enabled, onPress, null, string.Empty);
+                    AddControl(ElementKind.Button, label, enabled, onPress, null, string.Empty, tip);
                 }
 
                 /// <summary>A button that opens another page.</summary>
-                public void Link(string label, string page)
+                public void Link(string label, string page, string? tip = null)
                 {
                     _app.RequirePage(page);
-                    Button(label, () => _app.Open(page));
+                    Button(label, () => _app.Open(page), tip: tip);
                 }
 
                 /// <summary>A box to type into, showing its current value. onChange gets the new text when the player enters it.</summary>
@@ -282,7 +300,7 @@ internal static class PagesSource
                 {
                     ArgumentNullException.ThrowIfNull(value);
                     ArgumentNullException.ThrowIfNull(onChange);
-                    AddControl(ElementKind.TextBox, label, true, null, onChange, value);
+                    AddControl(ElementKind.TextBox, label, true, null, onChange, value, null);
                 }
 
                 /// <summary>A table: a header row, then one list of cells per row.</summary>
@@ -326,11 +344,31 @@ internal static class PagesSource
                     return page.Elements;
                 }
 
-                private void AddControl(ElementKind kind, string label, bool enabled, Action? onPress, Action<string>? onChange, string value)
+                private void AddControl(ElementKind kind, string label, bool enabled, Action? onPress, Action<string>? onChange, string value, string? tip)
                 {
                     var control = new Control(_controls.Count, label, enabled, onPress, onChange, value);
                     _controls.Add(control);
-                    _elements.Add(new Element(kind, label) { Control = control });
+                    _elements.Add(new Element(kind, label) { Control = control, Tip = tip });
+                }
+            }
+
+            /// <summary>A paragraph made of pieces of text, each with its own colour and tip. Add returns the paragraph, so calls can be chained.</summary>
+            public sealed class Paragraph
+            {
+                private readonly List<Phrase> _phrases = new();
+
+                internal Paragraph()
+                {
+                }
+
+                internal IReadOnlyList<Phrase> Phrases => _phrases;
+
+                /// <summary>Adds text, in a colour if you give one, with a tip that explains it when the player hovers over it or taps it.</summary>
+                public Paragraph Add(string text, ConsoleColor? color = null, string? tip = null)
+                {
+                    ArgumentNullException.ThrowIfNull(text);
+                    _phrases.Add(new Phrase(text, color, tip));
+                    return this;
                 }
             }
 
@@ -342,6 +380,7 @@ internal static class PagesSource
                     Title,
                     Heading,
                     Text,
+                    Paragraph,
                     Bar,
                     Button,
                     TextBox,
@@ -366,6 +405,12 @@ internal static class PagesSource
                     public string Text { get; }
 
                     public ConsoleColor? Color { get; init; }
+
+                    /// <summary>What a tip says about the whole element: its text, or its button.</summary>
+                    public string? Tip { get; init; }
+
+                    /// <summary>A paragraph's pieces.</summary>
+                    public IReadOnlyList<Phrase> Phrases { get; init; } = Array.Empty<Phrase>();
 
                     public int Value { get; init; }
 
@@ -460,13 +505,28 @@ internal static class PagesSource
                     }
                 }
 
-                internal readonly record struct TextLine(string Text, ConsoleColor? Color);
+                /// <summary>Some text in one colour, with a tip that explains it.</summary>
+                internal sealed record Phrase(string Text, ConsoleColor? Color, string? Tip);
+
+                /// <summary>One line of a page in a console, as pieces that may each have their own colour.</summary>
+                internal readonly record struct TextLine(IReadOnlyList<Phrase> Phrases)
+                {
+                    public TextLine(string text, ConsoleColor? color)
+                        : this(new[] { new Phrase(text, color, null) })
+                    {
+                    }
+
+                    public string Text => string.Concat(Phrases.Select(phrase => phrase.Text));
+
+                    public TextLine Indented() => new(Phrases.Prepend(new Phrase("  ", null, null)).ToArray());
+                }
 
                 /// <summary>Pages as a console shows them: plain lines, with numbered choices read back as typed lines.</summary>
                 internal static class TextPages
                 {
                     private const int BarWidth = 20;
                     private const int RuleWidth = 40;
+                    private const string TipMark = "*";
 
                     public static List<TextLine> Lines(Shown shown)
                     {
@@ -491,16 +551,21 @@ internal static class PagesSource
                     {
                         foreach (var line in lines)
                         {
-                            if (line.Color is { } color)
+                            foreach (var phrase in line.Phrases)
                             {
-                                SetColor(color);
-                                Console.WriteLine(line.Text);
-                                ResetColor();
+                                if (phrase.Color is { } color)
+                                {
+                                    SetColor(color);
+                                    Console.Write(phrase.Text);
+                                    ResetColor();
+                                }
+                                else
+                                {
+                                    Console.Write(phrase.Text);
+                                }
                             }
-                            else
-                            {
-                                Console.WriteLine(line.Text);
-                            }
+
+                            Console.WriteLine();
                         }
                     }
 
@@ -565,12 +630,18 @@ internal static class PagesSource
                                 break;
                             case ElementKind.Text:
                                 lines.AddRange(element.Text.Split('\n').Select(text => new TextLine(text.TrimEnd('\r'), element.Color)));
+                                AddTip(lines, element.Tip);
+                                break;
+                            case ElementKind.Paragraph:
+                                lines.Add(new TextLine(element.Phrases.Select(phrase => phrase.Tip is null ? phrase : phrase with { Text = phrase.Text + TipMark }).ToArray()));
+                                lines.AddRange(element.Phrases.Where(phrase => phrase.Tip is not null).Select(phrase => new TextLine($"  {TipMark} {phrase.Text}: {phrase.Tip}", null)));
                                 break;
                             case ElementKind.Bar:
                                 lines.Add(new TextLine(Bar(element), element.Color));
                                 break;
                             case ElementKind.Button:
                                 lines.Add(new TextLine($"{Marker(element.Control!, numbers)} {element.Text}", null));
+                                AddTip(lines, element.Tip);
                                 break;
                             case ElementKind.TextBox:
                                 lines.Add(new TextLine($"{Marker(element.Control!, numbers)} {element.Text}: {element.Control!.Value}", null));
@@ -585,7 +656,7 @@ internal static class PagesSource
                                 lines.Add(new TextLine($"[ {element.Text} ]", null));
                                 var inside = new List<TextLine>();
                                 AddAll(inside, element.Children, numbers);
-                                lines.AddRange(inside.Select(line => line with { Text = "  " + line.Text }));
+                                lines.AddRange(inside.Select(line => line.Indented()));
                                 break;
                             case ElementKind.Log:
                                 lines.AddRange(element.Lines.Select(text => new TextLine(text, null)));
@@ -608,12 +679,26 @@ internal static class PagesSource
 
                         if (parts.All(part => part.Count == 1))
                         {
-                            lines.Add(new TextLine(string.Join("  ", parts.Select(part => part[0].Text)), null));
+                            var gap = new Phrase("  ", null, null);
+                            lines.Add(new TextLine(parts.SelectMany((part, index) => index == 0 ? part[0].Phrases : part[0].Phrases.Prepend(gap)).ToArray()));
                         }
                         else
                         {
                             lines.AddRange(parts.SelectMany(part => part));
                         }
+                    }
+
+                    /// <summary>Marks text with a tip: a star after it, and the tip as a note on the line below.</summary>
+                    private static void AddTip(List<TextLine> lines, string? tip)
+                    {
+                        if (tip is null)
+                        {
+                            return;
+                        }
+
+                        var last = lines[^1];
+                        lines[^1] = new TextLine(last.Phrases.Append(new Phrase(TipMark, null, null)).ToArray());
+                        lines.Add(new TextLine($"  {TipMark} {tip}", null));
                     }
 
                     private static string Marker(Control control, IReadOnlyDictionary<Control, int> numbers) =>
@@ -709,6 +794,11 @@ internal static class PagesSource
                             json.WriteString("color", color.ToString());
                         }
 
+                        if (element.Tip is { } tip)
+                        {
+                            json.WriteString("tip", tip);
+                        }
+
                         switch (element.Kind)
                         {
                             case ElementKind.Bar:
@@ -738,9 +828,35 @@ internal static class PagesSource
                             case ElementKind.Log:
                                 WriteStrings(json, "lines", element.Lines);
                                 break;
+                            case ElementKind.Paragraph:
+                                WritePhrases(json, element.Phrases);
+                                break;
                         }
 
                         json.WriteEndObject();
+                    }
+
+                    private static void WritePhrases(Utf8JsonWriter json, IReadOnlyList<Phrase> phrases)
+                    {
+                        json.WriteStartArray("phrases");
+                        foreach (var phrase in phrases)
+                        {
+                            json.WriteStartObject();
+                            json.WriteString("text", phrase.Text);
+                            if (phrase.Color is { } color)
+                            {
+                                json.WriteString("color", color.ToString());
+                            }
+
+                            if (phrase.Tip is { } tip)
+                            {
+                                json.WriteString("tip", tip);
+                            }
+
+                            json.WriteEndObject();
+                        }
+
+                        json.WriteEndArray();
                     }
 
                     private static void WriteStrings(Utf8JsonWriter json, string? name, IReadOnlyList<string> values)

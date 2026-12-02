@@ -5,7 +5,8 @@ namespace Sharpen.App;
 /// <summary>The only native page: a full-screen web view that hosts the Blazor UI.</summary>
 public sealed class MainPage : ContentPage
 {
-    public MainPage()
+    /// <param name="rootComponent">What the page shows: Sharpen itself, or an exported game.</param>
+    public MainPage(Type rootComponent)
     {
         BackgroundColor = Color.FromArgb("#0E0F13");
 
@@ -13,7 +14,7 @@ public sealed class MainPage : ContentPage
         webView.RootComponents.Add(new RootComponent
         {
             Selector = "#app",
-            ComponentType = typeof(Components.Routes),
+            ComponentType = rootComponent,
         });
 
 #if ANDROID

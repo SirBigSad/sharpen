@@ -80,7 +80,8 @@ else if (FormFactor.IsDesktop)
                             <div class="menu" role="menu" aria-label="Project">
                                 @if (GameExports.IsAvailable)
                                 {
-                                    <button type="button" role="menuitem" class="menu-item" @onclick="ExportAsync">Export as a Windows game…</button>
+                                    <button type="button" role="menuitem" class="menu-item" @onclick="() => ExportAsync(GameStyle.Window)">Export as a Windows game…</button>
+                                    <button type="button" role="menuitem" class="menu-item" @onclick="() => ExportAsync(GameStyle.Console)">Export as a console game…</button>
                                     <div class="menu-divider" role="separator"></div>
                                 }
                                 <button type="button" role="menuitem" class="menu-item" @onclick="OpenSavedFilesFolder">Open saved files folder</button>
@@ -347,7 +348,9 @@ else
             @if (_export is null)
             {
                 <h2 id="export-title" class="sheet-title">Exporting @_project.Name…</h2>
-                <p class="muted">Building the game and copying .NET in beside it, so it runs on any Windows PC. This takes a few seconds.</p>
+                <p class="muted">@(_exportStyle == GameStyle.Window
+                    ? "Building the game and copying Sharpen in beside it, so it looks and works just as it does here on any Windows PC. This takes up to a minute."
+                    : "Building the game and copying .NET in beside it, so it runs in a console on any Windows PC. This takes a few seconds.")</p>
             }
             else if (_export is { Succeeded: true, ZipFile: { } zip })
             {
@@ -439,6 +442,7 @@ else
     private KeyboardShortcuts? _shortcuts;
     private ExplorerView _explorer;
     private ExportResult? _export;
+    private GameStyle _exportStyle;
     private ProjectSearchView? _search;
 
     [Parameter] public string ProjectId { get; set; } = string.Empty;
@@ -1049,7 +1053,7 @@ else
         _sheet = Sheet.None;
     }
 
-    private async Task ExportAsync()
+    private async Task ExportAsync(GameStyle style)
     {
         if (_project is null)
         {
@@ -1058,11 +1062,12 @@ else
 
         await FlushAsync();
         _export = null;
+        _exportStyle = style;
         _sheet = Sheet.Export;
         StateHasChanged();
         try
         {
-            _export = await Exports.ExportAsync(_project);
+            _export = await Exports.ExportAsync(_project, style);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
         {

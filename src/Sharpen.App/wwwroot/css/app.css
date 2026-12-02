@@ -353,6 +353,19 @@ body.keyboard-open .tab-bar { display: none; }
 .ui-log { font-family: var(--mono); font-size: 12.5px; line-height: 19px; padding: 10px 12px; border-radius: 10px; background: #08090C; color: var(--text-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
 .ui-divider { width: 100%; border: 0; border-top: 1px solid var(--border); margin: 2px 0; }
 .ui-textbox { display: flex; flex-direction: column; gap: 6px; }
+/* Tips: hovering with a mouse, or tapping on a phone (which focuses the text), shows what the program says about it. */
+.ui-tip { position: relative; outline: none; }
+span.ui-tip { text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: help; }
+.ui-tip:hover::after, .ui-tip:focus-visible::after, span.ui-tip:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 20; width: max-content; max-width: min(280px, 70vw);
+  padding: 8px 10px; border-radius: 8px; background: var(--surface-3); border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  color: var(--text); font-family: var(--sans); font-size: 13px; font-weight: 400; line-height: 1.4; text-align: left; white-space: normal; pointer-events: none;
+}
+.ui-button.ui-tip:disabled { pointer-events: auto; }
+
+/* An exported game window: just the game, filling the window. */
+.player .run-output { padding: 12px; }
+.player-end { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--border); background: var(--surface); }
 .console.takes-keys { outline: none; }
 .console.takes-keys:focus { border-color: var(--accent-line); box-shadow: 0 0 0 1px var(--accent-line); }
 .key-hint { font-size: 12px; color: var(--muted); }

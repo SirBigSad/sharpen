@@ -2,6 +2,7 @@ using Sharpen.Core.Compilation;
 using Sharpen.Core.Execution;
 using Sharpen.Core.Packages;
 using Sharpen.Core.Projects;
+using Sharpen.Core.Publishing;
 
 namespace Sharpen.App.Services;
 
@@ -19,6 +20,9 @@ public enum RunPhase
 /// </summary>
 public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runner, ProgramFolders folders, PackageRestorer restorer)
 {
+    /// <summary>The project id an exported game's run goes under, as it has no project of its own.</summary>
+    public const string GameProjectId = "exported-game";
+
     private RunSession? _session;
 
     public event Action? Changed;
@@ -56,25 +60,29 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
     /// <summary>Compiles the project and runs its [Fact] and [Theory] tests instead of the program.</summary>
     public Task TestAsync(CodeProject project, (int Width, int Height) windowSize) => StartAsync(project, windowSize, runTests: true);
 
+    /// <summary>
+    /// Plays an exported game window's game. Its program was compiled when it was exported, so it starts straight away,
+    /// in the game's own folder, where its data files are and its saves go.
+    /// </summary>
+    public async Task PlayAsync(PlayManifest manifest, string folder, (int Width, int Height) windowSize)
+    {
+        ArgumentNullException.ThrowIfNull(manifest);
+
+        await BeginAsync(GameProjectId, manifest.Title, runTests: false).ConfigureAwait(false);
+        var program = await File.ReadAllBytesAsync(Path.Combine(folder, manifest.Program)).ConfigureAwait(false);
+        await LaunchAsync(program, new RunOptions
+        {
+            WorkingDirectory = folder,
+            WindowSize = windowSize,
+            Packages = manifest.Packages(folder),
+        }).ConfigureAwait(false);
+    }
+
     private async Task StartAsync(CodeProject project, (int Width, int Height) windowSize, bool runTests)
     {
         ArgumentNullException.ThrowIfNull(project);
 
-        if (_session is { IsRunning: true } previous)
-        {
-            previous.Stop();
-            await previous.Completion.ConfigureAwait(false);
-        }
-
-        Detach();
-        ProjectId = project.Id;
-        ProjectName = project.Name;
-        IsTestRun = runTests;
-        LastCompile = null;
-        StartError = null;
-        Phase = RunPhase.Compiling;
-        Notify();
-
+        await BeginAsync(project.Id, project.Name, runTests).ConfigureAwait(false);
         var sources = project.ToSources();
         var restore = await restorer.RestoreAsync([.. project.Packages]).ConfigureAwait(false);
         if (restore.Packages is not { } packages)
@@ -123,9 +131,34 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
             return;
         }
 
+        await LaunchAsync(compiled.Image!, runTests ? options with { Tests = compiled.Tests } : options).ConfigureAwait(false);
+    }
+
+    /// <summary>Stops whatever is running and clears the last run's results, ready for a new one.</summary>
+    private async Task BeginAsync(string projectId, string projectName, bool runTests)
+    {
+        if (_session is { IsRunning: true } previous)
+        {
+            previous.Stop();
+            await previous.Completion.ConfigureAwait(false);
+        }
+
+        Detach();
+        ProjectId = projectId;
+        ProjectName = projectName;
+        IsTestRun = runTests;
+        LastCompile = null;
+        StartError = null;
+        Phase = RunPhase.Compiling;
+        Notify();
+    }
+
+    /// <summary>Starts a compiled program and follows it until it finishes.</summary>
+    private async Task LaunchAsync(byte[] program, RunOptions options)
+    {
         try
         {
-            _session = runner.Start(compiled.Image!, runTests ? options with { Tests = compiled.Tests } : options);
+            _session = runner.Start(program, options);
         }
         catch (Exception exception)
         {

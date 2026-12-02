@@ -26,17 +26,17 @@ public sealed record UiPage(int Version, string Title, string Name, IReadOnlyLis
     private static UiElement Element(JsonElement element)
     {
         var text = element.GetProperty("text").GetString() ?? string.Empty;
-        var color = element.TryGetProperty("color", out var named) && Enum.TryParse<ConsoleColor>(named.GetString(), out var parsed)
-            ? parsed
-            : (ConsoleColor?)null;
+        var color = Color(element);
+        var tip = Tip(element);
 
         return element.GetProperty("kind").GetString() switch
         {
             "Title" => new UiText(UiTextStyle.Title, text, color),
             "Heading" => new UiText(UiTextStyle.Heading, text, color),
-            "Text" => new UiText(UiTextStyle.Body, text, color),
+            "Text" => new UiText(UiTextStyle.Body, text, color, tip),
+            "Paragraph" => new UiParagraph(element.GetProperty("phrases").EnumerateArray().Select(Phrase).ToList()),
             "Bar" => new UiBar(text, element.GetProperty("value").GetInt32(), element.GetProperty("max").GetInt32(), color ?? ConsoleColor.Green),
-            "Button" => new UiButton(element.GetProperty("id").GetInt32(), text, element.GetProperty("enabled").GetBoolean()),
+            "Button" => new UiButton(element.GetProperty("id").GetInt32(), text, element.GetProperty("enabled").GetBoolean(), tip),
             "TextBox" => new UiTextBox(element.GetProperty("id").GetInt32(), text, element.GetProperty("value").GetString() ?? string.Empty),
             "Table" => new UiTable(Strings(element.GetProperty("headers")), element.GetProperty("rows").EnumerateArray().Select(Strings).ToList()),
             "Row" => new UiRow(Elements(element.GetProperty("children"))),
@@ -46,6 +46,15 @@ public sealed record UiPage(int Version, string Title, string Name, IReadOnlyLis
             var kind => throw new JsonException($"Unknown page element: {kind}."),
         };
     }
+
+    private static UiPhrase Phrase(JsonElement phrase) =>
+        new(phrase.GetProperty("text").GetString() ?? string.Empty, Color(phrase), Tip(phrase));
+
+    private static ConsoleColor? Color(JsonElement element) =>
+        element.TryGetProperty("color", out var named) && Enum.TryParse<ConsoleColor>(named.GetString(), out var color) ? color : null;
+
+    private static string? Tip(JsonElement element) =>
+        element.TryGetProperty("tip", out var tip) ? tip.GetString() : null;
 
     private static List<string> Strings(JsonElement array) =>
         array.EnumerateArray().Select(value => value.GetString() ?? string.Empty).ToList();
@@ -61,8 +70,14 @@ public enum UiTextStyle
     Body,
 }
 
-/// <summary>A title, heading or paragraph, in the program's colour if it chose one.</summary>
-public sealed record UiText(UiTextStyle Style, string Text, ConsoleColor? Color) : UiElement;
+/// <summary>A title, heading or paragraph, in the program's colour if it chose one, with a tip that explains it.</summary>
+public sealed record UiText(UiTextStyle Style, string Text, ConsoleColor? Color, string? Tip = null) : UiElement;
+
+/// <summary>A paragraph of pieces, each with its own colour and tip.</summary>
+public sealed record UiParagraph(IReadOnlyList<UiPhrase> Phrases) : UiElement;
+
+/// <summary>A piece of a paragraph. Hovering over it, or tapping it, shows its tip.</summary>
+public sealed record UiPhrase(string Text, ConsoleColor? Color, string? Tip);
 
 /// <summary>A bar filled to show <see cref="Value"/> out of <see cref="Max"/>, such as health.</summary>
 public sealed record UiBar(string Label, int Value, int Max, ConsoleColor Color) : UiElement
@@ -71,8 +86,8 @@ public sealed record UiBar(string Label, int Value, int Max, ConsoleColor Color)
     public double Fraction => Math.Clamp((double)Value / Max, 0, 1);
 }
 
-/// <summary>A button. Its id is how the press reaches the program.</summary>
-public sealed record UiButton(int Id, string Label, bool Enabled) : UiElement;
+/// <summary>A button. Its id is how the press reaches the program; its tip says what it does or why it's off.</summary>
+public sealed record UiButton(int Id, string Label, bool Enabled, string? Tip = null) : UiElement;
 
 /// <summary>A box to type into, showing its current value.</summary>
 public sealed record UiTextBox(int Id, string Label, string Value) : UiElement;

@@ -8,7 +8,8 @@ namespace Sharpen.App;
 
 /// <summary>
 /// The Windows window: a title bar in Sharpen's own colours, a comfortable size in the middle of the screen the
-/// first time it opens, and after that the size and place it had when it was last closed.
+/// first time it opens, and after that the size and place it had when it was last closed. An exported game's window
+/// always opens at the comfortable size, so it never takes Sharpen's place on the screen.
 /// </summary>
 internal static class DesktopWindow
 {
@@ -18,7 +19,7 @@ internal static class DesktopWindow
     private const double SmallestHeight = 520;
     private const string BoundsKey = "window.bounds";
 
-    public static void Configure(Window window)
+    public static void Configure(Window window, string title, bool rememberBounds)
     {
         ArgumentNullException.ThrowIfNull(window);
 
@@ -26,18 +27,21 @@ internal static class DesktopWindow
         window.MinimumHeight = SmallestHeight;
         window.TitleBar = new TitleBar
         {
-            Title = "Sharpen",
+            Title = title,
             BackgroundColor = Color.FromArgb("#111217"),
             ForegroundColor = Color.FromArgb("#9AA0AE"),
             HeightRequest = 32,
         };
 
-        var bounds = SavedBounds() ?? DefaultBounds();
+        var bounds = (rememberBounds ? SavedBounds() : null) ?? DefaultBounds();
         window.X = bounds.X;
         window.Y = bounds.Y;
         window.Width = bounds.Width;
         window.Height = bounds.Height;
-        window.Destroying += (_, _) => RememberBounds(window);
+        if (rememberBounds)
+        {
+            window.Destroying += (_, _) => RememberBounds(window);
+        }
     }
 
     /// <summary>Minimise, maximise and close, in Sharpen's colours rather than the system's.</summary>

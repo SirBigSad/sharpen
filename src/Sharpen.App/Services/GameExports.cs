@@ -20,14 +20,14 @@ public sealed class GameExports(GameExporter exporter, PackageRestorer restorer)
         Path.Combine(AppContext.BaseDirectory, "Export", "apphost.exe"));
 
     /// <summary>
-    /// Restores the project's packages, then exports on a background thread: copying .NET into the game's folder takes a
-    /// few seconds.
+    /// Restores the project's packages, then exports on a background thread: copying .NET, or all of Sharpen for a game
+    /// window, into the game's folder takes a little while.
     /// </summary>
     /// <exception cref="InvalidOperationException">The packages couldn't be restored.</exception>
-    public async Task<ExportResult> ExportAsync(CodeProject project)
+    public async Task<ExportResult> ExportAsync(CodeProject project, GameStyle style)
     {
         var restore = await restorer.RestoreAsync(project.Packages).ConfigureAwait(false);
         var packages = restore.Packages ?? throw new InvalidOperationException(restore.Error);
-        return await Task.Run(() => exporter.Export(project, packages, Runtime, Folder)).ConfigureAwait(false);
+        return await Task.Run(() => exporter.Export(project, packages, Runtime, Folder, style)).ConfigureAwait(false);
     }
 }

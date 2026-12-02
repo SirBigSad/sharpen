@@ -24,8 +24,10 @@ or multiplayer game development. Owner: SirBigSad.
     `Execution/ProgramLoadContext`. CI also downloads real packages (`OnlinePackageTests`, `SHARPEN_ONLINE_TESTS=1`).
   - `Projects/`, `Storage/`: projects (code and data files), each program's saves folder, project
     search, backups and atomic JSON storage.
-  - `Publishing/`: exporting a project as a Windows game. CI's Windows job runs a real exported
-    .exe (`ExportTests`, with `SHARPEN_WINDOWS_APP` set), so keep that check passing.
+  - `Publishing/`: exporting a project as a Windows game: a game window (`WindowGame`: a copy of Sharpen that
+    opens straight into the game, through `PlayManifest` and the app's `Player` component) or a console game
+    (`ConsoleGame`). CI's Windows job runs both for real (`ExportTests`, with `SHARPEN_WINDOWS_APP` set), so keep
+    those checks passing.
 - `src/Sharpen.App`: .NET MAUI Blazor Hybrid app for Android and Windows. Razor components in `Components/`,
   the code editor in `wwwroot/js/editor.js` (plain JS, no frameworks), styles in `wwwroot/css/app.css`.
   The Windows build has its own layout (`FormFactor.IsDesktop`): a side bar, an IDE-style editor with the

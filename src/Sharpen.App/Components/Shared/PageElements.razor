@@ -9,8 +9,14 @@
         case UiText { Style: UiTextStyle.Heading } heading:
             <h3 class="ui-heading @ColorClass(heading.Color)">@heading.Text</h3>
             break;
+        case UiText { Tip: { } tip } text:
+            <p class="ui-text"><span class="ui-tip @ColorClass(text.Color)" tabindex="0" data-tip="@tip">@text.Text</span></p>
+            break;
         case UiText text:
             <p class="ui-text @ColorClass(text.Color)">@text.Text</p>
+            break;
+        case UiParagraph paragraph:
+            <p class="ui-text">@foreach (var phrase in paragraph.Phrases) { if (phrase.Tip is { } phraseTip) { <span class="ui-tip @ColorClass(phrase.Color)" tabindex="0" data-tip="@phraseTip">@phrase.Text</span> } else { <span class="@ColorClass(phrase.Color)">@phrase.Text</span> } }</p>
             break;
         case UiBar bar:
             <div class="ui-bar" role="meter" aria-label="@bar.Label" aria-valuemin="0" aria-valuemax="@bar.Max" aria-valuenow="@bar.Value">
@@ -19,7 +25,8 @@
             </div>
             break;
         case UiButton button:
-            <button type="button" class="btn btn-secondary ui-button" disabled="@(!Live || !button.Enabled)" @onclick="() => Ui.Press(Page, button)">@button.Label</button>
+            <button type="button" class="btn btn-secondary ui-button @(button.Tip is null ? null : "ui-tip")" data-tip="@button.Tip"
+                    disabled="@(!Live || !button.Enabled)" @onclick="() => Ui.Press(Page, button)">@button.Label</button>
             break;
         case UiTextBox box:
             <PageTextBox @key="(Page.Version, box.Id)" Box="box" Enabled="Live" OnSubmit="text => Ui.Submit(Page, box, text)" />

@@ -1,0 +1,57 @@
+@implements IDisposable
+@inject RunCoordinator Runs
+@inject GamePlayer Game
+@inject IJSRuntime JS
+
+@* An exported game window: the game fills the window and starts at once, shown exactly as Sharpen's run screen shows
+   it, pages, tips, buttons, console and all. When it ends, it can be played again. *@
+<div class="app-shell player @(FormFactor.IsDesktop ? "desktop" : null)">
+    <div class="app-page">
+        <RunConsole ProjectId="@RunCoordinator.GameProjectId" FollowInput="true" ShowLessonLinks="false" EmptyText="Starting…" />
+        @if (Runs.Phase == RunPhase.Finished)
+        {
+            <div class="player-end" role="status">
+                <span class="muted">@(Runs.StartError ?? "The game has ended.")</span>
+                <button type="button" class="btn btn-primary btn-small" @onclick="PlayAsync">Play again</button>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private RenderThrottle? _throttle;
+
+    protected override void OnInitialized()
+    {
+        _throttle = new RenderThrottle(() => InvokeAsync(StateHasChanged));
+        Runs.Changed += _throttle.Request;
+        Runs.Beeped += OnBeeped;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await PlayAsync();
+        }
+    }
+
+    private async Task PlayAsync()
+    {
+        var windowSize = await ConsoleWindow.MeasureAsync(JS);
+        await Runs.PlayAsync(Game.Manifest!, Game.Folder, windowSize);
+    }
+
+    private void OnBeeped(int frequency, int duration) =>
+        _ = InvokeAsync(() => JS.InvokeVoidAsync("Sharpen.ui.beep", frequency, duration).AsTask());
+
+    public void Dispose()
+    {
+        if (_throttle is not null)
+        {
+            Runs.Changed -= _throttle.Request;
+        }
+
+        Runs.Beeped -= OnBeeped;
+    }
+}

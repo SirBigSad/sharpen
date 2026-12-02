@@ -94,7 +94,8 @@ An exercise passes when the program compiles, runs within 10 seconds, prints exa
   (a turned-off button shows `[-]` and takes no number), tables with columns two spaces apart under a dashed
   line, panels as `[ Bag ]` with their contents indented two spaces, a row's parts on one line two spaces
   apart, and a line of 40 dashes under the header and for `Divider()`. A blank line comes before each page
-  after the first. Each `Input` line chooses by number or label; choosing a text box prints `Name: ` and
+  after the first. Text with a tip gets a `*` after it and the tip on the next line, indented: `  * Weather: winter.`
+  for `Text` and buttons, and `  * a wolf: Beast.` for each tipped piece of a `Paragraph`. Each `Input` line chooses by number or label; choosing a text box prints `Name: ` and
   reads the next line as its text. `Run` returns when `Quit` is called, when a page has nothing to press, or
   when input runs out. For tests, `app.Open(page)`, `app.Render()`, `app.Press(label)` and
   `app.Type(label, text)` drive pages from code.

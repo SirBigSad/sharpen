@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 using Sharpen.App.Services;
 using Sharpen.Core.Compilation;
 
@@ -6,11 +7,26 @@ namespace Sharpen.App;
 
 public sealed class App : Application
 {
-    private readonly SyncCoordinator _sync;
+    private readonly GamePlayer _player;
+    private readonly SyncCoordinator? _sync;
 
-    public App(ICSharpCompiler compiler, SyncCoordinator sync)
+    public App(GamePlayer player, IServiceProvider services)
     {
-        _sync = sync;
+        _player = player;
+
+#if WINDOWS
+        // Sharpen is dark through and through; this makes the window's own parts (the caption buttons, say) match.
+        UserAppTheme = AppTheme.Dark;
+#endif
+
+        // An exported game only plays its game: no compiler to warm up, and nothing to sync.
+        if (player.IsPlaying)
+        {
+            return;
+        }
+
+        var compiler = services.GetRequiredService<ICSharpCompiler>();
+        _sync = services.GetRequiredService<SyncCoordinator>();
 
         // Load the compiler in the background so the first tap on Run is quick.
         _ = Task.Run(() =>
@@ -25,24 +41,24 @@ public sealed class App : Application
             }
         });
 
-        _ = Task.Run(sync.StartAsync);
-
-#if WINDOWS
-        // Sharpen is dark through and through; this makes the window's own parts (the caption buttons, say) match.
-        UserAppTheme = AppTheme.Dark;
-#endif
+        _ = Task.Run(_sync.StartAsync);
     }
 
     protected override Window CreateWindow(IActivationState? activationState)
     {
-        var window = new Window(new MainPage()) { Title = "Sharpen" };
+        var root = _player.IsPlaying ? typeof(Components.Player) : typeof(Components.Routes);
+        var window = new Window(new MainPage(root)) { Title = _player.Title };
 #if WINDOWS
-        DesktopWindow.Configure(window);
+        DesktopWindow.Configure(window, _player.Title, rememberBounds: !_player.IsPlaying);
 #endif
 
         // Pick up the other device's work on coming back, and push this one's on leaving.
-        window.Resumed += (_, _) => _sync.SyncSoon();
-        window.Stopped += (_, _) => _ = _sync.SyncNowAsync();
+        if (_sync is { } sync)
+        {
+            window.Resumed += (_, _) => sync.SyncSoon();
+            window.Stopped += (_, _) => _ = sync.SyncNowAsync();
+        }
+
         return window;
     }
 }

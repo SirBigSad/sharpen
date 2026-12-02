@@ -69,7 +69,7 @@
                 {
                     <p><strong>@explanation.Title.</strong> @explanation.PlainEnglish</p>
                     <p><strong>Fix:</strong> @explanation.HowToFix</p>
-                    if (explanation.LessonId is { } lessonId)
+                    if (ShowLessonLinks && explanation.LessonId is { } lessonId)
                     {
                         <a class="btn btn-secondary" href="@($"lesson/{lessonId}")">Learn why</a>
                     }
@@ -138,6 +138,9 @@
     [Parameter] public bool FollowInput { get; set; }
 
     [Parameter] public string EmptyText { get; set; } = "Nothing has run yet.";
+
+    /// <summary>Whether a crash explanation links to the lesson that teaches it. An exported game has no lessons.</summary>
+    [Parameter] public bool ShowLessonLinks { get; set; } = true;
 
     [Parameter] public string? Class { get; set; }
 
