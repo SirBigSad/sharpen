@@ -183,6 +183,12 @@
 .desktop .ide-body { flex: 1; min-height: 0; display: flex; }
 .desktop .explorer { width: 232px; flex-shrink: 0; display: flex; flex-direction: column; background: var(--bar); border-right: 1px solid var(--divider); }
 .desktop .explorer-head { height: 40px; flex-shrink: 0; padding: 0 6px 0 16px; display: flex; align-items: center; gap: 2px; }
+.desktop .explorer-views { display: flex; gap: 2px; margin-left: -10px; margin-right: 6px; }
+.desktop .explorer-views .icon-btn.active { color: var(--accent-soft); background: var(--surface-2); }
+.desktop .explorer-search { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 12px; }
+.desktop .explorer-search .search-box { min-height: 34px; padding: 0 2px 0 10px; border-radius: 8px; }
+.desktop .explorer-search .search-input { height: 32px; font-size: 13px; }
+.desktop .hit:hover { background: var(--surface-2); color: var(--text-soft); }
 .desktop .explorer-title { flex: 1; font-size: 11px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); }
 .desktop .explorer-tree { flex: 1; min-height: 0; overflow-y: auto; padding: 0 6px 12px; }
 .desktop .tree-folder { height: 28px; padding: 0 8px; display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }

@@ -23,6 +23,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<CompilationFactory>();
         services.AddSingleton<ICSharpCompiler, CSharpCompiler>();
         services.AddSingleton<CompletionEngine>();
+        services.AddSingleton<DefinitionFinder>();
         services.AddSingleton<IProgramRunner, ProgramRunner>();
         services.AddSingleton<ErrorExplainer>();
         services.AddSingleton<IProjectStore>(_ => new JsonProjectStore(Path.Combine(dataDirectory, "projects")));

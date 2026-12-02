@@ -45,7 +45,17 @@ else if (FormFactor.IsDesktop)
         <div class="ide-body">
             <aside class="explorer" aria-label="Files">
                 <div class="explorer-head">
-                    <span class="explorer-title">Files</span>
+                    <div class="explorer-views" role="tablist" aria-label="Explorer">
+                        <button type="button" role="tab" class="icon-btn tiny @(_explorer == ExplorerView.Files ? "active" : null)" title="Files"
+                                aria-selected="@(_explorer == ExplorerView.Files ? "true" : "false")" @onclick="() => _explorer = ExplorerView.Files">
+                            <Icon Name="folder" Size="15" />
+                        </button>
+                        <button type="button" role="tab" class="icon-btn tiny @(_explorer == ExplorerView.Search ? "active" : null)" title="Search the project (Ctrl+Shift+F)"
+                                aria-selected="@(_explorer == ExplorerView.Search ? "true" : "false")" @onclick="ShowSearchAsync">
+                            <Icon Name="search" Size="15" />
+                        </button>
+                    </div>
+                    <span class="explorer-title">@(_explorer == ExplorerView.Files ? "Files" : "Search")</span>
                     <button type="button" class="icon-btn tiny" title="New file (Ctrl+N)" aria-label="New file" @onclick="() => _sheet = Sheet.NewFile">
                         <Icon Name="plus" Size="15" StrokeWidth="2.2" />
                     </button>
@@ -68,47 +78,56 @@ else if (FormFactor.IsDesktop)
                     </div>
                 </div>
 
-                <div class="explorer-tree" role="tree" aria-label="@_project.Name">
-                    @foreach (var folder in FileTree)
-                    {
-                        if (folder.Key.Length > 0)
+                @if (_explorer == ExplorerView.Search)
+                {
+                    <div class="explorer-search">
+                        <ProjectSearchView @ref="_search" Project="_project" OnOpen="OpenHitAsync" AutoFocus="true" />
+                    </div>
+                }
+                else
+                {
+                    <div class="explorer-tree" role="tree" aria-label="@_project.Name">
+                        @foreach (var folder in FileTree)
                         {
-                            <div class="tree-folder"><Icon Name="folder" Size="14" /> @folder.Key</div>
-                        }
+                            if (folder.Key.Length > 0)
+                            {
+                                <div class="tree-folder"><Icon Name="folder" Size="14" /> @folder.Key</div>
+                            }
 
-                        foreach (var file in folder)
-                        {
-                            var problems = Problems.Where(d => d.FileName == file.Name).ToList();
-                            <div class="tree-item @(file == _active ? "active" : null) @(folder.Key.Length > 0 ? "nested" : null)"
-                                 role="treeitem" aria-selected="@(file == _active ? "true" : "false")">
-                                <button type="button" class="tree-name" title="@file.Name" @onclick="() => SwitchToAsync(file)"
-                                        @ondblclick="() => StartFileActionAsync(file, Sheet.RenameFile)">
-                                    <span class="file-glyph" aria-hidden="true">@FileGlyph(file.Name)</span>
-                                    <span class="tree-label">@FileLabel(file.Name)</span>
-                                    @if (problems.Count > 0)
-                                    {
-                                        <span class="tree-count @(problems.Any(d => d.Severity == IssueSeverity.Error) ? "bad" : "warn")"
-                                              title="@Display.Plural(problems.Count, "problem")">@problems.Count</span>
-                                    }
-                                </button>
-                                <button type="button" class="icon-btn tiny tree-action" title="Rename (F2)" aria-label="Rename @file.Name"
-                                        @onclick="() => StartFileActionAsync(file, Sheet.RenameFile)">
-                                    <Icon Name="edit" Size="14" />
-                                </button>
-                                <button type="button" class="icon-btn tiny tree-action" title="Delete" aria-label="Delete @file.Name"
-                                        disabled="@(_project.Files.Count <= 1)" @onclick="() => StartFileActionAsync(file, Sheet.DeleteFile)">
-                                    <Icon Name="trash" Size="14" />
-                                </button>
-                            </div>
+                            foreach (var file in folder)
+                            {
+                                var problems = Problems.Where(d => d.FileName == file.Name).ToList();
+                                <div class="tree-item @(file == _active ? "active" : null) @(folder.Key.Length > 0 ? "nested" : null)"
+                                     role="treeitem" aria-selected="@(file == _active ? "true" : "false")">
+                                    <button type="button" class="tree-name" title="@file.Name" @onclick="() => SwitchToAsync(file)"
+                                            @ondblclick="() => StartFileActionAsync(file, Sheet.RenameFile)">
+                                        <span class="file-glyph" aria-hidden="true">@FileGlyph(file.Name)</span>
+                                        <span class="tree-label">@FileLabel(file.Name)</span>
+                                        @if (problems.Count > 0)
+                                        {
+                                            <span class="tree-count @(problems.Any(d => d.Severity == IssueSeverity.Error) ? "bad" : "warn")"
+                                                  title="@Display.Plural(problems.Count, "problem")">@problems.Count</span>
+                                        }
+                                    </button>
+                                    <button type="button" class="icon-btn tiny tree-action" title="Rename (F2)" aria-label="Rename @file.Name"
+                                            @onclick="() => StartFileActionAsync(file, Sheet.RenameFile)">
+                                        <Icon Name="edit" Size="14" />
+                                    </button>
+                                    <button type="button" class="icon-btn tiny tree-action" title="Delete" aria-label="Delete @file.Name"
+                                            disabled="@(_project.Files.Count <= 1)" @onclick="() => StartFileActionAsync(file, Sheet.DeleteFile)">
+                                        <Icon Name="trash" Size="14" />
+                                    </button>
+                                </div>
+                            }
                         }
-                    }
-                </div>
+                    </div>
+                }
             </aside>
 
             <section class="ide-main">
                 @FileTabs
                 <CodeEditor @ref="_editor" Text="@(_active?.Text ?? string.Empty)" Language="@EditorLanguage.For(_active?.Name ?? string.Empty)"
-                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" Class="main-editor" />
+                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" OnDefinitionRequested="GoToDefinitionAsync" Class="main-editor" />
 
                 <section class="ide-panel @(_panelOpen ? null : "collapsed")" @ref="_panelElement" aria-label="Output and problems">
                     <div class="panel-resizer" @ref="_panelResizer" title="Drag to resize" aria-hidden="true"></div>
@@ -167,7 +186,7 @@ else if (FormFactor.IsDesktop)
         </div>
 
         <footer class="status-bar">
-            <span>@_saveStatus</span>
+            <span class="@(_notice is null ? null : "status-notice")">@(_notice ?? _saveStatus)</span>
             <button type="button" class="status-problems @ProblemTone" title="Show problems" @onclick="() => ShowPanel(Panel.Problems)">@StatusText</button>
             <span class="status-spacer"></span>
             <span @ref="_caretLabel"></span>
@@ -193,10 +212,10 @@ else
     <text>@FileTabs</text>
 
     <CodeEditor @ref="_editor" Text="@(_active?.Text ?? string.Empty)" Language="@EditorLanguage.For(_active?.Name ?? string.Empty)"
-                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" Class="main-editor" />
+                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" OnDefinitionRequested="GoToDefinitionAsync" Class="main-editor" />
 
     <div class="status-strip">
-        <span>@_saveStatus</span>
+        <span class="@(_notice is null ? null : "status-notice")">@(_notice ?? _saveStatus)</span>
         <button type="button" class="status-problems @ProblemTone" disabled="@(Problems.Count == 0)"
                 @onclick="() => _sheet = Sheet.Problems" aria-label="Show problems">
             @StatusText
@@ -211,12 +230,30 @@ else
         <div class="sheet" role="dialog" aria-modal="true" aria-label="Actions">
             <h2 class="sheet-title">@_active?.Name</h2>
             <div class="sheet-list">
+                <button type="button" class="sheet-item" @onclick="() => OpenFindAsync(withReplace: true)">Find and replace</button>
+                <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.Search">Search the project</button>
+                <button type="button" class="sheet-item" @onclick="GoToDefinitionAtCaretAsync">Go to definition</button>
+                <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.GoToLine">Go to line</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.NewFile">New file</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.RenameFile">Rename file</button>
                 <button type="button" class="sheet-item danger" disabled="@(_project.Files.Count <= 1)" @onclick="() => _sheet = Sheet.DeleteFile">Delete file</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.ClearSavedFiles">Delete saved files</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.RenameProject">Rename project</button>
                 <button type="button" class="sheet-item danger" @onclick="() => _sheet = Sheet.DeleteProject">Delete project</button>
+            </div>
+            <div class="sheet-actions">
+                <button type="button" class="btn btn-secondary" @onclick="CloseSheet">Close</button>
+            </div>
+        </div>
+    }
+
+    if (_sheet == Sheet.Search)
+    {
+        <div class="sheet-backdrop" @onclick="CloseSheet"></div>
+        <div class="sheet sheet-tall" role="dialog" aria-modal="true" aria-label="Search the project">
+            <h2 class="sheet-title">Search the project</h2>
+            <div class="sheet-scroll">
+                <ProjectSearchView Project="_project" OnOpen="OpenHitAsync" AutoFocus="true" />
             </div>
             <div class="sheet-actions">
                 <button type="button" class="btn btn-secondary" @onclick="CloseSheet">Close</button>
@@ -279,14 +316,20 @@ else
                Validate="ValidateFileName" OnConfirm="AddFileAsync" OnCancel="CloseSheet" />
     <NameSheet Visible="_sheet == Sheet.RenameFile" Title="Rename file" Label="File name" InitialValue="@(_active?.Name ?? string.Empty)"
                Validate="ValidateFileName" OnConfirm="RenameFileAsync" OnCancel="CloseSheet" />
+    <NameSheet Visible="_sheet == Sheet.GoToLine" Title="Go to line" Label="Line number" InitialValue=""
+               Validate="ValidateLineNumber" ConfirmText="Go" OnConfirm="GoToLineAsync" OnCancel="CloseSheet" />
     <NameSheet Visible="_sheet == Sheet.RenameProject" Title="Rename project" Label="Project name" InitialValue="@_project.Name"
                OnConfirm="RenameProjectAsync" OnCancel="CloseSheet" />
 }
 
 @code {
-    private enum Sheet { None, Actions, NewFile, RenameFile, DeleteFile, RenameProject, DeleteProject, ClearSavedFiles, Problems }
+    private enum Sheet { None, Actions, NewFile, RenameFile, DeleteFile, RenameProject, DeleteProject, ClearSavedFiles, Problems, Search, GoToLine }
 
     private enum Panel { Output, Problems }
+
+    private enum ExplorerView { Files, Search }
+
+    private static readonly TimeSpan NoticeDuration = TimeSpan.FromSeconds(5);
 
     /// <summary>How long typing has to pause before the code is checked again.</summary>
     private const int AnalysisDelayMilliseconds = 350;
@@ -300,6 +343,8 @@ else
     private bool _editorReady;
     private bool _pendingGoToLine;
     private string _saveStatus = "Saved";
+    private string? _notice;
+    private int _noticeVersion;
     private Sheet _sheet;
     private RenderThrottle? _runThrottle;
 
@@ -311,6 +356,8 @@ else
     private ElementReference _panelResizer;
     private ElementReference _caretLabel;
     private KeyboardShortcuts? _shortcuts;
+    private ExplorerView _explorer;
+    private ProjectSearchView? _search;
 
     [Parameter] public string ProjectId { get; set; } = string.Empty;
 
@@ -458,6 +505,13 @@ else
             ["Ctrl+N"] = EventCallback.Factory.Create(this, () => _sheet = Sheet.NewFile),
             ["F2"] = EventCallback.Factory.Create(this, () => _sheet = Sheet.RenameFile),
             ["Ctrl+J"] = EventCallback.Factory.Create(this, TogglePanel),
+            ["Ctrl+F"] = EventCallback.Factory.Create(this, () => OpenFindAsync(withReplace: false)),
+            ["Ctrl+H"] = EventCallback.Factory.Create(this, () => OpenFindAsync(withReplace: true)),
+            ["F3"] = EventCallback.Factory.Create(this, () => FindNextAsync(1)),
+            ["Shift+F3"] = EventCallback.Factory.Create(this, () => FindNextAsync(-1)),
+            ["Ctrl+Shift+F"] = EventCallback.Factory.Create(this, ShowSearchAsync),
+            ["F12"] = EventCallback.Factory.Create(this, GoToDefinitionAtCaretAsync),
+            ["Ctrl+G"] = EventCallback.Factory.Create(this, () => _sheet = Sheet.GoToLine),
         });
         await _shortcuts.StartAsync();
     }
@@ -633,6 +687,106 @@ else
     }
 
     private void TogglePanel() => _panelOpen = !_panelOpen;
+
+    private async Task OpenFindAsync(bool withReplace)
+    {
+        _sheet = Sheet.None;
+        if (_editor is not null)
+        {
+            await _editor.OpenFindAsync(withReplace);
+        }
+    }
+
+    private async Task FindNextAsync(int direction)
+    {
+        if (_editor is not null)
+        {
+            await _editor.FindNextAsync(direction);
+        }
+    }
+
+    /// <summary>Shows the project search in the explorer, or puts the cursor back in it if it's showing.</summary>
+    private async Task ShowSearchAsync()
+    {
+        if (_explorer == ExplorerView.Search && _search is not null)
+        {
+            await _search.FocusAsync();
+        }
+
+        _explorer = ExplorerView.Search;
+    }
+
+    private async Task OpenHitAsync(SearchHit hit)
+    {
+        _sheet = Sheet.None;
+        if (_project?.FindFile(hit.FileName) is not { } file || _editor is null)
+        {
+            return;
+        }
+
+        await SwitchToAsync(file);
+        await _editor.SelectAsync(hit.Line, hit.Column, hit.Length);
+    }
+
+    private async Task GoToDefinitionAtCaretAsync()
+    {
+        _sheet = Sheet.None;
+        if (_editor is not null)
+        {
+            await GoToDefinitionAsync(await _editor.GetCaretAsync());
+        }
+    }
+
+    /// <summary>Opens the file where the name at the caret is declared, with the name selected, or says why it can't.</summary>
+    private async Task GoToDefinitionAsync(int position)
+    {
+        if (_project is null || _active is null || _editor is null)
+        {
+            return;
+        }
+
+        await FlushAsync();
+        var result = await Assist.FindDefinitionAsync(_project.ToSources(), _active.Name, position);
+        if (result.FileName is { } fileName && _project.FindFile(fileName) is { } file)
+        {
+            await SwitchToAsync(file);
+            await _editor.SelectAsync(result.Line, result.Column, result.Length);
+        }
+        else
+        {
+            ShowNotice(result.Message ?? "Couldn't find where that's declared.");
+        }
+    }
+
+    private string? ValidateLineNumber(string text) =>
+        int.TryParse(text, out var line) && line >= 1 && line <= (_active?.Text.Split('\n').Length ?? 1)
+            ? null
+            : $"Enter a line number from 1 to {_active?.Text.Split('\n').Length ?? 1}.";
+
+    private async Task GoToLineAsync(string text)
+    {
+        _sheet = Sheet.None;
+        if (_editor is not null && int.TryParse(text, out var line))
+        {
+            await _editor.GoToLineAsync(line);
+        }
+    }
+
+    /// <summary>A short message in the status bar for a few seconds, such as why Go to definition can't go anywhere.</summary>
+    private void ShowNotice(string message)
+    {
+        _notice = message;
+        var version = ++_noticeVersion;
+        _ = InvokeAsync(async () =>
+        {
+            await Task.Delay(NoticeDuration);
+            if (version == _noticeVersion)
+            {
+                _notice = null;
+                StateHasChanged();
+            }
+        });
+    }
 
     /// <summary>Saving happens as you type; Ctrl+S just doesn't wait for the pause.</summary>
     private async Task SaveNowAsync()

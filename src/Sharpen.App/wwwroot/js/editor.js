@@ -115,6 +115,7 @@
       '<div class="ce-gutter" aria-hidden="true"><div class="ce-gutter-inner"></div></div>' +
       '<div class="ce-body">' +
       '<pre class="ce-highlight" aria-hidden="true"><code></code></pre>' +
+      '<div class="ce-matches" aria-hidden="true"><div class="ce-matches-inner"></div></div>' +
       '<textarea class="ce-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Code"></textarea>' +
       '<span class="ce-measure" aria-hidden="true">00000000000000000000</span>' +
       '<div class="ce-complete" role="listbox" aria-label="Suggestions" hidden></div>' +
@@ -122,7 +123,11 @@
 
     const state = {
       dotnet: dotnet,
+      host: host,
       textarea: host.querySelector('.ce-input'),
+      matches: host.querySelector('.ce-matches-inner'),
+      find: null,
+      definitions: !!(options && options.definitions),
       code: host.querySelector('.ce-highlight code'),
       highlightPre: host.querySelector('.ce-highlight'),
       gutter: host.querySelector('.ce-gutter-inner'),
@@ -153,6 +158,7 @@
     state.onInput = function () {
       render(state);
       showCaret(state);
+      if (isFindOpen(state)) refreshFind(state);
       scheduleNotify(state);
       if (state.suppressComplete) {
         state.suppressComplete = false;
@@ -174,6 +180,12 @@
       filterPopup(state, false);
       showCaret(state);
     };
+    // Ctrl+click on a name goes to where it's declared, as in an IDE.
+    state.onDefinitionClick = function (event) {
+      if (state.definitions && (event.ctrlKey || event.metaKey) && state.dotnet) {
+        state.dotnet.invokeMethodAsync('RequestDefinition', state.textarea.selectionStart).catch(function () { });
+      }
+    };
     state.onCompositionStart = function () { state.composing = true; };
     state.onCompositionEnd = function () { state.composing = false; };
     state.onPopupPointerDown = function (event) { event.preventDefault(); };
@@ -189,6 +201,7 @@
     textarea.addEventListener('click', state.onCaretMoved);
     textarea.addEventListener('keyup', state.onCaretMoved);
     textarea.addEventListener('mouseup', state.onCaretMoved);
+    textarea.addEventListener('click', state.onDefinitionClick);
     textarea.addEventListener('compositionstart', state.onCompositionStart);
     textarea.addEventListener('compositionend', state.onCompositionEnd);
     // Keep the keyboard open while a suggestion is tapped.
@@ -217,6 +230,11 @@
     if (open && event.key === 'Escape') {
       event.preventDefault();
       hidePopup(state);
+      return;
+    }
+    if (event.key === 'Escape' && isFindOpen(state)) {
+      event.preventDefault();
+      closeFind(state);
       return;
     }
     if (event.key === 'Tab') {
@@ -366,6 +384,25 @@
     state.highlightPre.scrollTop = textarea.scrollTop;
     state.highlightPre.scrollLeft = textarea.scrollLeft;
     state.gutter.style.transform = 'translateY(' + (-textarea.scrollTop) + 'px)';
+    state.matches.style.transform = 'translate(' + (-textarea.scrollLeft) + 'px,' + (-textarea.scrollTop) + 'px)';
+  }
+
+  // Scrolls so the text at an offset is in view, about a third of the way down.
+  function reveal(state, offset) {
+    const textarea = state.textarea;
+    const value = textarea.value;
+    const m = metrics(state);
+    const before = value.slice(0, offset);
+    const line = before.split('\n').length - 1;
+    const top = line * m.line;
+    if (top < textarea.scrollTop || top + m.line > textarea.scrollTop + textarea.clientHeight) {
+      textarea.scrollTop = Math.max(0, top - textarea.clientHeight / 3);
+    }
+    const left = visualColumn(before.slice(lineStart(before, before.length))) * m.charWidth;
+    if (left < textarea.scrollLeft || left + m.charWidth * 4 > textarea.scrollLeft + textarea.clientWidth) {
+      textarea.scrollLeft = Math.max(0, left - textarea.clientWidth / 2);
+    }
+    syncScroll(state);
   }
 
   function scheduleNotify(state) {
@@ -418,6 +455,215 @@
       column += lineText[i] === '\t' ? 4 - (column % 4) : 1;
     }
     return column;
+  }
+
+  // ----- Find and replace -----
+  // A small bar in the editor's corner. Matches are marked on a layer between the coloured code and the textarea,
+  // placed with the same measurements as the suggestions, so they line up with the text exactly.
+
+  const MAX_MARKS = 1000;
+
+  function escapeRegExp(text) {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function findBar(state) {
+    if (state.find) return state.find;
+    const bar = document.createElement('div');
+    bar.className = 'ce-find';
+    bar.hidden = true;
+    bar.innerHTML =
+      '<div class="ce-find-row">' +
+      '<input class="ce-find-input" placeholder="Find" aria-label="Find" spellcheck="false" autocomplete="off" autocapitalize="off">' +
+      '<span class="ce-find-count" aria-live="polite"></span>' +
+      '<button type="button" class="ce-find-button" data-action="case" title="Match case" aria-pressed="false">Aa</button>' +
+      '<button type="button" class="ce-find-button" data-action="previous" title="Previous match (Shift+Enter)" aria-label="Previous match">&#8593;</button>' +
+      '<button type="button" class="ce-find-button" data-action="next" title="Next match (Enter)" aria-label="Next match">&#8595;</button>' +
+      '<button type="button" class="ce-find-button" data-action="close" title="Close (Esc)" aria-label="Close">&#10005;</button>' +
+      '</div>' +
+      '<div class="ce-find-row ce-replace-row">' +
+      '<input class="ce-find-input" placeholder="Replace with" aria-label="Replace with" spellcheck="false" autocomplete="off" autocapitalize="off">' +
+      '<button type="button" class="ce-find-button wide" data-action="replace" title="Replace this match (Enter)">Replace</button>' +
+      '<button type="button" class="ce-find-button wide" data-action="replaceAll" title="Replace every match">All</button>' +
+      '</div>';
+    state.host.querySelector('.ce').appendChild(bar);
+
+    const inputs = bar.querySelectorAll('input');
+    const find = { bar: bar, query: inputs[0], replacement: inputs[1], count: bar.querySelector('.ce-find-count'), matchCase: false, current: -1 };
+    state.find = find;
+
+    find.query.addEventListener('input', function () { findStep(state, 1, true); });
+    find.query.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        findStep(state, event.shiftKey ? -1 : 1, false);
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        closeFind(state);
+      }
+    });
+    find.replacement.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        replaceOne(state);
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        closeFind(state);
+      }
+    });
+    bar.addEventListener('click', function (event) {
+      const button = event.target.closest('button');
+      if (!button) return;
+      switch (button.dataset.action) {
+        case 'case':
+          find.matchCase = !find.matchCase;
+          button.setAttribute('aria-pressed', String(find.matchCase));
+          findStep(state, 1, true);
+          break;
+        case 'previous': findStep(state, -1, false); break;
+        case 'next': findStep(state, 1, false); break;
+        case 'replace': replaceOne(state); break;
+        case 'replaceAll': replaceAll(state); break;
+        case 'close': closeFind(state); break;
+      }
+    });
+    return find;
+  }
+
+  function isFindOpen(state) {
+    return !!state.find && !state.find.bar.hidden;
+  }
+
+  function openFind(state, withReplace) {
+    const find = findBar(state);
+    const textarea = state.textarea;
+    const selected = textarea.value.slice(textarea.selectionStart, textarea.selectionEnd);
+    if (selected && selected.indexOf('\n') < 0) find.query.value = selected;
+    find.bar.hidden = false;
+    find.bar.classList.toggle('with-replace', !!withReplace);
+    hidePopup(state);
+    find.query.focus();
+    find.query.select();
+    findStep(state, 1, true);
+  }
+
+  function closeFind(state) {
+    if (!isFindOpen(state)) return;
+    state.find.bar.hidden = true;
+    state.matches.innerHTML = '';
+    state.textarea.focus();
+  }
+
+  function searchPattern(find) {
+    return new RegExp(escapeRegExp(find.query.value), find.matchCase ? 'g' : 'gi');
+  }
+
+  // Where the search text appears, as offsets into the code.
+  function findMatches(state) {
+    const find = state.find;
+    if (!find.query.value) return [];
+    const pattern = searchPattern(find);
+    const found = [];
+    let match;
+    while ((match = pattern.exec(state.textarea.value)) !== null) found.push(match.index);
+    return found;
+  }
+
+  // Selects the next (or previous) match after the selection, wrapping round at the end.
+  // fromStart searches from the start of the selection, so typing in the box grows the same match.
+  function findStep(state, direction, fromStart) {
+    const find = state.find;
+    const textarea = state.textarea;
+    const found = findMatches(state);
+    const length = find.query.value.length;
+    find.current = -1;
+    if (found.length > 0) {
+      const anchor = fromStart || direction < 0 ? textarea.selectionStart : textarea.selectionEnd;
+      let index = -1;
+      if (direction > 0) {
+        index = found.findIndex(function (at) { return at >= anchor; });
+        if (index < 0) index = 0;
+      } else {
+        for (let i = found.length - 1; i >= 0 && index < 0; i--) if (found[i] < anchor) index = i;
+        if (index < 0) index = found.length - 1;
+      }
+      find.current = index;
+      textarea.setSelectionRange(found[index], found[index] + length);
+      reveal(state, found[index]);
+      showCaret(state);
+    }
+    showMatches(state, found, length);
+  }
+
+  // After an edit: marks the matches again, keeping the current one if the selection is still on it.
+  function refreshFind(state) {
+    const find = state.find;
+    const found = findMatches(state);
+    const textarea = state.textarea;
+    const length = find.query.value.length;
+    find.current = textarea.selectionEnd - textarea.selectionStart === length ? found.indexOf(textarea.selectionStart) : -1;
+    showMatches(state, found, length);
+  }
+
+  function showMatches(state, found, length) {
+    const find = state.find;
+    find.count.textContent = !find.query.value ? '' : found.length === 0 ? 'No results'
+      : (find.current >= 0 ? (find.current + 1) + ' of ' : '') + found.length;
+    const m = metrics(state);
+    const value = state.textarea.value;
+    let html = '';
+    let line = 0;
+    let start = 0;
+    let nextBreak = value.indexOf('\n');
+    const shown = Math.min(found.length, MAX_MARKS);
+    for (let i = 0; i < shown; i++) {
+      const at = found[i];
+      while (nextBreak !== -1 && nextBreak < at) {
+        line++;
+        start = nextBreak + 1;
+        nextBreak = value.indexOf('\n', start);
+      }
+      const column = visualColumn(value.slice(start, at));
+      const width = Math.max(1, visualColumn(value.slice(start, at + length)) - column) * m.charWidth;
+      html += '<span class="ce-mark' + (i === find.current ? ' current' : '') + '" style="left:' + (m.padLeft + column * m.charWidth) +
+        'px;top:' + (m.padTop + line * m.line) + 'px;width:' + width + 'px;height:' + m.line + 'px"></span>';
+    }
+    state.matches.innerHTML = html;
+  }
+
+  function replaceOne(state) {
+    const find = state.find;
+    const textarea = state.textarea;
+    if (textarea.readOnly || !find.query.value) return;
+    const selected = textarea.value.slice(textarea.selectionStart, textarea.selectionEnd);
+    const query = find.query.value;
+    const onMatch = find.matchCase ? selected === query : selected.toLowerCase() === query.toLowerCase();
+    if (onMatch) {
+      state.suppressComplete = true;
+      insertText(textarea, find.replacement.value);
+      find.replacement.focus();
+    }
+    findStep(state, 1, false);
+  }
+
+  // Every match at once, as a single edit that one undo takes back.
+  function replaceAll(state) {
+    const find = state.find;
+    const textarea = state.textarea;
+    if (textarea.readOnly || !find.query.value) return;
+    const count = findMatches(state).length;
+    if (count === 0) return;
+    const scrollTop = textarea.scrollTop;
+    const replaced = textarea.value.replace(searchPattern(find), function () { return find.replacement.value; });
+    state.suppressComplete = true;
+    textarea.setSelectionRange(0, textarea.value.length);
+    insertText(textarea, replaced);
+    textarea.setSelectionRange(0, 0);
+    textarea.scrollTop = scrollTop;
+    syncScroll(state);
+    find.replacement.focus();
+    refreshFind(state);
+    find.count.textContent = 'Replaced ' + count;
   }
 
   // ----- Suggestions -----
@@ -583,6 +829,7 @@
       state.dirty = false;
       render(state);
       showCaret(state);
+      if (isFindOpen(state)) refreshFind(state);
     },
 
     getText: function (host) {
@@ -607,6 +854,38 @@
       textarea.focus();
       const caret = Math.max(0, Math.min(textarea.value.length, textarea.selectionStart + delta));
       textarea.setSelectionRange(caret, caret);
+    },
+
+    caret: function (host) {
+      return get(host).textarea.selectionStart;
+    },
+
+    // Selects text by its 1-based line and column, scrolling it into view.
+    select: function (host, line, column, length) {
+      const state = get(host);
+      const textarea = state.textarea;
+      const lines = textarea.value.split('\n');
+      const target = Math.max(1, Math.min(lines.length, line));
+      let offset = 0;
+      for (let i = 0; i < target - 1; i++) offset += lines[i].length + 1;
+      const start = offset + Math.max(0, Math.min(lines[target - 1].length, column - 1));
+      textarea.focus();
+      textarea.setSelectionRange(start, Math.min(offset + lines[target - 1].length, start + Math.max(0, length)));
+      reveal(state, start);
+      showCaret(state);
+    },
+
+    find: function (host, withReplace) {
+      openFind(get(host), withReplace);
+    },
+
+    findNext: function (host, direction) {
+      const state = get(host);
+      if (isFindOpen(state)) {
+        findStep(state, direction, false);
+      } else {
+        openFind(state, false);
+      }
     },
 
     goToLine: function (host, line) {
@@ -674,6 +953,7 @@
       textarea.removeEventListener('click', state.onCaretMoved);
       textarea.removeEventListener('keyup', state.onCaretMoved);
       textarea.removeEventListener('mouseup', state.onCaretMoved);
+      textarea.removeEventListener('click', state.onDefinitionClick);
       textarea.removeEventListener('compositionstart', state.onCompositionStart);
       textarea.removeEventListener('compositionend', state.onCompositionEnd);
       state.popup.removeEventListener('pointerdown', state.onPopupPointerDown);
@@ -720,6 +1000,7 @@
         state.markersChanged = true;
         render(state);
         positionPopup(state);
+        if (isFindOpen(state)) refreshFind(state);
       });
     }
   };

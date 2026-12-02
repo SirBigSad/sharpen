@@ -1,0 +1,84 @@
+@* Search every file of a project, code and data, and jump to a match. *@
+<div class="project-search">
+    <label class="search-box">
+        <Icon Name="search" Size="16" Class="muted" />
+        <input type="search" class="search-input" placeholder="Search the project" aria-label="Search the project" @ref="_input"
+               value="@_query" @oninput="OnQueryChanged" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        <button type="button" class="match-case @(_matchCase ? "on" : null)" title="Match case" aria-pressed="@(_matchCase ? "true" : "false")"
+                @onclick="ToggleMatchCase">Aa</button>
+    </label>
+
+    @if (_query.Length > 0)
+    {
+        <p class="muted small search-summary" role="status">@Summary</p>
+        <div class="search-hits">
+            @foreach (var file in _hits.GroupBy(h => h.FileName))
+            {
+                <div class="hit-file">@file.Key <span class="muted">@file.Count()</span></div>
+                foreach (var hit in file)
+                {
+                    var (before, match, after) = Split(hit);
+                    <button type="button" class="hit" @onclick="() => OnOpen.InvokeAsync(hit)">
+                        <span class="hit-line">@hit.Line</span>
+                        <span class="hit-text">@before<mark>@match</mark>@after</span>
+                    </button>
+                }
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private ElementReference _input;
+    private string _query = string.Empty;
+    private bool _matchCase;
+    private IReadOnlyList<SearchHit> _hits = [];
+
+    [Parameter, EditorRequired] public CodeProject Project { get; set; } = default!;
+
+    [Parameter] public EventCallback<SearchHit> OnOpen { get; set; }
+
+    [Parameter] public bool AutoFocus { get; set; }
+
+    private string Summary => _hits.Count switch
+    {
+        0 => "No matches.",
+        ProjectSearch.MaxHits => $"The first {ProjectSearch.MaxHits} matches.",
+        _ => $"{Display.Plural(_hits.Count, "match", "matches")} in {Display.Plural(_hits.Select(h => h.FileName).Distinct().Count(), "file")}.",
+    };
+
+    public ValueTask FocusAsync() => _input.FocusAsync();
+
+    protected override void OnParametersSet() => Search();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && AutoFocus)
+        {
+            await FocusAsync();
+        }
+    }
+
+    private void OnQueryChanged(ChangeEventArgs e)
+    {
+        _query = e.Value?.ToString() ?? string.Empty;
+        Search();
+    }
+
+    private void ToggleMatchCase()
+    {
+        _matchCase = !_matchCase;
+        Search();
+    }
+
+    private void Search() => _hits = ProjectSearch.Find(Project, _query, _matchCase);
+
+    /// <summary>The matched line around the match, without its indentation unless the match is in it.</summary>
+    private static (string Before, string Match, string After) Split(SearchHit hit)
+    {
+        var text = hit.LineText;
+        var start = hit.Column - 1;
+        var indent = Math.Min(text.Length - text.TrimStart().Length, start);
+        return (text[indent..start], text.Substring(start, hit.Length), text[(start + hit.Length)..]);
+    }
+}

@@ -24,6 +24,9 @@
     /// <summary>The starting language (see <see cref="EditorLanguage"/>). Use <see cref="SetLanguageAsync"/> to change it.</summary>
     [Parameter] public string Language { get; set; } = EditorLanguage.CSharp;
 
+    /// <summary>Ctrl+click on a name asks for its definition, with the caret's offset in the text. Leave unset to turn it off.</summary>
+    [Parameter] public EventCallback<int> OnDefinitionRequested { get; set; }
+
     /// <summary>
     /// Supplies suggestions for the text and caret position as the user types. Leave unset to turn suggestions off.
     /// Called on the UI thread; do the work in the background and honour the token, because a newer request cancels it.
@@ -41,7 +44,7 @@
         if (firstRender)
         {
             _self = DotNetObjectReference.Create(this);
-            await JS.InvokeVoidAsync("Sharpen.editor.create", _host, _self, Text, new { readOnly = ReadOnly, completions = Completions is not null, language = Language });
+            await JS.InvokeVoidAsync("Sharpen.editor.create", _host, _self, Text, new { readOnly = ReadOnly, completions = Completions is not null, language = Language, definitions = OnDefinitionRequested.HasDelegate });
             _ready = true;
             _created.TrySetResult();
         }
@@ -49,6 +52,9 @@
 
     [JSInvokable]
     public Task OnTextChanged(string text) => TextChanged.InvokeAsync(text);
+
+    [JSInvokable]
+    public Task RequestDefinition(int caret) => OnDefinitionRequested.InvokeAsync(caret);
 
     [JSInvokable]
     public async Task<SuggestionList?> RequestCompletions(string text, int caret)
@@ -105,6 +111,22 @@
             await JS.InvokeVoidAsync("Sharpen.editor.setText", _host, text);
         }
     }
+
+    /// <summary>The caret's offset in the text.</summary>
+    public async ValueTask<int> GetCaretAsync() =>
+        _ready ? await JS.InvokeAsync<int>("Sharpen.editor.caret", _host) : 0;
+
+    /// <summary>Selects text by its 1-based line and column, and scrolls it into view.</summary>
+    public ValueTask SelectAsync(int line, int column, int length) =>
+        _ready ? JS.InvokeVoidAsync("Sharpen.editor.select", _host, line, column, length) : ValueTask.CompletedTask;
+
+    /// <summary>Opens the find bar, with the replace box too if asked, searching for the selected text.</summary>
+    public ValueTask OpenFindAsync(bool withReplace) =>
+        _ready ? JS.InvokeVoidAsync("Sharpen.editor.find", _host, withReplace) : ValueTask.CompletedTask;
+
+    /// <summary>Moves to the next match (1) or the previous one (-1), opening the find bar if it's closed.</summary>
+    public ValueTask FindNextAsync(int direction) =>
+        _ready ? JS.InvokeVoidAsync("Sharpen.editor.findNext", _host, direction) : ValueTask.CompletedTask;
 
     public async ValueTask SetLanguageAsync(string language)
     {
