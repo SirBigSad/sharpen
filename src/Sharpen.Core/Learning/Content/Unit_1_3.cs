@@ -10,6 +10,11 @@ internal static class Unit_1_3
         IntegerTypes(),
         FloatingPointAndDecimal(),
         ChoosingANumberType(),
+        Booleans(),
+        CharactersAndUnicode(),
+        StringBasics(),
+        VarAndTypeInference(),
+        ConstantsAndLiterals(),
     ];
 
     private static LessonContent WhatAVariableIs() => new()
@@ -1985,6 +1990,2056 @@ internal static class Unit_1_3
             new RecapCard("1.3.5.c2", "Why avoid uint for values that can't be negative?", "Going below zero wraps it round to over 4 billion, silently. An int goes negative, which is easy to spot and check."),
             new RecapCard("1.3.5.c3", "When do byte and short help?", "When storing huge numbers of values, like big arrays, files or images, or to match a format. For single variables, use int."),
             new RecapCard("1.3.5.c4", "Range vs precision", "Range is how big a number can get; precision is how many digits it keeps. A float reaches about 10^38 but keeps only about 7 digits."),
+        ],
+    };
+
+    private static LessonContent Booleans() => new()
+    {
+        LessonId = "1.3.6",
+        Concept = """
+            A **bool** holds one of exactly two values: `true` or `false`. It's the type for yes-or-no facts. Is the hero alive? Does she have the key? Is it night? Is the quest done? The name comes from George Boole, a mathematician who worked out an algebra of true and false in the 1800s.
+
+            Think of the lever beside a dungeon door. It's either up or down. There's no "a bit up", and there's no number on it. A bool is that lever.
+
+            ```
+            bool isAlive = true;
+            bool hasKey = false;
+            ```
+
+            **The rules:**
+
+            - The values are the keywords `true` and `false`, in lower case. `True` is just an unknown name, so it's **CS0103**.
+            - A bool prints as `True` or `False`, with a capital letter: `Console.WriteLine(hasKey);` prints `False`. That's the bool's text form, not the keyword.
+            - Numbers aren't bools. In some languages 0 means false and 1 means true, but not in C#. `bool isAlive = 1;` is **CS0029: Cannot implicitly convert type 'int' to 'bool'**. Text isn't a bool either, even text that says true: `bool hasKey = "true";` is CS0029 too.
+
+            **Name bools as questions.** Start with `is`, `has`, `can` or `should`: `isAlive`, `hasKey`, `canFly`, `shouldAutosave`. Then the code reads like English. A bool called `key` or `status` makes the reader guess what true means.
+
+            **Comparisons make bools.** Most bools aren't typed in as `true` or `false`. They're answers to questions your code asks:
+
+            ```
+            bool isAlive = health > 0;
+            bool isLowHealth = health < 20;
+            bool isMaxLevel = level == 60;
+            ```
+
+            `>` means "greater than", `<` means "less than", and `==`, with two equals signs, asks "are these equal?". C# works out the answer and stores it. Lesson 1.4.6 covers all six comparison operators.
+
+            **Careful: `=` stores, `==` compares.** `bool isDefeated = health = 0;` doesn't compare anything. It stores 0 in `health`, then tries to put that int into a bool, which is CS0029 again.
+
+            **A bool holds an answer, not a question.** `bool isAlive = health > 0;` works the answer out once, on that line. If `health` changes later, `isAlive` doesn't update itself. When you need a fresh answer, work it out again.
+
+            **Flipping with `!`.** The `!` operator, read "not", turns true into false and false into true. `isNight = !isNight;` flips a bool. Lesson 1.4.7 adds its partners, `&&` (and) and `||` (or).
+
+            **What bools are for.** Decisions. In unit 1.7, `if (isAlive)` runs code only while the hero is alive, and in unit 1.8, loops keep going while a bool stays true. Every choice a game makes comes down to a bool.
+
+            **Common errors:**
+
+            - **CS0103**: `True` or `TRUE` instead of `true`.
+            - **CS0029**: a number or a string where a bool should be, or `=` where you meant `==`.
+            - **CS0246**: `Bool` with a capital B isn't a type. The keyword is `bool`.
+            """,
+        UnderTheHood = """
+            The keyword `bool` is an alias for the .NET type `System.Boolean`, so `Boolean isAlive = true;` works too. A bool's text form comes from `bool.TrueString` and `bool.FalseString`, which are `"True"` and `"False"`. That's why the printed value and the keyword differ in case.
+
+            A bool needs only one bit, but it takes a whole byte: `sizeof(bool)` is 1. Memory is addressed in bytes, so a byte is the smallest piece a processor can read or write by itself. When you need thousands of flags, `System.Collections.BitArray` and flags enums (lesson 1.14.3) pack eight into a byte.
+
+            In the compiled IL, a bool is a number after all: `true` is loaded as 1 and `false` as 0. A comparison is a single instruction that leaves 1 or 0 behind. With `health` in local slot 0, `bool isAlive = health > 0;` compiles to:
+
+            ```
+            ldloc.0     // load health
+            ldc.i4.0    // load 0
+            cgt         // compare greater than: 1 if health > 0, otherwise 0
+            stloc.1     // store the answer in isAlive
+            ```
+
+            `<` uses `clt` and `==` uses `ceq`. And `!isNight` compiles to "is it equal to 0?": load the bool, load 0, `ceq`. If the bool was 0, the answer is 1.
+
+            So if the runtime stores bools as numbers anyway, why does C# refuse `bool isAlive = 1;`? To catch bugs. In C, `if (health = 0)` compiles, quietly sets health to zero and treats the result as false. C# turns that classic mistake into a compile error, because an int is never a bool.
+
+            Fields of type bool (unit 2.1) start out as `false` if you don't set them. Local variables, as lesson 1.3.2 showed, must be given a value before they're read.
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "Flags on a character sheet",
+                """
+                bool isAlive = true;
+                bool hasKey = false;
+                bool canFly = false;
+
+                Console.WriteLine("Alive: " + isAlive);
+                Console.WriteLine("Has the key: " + hasKey);
+                Console.WriteLine("Can fly: " + canFly);
+
+                hasKey = true;
+                Console.WriteLine("Has the key: " + hasKey);
+                """,
+                """
+                Three bools, each answering one question about the hero.
+
+                - Joining a bool to text with `+` uses its text form, so the first three lines print `Alive: True`, `Has the key: False` and `Can fly: False`.
+                - `hasKey = true;` is an ordinary assignment. The hero has found the key, so the last line prints `Has the key: True`.
+
+                Notice how the names read: "has key: true" needs no explaining. Try renaming `canFly` to `flight` and see how much less it tells you.
+                """),
+            new WorkedExample(
+                "Questions with yes-or-no answers",
+                """
+                int health = 12;
+                int damage = 15;
+                int level = 60;
+
+                bool survivesHit = health > damage;
+                bool isLowHealth = health < 20;
+                bool isMaxLevel = level == 60;
+
+                Console.WriteLine("Survives the hit: " + survivesHit);
+                Console.WriteLine("Low health: " + isLowHealth);
+                Console.WriteLine("At max level: " + isMaxLevel);
+                """,
+                """
+                None of these bools is typed in as true or false. Each one is the answer to a comparison.
+
+                - `health > damage` asks "is 12 greater than 15?". No, so `survivesHit` is false.
+                - `health < 20` asks "is 12 less than 20?". Yes, so `isLowHealth` is true.
+                - `level == 60` asks "is level equal to 60?". Yes, so `isMaxLevel` is true.
+
+                It prints `Survives the hit: False`, `Low health: True` and `At max level: True`. Change `health` to 40 and predict all three lines before you run it.
+                """),
+            new WorkedExample(
+                "Flip it with !",
+                """
+                bool isNight = false;
+                Console.WriteLine("Night: " + isNight);
+
+                isNight = !isNight;
+                Console.WriteLine("Night: " + isNight);
+
+                isNight = !isNight;
+                Console.WriteLine("Night: " + isNight);
+                """,
+                """
+                A day-and-night switch, flipped twice.
+
+                - `!isNight` means "not isNight". When isNight is false, `!isNight` is true, and the assignment stores that.
+                - The second flip turns it back.
+
+                It prints `Night: False`, `Night: True` and `Night: False`. A line like `isNight = !isNight;` is called a **toggle**, and you'll use it for anything that switches on and off: torches, doors, sound.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                bool hasMap = true;
+                Console.WriteLine(hasMap);
+                """,
+                "What does this print?",
+                ["True", "true", "1", "hasMap"],
+                0,
+                "A bool's text form starts with a capital letter, even though the keyword doesn't."),
+            new PredictQuestion(
+                """
+                int gold = 30;
+                int price = 45;
+                bool tooExpensive = price > gold;
+                Console.WriteLine(tooExpensive);
+                """,
+                "What does this print?",
+                ["True", "False", "15", "An error, because a comparison can't be stored"],
+                0,
+                "45 > 30 is true, and the answer is stored in tooExpensive like any other value."),
+            new PredictQuestion(
+                """
+                bool hasKey = 1;
+                Console.WriteLine(hasKey);
+                """,
+                "What happens?",
+                ["Error CS0029: an int can't be converted to a bool", "It prints True", "It prints 1", "It prints False"],
+                0,
+                "In C#, numbers and truth values are different types. Write true or false."),
+            new PredictQuestion(
+                """
+                int health = 10;
+                bool isAlive = health > 0;
+                health = health - 25;
+                Console.WriteLine(isAlive);
+                """,
+                "What does this print?",
+                ["True", "False", "-15", "An error"],
+                0,
+                "isAlive was worked out when health was 10. Changing health afterwards doesn't update it."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "1.3.6.e1",
+                Tier = ExerciseTier.Core,
+                Title = "Your first bool",
+                Prompt = "Declare `bool isAlive = true;`, then print it. Notice how it's printed.",
+                StarterCode = "// Declare isAlive, then print it.\n",
+                ExpectedOutput = "True",
+                MustContain = ["bool isAlive = true;", "WriteLine(isAlive)"],
+                MustNotContain = ["\"True\""],
+                Hint = "Two lines: the declaration, then Console.WriteLine(isAlive);",
+                Solution = """
+                    bool isAlive = true;
+                    Console.WriteLine(isAlive);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.6.e2",
+                Tier = ExerciseTier.Core,
+                Title = "Lower case only",
+                Prompt = "The compiler says **CS0103: The name 'True' does not exist in the current context**. Fix the value so the program prints `Has the key: True`.",
+                StarterCode = """
+                    bool hasKey = True;
+                    Console.WriteLine("Has the key: " + hasKey);
+                    """,
+                ExpectedOutput = "Has the key: True",
+                MustContain = ["bool hasKey = true;"],
+                Hint = "C# keywords are all lower case. True with a capital T is only how a bool looks when it's printed.",
+                Solution = """
+                    bool hasKey = true;
+                    Console.WriteLine("Has the key: " + hasKey);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.6.e3",
+                Tier = ExerciseTier.Core,
+                Title = "Not a number",
+                Prompt = "The compiler says **CS0029: Cannot implicitly convert type 'int' to 'bool'**. The hero isn't poisoned. Replace the 0 with the right bool value so it prints `Poisoned: False`.",
+                StarterCode = """
+                    bool isPoisoned = 0;
+                    Console.WriteLine("Poisoned: " + isPoisoned);
+                    """,
+                ExpectedOutput = "Poisoned: False",
+                MustContain = ["bool isPoisoned = false;"],
+                Hint = "In C#, 0 is a number, not false. Use the keyword.",
+                Solution = """
+                    bool isPoisoned = false;
+                    Console.WriteLine("Poisoned: " + isPoisoned);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.6.e4",
+                Tier = ExerciseTier.Core,
+                Title = "Store the answer",
+                Prompt = "A troll swings for 30 damage, and the hero has 25 health. Declare `bool survives = health > damage;`, then print `Survives: ` followed by it.",
+                StarterCode = """
+                    int health = 25;
+                    int damage = 30;
+                    // Store whether health is greater than damage in survives, then print it.
+                    """,
+                ExpectedOutput = "Survives: False",
+                MustContain = ["health > damage"],
+                MustNotContain = ["false", "False"],
+                Hint = "C# works out health > damage, which gives a bool, and stores it. Then join \"Survives: \" and survives with +.",
+                Solution = """
+                    int health = 25;
+                    int damage = 30;
+                    bool survives = health > damage;
+                    Console.WriteLine("Survives: " + survives);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.6.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "Flip the torch",
+                Prompt = "Flip `torchLit` with `torchLit = !torchLit;`, then print `Torch lit: ` and its new value, so the program prints two lines.",
+                StarterCode = """
+                    bool torchLit = false;
+                    Console.WriteLine("Torch lit: " + torchLit);
+                    // Flip torchLit with ! and print it again.
+                    """,
+                ExpectedOutput = "Torch lit: False\nTorch lit: True",
+                MustContain = ["torchLit = !torchLit;"],
+                MustNotContain = ["torchLit = true"],
+                Hint = "! turns false into true. After flipping, print the same message again.",
+                Solution = """
+                    bool torchLit = false;
+                    Console.WriteLine("Torch lit: " + torchLit);
+                    torchLit = !torchLit;
+                    Console.WriteLine("Torch lit: " + torchLit);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.6.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "Three questions",
+                Prompt = "Store three answers in bools, using `>`, `<` and `==`: `isVeteran` (level is greater than 10), `isShortOfGold` (gold is less than potionPrice) and `isLevelEight` (level equals 8). Print them as `Veteran: False`, `Short of gold: True` and `Level eight: True`, without typing true or false anywhere.",
+                StarterCode = """
+                    int level = 8;
+                    int gold = 40;
+                    int potionPrice = 50;
+                    // Store and print the three answers.
+                    """,
+                ExpectedOutput = "Veteran: False\nShort of gold: True\nLevel eight: True",
+                MustContain = ["level > 10", "gold < potionPrice", "level == 8"],
+                MustNotContain = ["true", "false", "True", "False"],
+                Hint = "Each bool gets a comparison: bool isVeteran = level > 10; and so on. Asking \"equals\" takes two equals signs.",
+                Solution = """
+                    int level = 8;
+                    int gold = 40;
+                    int potionPrice = 50;
+
+                    bool isVeteran = level > 10;
+                    bool isShortOfGold = gold < potionPrice;
+                    bool isLevelEight = level == 8;
+
+                    Console.WriteLine("Veteran: " + isVeteran);
+                    Console.WriteLine("Short of gold: " + isShortOfGold);
+                    Console.WriteLine("Level eight: " + isLevelEight);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.6.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "Compare, don't store",
+                Prompt = "The compiler says **CS0029: Cannot implicitly convert type 'int' to 'bool'**. The second line was meant to ask whether health equals 0, but `=` stores instead of comparing. Fix it so the program prints `Defeated: True`.",
+                StarterCode = """
+                    int health = 0;
+                    bool isDefeated = health = 0;
+                    Console.WriteLine("Defeated: " + isDefeated);
+                    """,
+                ExpectedOutput = "Defeated: True",
+                MustContain = ["health == 0"],
+                Hint = "One equals sign stores. Two compare.",
+                Solution = """
+                    int health = 0;
+                    bool isDefeated = health == 0;
+                    Console.WriteLine("Defeated: " + isDefeated);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.6.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "Still standing?",
+                Prompt = "A wolf with 18 health takes three hits, and the last one should finish it. But the program prints `Wolf standing: True` three times. Make `isStanding` tell the truth after every hit, so it prints `True`, `True`, then `False`, without typing true or false anywhere.",
+                StarterCode = """
+                    int wolfHealth = 18;
+                    bool isStanding = wolfHealth > 0;
+
+                    wolfHealth = wolfHealth - 7;
+                    Console.WriteLine("Wolf standing: " + isStanding);
+
+                    wolfHealth = wolfHealth - 6;
+                    Console.WriteLine("Wolf standing: " + isStanding);
+
+                    wolfHealth = wolfHealth - 9;
+                    Console.WriteLine("Wolf standing: " + isStanding);
+                    """,
+                ExpectedOutput = "Wolf standing: True\nWolf standing: True\nWolf standing: False",
+                MustContain = ["wolfHealth > 0"],
+                MustNotContain = ["true", "false", "True", "False"],
+                Hint = "A bool stores an answer, not a question. Each time wolfHealth changes, the old answer may be out of date, so ask the question again before printing.",
+                Solution = """
+                    int wolfHealth = 18;
+                    bool isStanding = wolfHealth > 0;
+
+                    wolfHealth = wolfHealth - 7;
+                    isStanding = wolfHealth > 0;
+                    Console.WriteLine("Wolf standing: " + isStanding);
+
+                    wolfHealth = wolfHealth - 6;
+                    isStanding = wolfHealth > 0;
+                    Console.WriteLine("Wolf standing: " + isStanding);
+
+                    wolfHealth = wolfHealth - 9;
+                    isStanding = wolfHealth > 0;
+                    Console.WriteLine("Wolf standing: " + isStanding);
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "1.3.6.d1",
+                Prompt = "Should print `Cursed: False`. The compiler says **CS0029: Cannot implicitly convert type 'string' to 'bool'**.",
+                BrokenCode = """
+                    bool isCursed = "false";
+                    Console.WriteLine("Cursed: " + isCursed);
+                    """,
+                ExpectedOutput = "Cursed: False",
+                Hint = "\"false\" in quotes is text. The bool value has no quotes.",
+                Solution = """
+                    bool isCursed = false;
+                    Console.WriteLine("Cursed: " + isCursed);
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.3.6.d2",
+                Prompt = "Should print `Can swim: True`. The compiler says **CS0246: The type or namespace name 'Bool' could not be found (are you missing a using directive or an assembly reference?)**.",
+                BrokenCode = """
+                    Bool canSwim = true;
+                    Console.WriteLine("Can swim: " + canSwim);
+                    """,
+                ExpectedOutput = "Can swim: True",
+                Hint = "The type's keyword is all lower case, like int and string.",
+                Solution = """
+                    bool canSwim = true;
+                    Console.WriteLine("Can swim: " + canSwim);
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "Which values can a bool hold?",
+                null,
+                ["Only true and false", "Any whole number", "true, false and maybe", "0 and 1"],
+                0,
+                "Exactly two values. C# doesn't treat 0 and 1 as bools."),
+            new QuizQuestion(
+                "What does `Console.WriteLine(false);` print?",
+                null,
+                ["False", "false", "0", "no"],
+                0,
+                "A bool's text form is capitalised: True or False."),
+            new QuizQuestion(
+                "Why does `bool isAlive = 1;` fail?",
+                null,
+                ["C# doesn't treat numbers as bools, so it's CS0029", "1 must be written as one", "A bool can be declared but never given a value", "isAlive is a keyword"],
+                0,
+                "An int is never a bool. Write true or false, or a comparison like health > 0."),
+            new QuizQuestion(
+                "What does `bool isLow = health < 20;` store when health is 35?",
+                null,
+                ["false", "true", "15", "The text health < 20"],
+                0,
+                "35 isn't less than 20, so the comparison's answer is false."),
+            new QuizQuestion(
+                "Which is the best name for a bool?",
+                null,
+                ["hasKey", "key", "keyNumber", "k"],
+                0,
+                "Starting with is, has or can turns the name into a yes-or-no question, so true and false read naturally."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("1.3.6.c1", "What is a bool?", "A type with just two values, true and false, written in lower case. It answers a yes-or-no question."),
+            new RecapCard("1.3.6.c2", "How does a bool print?", "As True or False, with a capital letter, even though the keywords are true and false."),
+            new RecapCard("1.3.6.c3", "Where do bools usually come from?", "Comparisons. health > 0 works out to true or false, and you can store the answer: bool isAlive = health > 0;"),
+            new RecapCard("1.3.6.c4", "Does a bool update when the values it came from change?", "No. It stores the answer from the moment it was worked out. Work it out again when you need a fresh one."),
+            new RecapCard("1.3.6.c5", "What does ! do?", "It flips a bool: !true is false. isNight = !isNight; toggles it."),
+        ],
+    };
+
+    private static LessonContent CharactersAndUnicode() => new()
+    {
+        LessonId = "1.3.7",
+        Concept = """
+            A **char** holds a single character: one letter, digit, symbol or space. You write a char in single quotes: `'A'`, `'7'`, `'?'`, `' '`.
+
+            ```
+            char grade = 'S';
+            char exitDirection = 'N';
+            ```
+
+            Think of the tiles in a word game. Each tile holds one letter. A string, which lesson 1.3.8 covers, is a row of tiles; a char is one tile.
+
+            **Single quotes for a char, double quotes for a string.** `'A'` is a char. `"A"` is a string that happens to hold one character. They're different types, so `char grade = "A";` is **CS0029: Cannot implicitly convert type 'string' to 'char'**.
+
+            **Exactly one character.** `'AB'` is **CS1012: Too many characters in character literal**, and `''` is **CS1011: Empty character literal**. If you need more than one character, you need a string.
+
+            **Escape sequences.** A few characters can't be typed between the quotes as they are, so they're written with a backslash in front:
+
+            - `'\''` is a single quote.
+            - `'\\'` is a backslash.
+            - `'\n'` is a new line.
+            - `'\t'` is a tab.
+
+            Each one is still a single char. Lesson 1.6.6 covers escape sequences in full.
+
+            **Every character is a number.** Computers only store numbers, so every character has a code. **Unicode** is the worldwide standard that gives every character in every writing system its own number, called a **code point**, written like U+0041. Its first 128 codes match the older **ASCII** standard: `'A'` is 65, `'a'` is 97, `'0'` is 48 and a space is 32.
+
+            - A char turns into an int by itself: `int code = 'A';` stores 65.
+            - You can write any character by its code, with `\u` and four hex digits (lesson 1.3.10 explains hex): `'\u00E9'` is é.
+            - The digit `'7'` is a character, not the number 7. Its code is 55.
+
+            **The + trap.** `'A' + 'B'` isn't "AB". C# has no way to add two chars, so it turns both into ints and adds those: 65 + 66 is 131. To join characters into text, start with a string: `"" + 'A' + 'B'` is "AB", and `"Grade: " + grade` is "Grade: S".
+
+            **A char has 16 bits.** That gives it 65,536 possible values, from U+0000 to U+FFFF, which covers almost every character in everyday use: Latin, Greek, Cyrillic, Arabic, Chinese and many more. But Unicode has room for over a million code points. Characters above U+FFFF, including most emoji, take two chars, so they can't fit in one char literal. Lesson 1.12.11 explains how text is encoded.
+
+            **Common errors:**
+
+            - **CS0029**: double quotes around a char.
+            - **CS1012** and **CS1011**: too many characters between single quotes, or none.
+            - No error at all for `'A' + 'B'`. That's what makes it a trap.
+            """,
+        UnderTheHood = """
+            The keyword `char` is an alias for `System.Char`. A char is an unsigned 16-bit number taking 2 bytes (`sizeof(char)` is 2), so `char.MinValue` has code 0 and `char.MaxValue` has code 65,535.
+
+            What a char really holds is a **UTF-16 code unit**. UTF-16 is how .NET keeps text in memory: every code point up to U+FFFF is one 16-bit unit, and every code point above that is split into two units called a **surrogate pair**. The first unit comes from the range U+D800 to U+DBFF and the second from U+DC00 to U+DFFF. Those ranges are set aside for exactly this job, so no real character uses them on its own. That's why an emoji can't fit in one char, and why it counts as 2 in a string's length. When you need a whole code point in one value, .NET has `System.Text.Rune`.
+
+            In the compiled IL, a char literal is just its number. `char grade = 'S';` loads the constant 83 and stores it. Nothing in those bits says "this is a letter". The type is what tells C# how to treat it: `Console.WriteLine` has one version for chars, which writes the character, and another for ints, which writes digits.
+
+            `'A' + 'B'` becomes an int for the same reason `byte + byte` does (lesson 1.3.3): C# only defines `+` for int and the wider number types, and the IL evaluation stack works in 32-bit values anyway. A char converts to int and the wider number types without a cast, because every char code fits in them. Going the other way needs a cast (lesson 1.5.2), because most ints aren't valid char codes.
+
+            Whether a character shows up properly is a separate question: that's down to the font. A character the font doesn't have usually appears as an empty box, even though the program holds exactly the right code.
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "Characters and their codes",
+                """
+                char rank = 'A';
+                char digit = '7';
+                char space = ' ';
+
+                int rankCode = rank;
+                int digitCode = digit;
+                int spaceCode = space;
+
+                Console.WriteLine(rank + " is " + rankCode);
+                Console.WriteLine(digit + " is " + digitCode);
+                Console.WriteLine("[" + space + "] is " + spaceCode);
+                """,
+                """
+                Every char has a number behind it.
+
+                - `int rankCode = rank;` copies the char into an int, which gives its code. No conversion code is needed, because every char fits in an int.
+                - In `rank + " is " + rankCode`, the string in the middle means `+` joins text, so the char appears as a letter and the int as digits.
+
+                It prints `A is 65`, `7 is 55` and `[ ] is 32`. The brackets just make the space visible. Notice that the character `'7'` has the code 55, not 7. Try `'a'` and `'Z'` too.
+                """),
+            new WorkedExample(
+                "The + trap",
+                """
+                char first = 'O';
+                char second = 'K';
+
+                Console.WriteLine(first + second);
+                Console.WriteLine("" + first + second);
+                Console.WriteLine("Signal: " + first + second);
+                """,
+                """
+                Three lines that look alike but do different things.
+
+                1. `first + second` adds two chars. There's no + for chars, so they become ints: 79 + 75. It prints `154`.
+                2. `"" + first` starts with a string, so `+` joins: `"O"`, then `"OK"`. It prints `OK`.
+                3. Starting with `"Signal: "` works the same way. It prints `Signal: OK`.
+
+                The rule: once the left-hand side is a string, `+` joins. Before that, chars are numbers.
+                """),
+            new WorkedExample(
+                "Writing characters by their codes",
+                """
+                char aCircumflex = '\u00E2';
+                char sigma = '\u03A3';
+                char quote = '\'';
+                char backslash = '\\';
+
+                Console.WriteLine("The town of Mirev" + aCircumflex + "l");
+                Console.WriteLine("Rune of binding: " + sigma);
+                Console.WriteLine("Quote: " + quote);
+                Console.WriteLine("Backslash: " + backslash);
+                """,
+                """
+                Four characters you might not be able to type directly.
+
+                - `'\u00E2'` is code point U+00E2, â. The town's name prints as `The town of Mirevâl`.
+                - `'\u03A3'` is U+03A3, the Greek capital letter sigma, so it prints `Rune of binding: Σ`.
+                - `'\''` is a single quote. Without the backslash, the quote would end the literal.
+                - `'\\'` is one backslash. The first backslash says "the next character is special".
+
+                Each of these is exactly one char. Look up the code point of a letter from another alphabet and print it the same way.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                Console.WriteLine('A' + 'B');
+                """,
+                "What does this print?",
+                ["131", "AB", "A B", "An error, because chars can't be added"],
+                0,
+                "Two chars added together become their codes added together: 65 + 66 is 131."),
+            new PredictQuestion(
+                """
+                char letter = 'C';
+                int code = letter;
+                Console.WriteLine(code);
+                """,
+                "What does this print?",
+                ["67", "C", "3", "An error, because a char can't go into an int"],
+                0,
+                "A char converts to an int by itself, and the int holds its code. 'A' is 65, so 'C' is 67."),
+            new PredictQuestion(
+                """
+                char grade = "B";
+                Console.WriteLine(grade);
+                """,
+                "What happens?",
+                ["Error CS0029: a string can't be converted to a char", "It prints B", "It prints 66", "It prints \"B\""],
+                0,
+                "Double quotes make a string, even with one character inside. A char needs single quotes: 'B'."),
+            new PredictQuestion(
+                """
+                Console.WriteLine("Rank " + 'S');
+                """,
+                "What does this print?",
+                ["Rank S", "Rank 83", "83", "An error"],
+                0,
+                "The left-hand side is a string, so + joins the char on as text."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "1.3.7.e1",
+                Tier = ExerciseTier.Core,
+                Title = "One character",
+                Prompt = "Declare `char rank = 'S';`, then print `Rank: S` by joining `\"Rank: \"` and `rank` with `+`.",
+                StarterCode = "// Declare rank, then print \"Rank: \" followed by it.\n",
+                ExpectedOutput = "Rank: S",
+                MustContain = ["char rank = 'S';", "+ rank"],
+                MustNotContain = ["Rank: S"],
+                Hint = "Console.WriteLine(\"Rank: \" + rank); The space after the colon goes inside the quotes.",
+                Solution = """
+                    char rank = 'S';
+                    Console.WriteLine("Rank: " + rank);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.7.e2",
+                Tier = ExerciseTier.Core,
+                Title = "Single quotes",
+                Prompt = "The compiler says **CS0029: Cannot implicitly convert type 'string' to 'char'**. Fix the literal so it's a char, and the program prints `Grade: A`.",
+                StarterCode = """
+                    char grade = "A";
+                    Console.WriteLine("Grade: " + grade);
+                    """,
+                ExpectedOutput = "Grade: A",
+                MustContain = ["char grade = 'A';"],
+                Hint = "Double quotes make a string. A char goes in single quotes.",
+                Solution = """
+                    char grade = 'A';
+                    Console.WriteLine("Grade: " + grade);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.7.e3",
+                Tier = ExerciseTier.Core,
+                Title = "Behind the letter",
+                Prompt = "Store the code of `letter` in an int with `int code = letter;`, then print `K is 75` by joining `letter`, `\" is \"` and `code`.",
+                StarterCode = """
+                    char letter = 'K';
+                    // Store letter's code in an int called code, then print letter, " is " and code.
+                    """,
+                ExpectedOutput = "K is 75",
+                MustContain = ["int code = letter;"],
+                MustNotContain = ["75"],
+                Hint = "Console.WriteLine(letter + \" is \" + code); The string in the middle makes + join text.",
+                Solution = """
+                    char letter = 'K';
+                    int code = letter;
+                    Console.WriteLine(letter + " is " + code);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.7.e4",
+                Tier = ExerciseTier.Core,
+                Title = "Too many characters",
+                Prompt = "The compiler says **CS1012: Too many characters in character literal**. `heroInitial` should hold only the first letter of Brannoc. Fix it so the program prints `Initial: B`.",
+                StarterCode = """
+                    char heroInitial = 'Br';
+                    Console.WriteLine("Initial: " + heroInitial);
+                    """,
+                ExpectedOutput = "Initial: B",
+                MustContain = ["char heroInitial = 'B';"],
+                Hint = "A char holds exactly one character.",
+                Solution = """
+                    char heroInitial = 'B';
+                    Console.WriteLine("Initial: " + heroInitial);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.7.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "Join, don't add",
+                Prompt = "This should print `HP`, but it prints `152`. Keep both chars, and make `+` join them instead of adding their codes.",
+                StarterCode = """
+                    char first = 'H';
+                    char second = 'P';
+                    Console.WriteLine(first + second);
+                    """,
+                ExpectedOutput = "HP",
+                MustContain = ["first", "second"],
+                MustNotContain = ["\"HP\"", "'H' +", "+ 'P'"],
+                Hint = "+ joins as soon as its left-hand side is a string. What's the shortest string you could start with?",
+                Solution = """
+                    char first = 'H';
+                    char second = 'P';
+                    Console.WriteLine("" + first + second);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.7.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "Escape the quote",
+                Prompt = "The compiler can't make sense of `'''`. Declare `apostrophe` with an escape sequence instead, so the program prints `Hero's sword`.",
+                StarterCode = """
+                    char apostrophe = ''';
+                    Console.WriteLine("Hero" + apostrophe + "s sword");
+                    """,
+                ExpectedOutput = "Hero's sword",
+                MustContain = ["'\\''"],
+                MustNotContain = ["Hero's"],
+                Hint = "A backslash before the quote says \"this quote is the character, not the end of the literal\".",
+                Solution = """
+                    char apostrophe = '\'';
+                    Console.WriteLine("Hero" + apostrophe + "s sword");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.7.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "A letter by its code",
+                Prompt = "The town of Mirevâl has a letter that's hard to type on some keyboards: â, code point U+00E2. Declare a char holding `'\\u00E2'`, then print the town's name by joining `\"Mirev\"`, the char and `\"l\"`.",
+                StarterCode = """
+                    // Declare a char holding '\u00E2', then print "Mirev", the char and "l".
+                    """,
+                ExpectedOutput = "Mirevâl",
+                MustContain = ["'\\u00E2'"],
+                MustNotContain = ["â"],
+                Hint = "char aCircumflex = '\\u00E2'; Then join the three parts with +, starting with the string.",
+                Solution = """
+                    char aCircumflex = '\u00E2';
+                    Console.WriteLine("Mirev" + aCircumflex + "l");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.7.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "The rune key",
+                Prompt = "A rune door opens for a word and a number. Using the three chars `'O'`, `'R'` and `'C'`, print the word they spell, `ORC`, then `Key: 228`: the sum of their character codes. Use `+` for both, and don't type any numbers.",
+                StarterCode = """
+                    char first = 'O';
+                    char second = 'R';
+                    char third = 'C';
+                    // Print the word they spell, then "Key: " and the sum of their codes.
+                    """,
+                ExpectedOutput = "ORC\nKey: 228",
+                MustContain = ["'O'", "'R'", "'C'"],
+                MustNotContain = ["\"ORC\"", "228", "79", "82", "67"],
+                Hint = "For the word, start with a string so + joins. For the key, add the chars on their own first and store the sum in an int; once a string is involved, + joins instead of adding.",
+                Solution = """
+                    char first = 'O';
+                    char second = 'R';
+                    char third = 'C';
+
+                    Console.WriteLine("" + first + second + third);
+
+                    int key = first + second + third;
+                    Console.WriteLine("Key: " + key);
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "1.3.7.d1",
+                Prompt = "Should print `Grade: A+`. The compiler says **CS1012: Too many characters in character literal**. A grade with a plus sign is two characters.",
+                BrokenCode = """
+                    char grade = 'A+';
+                    Console.WriteLine("Grade: " + grade);
+                    """,
+                ExpectedOutput = "Grade: A+",
+                Hint = "More than one character needs a string, with double quotes.",
+                Solution = """
+                    string grade = "A+";
+                    Console.WriteLine("Grade: " + grade);
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.3.7.d2",
+                Prompt = "Should print `Exits: N E`, but it prints `179`.",
+                BrokenCode = """
+                    char north = 'N';
+                    char east = 'E';
+                    char space = ' ';
+                    Console.WriteLine(north + space + east);
+                    """,
+                ExpectedOutput = "Exits: N E",
+                Hint = "Three chars added together are three numbers added together. Start the line with the text \"Exits: \" so every + joins.",
+                Solution = """
+                    char north = 'N';
+                    char east = 'E';
+                    char space = ' ';
+                    Console.WriteLine("Exits: " + north + space + east);
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "Which of these is a char?",
+                null,
+                ["'A'", "\"A\"", "A", "'AB'"],
+                0,
+                "Single quotes around exactly one character. \"A\" is a string, A on its own is a name, and 'AB' is CS1012."),
+            new QuizQuestion(
+                "What does `'A' + 'B'` give you?",
+                null,
+                ["The int 131", "The string \"AB\"", "The char 'C'", "Error CS0019"],
+                0,
+                "C# has no + for chars, so both become ints: 65 + 66."),
+            new QuizQuestion(
+                "Is the char `'7'` the same as the number 7?",
+                null,
+                ["No: it's a character, and its code is 55", "Yes, always", "Only inside strings", "Yes, but only when it's printed"],
+                0,
+                "Digits are characters like any other. '0' is 48, so '7' is 55."),
+            new QuizQuestion(
+                "How many bits does a char have?",
+                null,
+                ["16", "8", "32", "It depends on the character"],
+                0,
+                "A char is one UTF-16 code unit: 16 bits, codes 0 to 65,535."),
+            new QuizQuestion(
+                "Why can't most emoji be stored in one char?",
+                null,
+                ["Their code points are above U+FFFF, so UTF-16 needs two chars for each", "A char only holds ASCII", "Emoji aren't part of Unicode", "A char only holds letters and digits"],
+                0,
+                "A char's 16 bits reach U+FFFF. Code points above that are stored as a surrogate pair."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("1.3.7.c1", "char vs string literals", "A char is one character in single quotes: 'A'. A string is text in double quotes: \"A\" or \"Aria\"."),
+            new RecapCard("1.3.7.c2", "What number is 'A'?", "65. Every char has a Unicode code: 'a' is 97, '0' is 48 and a space is 32. int code = 'A'; stores it."),
+            new RecapCard("1.3.7.c3", "Why does 'A' + 'B' give 131?", "+ on two chars adds their codes as ints. Start with a string to join them: \"\" + 'A' + 'B' is \"AB\"."),
+            new RecapCard("1.3.7.c4", "How big is a char?", "16 bits: one UTF-16 code unit, 0 to 65,535. Characters above U+FFFF, like most emoji, need two chars."),
+        ],
+    };
+
+    private static LessonContent StringBasics() => new()
+    {
+        LessonId = "1.3.8",
+        Concept = """
+            A **string** is text: a sequence of chars in order. You write one in double quotes:
+
+            ```
+            string heroName = "Aria";
+            string greeting = "You enter the Gilded Flagon.";
+            string nothing = "";
+            ```
+
+            Think of beads on a thread, each bead a character. The order matters, you can count the beads, and you can point at any one of them.
+
+            **Joining strings.** `+` joins two strings into a new one. This is called **concatenation**. Nothing goes between them unless you put it there, so spaces are up to you: `"Sir" + "Bram"` is "SirBram", and `"Sir" + " " + "Bram"` is "Sir Bram".
+
+            **Strings and other values.** If either side of `+` is a string, the other side is turned into text first. `"Gold: " + 50` is "Gold: 50", and `"Alive: " + true` is "Alive: True".
+
+            **Left to right.** A chain of `+` is worked out from the left, one step at a time:
+
+            - `"Gold: " + 20 + 30` is "Gold: 2030". The first `+` makes the text "Gold: 20", so the second joins "30" onto it.
+            - `20 + 30 + " gold"` is "50 gold". The numbers are added before any text appears.
+            - `"Gold: " + (20 + 30)` is "Gold: 50". Brackets go first, as in maths. Lesson 1.4.3 covers the order of operators.
+
+            **Length.** `heroName.Length` is the number of chars: 4 for "Aria". Spaces and punctuation count. The **empty string**, `""`, has length 0, and `string.Empty` means the same thing.
+
+            **One character at a time.** Square brackets after a string pick out one char by its position, called its **index**. Indexes start at 0, so for "Aria", `heroName[0]` is `'A'` and `heroName[3]` is `'a'`. The last char is always at `Length - 1`. An index past the end compiles, but crashes when it runs with an **IndexOutOfRangeException**. Arrays (unit 1.11) work the same way.
+
+            **Strings can't be changed in place.** `heroName[0] = 'E';` is **CS0200: Property or indexer 'string.this[int]' cannot be assigned to -- it is read only**. To change the text, make a new string and store that: `heroName = "Eria";`. Lesson 1.12.1 explains why strings are built like this.
+
+            **Handy methods.** A string comes with methods that make new strings from it. `ToUpper()` and `ToLower()` change the case: `"Fireball".ToUpper()` is "FIREBALL". Unit 1.12 has many more.
+
+            **Quotes and new lines inside.** A double quote would end the string, so write `\"` for one inside it: `"She said \"run\""`. And `\n` starts a new line. Lessons 1.6.6 and 1.6.7 cover both properly.
+
+            **Common errors:**
+
+            - **CS1010: Newline in constant**: a string that's missing its closing quote.
+            - **CS1012**: text in single quotes, which are only for one char.
+            - **CS0029**: a number where a string should be, such as `string level = 5;`.
+            - **CS0200**: assigning to one character of a string.
+
+            Building text with `+` works, but lesson 1.6.3 shows a neater way, string interpolation, which most modern C# uses.
+            """,
+        UnderTheHood = """
+            `string` is an alias for `System.String`. Unlike the types so far, a string isn't stored in the variable itself. The text lives in an object on the **heap**, an area of memory for things whose size isn't fixed in advance, and the variable holds a **reference** to it: where to find it. Unit 2.1 explains references properly. For now, the important part is that a string object never changes after it's made, so it's safe for many variables to refer to the same one.
+
+            Inside the object, .NET keeps the length followed by the chars, in UTF-16 (lesson 1.3.7). Because the length is stored, reading `Length` is instant: nothing gets counted. And because every char takes the same 2 bytes, `name[5]` can jump straight to the right place.
+
+            That's also why `Length` counts chars, not the symbols you see. An emoji is two chars, a surrogate pair, so `"😀".Length` is 2.
+
+            Concatenation always makes a new string. The compiler gathers a whole chain like `"Hero: " + name + ", level " + level` into one call to `string.Concat`, which works out the total length, makes one new string of exactly that size and copies each part in. Values that aren't strings are turned into text first, with their `ToString` method. When every part is a constant, like `"Ember" + "fall"`, the compiler joins them itself, and the program just contains "Emberfall".
+
+            Identical string literals in one program share a single object. This is called **interning**, and it's safe because strings never change.
+
+            The exception for a bad index says "Index was outside the bounds of the array.", even for a string. .NET checks indexes against the length, which is how it stops a program from reading memory that doesn't belong to the string.
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "Building a greeting",
+                """
+                string heroName = "Aria";
+                string title = "the Bold";
+
+                string fullName = heroName + " " + title;
+                Console.WriteLine(fullName);
+                Console.WriteLine("Welcome, " + fullName + "!");
+                Console.WriteLine("Letters in the name: " + heroName.Length);
+                """,
+                """
+                - `heroName + " " + title` joins three strings: the name, a space and the title. Without the `" "`, you'd get `Ariathe Bold`.
+                - The second line joins more text around `fullName`.
+                - `heroName.Length` is the int 4. Joined onto text, it becomes "4".
+
+                It prints `Aria the Bold`, `Welcome, Aria the Bold!` and `Letters in the name: 4`. Change the title and run it again: `fullName` changes with it, because it's built from the parts.
+                """),
+            new WorkedExample(
+                "Left to right",
+                """
+                int potions = 2;
+                int elixirs = 3;
+
+                Console.WriteLine("Flasks: " + potions + elixirs);
+                Console.WriteLine("Flasks: " + (potions + elixirs));
+                Console.WriteLine(potions + elixirs + " flasks");
+                """,
+                """
+                The same two numbers, three different results.
+
+                1. `"Flasks: " + potions` is already text, "Flasks: 2", so `+ elixirs` joins a "3" on. It prints `Flasks: 23`.
+                2. The brackets make the addition happen first: 2 + 3 is 5. It prints `Flasks: 5`.
+                3. Here the two ints come first, so they're added, and only then is text joined. It prints `5 flasks`.
+
+                When a line mixes numbers and text, bracket the maths. It costs nothing and removes all doubt.
+                """),
+            new WorkedExample(
+                "Characters by position",
+                """
+                string spell = "Fireball";
+
+                char first = spell[0];
+                char last = spell[spell.Length - 1];
+
+                Console.WriteLine("Length: " + spell.Length);
+                Console.WriteLine("First letter: " + first);
+                Console.WriteLine("Last letter: " + last);
+                Console.WriteLine(spell.ToUpper());
+                """,
+                """
+                - "Fireball" has 8 chars, at indexes 0 to 7.
+                - `spell[0]` is the first char, `'F'`.
+                - `spell.Length - 1` is 7, so `spell[7]` is the last char, `'l'`. This works for a string of any length.
+                - `ToUpper()` makes a new, upper-case string. `spell` itself is unchanged.
+
+                It prints `Length: 8`, `First letter: F`, `Last letter: l` and `FIREBALL`. Try `spell[8]` and read the exception: there is no ninth char.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                Console.WriteLine("Level " + 1 + 2);
+                """,
+                "What does this print?",
+                ["Level 12", "Level 3", "Level 1 2", "An error"],
+                0,
+                "+ works left to right. \"Level \" + 1 is the text \"Level 1\", and joining 2 onto that gives \"Level 12\"."),
+            new PredictQuestion(
+                """
+                string name = "Brannoc";
+                Console.WriteLine(name.Length);
+                """,
+                "What does this print?",
+                ["7", "6", "8", "Brannoc"],
+                0,
+                "B, r, a, n, n, o, c: seven chars."),
+            new PredictQuestion(
+                """
+                string monster = "Orc";
+                Console.WriteLine(monster[1]);
+                """,
+                "What does this print?",
+                ["r", "O", "c", "An error"],
+                0,
+                "Indexes start at 0, so [0] is O and [1] is r."),
+            new PredictQuestion(
+                """
+                string race = "Elf";
+                Console.WriteLine(race[3]);
+                """,
+                "What happens?",
+                ["It crashes with an IndexOutOfRangeException", "It prints f", "It prints nothing", "Error CS0200"],
+                0,
+                "\"Elf\" has indexes 0, 1 and 2. Index 3 is past the end, which compiles but crashes when it runs."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "1.3.8.e1",
+                Tier = ExerciseTier.Core,
+                Title = "Name the hero",
+                Prompt = "Declare `string heroName = \"Ysolde\";`, then print `Hero: Ysolde` by joining `\"Hero: \"` and `heroName` with `+`.",
+                StarterCode = "// Declare heroName, then print \"Hero: \" followed by it.\n",
+                ExpectedOutput = "Hero: Ysolde",
+                MustContain = ["string heroName = \"Ysolde\";", "+ heroName"],
+                MustNotContain = ["Hero: Ysolde"],
+                Hint = "Console.WriteLine(\"Hero: \" + heroName);",
+                Solution = """
+                    string heroName = "Ysolde";
+                    Console.WriteLine("Hero: " + heroName);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.8.e2",
+                Tier = ExerciseTier.Core,
+                Title = "Mind the space",
+                Prompt = "This prints `TamsinVey`. Join a space between the two names so it prints `Tamsin Vey`.",
+                StarterCode = """
+                    string firstName = "Tamsin";
+                    string lastName = "Vey";
+                    Console.WriteLine(firstName + lastName);
+                    """,
+                ExpectedOutput = "Tamsin Vey",
+                MustContain = ["firstName + \" \" + lastName"],
+                Hint = "+ adds nothing between the parts. A space is a string too: \" \".",
+                Solution = """
+                    string firstName = "Tamsin";
+                    string lastName = "Vey";
+                    Console.WriteLine(firstName + " " + lastName);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.8.e3",
+                Tier = ExerciseTier.Core,
+                Title = "Count the letters",
+                Prompt = "Print `Thunderclap has 11 letters`, using `spell` and `spell.Length` rather than typing the name or the number.",
+                StarterCode = """
+                    string spell = "Thunderclap";
+                    // Print the spell, " has ", its length and " letters".
+                    """,
+                ExpectedOutput = "Thunderclap has 11 letters",
+                MustContain = ["spell.Length"],
+                MustNotContain = ["11", "Thunderclap has"],
+                Hint = "Join four parts: spell, \" has \", spell.Length and \" letters\".",
+                Solution = """
+                    string spell = "Thunderclap";
+                    Console.WriteLine(spell + " has " + spell.Length + " letters");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.8.e4",
+                Tier = ExerciseTier.Core,
+                Title = "Close the string",
+                Prompt = "The compiler says **CS1010: Newline in constant**. The string runs off the end of the line. Fix it so the program prints `Welcome to the Gilded Flagon`.",
+                StarterCode = """
+                    string greeting = "Welcome to the Gilded Flagon;
+                    Console.WriteLine(greeting);
+                    """,
+                ExpectedOutput = "Welcome to the Gilded Flagon",
+                MustContain = ["\"Welcome to the Gilded Flagon\";"],
+                Hint = "Every string needs a closing double quote before the semicolon.",
+                Solution = """
+                    string greeting = "Welcome to the Gilded Flagon";
+                    Console.WriteLine(greeting);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.8.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "First and last",
+                Prompt = "Print `First: B` and `Last: k` for the monster below, using `[0]` for the first letter and `Length - 1` for the last.",
+                StarterCode = """
+                    string monster = "Basilisk";
+                    // Print the first and last letters.
+                    """,
+                ExpectedOutput = "First: B\nLast: k",
+                MustContain = ["monster[0]", "monster.Length - 1"],
+                MustNotContain = ["'B'", "'k'", "First: B", "Last: k", "[7]"],
+                Hint = "The last index is always one less than the length, because indexes start at 0.",
+                Solution = """
+                    string monster = "Basilisk";
+                    Console.WriteLine("First: " + monster[0]);
+                    Console.WriteLine("Last: " + monster[monster.Length - 1]);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.8.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "Total, not text",
+                Prompt = "This prints `Gold found: 1230`, because `+` joins the two numbers as text. Make it add them first, so it prints `Gold found: 42`.",
+                StarterCode = """
+                    int goldFromWolves = 12;
+                    int goldFromChest = 30;
+                    Console.WriteLine("Gold found: " + goldFromWolves + goldFromChest);
+                    """,
+                ExpectedOutput = "Gold found: 42",
+                MustNotContain = ["42"],
+                Hint = "Brackets around the sum make it happen before any text is joined. Or add the two into a variable first.",
+                Solution = """
+                    int goldFromWolves = 12;
+                    int goldFromChest = 30;
+                    Console.WriteLine("Gold found: " + (goldFromWolves + goldFromChest));
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.8.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "The battle cry",
+                Prompt = "Print the battle cry as it is, then again in capitals with `ToUpper()` and an exclamation mark on the end: `For the dawn` and `FOR THE DAWN!`.",
+                StarterCode = """
+                    string cry = "For the dawn";
+                    // Print cry, then cry in capitals followed by "!".
+                    """,
+                ExpectedOutput = "For the dawn\nFOR THE DAWN!",
+                MustContain = ["ToUpper()"],
+                MustNotContain = ["FOR THE DAWN"],
+                Hint = "cry.ToUpper() makes a new string in capitals. Join \"!\" onto it with +.",
+                Solution = """
+                    string cry = "For the dawn";
+                    Console.WriteLine(cry);
+                    Console.WriteLine(cry.ToUpper() + "!");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.8.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "A name tag",
+                Prompt = "From the two names below, print three lines: the full name with a space between (`Ilsa Marrow`), the initials (`Initials: I.M.`) and the number of letters in both names together, not counting the space (`Letters: 10`). Don't type any of the answers.",
+                StarterCode = """
+                    string firstName = "Ilsa";
+                    string lastName = "Marrow";
+                    // Print the full name, the initials and the number of letters.
+                    """,
+                ExpectedOutput = "Ilsa Marrow\nInitials: I.M.\nLetters: 10",
+                MustContain = ["[0]", ".Length"],
+                MustNotContain = ["\"Ilsa Marrow\"", "I.M.", "10", "'I'", "'M'"],
+                Hint = "Initials are firstName[0] and lastName[0], with \".\" joined after each. For the letters, add the two lengths, in brackets so they're added before being joined to the text.",
+                Solution = """
+                    string firstName = "Ilsa";
+                    string lastName = "Marrow";
+
+                    Console.WriteLine(firstName + " " + lastName);
+                    Console.WriteLine("Initials: " + firstName[0] + "." + lastName[0] + ".");
+                    Console.WriteLine("Letters: " + (firstName.Length + lastName.Length));
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "1.3.8.d1",
+                Prompt = "Should print `Quest: The Drowned Bell`. The compiler says **CS1012: Too many characters in character literal**.",
+                BrokenCode = """
+                    string quest = 'The Drowned Bell';
+                    Console.WriteLine("Quest: " + quest);
+                    """,
+                ExpectedOutput = "Quest: The Drowned Bell",
+                Hint = "Single quotes are for one char. Text goes in double quotes.",
+                Solution = """
+                    string quest = "The Drowned Bell";
+                    Console.WriteLine("Quest: " + quest);
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.3.8.d2",
+                Prompt = "The hero renames their horse. Should print `Old name: Bram` and `New name: Gram`. The compiler says **CS0200: Property or indexer 'string.this[int]' cannot be assigned to -- it is read only**.",
+                BrokenCode = """
+                    string horseName = "Bram";
+                    Console.WriteLine("Old name: " + horseName);
+                    horseName[0] = 'G';
+                    Console.WriteLine("New name: " + horseName);
+                    """,
+                ExpectedOutput = "Old name: Bram\nNew name: Gram",
+                Hint = "You can't change one character of a string, but you can give the variable a whole new string.",
+                Solution = """
+                    string horseName = "Bram";
+                    Console.WriteLine("Old name: " + horseName);
+                    horseName = "Gram";
+                    Console.WriteLine("New name: " + horseName);
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "What does `\"Gold: \" + 4 + 5` produce?",
+                null,
+                ["\"Gold: 45\"", "\"Gold: 9\"", "\"Gold: 4 5\"", "An error"],
+                0,
+                "Left to right: \"Gold: \" + 4 is text, so + 5 joins a 5 on. Bracket the maths to add first."),
+            new QuizQuestion(
+                "What is `\"Rune\".Length`?",
+                null,
+                ["4", "3", "5", "R"],
+                0,
+                "Length counts the chars: R, u, n, e."),
+            new QuizQuestion(
+                "If `name` is \"Ayla\", what is `name[0]`?",
+                null,
+                ["The char 'A'", "The string \"Ayla\"", "The char 'y'", "The number 0"],
+                0,
+                "Indexes start at 0, and indexing a string gives a char."),
+            new QuizQuestion(
+                "Why does `name[0] = 'B';` fail?",
+                null,
+                ["A string's characters are read-only (CS0200)", "Index 0 doesn't exist", "'B' should be \"B\"", "name must be declared with var"],
+                0,
+                "Strings never change. Assign a whole new string to the variable instead."),
+            new QuizQuestion(
+                "Which of these is the empty string?",
+                null,
+                ["\"\"", "\" \"", "''", "\"0\""],
+                0,
+                "\"\" has no chars at all. \" \" holds a space, '' is error CS1011, and \"0\" holds the digit 0."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("1.3.8.c1", "What is a string?", "Text: a sequence of chars in double quotes, like \"Aria\". Its Length is how many chars it holds."),
+            new RecapCard("1.3.8.c2", "What does + do with a string?", "Joins (concatenates). If either side is a string, the other becomes text. It works left to right, so \"Gold: \" + 2 + 3 is \"Gold: 23\"."),
+            new RecapCard("1.3.8.c3", "How do you get one character from a string?", "Index it from 0: name[0] is the first char and name[name.Length - 1] the last. Past the end crashes with an IndexOutOfRangeException."),
+            new RecapCard("1.3.8.c4", "Can you change one character of a string?", "No. A string's characters are read-only (CS0200). Make a new string and assign it to the variable."),
+        ],
+    };
+
+    private static LessonContent VarAndTypeInference() => new()
+    {
+        LessonId = "1.3.9",
+        Concept = """
+            So far, every declaration has started with a type: `int gold = 120;`. But look at the right-hand side. `120` is obviously an int, and the compiler can see that too. The keyword **`var`** tells it to work the type out for you:
+
+            ```
+            var gold = 120;          // int
+            var walkSpeed = 1.4;     // double
+            var price = 2.99m;       // decimal
+            var heroName = "Aria";   // string
+            var isAlive = true;      // bool
+            var rank = 'S';          // char
+            ```
+
+            This is called **type inference**: the compiler infers, or deduces, the type from the value.
+
+            Think of a librarian shelving a new book. You don't have to say "this one's history": the librarian reads the cover and puts it on the right shelf. But once it's on the history shelf, that's where it stays.
+
+            **var doesn't mean "any type".** The variable still gets one fixed type, decided when the program is compiled, exactly as if you'd written it. After `var gold = 120;`, gold is an int for good, so `gold = "lots";` is **CS0029**. `var` saves typing; it doesn't make anything flexible.
+
+            **The value decides, so check the value.** The type comes from the literal, by the rules in lessons 1.3.3 and 1.3.4:
+
+            - `var health = 30;` makes an int. Later, `health = health * 1.5;` is **CS0266: Cannot implicitly convert type 'double' to 'int'**. If you wanted a double, write `var health = 30.0;`.
+            - `var price = 2.99;` makes a double, not a decimal. For money, the `m` matters: `var price = 2.99m;`.
+            - `var total = level * 1.5;` makes a double, because an int times a double is a double.
+
+            **The rules:**
+
+            1. **It needs a value.** `var gold;` is **CS0818: Implicitly-typed variables must be initialized**. With no value, there's nothing to infer from.
+            2. **Not null.** `var target = null;` is **CS0815: Cannot assign <null> to an implicitly-typed variable**. `null` (unit 2.1) has no type of its own.
+            3. **One variable per statement.** `var a = 1, b = 2;` is **CS0819: Implicitly-typed variables cannot have multiple declarators**.
+            4. **Local variables only.** `var` works for variables inside methods and top-level statements. Fields (unit 2.1) always write their type.
+
+            **Seeing the type.** Every value has a `GetType()` method that reports its type while the program runs. `Console.WriteLine(gold.GetType());` prints `System.Int32`, the .NET name for int.
+
+            **When should you use var?** Teams choose a style and record it in their `.editorconfig` (lesson 1.2.8). The two common choices are:
+
+            - **var when the type is obvious** from the right-hand side, as in `var price = 2.99m;`, and the type written out otherwise.
+            - **var almost everywhere**, relying on good names and the editor to show types.
+
+            Sharpen's own `.editorconfig` asks for `var` with built-in types like int and string, and wherever the type is apparent. `var` really shines when type names get long: `var inventory = new List<string>();` (unit 3.1) says "list of strings" once instead of twice.
+
+            In these early lessons, writing the type out is good practice, because it makes you decide which type each value needs. You'll meet both styles in real code.
+
+            **Common errors:** CS0818, CS0815 and CS0819 break the rules above. CS0029 and CS0266 mean a later value doesn't fit the type `var` chose.
+            """,
+        UnderTheHood = """
+            `var` is a **contextual keyword** (lesson 1.2.7). It only means "infer the type" where a type is expected, which is why old code could still have a variable called `var`. When the compiler meets `var gold = 120;`, it works out the type of the expression on the right first, then declares the variable with exactly that type. From then on, it's as if you'd typed `int`. The compiled IL for `var gold = 120;` and `int gold = 120;` is identical. There's no cost while the program runs, and no flexibility either.
+
+            Because the literal decides the type, the literal rules really matter. A whole-number literal takes the first of these types that can hold it: `int`, `uint`, `long`, `ulong`. So `var total = 3000000000;` makes a **uint**, because 3 billion is too big for an int but fits in a uint, while `var total = 5000000000;` makes a long. If you write `long total = 3000000000;`, the uint value is simply converted to long. With `var`, the surprising uint becomes the variable's type. A literal with a decimal point and no suffix is always a double.
+
+            `var` arrived in C# 3, in 2007, alongside LINQ (unit 3.8). LINQ can create values of **anonymous types**, types with no name you could write down, so a variable that holds one has to use `var`. Shorter declarations for long type names were a welcome side effect.
+
+            `var` is not the same as `dynamic`, which really does postpone type checking until the program runs (lesson 13.5.7). And it's nothing like `var` in JavaScript, whose variables can hold anything.
+
+            `GetType()` reports the type of the value while the program runs. For the simple types in this unit, that's always the type the compiler chose: `System.Int32` for int, `System.Double` for double, `System.Decimal` for decimal, `System.String` for string, `System.Boolean` for bool and `System.Char` for char.
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "The compiler fills in the type",
+                """
+                var gold = 120;
+                var walkSpeed = 1.4;
+                var price = 2.99m;
+                var heroName = "Aria";
+                var isAlive = true;
+                var rank = 'S';
+
+                Console.WriteLine(gold.GetType());
+                Console.WriteLine(walkSpeed.GetType());
+                Console.WriteLine(price.GetType());
+                Console.WriteLine(heroName.GetType());
+                Console.WriteLine(isAlive.GetType());
+                Console.WriteLine(rank.GetType());
+                """,
+                """
+                Six variables, six literals, six types, and not one type name written.
+
+                It prints:
+
+                ```
+                System.Int32
+                System.Double
+                System.Decimal
+                System.String
+                System.Boolean
+                System.Char
+                ```
+
+                These are the .NET names behind the keywords. Remove the `m` from `2.99m` and run it again: price quietly becomes a `System.Double`.
+                """),
+            new WorkedExample(
+                "Fixed once inferred",
+                """
+                var health = 30;
+                health = health - 12;
+                Console.WriteLine("Health: " + health);
+
+                var maxHealth = 30.0;
+                maxHealth = maxHealth * 1.5;
+                Console.WriteLine("Max health: " + maxHealth);
+                """,
+                """
+                - `health` is an int, because 30 is an int literal. Subtracting 12 keeps it an int, so it prints `Health: 18`.
+                - `maxHealth` is a double, because `30.0` has a decimal point. Multiplying by 1.5 gives 45.0, which prints as `Max health: 45`.
+
+                Now change the second line to `health = health * 1.5;`. The answer is a double, and health is an int for good, so you get CS0266.
+                """),
+            new WorkedExample(
+                "The literal decides",
+                """
+                var smallCount = 2000000000;
+                var bigCount = 3000000000;
+                var hugeCount = 5000000000;
+
+                Console.WriteLine(smallCount.GetType());
+                Console.WriteLine(bigCount.GetType());
+                Console.WriteLine(hugeCount.GetType());
+                """,
+                """
+                Three whole numbers, three different types.
+
+                - 2 billion fits in an int, so `System.Int32`.
+                - 3 billion doesn't fit in an int but does fit in a uint, which comes next in line, so `System.UInt32`.
+                - 5 billion is too big for both, so `System.Int64`, a long.
+
+                That middle one is a trap: lesson 1.3.5 explained why uint is rarely what you want. When the size matters, write the type, or add a suffix like `3000000000L`.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                var level = 7;
+                level = level + 0.5;
+                Console.WriteLine(level);
+                """,
+                "What happens?",
+                ["Error CS0266: level is an int, and level + 0.5 is a double", "It prints 7.5", "It prints 7", "It prints 8"],
+                0,
+                "var made level an int, because 7 is an int literal. A double can't be stored back in it."),
+            new PredictQuestion(
+                """
+                var cost = 4.99;
+                Console.WriteLine(cost.GetType());
+                """,
+                "What does this print?",
+                ["System.Double", "System.Decimal", "System.Single", "var"],
+                0,
+                "A literal with a decimal point and no suffix is a double. For a decimal, write 4.99m."),
+            new PredictQuestion(
+                """
+                var name;
+                name = "Aria";
+                Console.WriteLine(name);
+                """,
+                "What happens?",
+                ["Error CS0818: a var variable must get its value where it's declared", "It prints Aria", "Error CS0165", "It prints nothing"],
+                0,
+                "The compiler infers the type from the starting value, and there isn't one."),
+            new PredictQuestion(
+                """
+                var damage = 10;
+                var hits = 4;
+                var average = damage / hits;
+                Console.WriteLine(average);
+                """,
+                "What does this print?",
+                ["2", "2.5", "3", "An error"],
+                0,
+                "damage and hits are ints, so the division is between ints and throws the fraction away (lesson 1.4.2). average is an int too."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "1.3.9.e1",
+                Tier = ExerciseTier.Core,
+                Title = "Let the compiler decide",
+                Prompt = "Change both declarations to use `var`. The program should still print `Hunter's quiver: 24`.",
+                StarterCode = """
+                    int arrows = 24;
+                    string quiverName = "Hunter's quiver";
+                    Console.WriteLine(quiverName + ": " + arrows);
+                    """,
+                ExpectedOutput = "Hunter's quiver: 24",
+                MustContain = ["var arrows = 24;", "var quiverName"],
+                MustNotContain = ["int arrows", "string quiverName"],
+                Hint = "Replace each type name with var. Everything after the name stays the same.",
+                Solution = """
+                    var arrows = 24;
+                    var quiverName = "Hunter's quiver";
+                    Console.WriteLine(quiverName + ": " + arrows);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.9.e2",
+                Tier = ExerciseTier.Core,
+                Title = "Give it a value",
+                Prompt = "The compiler says **CS0818: Implicitly-typed variables must be initialized**. Keep `var`, and give `mana` its value where it's declared, so the program prints `Mana: 40`.",
+                StarterCode = """
+                    var mana;
+                    mana = 40;
+                    Console.WriteLine("Mana: " + mana);
+                    """,
+                ExpectedOutput = "Mana: 40",
+                MustContain = ["var mana = 40;"],
+                Hint = "Merge the first two lines into one.",
+                Solution = """
+                    var mana = 40;
+                    Console.WriteLine("Mana: " + mana);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.9.e3",
+                Tier = ExerciseTier.Core,
+                Title = "Ask for the type",
+                Prompt = "A dragon's hoard holds 75 billion coins. Declare `var dragonHoard = 75000000000;`, then print its type with `GetType()`.",
+                StarterCode = "// Declare dragonHoard with var, then print dragonHoard.GetType().\n",
+                ExpectedOutput = "System.Int64",
+                MustContain = ["var dragonHoard = 75000000000;", "dragonHoard.GetType()"],
+                MustNotContain = ["Int64", "long"],
+                Hint = "Console.WriteLine(dragonHoard.GetType()); Then think about why the compiler chose that type.",
+                Solution = """
+                    var dragonHoard = 75000000000;
+                    Console.WriteLine(dragonHoard.GetType());
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.9.e4",
+                Tier = ExerciseTier.Core,
+                Title = "Money needs m",
+                Prompt = "The compiler says **CS0019: Operator '-' cannot be applied to operands of type 'decimal' and 'double'**. `var` made the potion's price a double. Keep `var`, but make it a decimal, so the program prints `Purse: 6.51`.",
+                StarterCode = """
+                    var potionPrice = 3.49;
+                    decimal purse = 10m;
+                    purse = purse - potionPrice;
+                    Console.WriteLine("Purse: " + purse);
+                    """,
+                ExpectedOutput = "Purse: 6.51",
+                MustContain = ["var potionPrice = 3.49m;"],
+                Hint = "The literal decides the type. Which suffix makes a decimal?",
+                Solution = """
+                    var potionPrice = 3.49m;
+                    decimal purse = 10m;
+                    purse = purse - potionPrice;
+                    Console.WriteLine("Purse: " + purse);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.9.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "Room for a fraction",
+                Prompt = "The compiler says **CS0266: Cannot implicitly convert type 'double' to 'int'**. Keep `var`, but write the starting value as `50.0` so stamina is a double, and the program prints `Stamina: 62.5`.",
+                StarterCode = """
+                    var stamina = 50;
+                    stamina = stamina * 1.25;
+                    Console.WriteLine("Stamina: " + stamina);
+                    """,
+                ExpectedOutput = "Stamina: 62.5",
+                MustContain = ["var stamina = 50.0;"],
+                Hint = "50 is an int literal and 50.0 is a double literal. var takes the type from whichever you write.",
+                Solution = """
+                    var stamina = 50.0;
+                    stamina = stamina * 1.25;
+                    Console.WriteLine("Stamina: " + stamina);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.9.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "Break the rules, fix the rules",
+                Prompt = "Two errors: **CS0819** on the first line and **CS0815** on the second. Split the first line into two `var` declarations, and delete the line that can't work. It should print `Might: 12` and `Finesse: 9`.",
+                StarterCode = """
+                    var might = 12, finesse = 9;
+                    var target = null;
+                    Console.WriteLine("Might: " + might);
+                    Console.WriteLine("Finesse: " + finesse);
+                    """,
+                ExpectedOutput = "Might: 12\nFinesse: 9",
+                MustContain = ["var might = 12;", "var finesse = 9;"],
+                MustNotContain = ["null"],
+                Hint = "var allows one variable per statement, and it needs a value with a type. null has none.",
+                Solution = """
+                    var might = 12;
+                    var finesse = 9;
+                    Console.WriteLine("Might: " + might);
+                    Console.WriteLine("Finesse: " + finesse);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.9.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "What did var choose?",
+                Prompt = "Declare `var level = 10;`, `var weight = 10.0;`, `var price = 10m;` and `var speed = 10f;`, then print each one's type with `GetType()`, in that order. One of the .NET names may surprise you.",
+                StarterCode = "// Declare the four variables with var, then print each one's GetType().\n",
+                ExpectedOutput = "System.Int32\nSystem.Double\nSystem.Decimal\nSystem.Single",
+                MustContain = ["var level = 10;", "var weight = 10.0;", "var price = 10m;", "var speed = 10f;", "GetType()"],
+                MustNotContain = ["System."],
+                Hint = "Four declarations, then four lines like Console.WriteLine(level.GetType());",
+                Solution = """
+                    var level = 10;
+                    var weight = 10.0;
+                    var price = 10m;
+                    var speed = 10f;
+
+                    Console.WriteLine(level.GetType());
+                    Console.WriteLine(weight.GetType());
+                    Console.WriteLine(price.GetType());
+                    Console.WriteLine(speed.GetType());
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.9.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "Inferred, and right",
+                Prompt = "Using `var` for every variable and no type names at all, store the stats might 14, finesse 11 and will 9, a purse of 25.50 gold and a quest reward of 12.75 gold. Print the average of the three stats (`Average: 11.333333333333334`), the purse after the reward is added (`Purse: 38.25`) and whether the average is greater than 10 (`Ready: True`).",
+                StarterCode = "// Use var for everything. Gold is money, and the average needs its fraction.\n",
+                ExpectedOutput = "Average: 11.333333333333334\nPurse: 38.25\nReady: True",
+                MustContain = ["var might = 14;", "var finesse = 11;", "var will = 9;"],
+                MustNotContain = ["int ", "double ", "decimal ", "bool ", "11.3", "38.25", "true"],
+                Hint = "The literals decide everything: the gold needs the m suffix to be a decimal, and dividing the sum by 3.0 rather than 3 makes the average a double. The last line stores a comparison.",
+                Solution = """
+                    var might = 14;
+                    var finesse = 11;
+                    var will = 9;
+                    var purse = 25.50m;
+                    var reward = 12.75m;
+
+                    var average = (might + finesse + will) / 3.0;
+                    purse = purse + reward;
+                    var isReady = average > 10;
+
+                    Console.WriteLine("Average: " + average);
+                    Console.WriteLine("Purse: " + purse);
+                    Console.WriteLine("Ready: " + isReady);
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "1.3.9.d1",
+                Prompt = "Should print `Quest from: Old Maren`. The compiler says **CS0815: Cannot assign <null> to an implicitly-typed variable**.",
+                BrokenCode = """
+                    var questGiver = null;
+                    questGiver = "Old Maren";
+                    Console.WriteLine("Quest from: " + questGiver);
+                    """,
+                ExpectedOutput = "Quest from: Old Maren",
+                Hint = "var needs a starting value with a type. Give it the real value straight away.",
+                Solution = """
+                    var questGiver = "Old Maren";
+                    Console.WriteLine("Quest from: " + questGiver);
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.3.9.d2",
+                Prompt = "Should print `Reward: 50 gold`. The compiler says **CS0029: Cannot implicitly convert type 'string' to 'int'**, because `var` made `reward` an int.",
+                BrokenCode = """
+                    var reward = 50;
+                    reward = "50 gold";
+                    Console.WriteLine("Reward: " + reward);
+                    """,
+                ExpectedOutput = "Reward: 50 gold",
+                Hint = "Keep reward a number, and join \" gold\" on when you print it.",
+                Solution = """
+                    var reward = 50;
+                    Console.WriteLine("Reward: " + reward + " gold");
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "What type does `var speed = 7.5;` give speed?",
+                null,
+                ["double", "decimal", "float", "No fixed type"],
+                0,
+                "A literal with a decimal point and no suffix is a double, so var makes a double."),
+            new QuizQuestion(
+                "After `var gold = 10;`, what does `gold = \"ten\";` do?",
+                null,
+                ["Error CS0029: gold is an int", "gold becomes a string", "gold stays 10 and nothing happens", "It works, because var can hold anything"],
+                0,
+                "var fixes the type at compile time, from the first value. Only the value can change after that."),
+            new QuizQuestion(
+                "Why is `var name;` an error?",
+                null,
+                ["There's no value to infer the type from (CS0818)", "name is a keyword", "var needs a capital V", "Variables can't be called name"],
+                0,
+                "var must be given its starting value in the same statement."),
+            new QuizQuestion(
+                "Does using var make a program slower?",
+                null,
+                ["No: the compiled code is the same as with the type written out", "Yes, the type is worked out every time it runs", "Only for strings", "Yes, because var variables are stored on the heap"],
+                0,
+                "Inference happens entirely at compile time. The IL is identical."),
+            new QuizQuestion(
+                "What type does `var big = 3000000000;` make?",
+                null,
+                ["uint", "long", "int", "double"],
+                0,
+                "A whole-number literal takes the first of int, uint, long and ulong that fits. 3 billion is too big for an int but fits in a uint."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("1.3.9.c1", "What does var do?", "Lets the compiler infer a local variable's type from its starting value. var gold = 120; is exactly int gold = 120;."),
+            new RecapCard("1.3.9.c2", "Can a var variable change type?", "No. The type is fixed when the program is compiled. Only the value can change."),
+            new RecapCard("1.3.9.c3", "The rules of var", "Local variables only, one per statement, and a starting value that isn't null (CS0818, CS0815, CS0819)."),
+            new RecapCard("1.3.9.c4", "The var literal trap", "The literal decides: var price = 2.99; is a double, not a decimal, and var health = 30; is an int, so health * 1.5 won't fit back in."),
+        ],
+    };
+
+    private static LessonContent ConstantsAndLiterals() => new()
+    {
+        LessonId = "1.3.10",
+        Concept = """
+            Some values never change while a program runs: the level cap, the number of seconds in a minute, the name of the game. A **constant** holds a value like that. You declare one with `const`:
+
+            ```
+            const int MaxLevel = 60;
+            const string GameTitle = "Emberfall";
+            ```
+
+            Think of the difference between a character sheet and the rulebook. Your health is written on the sheet in pencil, and it changes all the time. The level cap is printed in the rulebook: everyone reads it, and nobody rubs it out.
+
+            **Why use constants?**
+
+            - **Names for magic numbers.** A bare `60` in the middle of a calculation is a **magic number**: nobody knows what it means. `MaxLevel` explains itself.
+            - **One place to change.** If the cap rises to 70 in an expansion, you change one line.
+            - **Safety.** The compiler won't let anything change a constant by accident.
+
+            Constants use PascalCase (lesson 1.2.7): `MaxLevel`, not `maxLevel`.
+
+            **The rules:**
+
+            1. **Give it a value straight away.** `const int MaxLevel;` is **CS0145: A const field requires a value to be provided**.
+            2. **The value must be known when the program is compiled.** Literals, other constants and maths on them are all fine: `const int SecondsPerHour = 60 * 60;`. A variable isn't: `const int GoldCap = level * 100;` is **CS0133: The expression being assigned to 'GoldCap' must be constant**.
+            3. **It can never be assigned again.** `MaxLevel = 70;` is **CS0131: The left-hand side of an assignment must be a variable, property or indexer**.
+            4. **Only simple types.** The number types, `bool`, `char` and `string` can be constants, and so can enums (unit 1.14).
+
+            **Literals.** A **literal** is a value written straight into the code: `60`, `2.99m`, `'S'`, `"Emberfall"`, `true`. You've used plenty already. C# has a few more ways to write numbers:
+
+            - **Digit separators.** Underscores between digits make big numbers readable: `1_000_000` is one million. The compiler ignores them.
+            - **Hexadecimal**, or **hex**, is base 16, with the prefix `0x`. Its digits are 0 to 9 and then A to F for 10 to 15. `0xFF` is 15 × 16 + 15, which is 255. Hex is used for colours, character codes (like `'\u00E9'` in lesson 1.3.7) and raw data.
+            - **Binary** is base 2, with the prefix `0b`. Each digit is one bit: `0b1011` is 8 + 0 + 2 + 1, which is 11. Binary shows exactly which bits are on, which lesson 1.4.8 uses for flags.
+            - **Exponents.** `1.5e3` means 1.5 × 10³, which is 1500. It's a double.
+            - **Suffixes**, from lessons 1.3.3 and 1.3.4: `L` for long, `U` for uint, `UL` for ulong, `f` for float and `m` for decimal.
+
+            You can mix them: `0b1111_0000` is 240, and `0xFF_FF` is 65,535.
+
+            **Hex and binary are only spellings.** `255`, `0xFF` and `0b1111_1111` are the same int. `Console.WriteLine(0xFF);` prints `255`, because numbers print in base 10 unless you ask for something else with a format string (lesson 1.6.4).
+
+            **Common errors:** CS0145, CS0133 and CS0131, from the rules above.
+            """,
+        UnderTheHood = """
+            A local constant isn't a variable at all. It has no slot in the stack frame (lesson 1.3.1). Instead, the compiler replaces every use of the name with the value itself. With `const int MaxLevel = 60;`, the line `Console.WriteLine(MaxLevel);` compiles exactly as if you'd written `Console.WriteLine(60);`: the IL loads the number 60 and calls the method.
+
+            The compiler also does arithmetic on constants itself. This is called **constant folding**. `const int SecondsPerDay = 24 * 60 * 60;` puts 86400 straight into the program, and nothing is multiplied while it runs. It's also why overflow in a constant expression is caught at compile time, as **CS0220** (lesson 1.3.3).
+
+            Public constants in a class library (lesson 10.8.2) are copied into every program that uses them, at the moment that program is compiled. If the library later changes the value, programs built against the old one keep the old one until they're rebuilt. So constants are for values that truly never change, like the number of minutes in an hour. Values that might change between versions are better as `static readonly` fields (lesson 2.5.3).
+
+            The **lexer**, the first stage of the compiler, turns each literal into a number. It throws the underscores away and converts the base, so `255`, `0xFF` and `0b1111_1111` produce identical IL. Hex and binary literals follow the same type rules as ordinary ones: the first of `int`, `uint`, `long` and `ulong` that can hold the value. So `0xFFFFFFFF` isn't -1. It's the uint 4,294,967,295.
+
+            A literal like `1.5e3` or `0.1` is turned into the nearest double when the program is compiled, so the rounding you met in lesson 1.3.4 happens then, not while it runs.
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "Names for magic numbers",
+                """
+                const int MaxLevel = 60;
+                const int StartingGold = 25;
+                const string GameTitle = "Emberfall";
+
+                Console.WriteLine(GameTitle);
+                Console.WriteLine("Level cap: " + MaxLevel);
+                Console.WriteLine("Starting gold: " + StartingGold);
+                """,
+                """
+                Three constants, each a fact about the game that never changes while it runs.
+
+                - The names are PascalCase, like other constants in C#.
+                - Each one is used exactly like a variable, but none can be assigned to.
+
+                It prints `Emberfall`, `Level cap: 60` and `Starting gold: 25`. Add the line `MaxLevel = 70;` and read the CS0131 error.
+                """),
+            new WorkedExample(
+                "Constants built from constants",
+                """
+                const int SecondsPerMinute = 60;
+                const int MinutesPerHour = 60;
+                const int SecondsPerHour = SecondsPerMinute * MinutesPerHour;
+                const int RestHours = 8;
+
+                Console.WriteLine("Seconds in an hour: " + SecondsPerHour);
+                Console.WriteLine("A night's rest: " + (RestHours * SecondsPerHour) + " seconds");
+                """,
+                """
+                - `SecondsPerHour` is made from two other constants. The compiler multiplies them itself, so the program just contains 3600.
+                - On the last line, the brackets make the multiplication happen before the text is joined. 8 × 3600 is 28800.
+
+                It prints `Seconds in an hour: 3600` and `A night's rest: 28800 seconds`. Try making `RestHours` an ordinary `int` variable and building a constant from it: that's CS0133.
+                """),
+            new WorkedExample(
+                "One number, many spellings",
+                """
+                int fromDecimal = 255;
+                int fromHex = 0xFF;
+                int fromBinary = 0b1111_1111;
+                long realmGold = 12_500_000_000;
+                double fromExponent = 1.5e3;
+
+                Console.WriteLine(fromDecimal);
+                Console.WriteLine(fromHex);
+                Console.WriteLine(fromBinary);
+                Console.WriteLine(realmGold);
+                Console.WriteLine(fromExponent);
+                """,
+                """
+                - The first three are the same number written three ways, so they all print `255`.
+                - The underscores in `12_500_000_000` are just for reading. It prints `12500000000`, and it's a long because 12.5 billion doesn't fit in an int or a uint.
+                - `1.5e3` is 1.5 × 1000, a double, and prints `1500`.
+
+                Try `0x10` and `0b10`. Work them out first: 16 and 2.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                Console.WriteLine(0x10);
+                """,
+                "What does this print?",
+                ["16", "10", "0x10", "2"],
+                0,
+                "In hex, the 1 is in the sixteens column, so 0x10 is 16. Numbers always print in base 10."),
+            new PredictQuestion(
+                """
+                const int MaxPotions = 5;
+                MaxPotions = 6;
+                Console.WriteLine(MaxPotions);
+                """,
+                "What happens?",
+                ["Error CS0131: a constant can't be assigned to", "It prints 6", "It prints 5", "A warning, but it runs"],
+                0,
+                "A constant isn't a variable, so it can't appear on the left of =."),
+            new PredictQuestion(
+                """
+                Console.WriteLine(0b101);
+                """,
+                "What does this print?",
+                ["5", "101", "3", "0b101"],
+                0,
+                "Binary 101 is one four, no twos and one one: 4 + 1 is 5."),
+            new PredictQuestion(
+                """
+                Console.WriteLine(1_000 + 1);
+                """,
+                "What does this print?",
+                ["1001", "1_001", "2", "An error, because _ isn't allowed in numbers"],
+                0,
+                "Digit separators are ignored by the compiler. 1_000 is just 1000."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "1.3.10.e1",
+                Tier = ExerciseTier.Core,
+                Title = "Name the cap",
+                Prompt = "`60` is a magic number. Declare `const int MaxLevel = 60;` and use it in the message instead, so the program still prints `Level cap: 60`.",
+                StarterCode = """
+                    Console.WriteLine("Level cap: " + 60);
+                    """,
+                ExpectedOutput = "Level cap: 60",
+                MustContain = ["const int MaxLevel = 60;", "+ MaxLevel"],
+                Hint = "Declare the constant on the first line, then replace 60 in the message with MaxLevel.",
+                Solution = """
+                    const int MaxLevel = 60;
+                    Console.WriteLine("Level cap: " + MaxLevel);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.10.e2",
+                Tier = ExerciseTier.Core,
+                Title = "Constants stay put",
+                Prompt = "The compiler says **CS0131: The left-hand side of an assignment must be a variable, property or indexer**. A night at the inn always costs 1 gold. Delete the line that tries to change the price, so the program prints `A night at the inn: 1 gold`.",
+                StarterCode = """
+                    const int InnPrice = 1;
+                    InnPrice = 2;
+                    Console.WriteLine("A night at the inn: " + InnPrice + " gold");
+                    """,
+                ExpectedOutput = "A night at the inn: 1 gold",
+                MustContain = ["const int InnPrice = 1;"],
+                MustNotContain = ["InnPrice = 2"],
+                Hint = "A constant can never be assigned to after its declaration.",
+                Solution = """
+                    const int InnPrice = 1;
+                    Console.WriteLine("A night at the inn: " + InnPrice + " gold");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.10.e3",
+                Tier = ExerciseTier.Core,
+                Title = "Easier to read",
+                Prompt = "Quick: is `7500000000` seven and a half billion or seven hundred and fifty million? Rewrite the literal with digit separators as `7_500_000_000`. It should still print `7500000000`.",
+                StarterCode = """
+                    long worldGold = 7500000000;
+                    Console.WriteLine(worldGold);
+                    """,
+                ExpectedOutput = "7500000000",
+                MustContain = ["7_500_000_000"],
+                Hint = "Put an underscore between each group of three digits, counting from the right.",
+                Solution = """
+                    long worldGold = 7_500_000_000;
+                    Console.WriteLine(worldGold);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.10.e4",
+                Tier = ExerciseTier.Core,
+                Title = "Torchlight in hex",
+                Prompt = "Torchlight's colour has a red channel of `0xFF`, a green channel of `0xA5` and a blue channel of `0x00`. Declare `red`, `green` and `blue` as ints with those hex literals, then print each on its own line.",
+                StarterCode = "// Declare red, green and blue with hex literals, then print them.\n",
+                ExpectedOutput = "255\n165\n0",
+                MustContain = ["0xFF", "0xA5", "0x00"],
+                MustNotContain = ["255", "165"],
+                Hint = "int red = 0xFF; and so on, then three Console.WriteLine lines.",
+                Solution = """
+                    int red = 0xFF;
+                    int green = 0xA5;
+                    int blue = 0x00;
+
+                    Console.WriteLine(red);
+                    Console.WriteLine(green);
+                    Console.WriteLine(blue);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.10.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "Pins in binary",
+                Prompt = "A lock's pins are up or down, one bit each. Store the pattern `0b1011` in an int called `pins` and print it. Then store `0b1111_0000` in an int called `mask` and print that.",
+                StarterCode = "// Store the two binary patterns, then print them.\n",
+                ExpectedOutput = "11\n240",
+                MustContain = ["0b1011", "0b1111_0000"],
+                MustNotContain = ["= 11", "240"],
+                Hint = "Each binary digit is worth twice the one to its right: 1, 2, 4, 8, 16 and so on. The compiler does the converting for you.",
+                Solution = """
+                    int pins = 0b1011;
+                    int mask = 0b1111_0000;
+
+                    Console.WriteLine(pins);
+                    Console.WriteLine(mask);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.10.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "The world clock",
+                Prompt = "A day in the game's world clock lasts two real hours. Declare `const int MinutesPerHour = 60;`, `const int HoursPerGameDay = 2;` and `const int MinutesPerGameDay = MinutesPerHour * HoursPerGameDay;`, then print `A game day lasts 120 minutes`.",
+                StarterCode = "// Declare the three constants, then print the message.\n",
+                ExpectedOutput = "A game day lasts 120 minutes",
+                MustContain = ["const int MinutesPerGameDay = MinutesPerHour * HoursPerGameDay;"],
+                MustNotContain = ["120"],
+                Hint = "A constant can be built from other constants. Join MinutesPerGameDay into the message with +.",
+                Solution = """
+                    const int MinutesPerHour = 60;
+                    const int HoursPerGameDay = 2;
+                    const int MinutesPerGameDay = MinutesPerHour * HoursPerGameDay;
+                    Console.WriteLine("A game day lasts " + MinutesPerGameDay + " minutes");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.10.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "Not known in advance",
+                Prompt = "The compiler says **CS0133: The expression being assigned to 'GoldCap' must be constant**. `level` is a variable, so the cap can't be a constant. Make it an ordinary int variable called `goldCap`, so the program prints `Gold cap: 2000`.",
+                StarterCode = """
+                    int level = 20;
+                    const int GoldCap = level * 100;
+                    Console.WriteLine("Gold cap: " + GoldCap);
+                    """,
+                ExpectedOutput = "Gold cap: 2000",
+                MustContain = ["int goldCap = level * 100;"],
+                MustNotContain = ["const"],
+                Hint = "Remove const, and rename the variable in camelCase, the style for local variables. Don't forget the print line.",
+                Solution = """
+                    int level = 20;
+                    int goldCap = level * 100;
+                    Console.WriteLine("Gold cap: " + goldCap);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.3.10.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "The coin purse",
+                Prompt = "100 copper make a silver, and 100 silver make a gold. Declare `CopperPerSilver` and `SilverPerGold` as constants, and a third constant, `CopperPerGold`, built from them. The hero carries 3 gold, 45 silver and 6 copper. Print `Copper per gold: 10000`, then the hero's wealth in copper: `Total: 34506 copper`. Let C# do every sum.",
+                StarterCode = "// Declare the three constants, then the hero's coins, then work out and print the totals.\n",
+                ExpectedOutput = "Copper per gold: 10000\nTotal: 34506 copper",
+                MustContain = ["const int CopperPerSilver", "const int SilverPerGold", "const int CopperPerGold"],
+                MustNotContain = ["10000", "10_000", "34506", "34_506"],
+                Hint = "CopperPerGold is CopperPerSilver times SilverPerGold. Then convert the gold and the silver into copper separately, and add all three amounts.",
+                Solution = """
+                    const int CopperPerSilver = 100;
+                    const int SilverPerGold = 100;
+                    const int CopperPerGold = CopperPerSilver * SilverPerGold;
+
+                    int gold = 3;
+                    int silver = 45;
+                    int copper = 6;
+
+                    int goldInCopper = gold * CopperPerGold;
+                    int silverInCopper = silver * CopperPerSilver;
+                    int total = goldInCopper + silverInCopper + copper;
+
+                    Console.WriteLine("Copper per gold: " + CopperPerGold);
+                    Console.WriteLine("Total: " + total + " copper");
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "1.3.10.d1",
+                Prompt = "A dungeon party is the hero plus two companions. Should print `Companions in a dungeon: 2`. The compiler says **CS0145: A const field requires a value to be provided**.",
+                BrokenCode = """
+                    const int MaxCompanions;
+                    Console.WriteLine("Companions in a dungeon: " + MaxCompanions);
+                    """,
+                ExpectedOutput = "Companions in a dungeon: 2",
+                Hint = "A constant gets its value in the same statement that declares it.",
+                Solution = """
+                    const int MaxCompanions = 2;
+                    Console.WriteLine("Companions in a dungeon: " + MaxCompanions);
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.3.10.d2",
+                Prompt = "The lock's pins are the binary pattern 1011, so this should print `Pins: 11`. It prints `Pins: 1011`.",
+                BrokenCode = """
+                    int pins = 1011;
+                    Console.WriteLine("Pins: " + pins);
+                    """,
+                ExpectedOutput = "Pins: 11",
+                Hint = "Without a prefix, 1011 is one thousand and eleven. Tell the compiler it's binary.",
+                Solution = """
+                    int pins = 0b1011;
+                    Console.WriteLine("Pins: " + pins);
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "What does `const` mean?",
+                null,
+                ["The value is fixed when the program is compiled and can never change", "The variable can only be read once", "The value is saved to a file", "The variable can hold any type"],
+                0,
+                "A constant is a named value the compiler knows in advance. Nothing can assign to it."),
+            new QuizQuestion(
+                "Which of these compiles?",
+                null,
+                ["const int Cap = 10 * 6;", "const int Cap = level * 6; where level is an int variable", "const int Cap;", "const int Cap = 60; followed by Cap = 70;"],
+                0,
+                "Maths on literals is constant. A variable isn't (CS0133), a constant needs a value (CS0145), and it can't be assigned again (CS0131)."),
+            new QuizQuestion(
+                "What is `0x20` in base 10?",
+                null,
+                ["32", "20", "2", "200"],
+                0,
+                "Hex digits count sixteens: 2 × 16 + 0 is 32."),
+            new QuizQuestion(
+                "What do the underscores in `1_000_000` do?",
+                null,
+                ["Nothing: they're only there to make it easier to read", "They multiply the number", "They make it a long", "They turn it into a string"],
+                0,
+                "Digit separators are ignored by the compiler. They're for people."),
+            new QuizQuestion(
+                "What does `Console.WriteLine(0b110);` print?",
+                null,
+                ["6", "110", "0b110", "3"],
+                0,
+                "Binary 110 is 4 + 2 + 0. Numbers print in base 10, whatever base you wrote them in."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("1.3.10.c1", "What is a const?", "A named value fixed when the program is compiled: const int MaxLevel = 60;. Assigning to it later is CS0131."),
+            new RecapCard("1.3.10.c2", "What can a const be set to?", "Only values the compiler knows: literals, other constants and maths on them. Using a variable is CS0133."),
+            new RecapCard("1.3.10.c3", "Hex and binary literals", "0x for hex (0xFF is 255) and 0b for binary (0b1010 is 10). They're other spellings of the same numbers."),
+            new RecapCard("1.3.10.c4", "Digit separators", "Underscores between digits, like 1_000_000, are ignored by the compiler and help people read big numbers."),
         ],
     };
 }
