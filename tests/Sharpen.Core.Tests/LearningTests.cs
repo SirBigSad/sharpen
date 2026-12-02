@@ -15,7 +15,7 @@ public class CurriculumTests
         Assert.Equal(133, Catalog.Parts.Sum(p => p.Units.Count));
         Assert.Equal(1038, Catalog.Lessons.Count);
         Assert.Equal(1038, Catalog.Map.Totals.Lessons);
-        Assert.Equal(15, Catalog.Map.Capstone.Count);
+        Assert.Equal(17, Catalog.Map.Capstone.Count);
         Assert.Equal(8, Catalog.Map.Electives.Count);
     }
 
