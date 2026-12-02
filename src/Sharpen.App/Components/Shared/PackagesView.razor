@@ -1,0 +1,167 @@
+@inject PackageRestorer Restorer
+@inject IPackageFeed Feed
+
+@* A project's NuGet packages: the ones it uses, and a search of nuget.org to add more. Sharpen downloads each package
+   once; after that it works offline. *@
+<div class="packages-view">
+    <p class="package-status @(_error is null ? null : "danger-text")" role="status">@Status</p>
+    @foreach (var warning in _warnings)
+    {
+        <p class="field-error">@warning</p>
+    }
+
+    @if (Project.Packages.Count == 0)
+    {
+        <p class="muted small">No packages yet. Search nuget.org below to add one, such as Microsoft.Data.Sqlite for a database.</p>
+    }
+    else
+    {
+        <ul class="package-list" aria-label="Packages this project uses">
+            @foreach (var package in Project.Packages)
+            {
+                <li class="package-row">
+                    <span class="package-name">@package.Id</span>
+                    <span class="package-version">@package.Version</span>
+                    <button type="button" class="icon-btn tiny" title="Remove @package.Id" aria-label="Remove @package.Id" @onclick="() => RemoveAsync(package)">
+                        <Icon Name="trash" Size="15" />
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+
+    <label class="search-box">
+        <Icon Name="search" Size="16" Class="muted" />
+        <input type="search" class="search-input" placeholder="Search nuget.org" aria-label="Search nuget.org for packages"
+               @bind="_query" @bind:event="oninput" @onkeydown="OnSearchKeyAsync" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        <button type="button" class="btn btn-secondary btn-small" disabled="@string.IsNullOrWhiteSpace(_query)" @onclick="SearchAsync">Search</button>
+    </label>
+
+    @if (_searchStatus is not null)
+    {
+        <p class="muted small" role="status">@_searchStatus</p>
+    }
+
+    <div class="package-results">
+        @foreach (var result in _results)
+        {
+            var added = Project.Packages.FirstOrDefault(p => string.Equals(p.Id, result.Id, StringComparison.OrdinalIgnoreCase));
+            <div class="package-result">
+                <div class="package-result-head">
+                    <span class="package-name">@result.Id</span>
+                    <span class="muted small">@Downloads(result.TotalDownloads)</span>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(result.Description))
+                {
+                    <p class="package-description">@result.Description</p>
+                }
+                <div class="package-result-actions">
+                    <select class="field package-version-select" aria-label="Version of @result.Id" @onchange="e => _chosen[result.Id] = e.Value?.ToString() ?? string.Empty">
+                        @foreach (var version in result.Versions.Reverse())
+                        {
+                            <option value="@version" selected="@(version.ToString() == Chosen(result))">@version</option>
+                        }
+                    </select>
+                    @if (added?.Version == Chosen(result))
+                    {
+                        <span class="muted small">Added</span>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn btn-primary btn-small" @onclick="() => AddAsync(result)">@(added is null ? "Add" : "Change version")</button>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private const int SearchSize = 20;
+
+    private readonly Dictionary<string, string> _chosen = new(StringComparer.OrdinalIgnoreCase);
+    private string _query = string.Empty;
+    private string? _searchStatus;
+    private IReadOnlyList<PackageSearchResult> _results = [];
+    private bool _restoring;
+    private string? _error;
+    private IReadOnlyList<string> _warnings = [];
+
+    [Parameter, EditorRequired] public CodeProject Project { get; set; } = default!;
+
+    /// <summary>The project's list of packages changed, so it needs saving.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private string Status => _restoring
+        ? "Getting packages…"
+        : _error ?? (Project.Packages.Count == 0 ? "Packages add code other people have written, such as databases." : "Packages are ready, offline too.");
+
+    protected override Task OnInitializedAsync() => RestoreAsync();
+
+    private async Task OnSearchKeyAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await SearchAsync();
+        }
+    }
+
+    private async Task SearchAsync()
+    {
+        var query = _query.Trim();
+        if (query.Length == 0)
+        {
+            return;
+        }
+
+        _searchStatus = "Searching nuget.org…";
+        _results = [];
+        try
+        {
+            _results = await Feed.SearchAsync(query, SearchSize, CancellationToken.None);
+            _searchStatus = _results.Count == 0 ? "No packages found." : null;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidDataException or System.Text.Json.JsonException)
+        {
+            _searchStatus = "Sharpen couldn't reach nuget.org. Searching needs the internet; packages you've added still work offline.";
+        }
+    }
+
+    private string Chosen(PackageSearchResult result) =>
+        _chosen.TryGetValue(result.Id, out var version) ? version : result.Version.ToString();
+
+    private async Task AddAsync(PackageSearchResult result)
+    {
+        Project.Packages.RemoveAll(p => string.Equals(p.Id, result.Id, StringComparison.OrdinalIgnoreCase));
+        Project.Packages.Add(new PackageReference(result.Id, Chosen(result)));
+        await OnChanged.InvokeAsync();
+        await RestoreAsync();
+    }
+
+    private async Task RemoveAsync(PackageReference package)
+    {
+        Project.Packages.Remove(package);
+        await OnChanged.InvokeAsync();
+        await RestoreAsync();
+    }
+
+    private async Task RestoreAsync()
+    {
+        _restoring = true;
+        _error = null;
+        _warnings = [];
+        StateHasChanged();
+        var result = await Restorer.RestoreAsync([.. Project.Packages]);
+        _restoring = false;
+        _error = result.Error;
+        _warnings = result.Warnings;
+    }
+
+    private static string Downloads(long total) => total switch
+    {
+        >= 1_000_000_000 => $"{total / 1_000_000_000.0:0.#}B downloads",
+        >= 1_000_000 => $"{total / 1_000_000.0:0.#}M downloads",
+        >= 1_000 => $"{total / 1_000.0:0.#}K downloads",
+        _ => Display.Plural((int)total, "download"),
+    };
+}

@@ -19,6 +19,9 @@ or multiplayer game development. Owner: SirBigSad.
   - `Diagnostics/`: plain-English explanations of compiler errors and exceptions.
   - `Learning/`: the course map, lesson content (`Content/Unit_*.cs`), exercise checking, progress
     and spaced review.
+  - `Packages/`: NuGet packages without the .NET SDK: the nuget.org feed, versions, ranges and frameworks, and
+    `PackageRestorer`, which resolves a project's packages into an offline cache. Programs load them through
+    `Execution/ProgramLoadContext`. CI also downloads real packages (`OnlinePackageTests`, `SHARPEN_ONLINE_TESTS=1`).
   - `Projects/`, `Storage/`: projects (code and data files), each program's saves folder, project
     search, backups and atomic JSON storage.
   - `Publishing/`: exporting a project as a Windows game. CI's Windows job runs a real exported

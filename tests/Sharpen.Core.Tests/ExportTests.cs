@@ -116,13 +116,67 @@ public sealed class ExportTests : IDisposable
             return;
         }
 
-        var runtime = new ExportRuntime(app, "Sharpen.App", Path.Combine(app, "Export", "apphost.exe"));
-        var result = Exporter.Export(Game(), ResolvedPackages.None, runtime, Path.Combine(_root, "Exports"));
+        var result = Exporter.Export(Game(), ResolvedPackages.None, WindowsRuntime(app), Path.Combine(_root, "Exports"));
         Assert.True(result.Succeeded);
 
-        using var game = Process.Start(new ProcessStartInfo(Path.Combine(result.Folder!, "Emberfall.exe"))
+        Assert.Equal("Hello from Emberfall [\"sword\"]", await PlayAsync(result.Folder!, "Emberfall"));
+        Assert.Equal("saved", File.ReadAllText(Path.Combine(result.Folder!, "save.txt")));
+    }
+
+    [Fact]
+    public async Task Exported_games_carry_their_packages_on_windows()
+    {
+        var app = Environment.GetEnvironmentVariable("SHARPEN_WINDOWS_APP");
+        if (string.IsNullOrEmpty(app) || !OperatingSystem.IsWindows())
         {
-            WorkingDirectory = result.Folder!,
+            return;
+        }
+
+        using var http = new HttpClient();
+        var restorer = new PackageRestorer(
+            new NuGetFeed(http),
+            new PackageCache(Path.Combine(_root, "Packages"), RuntimeIds.Current),
+            new FrameworkAssemblies(new EmbeddedReferenceProvider()),
+            RuntimeIds.Current);
+        var project = new CodeProject
+        {
+            Id = "ledger",
+            Name = "Ledger",
+            Packages = [new PackageReference("Microsoft.Data.Sqlite", "10.0.0")],
+            Files =
+            [
+                new CodeFile
+                {
+                    Name = "Program.cs",
+                    Text = """
+                        using Microsoft.Data.Sqlite;
+
+                        using var connection = new SqliteConnection("Data Source=ledger.db");
+                        connection.Open();
+                        var command = connection.CreateCommand();
+                        command.CommandText = "CREATE TABLE gold (amount INTEGER); INSERT INTO gold VALUES (40), (2); SELECT SUM(amount) FROM gold;";
+                        Console.WriteLine(command.ExecuteScalar());
+                        """,
+                },
+            ],
+        };
+        var restore = await restorer.RestoreAsync(project.Packages);
+        Assert.True(restore.Succeeded, restore.Error);
+
+        var result = Exporter.Export(project, restore.Packages!, WindowsRuntime(app), Path.Combine(_root, "Exports"));
+        Assert.True(result.Succeeded, string.Join("\n", result.Problems.Select(p => p.Message)));
+
+        Assert.Equal("42", await PlayAsync(result.Folder!, "Ledger"));
+    }
+
+    private static ExportRuntime WindowsRuntime(string app) => new(app, "Sharpen.App", Path.Combine(app, "Export", "apphost.exe"));
+
+    /// <summary>Runs an exported game's .exe in its folder and returns what it printed, once it has exited cleanly.</summary>
+    private static async Task<string> PlayAsync(string folder, string name)
+    {
+        using var game = Process.Start(new ProcessStartInfo(Path.Combine(folder, name + ".exe"))
+        {
+            WorkingDirectory = folder,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
@@ -132,8 +186,7 @@ public sealed class ExportTests : IDisposable
         await game.WaitForExitAsync();
 
         Assert.True(game.ExitCode == 0, $"The game exited with {game.ExitCode}.\n{output}\n{errors}");
-        Assert.Equal("Hello from Emberfall [\"sword\"]", output.Trim());
-        Assert.Equal("saved", File.ReadAllText(Path.Combine(result.Folder!, "save.txt")));
+        return output.Trim();
     }
 
     private static CodeProject Game() => new()

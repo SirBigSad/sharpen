@@ -25,12 +25,12 @@ public sealed class PackageRestorer(IPackageFeed feed, PackageCache cache, Frame
         "NETStandard.Library", "Microsoft.NETCore.Platforms", "Microsoft.NETCore.Targets",
     };
 
-    private readonly ConcurrentDictionary<string, ResolvedPackages> _restored = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, RestoreResult> _restored = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, Task<RestoreResult>> _restoring = new(StringComparer.Ordinal);
 
     /// <summary>The packages for these references if they've been restored since Sharpen started, without waiting.</summary>
     public ResolvedPackages? Restored(IReadOnlyList<PackageReference> references) =>
-        references.Count == 0 ? ResolvedPackages.None : _restored.GetValueOrDefault(KeyOf(references));
+        references.Count == 0 ? ResolvedPackages.None : _restored.GetValueOrDefault(KeyOf(references))?.Packages;
 
     /// <summary>
     /// Restores the packages, sharing the work with any restore of the same references already under way. Cancelling
@@ -47,7 +47,7 @@ public sealed class PackageRestorer(IPackageFeed feed, PackageCache cache, Frame
         var key = KeyOf(references);
         if (_restored.TryGetValue(key, out var known))
         {
-            return Task.FromResult(new RestoreResult(known, null, []));
+            return Task.FromResult(known);
         }
 
         var restoring = _restoring.GetOrAdd(key, _ => RunAsync(key, references));
@@ -64,9 +64,9 @@ public sealed class PackageRestorer(IPackageFeed feed, PackageCache cache, Frame
         try
         {
             var result = await ResolveAsync(references, CancellationToken.None).ConfigureAwait(false);
-            if (result.Packages is { } packages)
+            if (result.Succeeded)
             {
-                _restored[key] = packages;
+                _restored[key] = result;
             }
 
             return result;

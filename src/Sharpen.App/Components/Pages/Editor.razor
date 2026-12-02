@@ -6,6 +6,7 @@
 @inject SyncCoordinator Sync
 @inject ProgramFolders Folders
 @inject GameExports Exports
+@inject PackageRestorer Restorer
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 
@@ -59,8 +60,12 @@ else if (FormFactor.IsDesktop)
                                 aria-selected="@(_explorer == ExplorerView.Search ? "true" : "false")" @onclick="ShowSearchAsync">
                             <Icon Name="search" Size="15" />
                         </button>
+                        <button type="button" role="tab" class="icon-btn tiny @(_explorer == ExplorerView.Packages ? "active" : null)" title="NuGet packages"
+                                aria-selected="@(_explorer == ExplorerView.Packages ? "true" : "false")" @onclick="() => _explorer = ExplorerView.Packages">
+                            <Icon Name="package" Size="15" />
+                        </button>
                     </div>
-                    <span class="explorer-title">@(_explorer == ExplorerView.Files ? "Files" : "Search")</span>
+                    <span class="explorer-title">@_explorer</span>
                     <button type="button" class="icon-btn tiny" title="New file (Ctrl+N)" aria-label="New file" @onclick="() => _sheet = Sheet.NewFile">
                         <Icon Name="plus" Size="15" StrokeWidth="2.2" />
                     </button>
@@ -92,6 +97,12 @@ else if (FormFactor.IsDesktop)
                 {
                     <div class="explorer-search">
                         <ProjectSearchView @ref="_search" Project="_project" OnOpen="OpenHitAsync" AutoFocus="true" />
+                    </div>
+                }
+                else if (_explorer == ExplorerView.Packages)
+                {
+                    <div class="explorer-search">
+                        <PackagesView Project="_project" OnChanged="OnPackagesChangedAsync" />
                     </div>
                 }
                 else
@@ -252,6 +263,7 @@ else
                 <button type="button" class="sheet-item" @onclick="TestAsync">Run tests</button>
                 <button type="button" class="sheet-item" @onclick="() => OpenFindAsync(withReplace: true)">Find and replace</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.Search">Search the project</button>
+                <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.Packages">Packages</button>
                 <button type="button" class="sheet-item" @onclick="GoToDefinitionAtCaretAsync">Go to definition</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.GoToLine">Go to line</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.NewFile">New file</button>
@@ -274,6 +286,20 @@ else
             <h2 class="sheet-title">Search the project</h2>
             <div class="sheet-scroll">
                 <ProjectSearchView Project="_project" OnOpen="OpenHitAsync" AutoFocus="true" />
+            </div>
+            <div class="sheet-actions">
+                <button type="button" class="btn btn-secondary" @onclick="CloseSheet">Close</button>
+            </div>
+        </div>
+    }
+
+    if (_sheet == Sheet.Packages)
+    {
+        <div class="sheet-backdrop" @onclick="CloseSheet"></div>
+        <div class="sheet sheet-tall" role="dialog" aria-modal="true" aria-label="Packages">
+            <h2 class="sheet-title">Packages</h2>
+            <div class="sheet-scroll">
+                <PackagesView Project="_project" OnChanged="OnPackagesChangedAsync" />
             </div>
             <div class="sheet-actions">
                 <button type="button" class="btn btn-secondary" @onclick="CloseSheet">Close</button>
@@ -378,11 +404,11 @@ else
 }
 
 @code {
-    private enum Sheet { None, Actions, NewFile, RenameFile, DeleteFile, RenameProject, DeleteProject, ClearSavedFiles, Problems, Search, GoToLine, Export }
+    private enum Sheet { None, Actions, NewFile, RenameFile, DeleteFile, RenameProject, DeleteProject, ClearSavedFiles, Problems, Search, GoToLine, Export, Packages }
 
     private enum Panel { Output, Problems, Tests }
 
-    private enum ExplorerView { Files, Search }
+    private enum ExplorerView { Files, Search, Packages }
 
     private static readonly TimeSpan NoticeDuration = TimeSpan.FromSeconds(5);
 
@@ -506,6 +532,37 @@ else
         _loaded = true;
         _active = _project?.FindFile(FileName ?? "Program.cs") ?? _project?.Files.FirstOrDefault();
         _pendingGoToLine = Line is > 0;
+        RestorePackages();
+    }
+
+    /// <summary>Restores the project's packages in the background, then checks the code again with them in.</summary>
+    private void RestorePackages()
+    {
+        if (_project is { Packages.Count: > 0 } project)
+        {
+            _ = RestoreAndRecheckAsync([.. project.Packages]);
+        }
+    }
+
+    private async Task RestoreAndRecheckAsync(IReadOnlyList<PackageReference> packages)
+    {
+        if ((await Restorer.RestoreAsync(packages)).Succeeded)
+        {
+            await InvokeAsync(() => ScheduleAnalysis(delayMilliseconds: 0));
+        }
+    }
+
+    private async Task OnPackagesChangedAsync()
+    {
+        if (_project is null)
+        {
+            return;
+        }
+
+        await Projects.SaveAsync(_project);
+        Sync.SyncSoon();
+        ScheduleAnalysis(delayMilliseconds: 0);
+        RestorePackages();
     }
 
     protected override void OnInitialized()
