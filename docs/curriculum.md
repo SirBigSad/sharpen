@@ -1,8 +1,8 @@
-# C# Mastery Curriculum: From Zero to Your Own Online RPG
+# C# Mastery Curriculum: From Zero to Your Own RPG
 
-1,038 lessons in 133 units across 14 Parts, then a 17-stage capstone that builds Emberfall, an online text RPG with the systems of an MMO, and 8 electives: about 4,026 hours with every exercise and project.
+982 lessons in 125 units across 14 Parts, then a 17-stage capstone that builds Emberfall, a big single-player text RPG, and 8 electives: about 3,854 hours with every exercise and project.
 
-**The goal.** Learn C# properly, then every major system behind an RPG like World of Warcraft: stats and combat, abilities and effects, items and loot, quests and dialogue, NPC AI, procedural worlds, economies, databases, networking, zone servers, instanced dungeons, anti-cheat and running a live game. Everything is built as text first, the way the MUDs that inspired WoW were, so it all runs on your phone. A world the size of WoW takes a large team many years; this course gives you the systems and architecture to build a smaller one yourself and to work on a big one. Graphics engines need a computer, so they're electives.
+**The goal.** Learn C# properly, then every major system behind a big RPG, with the depth of a world like World of Warcraft's but made for one player: stats and combat, abilities and effects, items and loot, quests and dialogue, companions, NPC AI, procedural dungeons, economies, living towns, saves, scripting and mods. Everything is built as text first, so it all runs on your phone, and it all runs offline. Graphics engines need a computer, so they're electives.
 
 Every lesson has eight steps: Concept, Under the hood, Worked examples, Predict, Practice (8-15 auto-checked exercises in Core, Stretch and Challenge tiers), Debug drill, Quick check, Recap card. About 2 hours each. Every unit ends with a build (about 4 h) and a mastery test (about 1 h). Every Part ends with a project and adds to Emberfall, the game you grow through the whole course. Daily spaced-repetition review: 10-15 min.
 
@@ -124,7 +124,7 @@ Intermediate level. 8 units, 59 lessons, about 193 hours with practice, unit bui
 - **6.5 Abilities and resources** (8): Abilities as data · Mana, energy and rage · Cooldowns and the global cooldown · Cast times and interrupts · Targeting rules · Area effects · Healing and overhealing · Scripted abilities
 - **6.6 Status effects** (6): Damage and healing over time · Stuns, roots and silences · Stacking and refreshing effects · Immunities · Dispels and cleanses · Effect timelines
 - **6.7 Enemies and encounters** (7): Designing enemies · Spawning and respawning · Threat and aggro tables · Tanks, healers and damage dealers · Boss phases and mechanics · Enrage timers · Balancing encounters
-- **6.8 Real-time combat** (6): From turns to ticks · Swing timers · Range and positioning · Line of sight on grids · Resolving combat on a server · Combat inside an MMO tick
+- **6.8 Real-time combat** (6): From turns to ticks · Swing timers · Range and positioning · Line of sight on grids · Pausable real-time combat · Combat inside the world tick
 
 **Part project:** A party-based dungeon battler with four classes and a boss (about 35 h).
 
@@ -135,9 +135,9 @@ Intermediate level. 8 units, 59 lessons, about 193 hours with practice, unit bui
 Intermediate level. 11 units, 82 lessons, about 279 hours with practice, unit builds and the Part project.
 
 - **7.1 Items and inventory** (9): Item definitions vs item instances · Stacking · Slots and bags · Weight and capacity · Equipment slots · Item stats and affixes · Durability · Unique and bound items · Sorting and searching inventories
-- **7.2 Loot** (7): Loot tables · Rarity tiers · Weighted and nested tables · Random affixes · Guaranteed and pity drops · Group loot rules · Simulating drop rates
+- **7.2 Loot** (7): Loot tables · Rarity tiers · Weighted and nested tables · Random affixes · Guaranteed and pity drops · Sharing loot in a party · Simulating drop rates
 - **7.3 Crafting and professions** (6): Recipes · Gathering nodes · Skill-ups · Crafting chains · Quality and random outcomes · Professions as progression
-- **7.4 Economy** (7): Currencies · Vendors and prices · Sources and sinks · Inflation · Player trading · Auction houses · Simulating an economy
+- **7.4 Economy** (7): Currencies · Vendors and prices · Sources and sinks · Inflation · Bartering and haggling · Merchant stock and restocking · Simulating an economy
 - **7.5 Worlds and maps** (8): Rooms and exits · Zones and regions · Maps as graphs · Tile maps · Doors, keys and locks · Spawn points · Persistent world state · Day, night and weather
 - **7.6 Pathfinding** (8): Graphs and grids · Breadth-first search · Dijkstra's algorithm · A* · Heuristics · Smoothing paths · Navigation meshes · Pathfinding for many units
 - **7.7 NPCs and AI** (9): What game AI is · State machine AI · Behaviour trees · Utility AI · Goal-oriented action planning · Perception and memory · Group behaviour · Schedules and routines · Fun over perfect
@@ -160,7 +160,7 @@ Advanced level. 7 units, 51 lessons, about 162 hours with practice, unit builds 
 - **8.4 Async streams and channels** (6): IAsyncEnumerable · await foreach · Channels · Producer/consumer · Backpressure · Pipelines
 - **8.5 Parallel programming** (7): Parallel.For and ForEach · Parallel.ForEachAsync · PLINQ · Partitioning work · Measuring speed-up · When parallel is slower · Data vs task parallelism
 - **8.6 Thread safety** (10): Race conditions · lock and the Lock type · Interlocked · Monitor · SemaphoreSlim · ReaderWriterLockSlim · Concurrent collections · Immutable data for safety · Deadlocks · Thread-local storage
-- **8.7 Timers and background work** (5): Timers · PeriodicTimer · Background services · Scheduling jobs · A server tick on a background thread
+- **8.7 Timers and background work** (5): Timers · PeriodicTimer · Background services · Scheduling jobs · A world tick on a background thread
 
 **Part project:** A living world: hundreds of NPCs acting on their own, safely and in parallel (about 25 h).
 
@@ -176,11 +176,11 @@ Advanced level. 7 units, 57 lessons, about 179 hours with practice, unit builds 
 - **9.4 Dapper** (5): What a micro-ORM is · Querying with Dapper · Mapping results · Multi-mapping · Dapper vs EF Core
 - **9.5 Entity Framework Core basics** (10): What an ORM is · DbContext and DbSet · Entities and conventions · Attributes and the Fluent API · Migrations · Querying with LINQ · Add, update, delete · Change tracking and SaveChanges · Loading related data · No-tracking queries
 - **9.6 EF Core in depth** (10): One-to-many relationships · Many-to-many · Owned types and value objects · Complex types · Inheritance mapping · Concurrency tokens · Global query filters · Raw SQL · Performance and N+1 queries · Interceptors
-- **9.7 Game data design** (7): Schemas for accounts and characters · Item instances and ownership · Quest and world state · Audit logs and rollbacks · Seeding game content · Saving often without slowing the game · Backups and recovery
+- **9.7 Game data design** (7): Schemas for characters and save games · Item instances and ownership · Quest and world state · Save versions and migrations · Seeding game content · Saving often without slowing the game · Backups and corrupted saves
 
-**Part project:** A character database: accounts, characters, inventories and quest progress (about 30 h).
+**Part project:** A save-game database: characters, inventories, world state and quest progress (about 30 h).
 
-**Emberfall thread:** Move Emberfall's accounts, characters and items into a real database, with every item traceable.
+**Emberfall thread:** Store Emberfall's saves and content in SQLite, with versioned saves that upgrade themselves.
 
 ## Part 10: Architecture, patterns and tooling
 
@@ -198,110 +198,102 @@ Advanced level. 9 units, 70 lessons, about 215 hours with practice, unit builds 
 
 **Part project:** Turn your RPG into a reusable engine with content as data (about 30 h).
 
-**Emberfall thread:** Split Emberfall into Engine, Content, Server and Client projects with dependency injection.
+**Emberfall thread:** Split Emberfall into Engine, Content, Game and Tools projects with dependency injection.
 
-## Part 11: Networking and multiplayer
+## Part 11: Big worlds and living simulations
 
-Professional level. 9 units, 60 lessons, about 215 hours with practice, unit builds and the Part project.
+Professional level. 6 units, 38 lessons, about 156 hours with practice, unit builds and the Part project.
 
-- **11.1 How networks work** (6): IP addresses and ports · TCP vs UDP · Latency, jitter and packet loss · Bandwidth · Client-server vs peer-to-peer · Firewalls and NAT
-- **11.2 Sockets in C#** (8): Sockets and TcpListener · TcpClient · Streams over a network · Framing messages · Async socket servers · Thousands of connections · UDP sockets · Disconnects and timeouts
-- **11.3 Protocols and serialization** (7): Designing a protocol · Text vs binary · Binary serialization · MessagePack and Protocol Buffers · Versioning messages · Compression · Validating everything
-- **11.4 Building a MUD server** (8): What a MUD is · Telnet basics · Sessions and logins · Rooms shared by players · Broadcasting and chat · Commands on a server · Saving players · A tick-based shared world
-- **11.5 Real-time multiplayer** (8): Server authority · Ticks and snapshots · Client-side prediction · Server reconciliation · Entity interpolation · Lag compensation · Bandwidth budgets · Testing with simulated lag
-- **11.6 Web services for games** (7): HTTP and JSON APIs · ASP.NET Core minimal APIs · Accounts and sign-in · JWT tokens · Rate limiting · Leaderboards and stats · OpenAPI documentation
-- **11.7 Real-time services** (5): WebSockets · SignalR hubs · Groups and channels · Scaling SignalR · gRPC between servers
-- **11.8 Social systems** (6): Chat channels · Friends and ignore lists · Parties · Guilds and ranks · In-game mail · Moderation and reports
-- **11.9 Game clients** (5): A console client · A Blazor web client · An Android client with .NET MAUI · Sharing code between client and server · Reconnecting gracefully
+- **11.1 World simulation at scale** (7): Simulating thousands of entities · Spatial grids · Quadtrees · Update rates and level of detail · Simulating what the player can't see · Tick budgets · Time skips and fast-forwarding
+- **11.2 Streaming a large world** (5): Chunks and regions · Loading and unloading zones · Seamless travel · Memory budgets and caching · Saving a world in pieces
+- **11.3 Living worlds** (7): NPC needs and goals · Daily schedules at scale · Ecosystems and spawning · Factions at war · Dynamic world events · Rumours that spread · Consequences that last
+- **11.4 Companions and parties** (6): Recruiting companions · Party AI and tactics · Approval and relationships · Managing a party · Formations and positioning · Banter and reactions
+- **11.5 Scripting and modding** (8): Why games embed scripts · Tokenising a script language · Parsing into a syntax tree · Writing an interpreter · Exposing game objects to scripts · Sandboxing scripts · Loading mods · Load order and conflicts
+- **11.6 Tools and content pipelines** (5): Tools for designers · A text-based quest editor · Validating content automatically · Content in version control · Localising a large game
 
-**Part project:** A multiplayer MUD: accounts, shared rooms, combat and chat (about 50 h).
+**Part project:** A living region: a town that runs itself, scripted quests and your first mod (about 50 h).
 
-**Emberfall thread:** Put Emberfall online: a server, a protocol, accounts, parties and chat, with clients for phone and web.
+**Emberfall thread:** Grow Emberfall into a large living world: streamed regions, simulated towns, companions and scriptable content.
 
-## Part 12: MMO architecture and live games
+## Part 12: Interfaces, polish and release
 
-Professional level. 9 units, 55 lessons, about 205 hours with practice, unit builds and the Part project.
+Professional level. 4 units, 25 lessons, about 110 hours with practice, unit builds and the Part project.
 
-- **12.1 How MMOs are built** (5): The parts of an MMO · Login, world and zone servers · Gateways and proxies · Stateful and stateless services · What scale costs
-- **12.2 World simulation at scale** (7): Simulating thousands of entities · Spatial grids · Quadtrees · Interest management · Area-of-interest updates · Update rates and level of detail · Tick budgets
-- **12.3 Zones, shards and instances** (7): Splitting a world into zones · Seamless worlds vs loading zones · Dungeon instances · Realms and shards · Phasing · Moving players between servers · Load balancing
-- **12.4 Persistence at scale** (6): Saving without stopping the world · Write-behind and snapshots · Caching with Redis · Splitting databases · Item duplication and transactions · Recovering from crashes
-- **12.5 Matchmaking and groups** (5): Group finders · Matchmaking algorithms · Queues and fairness · Raid lockouts · PvP brackets and Elo ratings
-- **12.6 Security and anti-cheat** (7): Never trust the client · Validating every action · Speed and teleport hacks · Bots and automation · Economy exploits · Account security · Logging for investigations
-- **12.7 Running a live game** (7): Load testing with bots · Soak tests · Metrics, logs and traces · Health checks and alerts · Live configuration and feature flags · Patches and hotfixes · Handling incidents
-- **12.8 Deploying game servers** (6): Docker containers · Orchestrating servers · Cloud hosting · CI/CD for servers · Database migrations in production · Scaling up and down
-- **12.9 Content at scale** (5): Content pipelines · Tools for designers · Scripting languages for content · Checking content in CI · Localising a large game
+- **12.1 Great text interfaces** (6): Layouts for text games · Screens and menus · Feedback and game feel in text · Help and onboarding · Accessibility for text games · Remembering player settings
+- **12.2 An Android front end with .NET MAUI** (9): MAUI project structure · XAML basics · Layouts and controls · Data binding · MVVM with the Community Toolkit · Showing the game's text and choices · Touch controls for an RPG · Saving on the phone · Themes and dark mode
+- **12.3 Balancing and playtesting** (5): Balancing with simulations · Difficulty curves · Play statistics on the device · Running a playtest · Acting on feedback
+- **12.4 Sharing your game** (5): Packaging a console game · Release builds and trimming · Packaging an Android app · Publishing on itch.io and Google Play · Updates that keep old saves working
 
-**Part project:** Scale your MUD: zones, a dungeon instance, an auction house and a 1,000-bot load test (about 50 h).
+**Part project:** Ship a finished, polished text RPG as an Android app (about 40 h).
 
-**Emberfall thread:** Grow Emberfall into a realm: zones on separate servers, instanced dungeons, an economy and live operations.
+**Emberfall thread:** Give Emberfall a polished interface and an Android app, balance it with playtests, and package it to share.
 
 ## Part 13: Advanced C# and performance
 
 Professional level. 7 units, 53 lessons, about 171 hours with practice, unit builds and the Part project.
 
 - **13.1 How .NET runs your code** (8): The CLR · IL and the JIT · Tiered compilation · Native AOT · Assemblies and metadata · Type loading · Trimming · CoreCLR and Mono on Android
-- **13.2 Memory and the garbage collector** (8): Stack vs heap revisited · Generations · The large object heap · Allocations and GC pressure · Weak references · Managed memory leaks · Diagnosing memory · GC modes for servers
+- **13.2 Memory and the garbage collector** (8): Stack vs heap revisited · Generations · The large object heap · Allocations and GC pressure · Weak references · Managed memory leaks · Diagnosing memory · GC settings and pauses
 - **13.3 High-performance C#** (11): Span<T> · ReadOnlySpan<T> · Memory<T> · stackalloc · ref returns and ref locals · ref fields and scoped · ref struct interfaces · ArrayPool and object pooling · Inline arrays · SearchValues · UTF-8 and string performance
 - **13.4 Benchmarking and profiling** (5): BenchmarkDotNet · Measuring allocations · Profilers · dotnet-counters and dotnet-trace · An optimisation workflow
 - **13.5 Reflection and attributes** (8): Reflection basics · Reading types and members · Invoking members dynamically · Attributes · Custom attributes · Caller info attributes · dynamic and the DLR · Reflection costs and AOT
-- **13.6 Metaprogramming** (6): Source generators · Incremental generators · Roslyn analyzers · Code fixes · Interceptors · Generating packet and content code
+- **13.6 Metaprogramming** (6): Source generators · Incremental generators · Roslyn analyzers · Code fixes · Interceptors · Generating content loaders
 - **13.7 Unsafe code and interop** (7): Pointers and unsafe code · The new memory-safety model · fixed and pinning · Function pointers · P/Invoke · Marshalling · Native libraries on Android
 
-**Part project:** Make your server ten times faster and generate its network code (about 30 h).
+**Part project:** Make your world simulation ten times faster and generate its content loaders (about 30 h).
 
-**Emberfall thread:** Profile Emberfall's server, cut allocations from the tick, and generate packet serializers.
+**Emberfall thread:** Profile Emberfall's world tick, cut its allocations, and generate its content loaders.
 
 ## Part 14: Algorithms, design and the craft
 
-Professional level. 6 units, 53 lessons, about 176 hours with practice, unit builds and the Part project.
+Professional level. 6 units, 49 lessons, about 168 hours with practice, unit builds and the Part project.
 
 - **14.1 Algorithmic thinking** (7): Big-O notation · Time vs space · Analysing loops · Best, average and worst case · Amortised cost · Choosing data structures · Problem-solving patterns
 - **14.2 Data structures from scratch** (10): Dynamic arrays · Linked lists · Stacks and queues · Hash tables · Binary trees · Binary search trees · Heaps · Tries · Graphs · Disjoint sets
 - **14.3 Algorithms** (12): Linear and binary search · Simple sorts · Merge sort · Quicksort · Two pointers and sliding window · Backtracking · Breadth-first search · Depth-first search · Dijkstra's shortest path · Greedy algorithms · Dynamic programming · Dynamic programming practice
 - **14.4 Game design for programmers** (8): What makes games fun · Core loops · Player motivation · Balancing with spreadsheets and simulations · Playtesting · Difficulty and fairness · Scope and finishing games · Writing a game design document
-- **14.5 Security** (9): Thinking like an attacker · OWASP Top 10 · Input validation · SQL injection · Cross-site scripting · Password hashing · Encryption and Data Protection · Secrets management · Securing APIs and HTTPS
+- **14.5 Robust saves and safe data** (5): Validating loaded data · Checksums and hashing · Recovering corrupted saves · Encrypting save files · Loading mods safely
 - **14.6 Working in game development** (7): Reading documentation · Asking good questions · Estimating work · Writing specs · Code review · How game teams work · Keeping up with C# and .NET
 
 **Part project:** An algorithm set and a balanced class roster, proven by simulation (about 40 h).
 
-**Emberfall thread:** Balance Emberfall's classes and economy with simulations, and harden it with a security review.
+**Emberfall thread:** Balance Emberfall's classes and economy with simulations, and make its saves impossible to lose.
 
 ## The capstone: Emberfall
 
-An online text RPG with the systems of an MMO, built from an empty project to a running world.
+A big single-player text RPG, built from an empty project to a finished game.
 
 1. **Design document** (15 h): the world, races, classes, core loop and what makes it fun
 2. **Engine core** (30 h): tick loop, entities and components, events, content from JSON
-3. **World** (25 h): zones, rooms and maps, travel, day and night, weather
+3. **World** (30 h): regions, zones, rooms and maps, travel, day and night, weather
 4. **Characters** (30 h): races, classes, stats, talents and levelling
-5. **Combat** (40 h): abilities, cooldowns, effects, threat, death and respawn
+5. **Combat** (40 h): abilities, cooldowns, effects, threat, defeat and recovery
 6. **Items** (30 h): inventory, equipment, loot tables, rarity and affixes
-7. **NPCs and AI** (30 h): behaviour trees, patrols, vendors and boss mechanics
-8. **Quests and story** (30 h): quest chains, dialogue trees, factions and reputation
-9. **Persistence** (25 h): accounts, characters and items in a database, with audit logs
-10. **Game server** (40 h): sessions, a binary protocol, server authority and many players
-11. **Social** (25 h): chat channels, parties, guilds, friends and mail
-12. **Dungeons and raids** (30 h): instances, lockouts, group loot and raid bosses
-13. **Economy** (25 h): professions, crafting, vendors and an auction house
-14. **Scale** (40 h): interest management, zone servers, shards and a load test with bots
-15. **Security** (20 h): anti-cheat, exploit hunting and account protection
-16. **Clients** (35 h): telnet and console, a Blazor web client and an Android app
-17. **Live operations** (20 h): deploy to the cloud, monitor, patch and run a world event
+7. **NPCs and AI** (30 h): behaviour trees, schedules, merchants and boss mechanics
+8. **Quests and story** (35 h): a main story, quest chains, dialogue trees, factions and reputation
+9. **Companions** (25 h): recruitable party members, party tactics, approval and banter
+10. **Dungeons** (30 h): hand-built and procedural dungeons, puzzles and huge bosses
+11. **Economy and crafting** (25 h): professions, recipes, merchants and a balanced economy
+12. **Living world** (35 h): towns that run themselves, world events and factions that act
+13. **Saves** (20 h): save slots, autosave, versioned saves and recovery
+14. **Scripting and mods** (30 h): a quest scripting language and mod support
+15. **Performance** (20 h): a huge world that still runs smoothly on a phone
+16. **Interfaces** (35 h): a polished text interface and an Android app version
+17. **Polish and release** (20 h): balancing, playtesting, packaging and sharing it
 
 ## Electives
 
-- **Godot with C#** (60 h): scenes, nodes and signals; a 2D RPG front end for your server
+- **Godot with C#** (60 h): scenes, nodes and signals; a 2D front end for Emberfall
 - **Unity scripting** (60 h): MonoBehaviours, prefabs and ScriptableObjects; how big studios structure RPGs
 - **MonoGame** (40 h): sprites, tile maps and cameras, written from the ground up
 - **3D maths for games** (40 h): vectors, matrices, quaternions and transforms
 - **Graphics and shaders** (40 h): the rendering pipeline, lighting and shader basics
-- **AI-powered NPCs** (30 h): language models for dialogue and quests with Microsoft.Extensions.AI
+- **Advanced game AI** (30 h): Monte Carlo tree search, influence maps and opponents that adapt
 - **Game audio** (20 h): sound effects, music and audio events
 - **Publishing games** (20 h): Steam, itch.io and Google Play, store pages and updates
 
 ## Totals
 
-- Lessons: 1,038 (2,076 h) · Unit builds and mastery tests: 133 units (665 h) · Part projects: 485 h · Capstone: 490 h · Electives: 310 h
-- Total: 4,026 h; without electives: 3,716 h
+- Lessons: 982 (1,964 h) · Unit builds and mastery tests: 125 units (625 h) · Part projects: 475 h · Capstone: 480 h · Electives: 310 h
+- Total: 3,854 h; without electives: 3,544 h
 - Targets C# 15 / .NET 11 (released 10 Nov 2026). The app currently runs programs on .NET 10.

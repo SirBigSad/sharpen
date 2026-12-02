@@ -1,6 +1,6 @@
 # Sharpen
 
-Write and run C# on your Android phone, and learn it from your first line of code to building your own online RPG, with the systems behind games like World of Warcraft.
+Write and run C# on your Android phone, and learn it from your first line of code to building your own big RPG, with systems as deep as a world like World of Warcraft's, made for one player and offline.
 
 ## Install it on your phone
 
@@ -24,7 +24,7 @@ New versions install over the old one and keep your projects and progress.
 - Settings: editor text size, a one-file backup of every project and all progress (save it to Drive, restore it on a new phone), and a course reset.
 
 **Learn**
-- The full course map: 14 Parts, 133 units, 1,038 lessons, a 17-stage capstone that builds Emberfall (an online text RPG with an MMO's systems) and 8 game-engine and graphics electives, about 4,000 hours. See [docs/curriculum.md](docs/curriculum.md).
+- The full course map: 14 Parts, 125 units, 982 lessons, a 17-stage capstone that builds Emberfall (a big single-player text RPG) and 8 game-engine and graphics electives, about 3,850 hours. See [docs/curriculum.md](docs/curriculum.md).
 - Every lesson has eight steps: concept, under the hood, worked examples, predict, practice, debug drill, quick check and recap.
 - Practice exercises in Core, Stretch and Challenge tiers, checked automatically by running your code.
 - A spaced-repetition review deck built from each lesson's recap cards.

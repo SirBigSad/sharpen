@@ -2698,11 +2698,11 @@
             },
             {
               "id": "6.8.5",
-              "title": "Resolving combat on a server"
+              "title": "Pausable real-time combat"
             },
             {
               "id": "6.8.6",
-              "title": "Combat inside an MMO tick"
+              "title": "Combat inside the world tick"
             }
           ]
         }
@@ -2786,7 +2786,7 @@
             },
             {
               "id": "7.2.6",
-              "title": "Group loot rules"
+              "title": "Sharing loot in a party"
             },
             {
               "id": "7.2.7",
@@ -2846,11 +2846,11 @@
             },
             {
               "id": "7.4.5",
-              "title": "Player trading"
+              "title": "Bartering and haggling"
             },
             {
               "id": "7.4.6",
-              "title": "Auction houses"
+              "title": "Merchant stock and restocking"
             },
             {
               "id": "7.4.7",
@@ -3366,7 +3366,7 @@
             },
             {
               "id": "8.7.5",
-              "title": "A server tick on a background thread"
+              "title": "A world tick on a background thread"
             }
           ]
         }
@@ -3377,10 +3377,10 @@
       "title": "Data and databases",
       "band": "Advanced",
       "project": {
-        "title": "A character database: accounts, characters, inventories and quest progress",
+        "title": "A save-game database: characters, inventories, world state and quest progress",
         "hours": 30
       },
-      "rpgThread": "Move Emberfall's accounts, characters and items into a real database, with every item traceable.",
+      "rpgThread": "Store Emberfall's saves and content in SQLite, with versioned saves that upgrade themselves.",
       "units": [
         {
           "id": "9.1",
@@ -3624,7 +3624,7 @@
           "lessons": [
             {
               "id": "9.7.1",
-              "title": "Schemas for accounts and characters"
+              "title": "Schemas for characters and save games"
             },
             {
               "id": "9.7.2",
@@ -3636,7 +3636,7 @@
             },
             {
               "id": "9.7.4",
-              "title": "Audit logs and rollbacks"
+              "title": "Save versions and migrations"
             },
             {
               "id": "9.7.5",
@@ -3648,7 +3648,7 @@
             },
             {
               "id": "9.7.7",
-              "title": "Backups and recovery"
+              "title": "Backups and corrupted saves"
             }
           ]
         }
@@ -3662,7 +3662,7 @@
         "title": "Turn your RPG into a reusable engine with content as data",
         "hours": 30
       },
-      "rpgThread": "Split Emberfall into Engine, Content, Server and Client projects with dependency injection.",
+      "rpgThread": "Split Emberfall into Engine, Content, Game and Tools projects with dependency injection.",
       "units": [
         {
           "id": "10.1",
@@ -4002,305 +4002,199 @@
     },
     {
       "number": 11,
-      "title": "Networking and multiplayer",
+      "title": "Big worlds and living simulations",
       "band": "Professional",
       "project": {
-        "title": "A multiplayer MUD: accounts, shared rooms, combat and chat",
+        "title": "A living region: a town that runs itself, scripted quests and your first mod",
         "hours": 50
       },
-      "rpgThread": "Put Emberfall online: a server, a protocol, accounts, parties and chat, with clients for phone and web.",
+      "rpgThread": "Grow Emberfall into a large living world: streamed regions, simulated towns, companions and scriptable content.",
       "units": [
         {
           "id": "11.1",
-          "title": "How networks work",
+          "title": "World simulation at scale",
           "lessons": [
             {
               "id": "11.1.1",
-              "title": "IP addresses and ports"
+              "title": "Simulating thousands of entities"
             },
             {
               "id": "11.1.2",
-              "title": "TCP vs UDP"
+              "title": "Spatial grids"
             },
             {
               "id": "11.1.3",
-              "title": "Latency, jitter and packet loss"
+              "title": "Quadtrees"
             },
             {
               "id": "11.1.4",
-              "title": "Bandwidth"
+              "title": "Update rates and level of detail"
             },
             {
               "id": "11.1.5",
-              "title": "Client-server vs peer-to-peer"
+              "title": "Simulating what the player can't see"
             },
             {
               "id": "11.1.6",
-              "title": "Firewalls and NAT"
+              "title": "Tick budgets"
+            },
+            {
+              "id": "11.1.7",
+              "title": "Time skips and fast-forwarding"
             }
           ]
         },
         {
           "id": "11.2",
-          "title": "Sockets in C#",
+          "title": "Streaming a large world",
           "lessons": [
             {
               "id": "11.2.1",
-              "title": "Sockets and TcpListener"
+              "title": "Chunks and regions"
             },
             {
               "id": "11.2.2",
-              "title": "TcpClient"
+              "title": "Loading and unloading zones"
             },
             {
               "id": "11.2.3",
-              "title": "Streams over a network"
+              "title": "Seamless travel"
             },
             {
               "id": "11.2.4",
-              "title": "Framing messages"
+              "title": "Memory budgets and caching"
             },
             {
               "id": "11.2.5",
-              "title": "Async socket servers"
-            },
-            {
-              "id": "11.2.6",
-              "title": "Thousands of connections"
-            },
-            {
-              "id": "11.2.7",
-              "title": "UDP sockets"
-            },
-            {
-              "id": "11.2.8",
-              "title": "Disconnects and timeouts"
+              "title": "Saving a world in pieces"
             }
           ]
         },
         {
           "id": "11.3",
-          "title": "Protocols and serialization",
+          "title": "Living worlds",
           "lessons": [
             {
               "id": "11.3.1",
-              "title": "Designing a protocol"
+              "title": "NPC needs and goals"
             },
             {
               "id": "11.3.2",
-              "title": "Text vs binary"
+              "title": "Daily schedules at scale"
             },
             {
               "id": "11.3.3",
-              "title": "Binary serialization"
+              "title": "Ecosystems and spawning"
             },
             {
               "id": "11.3.4",
-              "title": "MessagePack and Protocol Buffers"
+              "title": "Factions at war"
             },
             {
               "id": "11.3.5",
-              "title": "Versioning messages"
+              "title": "Dynamic world events"
             },
             {
               "id": "11.3.6",
-              "title": "Compression"
+              "title": "Rumours that spread"
             },
             {
               "id": "11.3.7",
-              "title": "Validating everything"
+              "title": "Consequences that last"
             }
           ]
         },
         {
           "id": "11.4",
-          "title": "Building a MUD server",
+          "title": "Companions and parties",
           "lessons": [
             {
               "id": "11.4.1",
-              "title": "What a MUD is"
+              "title": "Recruiting companions"
             },
             {
               "id": "11.4.2",
-              "title": "Telnet basics"
+              "title": "Party AI and tactics"
             },
             {
               "id": "11.4.3",
-              "title": "Sessions and logins"
+              "title": "Approval and relationships"
             },
             {
               "id": "11.4.4",
-              "title": "Rooms shared by players"
+              "title": "Managing a party"
             },
             {
               "id": "11.4.5",
-              "title": "Broadcasting and chat"
+              "title": "Formations and positioning"
             },
             {
               "id": "11.4.6",
-              "title": "Commands on a server"
-            },
-            {
-              "id": "11.4.7",
-              "title": "Saving players"
-            },
-            {
-              "id": "11.4.8",
-              "title": "A tick-based shared world"
+              "title": "Banter and reactions"
             }
           ]
         },
         {
           "id": "11.5",
-          "title": "Real-time multiplayer",
+          "title": "Scripting and modding",
           "lessons": [
             {
               "id": "11.5.1",
-              "title": "Server authority"
+              "title": "Why games embed scripts"
             },
             {
               "id": "11.5.2",
-              "title": "Ticks and snapshots"
+              "title": "Tokenising a script language"
             },
             {
               "id": "11.5.3",
-              "title": "Client-side prediction"
+              "title": "Parsing into a syntax tree"
             },
             {
               "id": "11.5.4",
-              "title": "Server reconciliation"
+              "title": "Writing an interpreter"
             },
             {
               "id": "11.5.5",
-              "title": "Entity interpolation"
+              "title": "Exposing game objects to scripts"
             },
             {
               "id": "11.5.6",
-              "title": "Lag compensation"
+              "title": "Sandboxing scripts"
             },
             {
               "id": "11.5.7",
-              "title": "Bandwidth budgets"
+              "title": "Loading mods"
             },
             {
               "id": "11.5.8",
-              "title": "Testing with simulated lag"
+              "title": "Load order and conflicts"
             }
           ]
         },
         {
           "id": "11.6",
-          "title": "Web services for games",
+          "title": "Tools and content pipelines",
           "lessons": [
             {
               "id": "11.6.1",
-              "title": "HTTP and JSON APIs"
+              "title": "Tools for designers"
             },
             {
               "id": "11.6.2",
-              "title": "ASP.NET Core minimal APIs"
+              "title": "A text-based quest editor"
             },
             {
               "id": "11.6.3",
-              "title": "Accounts and sign-in"
+              "title": "Validating content automatically"
             },
             {
               "id": "11.6.4",
-              "title": "JWT tokens"
+              "title": "Content in version control"
             },
             {
               "id": "11.6.5",
-              "title": "Rate limiting"
-            },
-            {
-              "id": "11.6.6",
-              "title": "Leaderboards and stats"
-            },
-            {
-              "id": "11.6.7",
-              "title": "OpenAPI documentation"
-            }
-          ]
-        },
-        {
-          "id": "11.7",
-          "title": "Real-time services",
-          "lessons": [
-            {
-              "id": "11.7.1",
-              "title": "WebSockets"
-            },
-            {
-              "id": "11.7.2",
-              "title": "SignalR hubs"
-            },
-            {
-              "id": "11.7.3",
-              "title": "Groups and channels"
-            },
-            {
-              "id": "11.7.4",
-              "title": "Scaling SignalR"
-            },
-            {
-              "id": "11.7.5",
-              "title": "gRPC between servers"
-            }
-          ]
-        },
-        {
-          "id": "11.8",
-          "title": "Social systems",
-          "lessons": [
-            {
-              "id": "11.8.1",
-              "title": "Chat channels"
-            },
-            {
-              "id": "11.8.2",
-              "title": "Friends and ignore lists"
-            },
-            {
-              "id": "11.8.3",
-              "title": "Parties"
-            },
-            {
-              "id": "11.8.4",
-              "title": "Guilds and ranks"
-            },
-            {
-              "id": "11.8.5",
-              "title": "In-game mail"
-            },
-            {
-              "id": "11.8.6",
-              "title": "Moderation and reports"
-            }
-          ]
-        },
-        {
-          "id": "11.9",
-          "title": "Game clients",
-          "lessons": [
-            {
-              "id": "11.9.1",
-              "title": "A console client"
-            },
-            {
-              "id": "11.9.2",
-              "title": "A Blazor web client"
-            },
-            {
-              "id": "11.9.3",
-              "title": "An Android client with .NET MAUI"
-            },
-            {
-              "id": "11.9.4",
-              "title": "Sharing code between client and server"
-            },
-            {
-              "id": "11.9.5",
-              "title": "Reconnecting gracefully"
+              "title": "Localising a large game"
             }
           ]
         }
@@ -4308,285 +4202,135 @@
     },
     {
       "number": 12,
-      "title": "MMO architecture and live games",
+      "title": "Interfaces, polish and release",
       "band": "Professional",
       "project": {
-        "title": "Scale your MUD: zones, a dungeon instance, an auction house and a 1,000-bot load test",
-        "hours": 50
+        "title": "Ship a finished, polished text RPG as an Android app",
+        "hours": 40
       },
-      "rpgThread": "Grow Emberfall into a realm: zones on separate servers, instanced dungeons, an economy and live operations.",
+      "rpgThread": "Give Emberfall a polished interface and an Android app, balance it with playtests, and package it to share.",
       "units": [
         {
           "id": "12.1",
-          "title": "How MMOs are built",
+          "title": "Great text interfaces",
           "lessons": [
             {
               "id": "12.1.1",
-              "title": "The parts of an MMO"
+              "title": "Layouts for text games"
             },
             {
               "id": "12.1.2",
-              "title": "Login, world and zone servers"
+              "title": "Screens and menus"
             },
             {
               "id": "12.1.3",
-              "title": "Gateways and proxies"
+              "title": "Feedback and game feel in text"
             },
             {
               "id": "12.1.4",
-              "title": "Stateful and stateless services"
+              "title": "Help and onboarding"
             },
             {
               "id": "12.1.5",
-              "title": "What scale costs"
+              "title": "Accessibility for text games"
+            },
+            {
+              "id": "12.1.6",
+              "title": "Remembering player settings"
             }
           ]
         },
         {
           "id": "12.2",
-          "title": "World simulation at scale",
+          "title": "An Android front end with .NET MAUI",
           "lessons": [
             {
               "id": "12.2.1",
-              "title": "Simulating thousands of entities"
+              "title": "MAUI project structure"
             },
             {
               "id": "12.2.2",
-              "title": "Spatial grids"
+              "title": "XAML basics"
             },
             {
               "id": "12.2.3",
-              "title": "Quadtrees"
+              "title": "Layouts and controls"
             },
             {
               "id": "12.2.4",
-              "title": "Interest management"
+              "title": "Data binding"
             },
             {
               "id": "12.2.5",
-              "title": "Area-of-interest updates"
+              "title": "MVVM with the Community Toolkit"
             },
             {
               "id": "12.2.6",
-              "title": "Update rates and level of detail"
+              "title": "Showing the game's text and choices"
             },
             {
               "id": "12.2.7",
-              "title": "Tick budgets"
+              "title": "Touch controls for an RPG"
+            },
+            {
+              "id": "12.2.8",
+              "title": "Saving on the phone"
+            },
+            {
+              "id": "12.2.9",
+              "title": "Themes and dark mode"
             }
           ]
         },
         {
           "id": "12.3",
-          "title": "Zones, shards and instances",
+          "title": "Balancing and playtesting",
           "lessons": [
             {
               "id": "12.3.1",
-              "title": "Splitting a world into zones"
+              "title": "Balancing with simulations"
             },
             {
               "id": "12.3.2",
-              "title": "Seamless worlds vs loading zones"
+              "title": "Difficulty curves"
             },
             {
               "id": "12.3.3",
-              "title": "Dungeon instances"
+              "title": "Play statistics on the device"
             },
             {
               "id": "12.3.4",
-              "title": "Realms and shards"
+              "title": "Running a playtest"
             },
             {
               "id": "12.3.5",
-              "title": "Phasing"
-            },
-            {
-              "id": "12.3.6",
-              "title": "Moving players between servers"
-            },
-            {
-              "id": "12.3.7",
-              "title": "Load balancing"
+              "title": "Acting on feedback"
             }
           ]
         },
         {
           "id": "12.4",
-          "title": "Persistence at scale",
+          "title": "Sharing your game",
           "lessons": [
             {
               "id": "12.4.1",
-              "title": "Saving without stopping the world"
+              "title": "Packaging a console game"
             },
             {
               "id": "12.4.2",
-              "title": "Write-behind and snapshots"
+              "title": "Release builds and trimming"
             },
             {
               "id": "12.4.3",
-              "title": "Caching with Redis"
+              "title": "Packaging an Android app"
             },
             {
               "id": "12.4.4",
-              "title": "Splitting databases"
+              "title": "Publishing on itch.io and Google Play"
             },
             {
               "id": "12.4.5",
-              "title": "Item duplication and transactions"
-            },
-            {
-              "id": "12.4.6",
-              "title": "Recovering from crashes"
-            }
-          ]
-        },
-        {
-          "id": "12.5",
-          "title": "Matchmaking and groups",
-          "lessons": [
-            {
-              "id": "12.5.1",
-              "title": "Group finders"
-            },
-            {
-              "id": "12.5.2",
-              "title": "Matchmaking algorithms"
-            },
-            {
-              "id": "12.5.3",
-              "title": "Queues and fairness"
-            },
-            {
-              "id": "12.5.4",
-              "title": "Raid lockouts"
-            },
-            {
-              "id": "12.5.5",
-              "title": "PvP brackets and Elo ratings"
-            }
-          ]
-        },
-        {
-          "id": "12.6",
-          "title": "Security and anti-cheat",
-          "lessons": [
-            {
-              "id": "12.6.1",
-              "title": "Never trust the client"
-            },
-            {
-              "id": "12.6.2",
-              "title": "Validating every action"
-            },
-            {
-              "id": "12.6.3",
-              "title": "Speed and teleport hacks"
-            },
-            {
-              "id": "12.6.4",
-              "title": "Bots and automation"
-            },
-            {
-              "id": "12.6.5",
-              "title": "Economy exploits"
-            },
-            {
-              "id": "12.6.6",
-              "title": "Account security"
-            },
-            {
-              "id": "12.6.7",
-              "title": "Logging for investigations"
-            }
-          ]
-        },
-        {
-          "id": "12.7",
-          "title": "Running a live game",
-          "lessons": [
-            {
-              "id": "12.7.1",
-              "title": "Load testing with bots"
-            },
-            {
-              "id": "12.7.2",
-              "title": "Soak tests"
-            },
-            {
-              "id": "12.7.3",
-              "title": "Metrics, logs and traces"
-            },
-            {
-              "id": "12.7.4",
-              "title": "Health checks and alerts"
-            },
-            {
-              "id": "12.7.5",
-              "title": "Live configuration and feature flags"
-            },
-            {
-              "id": "12.7.6",
-              "title": "Patches and hotfixes"
-            },
-            {
-              "id": "12.7.7",
-              "title": "Handling incidents"
-            }
-          ]
-        },
-        {
-          "id": "12.8",
-          "title": "Deploying game servers",
-          "lessons": [
-            {
-              "id": "12.8.1",
-              "title": "Docker containers"
-            },
-            {
-              "id": "12.8.2",
-              "title": "Orchestrating servers"
-            },
-            {
-              "id": "12.8.3",
-              "title": "Cloud hosting"
-            },
-            {
-              "id": "12.8.4",
-              "title": "CI/CD for servers"
-            },
-            {
-              "id": "12.8.5",
-              "title": "Database migrations in production"
-            },
-            {
-              "id": "12.8.6",
-              "title": "Scaling up and down"
-            }
-          ]
-        },
-        {
-          "id": "12.9",
-          "title": "Content at scale",
-          "lessons": [
-            {
-              "id": "12.9.1",
-              "title": "Content pipelines"
-            },
-            {
-              "id": "12.9.2",
-              "title": "Tools for designers"
-            },
-            {
-              "id": "12.9.3",
-              "title": "Scripting languages for content"
-            },
-            {
-              "id": "12.9.4",
-              "title": "Checking content in CI"
-            },
-            {
-              "id": "12.9.5",
-              "title": "Localising a large game"
+              "title": "Updates that keep old saves working"
             }
           ]
         }
@@ -4597,10 +4341,10 @@
       "title": "Advanced C# and performance",
       "band": "Professional",
       "project": {
-        "title": "Make your server ten times faster and generate its network code",
+        "title": "Make your world simulation ten times faster and generate its content loaders",
         "hours": 30
       },
-      "rpgThread": "Profile Emberfall's server, cut allocations from the tick, and generate packet serializers.",
+      "rpgThread": "Profile Emberfall's world tick, cut its allocations, and generate its content loaders.",
       "units": [
         {
           "id": "13.1",
@@ -4674,7 +4418,7 @@
             },
             {
               "id": "13.2.8",
-              "title": "GC modes for servers"
+              "title": "GC settings and pauses"
             }
           ]
         },
@@ -4818,7 +4562,7 @@
             },
             {
               "id": "13.6.6",
-              "title": "Generating packet and content code"
+              "title": "Generating content loaders"
             }
           ]
         },
@@ -4866,7 +4610,7 @@
         "title": "An algorithm set and a balanced class roster, proven by simulation",
         "hours": 40
       },
-      "rpgThread": "Balance Emberfall's classes and economy with simulations, and harden it with a security review.",
+      "rpgThread": "Balance Emberfall's classes and economy with simulations, and make its saves impossible to lose.",
       "units": [
         {
           "id": "14.1",
@@ -5042,43 +4786,27 @@
         },
         {
           "id": "14.5",
-          "title": "Security",
+          "title": "Robust saves and safe data",
           "lessons": [
             {
               "id": "14.5.1",
-              "title": "Thinking like an attacker"
+              "title": "Validating loaded data"
             },
             {
               "id": "14.5.2",
-              "title": "OWASP Top 10"
+              "title": "Checksums and hashing"
             },
             {
               "id": "14.5.3",
-              "title": "Input validation"
+              "title": "Recovering corrupted saves"
             },
             {
               "id": "14.5.4",
-              "title": "SQL injection"
+              "title": "Encrypting save files"
             },
             {
               "id": "14.5.5",
-              "title": "Cross-site scripting"
-            },
-            {
-              "id": "14.5.6",
-              "title": "Password hashing"
-            },
-            {
-              "id": "14.5.7",
-              "title": "Encryption and Data Protection"
-            },
-            {
-              "id": "14.5.8",
-              "title": "Secrets management"
-            },
-            {
-              "id": "14.5.9",
-              "title": "Securing APIs and HTTPS"
+              "title": "Loading mods safely"
             }
           ]
         },
@@ -5135,8 +4863,8 @@
     {
       "stage": 3,
       "title": "World",
-      "scope": "zones, rooms and maps, travel, day and night, weather",
-      "hours": 25
+      "scope": "regions, zones, rooms and maps, travel, day and night, weather",
+      "hours": 30
     },
     {
       "stage": 4,
@@ -5147,7 +4875,7 @@
     {
       "stage": 5,
       "title": "Combat",
-      "scope": "abilities, cooldowns, effects, threat, death and respawn",
+      "scope": "abilities, cooldowns, effects, threat, defeat and recovery",
       "hours": 40
     },
     {
@@ -5159,74 +4887,74 @@
     {
       "stage": 7,
       "title": "NPCs and AI",
-      "scope": "behaviour trees, patrols, vendors and boss mechanics",
+      "scope": "behaviour trees, schedules, merchants and boss mechanics",
       "hours": 30
     },
     {
       "stage": 8,
       "title": "Quests and story",
-      "scope": "quest chains, dialogue trees, factions and reputation",
-      "hours": 30
+      "scope": "a main story, quest chains, dialogue trees, factions and reputation",
+      "hours": 35
     },
     {
       "stage": 9,
-      "title": "Persistence",
-      "scope": "accounts, characters and items in a database, with audit logs",
+      "title": "Companions",
+      "scope": "recruitable party members, party tactics, approval and banter",
       "hours": 25
     },
     {
       "stage": 10,
-      "title": "Game server",
-      "scope": "sessions, a binary protocol, server authority and many players",
-      "hours": 40
+      "title": "Dungeons",
+      "scope": "hand-built and procedural dungeons, puzzles and huge bosses",
+      "hours": 30
     },
     {
       "stage": 11,
-      "title": "Social",
-      "scope": "chat channels, parties, guilds, friends and mail",
+      "title": "Economy and crafting",
+      "scope": "professions, recipes, merchants and a balanced economy",
       "hours": 25
     },
     {
       "stage": 12,
-      "title": "Dungeons and raids",
-      "scope": "instances, lockouts, group loot and raid bosses",
-      "hours": 30
+      "title": "Living world",
+      "scope": "towns that run themselves, world events and factions that act",
+      "hours": 35
     },
     {
       "stage": 13,
-      "title": "Economy",
-      "scope": "professions, crafting, vendors and an auction house",
-      "hours": 25
+      "title": "Saves",
+      "scope": "save slots, autosave, versioned saves and recovery",
+      "hours": 20
     },
     {
       "stage": 14,
-      "title": "Scale",
-      "scope": "interest management, zone servers, shards and a load test with bots",
-      "hours": 40
+      "title": "Scripting and mods",
+      "scope": "a quest scripting language and mod support",
+      "hours": 30
     },
     {
       "stage": 15,
-      "title": "Security",
-      "scope": "anti-cheat, exploit hunting and account protection",
+      "title": "Performance",
+      "scope": "a huge world that still runs smoothly on a phone",
       "hours": 20
     },
     {
       "stage": 16,
-      "title": "Clients",
-      "scope": "telnet and console, a Blazor web client and an Android app",
+      "title": "Interfaces",
+      "scope": "a polished text interface and an Android app version",
       "hours": 35
     },
     {
       "stage": 17,
-      "title": "Live operations",
-      "scope": "deploy to the cloud, monitor, patch and run a world event",
+      "title": "Polish and release",
+      "scope": "balancing, playtesting, packaging and sharing it",
       "hours": 20
     }
   ],
   "electives": [
     {
       "title": "Godot with C#",
-      "scope": "scenes, nodes and signals; a 2D RPG front end for your server",
+      "scope": "scenes, nodes and signals; a 2D front end for Emberfall",
       "hours": 60
     },
     {
@@ -5250,8 +4978,8 @@
       "hours": 40
     },
     {
-      "title": "AI-powered NPCs",
-      "scope": "language models for dialogue and quests with Microsoft.Extensions.AI",
+      "title": "Advanced game AI",
+      "scope": "Monte Carlo tree search, influence maps and opponents that adapt",
       "hours": 30
     },
     {
@@ -5266,14 +4994,14 @@
     }
   ],
   "totals": {
-    "units": 133,
-    "lessons": 1038,
-    "lessonHours": 2076.0,
-    "unitBuildHours": 665.0,
-    "partProjectHours": 485,
-    "partsHours": 3226.0,
-    "capstoneHours": 490,
+    "units": 125,
+    "lessons": 982,
+    "lessonHours": 1964.0,
+    "unitBuildHours": 625.0,
+    "partProjectHours": 475,
+    "partsHours": 3064.0,
+    "capstoneHours": 480,
     "electiveHours": 310,
-    "grandTotalHours": 4026.0
+    "grandTotalHours": 3854.0
   }
 }

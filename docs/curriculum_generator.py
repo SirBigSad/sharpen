@@ -1,4 +1,4 @@
-"""Sharpen C# curriculum, from your first line of code to an online RPG world: single source of truth.
+"""Sharpen C# curriculum, from your first line of code to a big single-player RPG: single source of truth.
 
 Generates curriculum.json (seed data for the app's Learn section) and the
 markdown for each Part of the curriculum doc, and checks the totals.
@@ -115,7 +115,7 @@ PARTS = [
             ("Abilities and resources", "Abilities as data · Mana, energy and rage · Cooldowns and the global cooldown · Cast times and interrupts · Targeting rules · Area effects · Healing and overhealing · Scripted abilities"),
             ("Status effects", "Damage and healing over time · Stuns, roots and silences · Stacking and refreshing effects · Immunities · Dispels and cleanses · Effect timelines"),
             ("Enemies and encounters", "Designing enemies · Spawning and respawning · Threat and aggro tables · Tanks, healers and damage dealers · Boss phases and mechanics · Enrage timers · Balancing encounters"),
-            ("Real-time combat", "From turns to ticks · Swing timers · Range and positioning · Line of sight on grids · Resolving combat on a server · Combat inside an MMO tick"),
+            ("Real-time combat", "From turns to ticks · Swing timers · Range and positioning · Line of sight on grids · Pausable real-time combat · Combat inside the world tick"),
         ],
         "project": ("A party-based dungeon battler with four classes and a boss", 35),
         "rpg": "Give Emberfall its races, classes, talents, abilities and a combat system that runs on the tick.",
@@ -124,9 +124,9 @@ PARTS = [
         "n": 7, "title": "RPG systems: items, worlds and stories", "band": "Intermediate",
         "units": [
             ("Items and inventory", "Item definitions vs item instances · Stacking · Slots and bags · Weight and capacity · Equipment slots · Item stats and affixes · Durability · Unique and bound items · Sorting and searching inventories"),
-            ("Loot", "Loot tables · Rarity tiers · Weighted and nested tables · Random affixes · Guaranteed and pity drops · Group loot rules · Simulating drop rates"),
+            ("Loot", "Loot tables · Rarity tiers · Weighted and nested tables · Random affixes · Guaranteed and pity drops · Sharing loot in a party · Simulating drop rates"),
             ("Crafting and professions", "Recipes · Gathering nodes · Skill-ups · Crafting chains · Quality and random outcomes · Professions as progression"),
-            ("Economy", "Currencies · Vendors and prices · Sources and sinks · Inflation · Player trading · Auction houses · Simulating an economy"),
+            ("Economy", "Currencies · Vendors and prices · Sources and sinks · Inflation · Bartering and haggling · Merchant stock and restocking · Simulating an economy"),
             ("Worlds and maps", "Rooms and exits · Zones and regions · Maps as graphs · Tile maps · Doors, keys and locks · Spawn points · Persistent world state · Day, night and weather"),
             ("Pathfinding", "Graphs and grids · Breadth-first search · Dijkstra's algorithm · A* · Heuristics · Smoothing paths · Navigation meshes · Pathfinding for many units"),
             ("NPCs and AI", "What game AI is · State machine AI · Behaviour trees · Utility AI · Goal-oriented action planning · Perception and memory · Group behaviour · Schedules and routines · Fun over perfect"),
@@ -147,7 +147,7 @@ PARTS = [
             ("Async streams and channels", "IAsyncEnumerable · await foreach · Channels · Producer/consumer · Backpressure · Pipelines"),
             ("Parallel programming", "Parallel.For and ForEach · Parallel.ForEachAsync · PLINQ · Partitioning work · Measuring speed-up · When parallel is slower · Data vs task parallelism"),
             ("Thread safety", "Race conditions · lock and the Lock type · Interlocked · Monitor · SemaphoreSlim · ReaderWriterLockSlim · Concurrent collections · Immutable data for safety · Deadlocks · Thread-local storage"),
-            ("Timers and background work", "Timers · PeriodicTimer · Background services · Scheduling jobs · A server tick on a background thread"),
+            ("Timers and background work", "Timers · PeriodicTimer · Background services · Scheduling jobs · A world tick on a background thread"),
         ],
         "project": ("A living world: hundreds of NPCs acting on their own, safely and in parallel", 25),
         "rpg": "Run Emberfall's world on a steady background tick, with NPCs, respawns and timers acting concurrently.",
@@ -161,10 +161,10 @@ PARTS = [
             ("Dapper", "What a micro-ORM is · Querying with Dapper · Mapping results · Multi-mapping · Dapper vs EF Core"),
             ("Entity Framework Core basics", "What an ORM is · DbContext and DbSet · Entities and conventions · Attributes and the Fluent API · Migrations · Querying with LINQ · Add, update, delete · Change tracking and SaveChanges · Loading related data · No-tracking queries"),
             ("EF Core in depth", "One-to-many relationships · Many-to-many · Owned types and value objects · Complex types · Inheritance mapping · Concurrency tokens · Global query filters · Raw SQL · Performance and N+1 queries · Interceptors"),
-            ("Game data design", "Schemas for accounts and characters · Item instances and ownership · Quest and world state · Audit logs and rollbacks · Seeding game content · Saving often without slowing the game · Backups and recovery"),
+            ("Game data design", "Schemas for characters and save games · Item instances and ownership · Quest and world state · Save versions and migrations · Seeding game content · Saving often without slowing the game · Backups and corrupted saves"),
         ],
-        "project": ("A character database: accounts, characters, inventories and quest progress", 30),
-        "rpg": "Move Emberfall's accounts, characters and items into a real database, with every item traceable.",
+        "project": ("A save-game database: characters, inventories, world state and quest progress", 30),
+        "rpg": "Store Emberfall's saves and content in SQLite, with versioned saves that upgrade themselves.",
     },
     {
         "n": 10, "title": "Architecture, patterns and tooling", "band": "Advanced",
@@ -180,53 +180,45 @@ PARTS = [
             ("Git and version control", "Why version control · Commits · Branches · Merging and conflicts · Remotes and GitHub · Pull requests · Good commit messages · Git from your phone"),
         ],
         "project": ("Turn your RPG into a reusable engine with content as data", 30),
-        "rpg": "Split Emberfall into Engine, Content, Server and Client projects with dependency injection.",
+        "rpg": "Split Emberfall into Engine, Content, Game and Tools projects with dependency injection.",
     },
     {
-        "n": 11, "title": "Networking and multiplayer", "band": "Professional",
+        "n": 11, "title": "Big worlds and living simulations", "band": "Professional",
         "units": [
-            ("How networks work", "IP addresses and ports · TCP vs UDP · Latency, jitter and packet loss · Bandwidth · Client-server vs peer-to-peer · Firewalls and NAT"),
-            ("Sockets in C#", "Sockets and TcpListener · TcpClient · Streams over a network · Framing messages · Async socket servers · Thousands of connections · UDP sockets · Disconnects and timeouts"),
-            ("Protocols and serialization", "Designing a protocol · Text vs binary · Binary serialization · MessagePack and Protocol Buffers · Versioning messages · Compression · Validating everything"),
-            ("Building a MUD server", "What a MUD is · Telnet basics · Sessions and logins · Rooms shared by players · Broadcasting and chat · Commands on a server · Saving players · A tick-based shared world"),
-            ("Real-time multiplayer", "Server authority · Ticks and snapshots · Client-side prediction · Server reconciliation · Entity interpolation · Lag compensation · Bandwidth budgets · Testing with simulated lag"),
-            ("Web services for games", "HTTP and JSON APIs · ASP.NET Core minimal APIs · Accounts and sign-in · JWT tokens · Rate limiting · Leaderboards and stats · OpenAPI documentation"),
-            ("Real-time services", "WebSockets · SignalR hubs · Groups and channels · Scaling SignalR · gRPC between servers"),
-            ("Social systems", "Chat channels · Friends and ignore lists · Parties · Guilds and ranks · In-game mail · Moderation and reports"),
-            ("Game clients", "A console client · A Blazor web client · An Android client with .NET MAUI · Sharing code between client and server · Reconnecting gracefully"),
+            ("World simulation at scale", "Simulating thousands of entities · Spatial grids · Quadtrees · Update rates and level of detail · Simulating what the player can't see · Tick budgets · Time skips and fast-forwarding"),
+            ("Streaming a large world", "Chunks and regions · Loading and unloading zones · Seamless travel · Memory budgets and caching · Saving a world in pieces"),
+            ("Living worlds", "NPC needs and goals · Daily schedules at scale · Ecosystems and spawning · Factions at war · Dynamic world events · Rumours that spread · Consequences that last"),
+            ("Companions and parties", "Recruiting companions · Party AI and tactics · Approval and relationships · Managing a party · Formations and positioning · Banter and reactions"),
+            ("Scripting and modding", "Why games embed scripts · Tokenising a script language · Parsing into a syntax tree · Writing an interpreter · Exposing game objects to scripts · Sandboxing scripts · Loading mods · Load order and conflicts"),
+            ("Tools and content pipelines", "Tools for designers · A text-based quest editor · Validating content automatically · Content in version control · Localising a large game"),
         ],
-        "project": ("A multiplayer MUD: accounts, shared rooms, combat and chat", 50),
-        "rpg": "Put Emberfall online: a server, a protocol, accounts, parties and chat, with clients for phone and web.",
+        "project": ("A living region: a town that runs itself, scripted quests and your first mod", 50),
+        "rpg": "Grow Emberfall into a large living world: streamed regions, simulated towns, companions and scriptable content.",
     },
     {
-        "n": 12, "title": "MMO architecture and live games", "band": "Professional",
+        "n": 12, "title": "Interfaces, polish and release", "band": "Professional",
         "units": [
-            ("How MMOs are built", "The parts of an MMO · Login, world and zone servers · Gateways and proxies · Stateful and stateless services · What scale costs"),
-            ("World simulation at scale", "Simulating thousands of entities · Spatial grids · Quadtrees · Interest management · Area-of-interest updates · Update rates and level of detail · Tick budgets"),
-            ("Zones, shards and instances", "Splitting a world into zones · Seamless worlds vs loading zones · Dungeon instances · Realms and shards · Phasing · Moving players between servers · Load balancing"),
-            ("Persistence at scale", "Saving without stopping the world · Write-behind and snapshots · Caching with Redis · Splitting databases · Item duplication and transactions · Recovering from crashes"),
-            ("Matchmaking and groups", "Group finders · Matchmaking algorithms · Queues and fairness · Raid lockouts · PvP brackets and Elo ratings"),
-            ("Security and anti-cheat", "Never trust the client · Validating every action · Speed and teleport hacks · Bots and automation · Economy exploits · Account security · Logging for investigations"),
-            ("Running a live game", "Load testing with bots · Soak tests · Metrics, logs and traces · Health checks and alerts · Live configuration and feature flags · Patches and hotfixes · Handling incidents"),
-            ("Deploying game servers", "Docker containers · Orchestrating servers · Cloud hosting · CI/CD for servers · Database migrations in production · Scaling up and down"),
-            ("Content at scale", "Content pipelines · Tools for designers · Scripting languages for content · Checking content in CI · Localising a large game"),
+            ("Great text interfaces", "Layouts for text games · Screens and menus · Feedback and game feel in text · Help and onboarding · Accessibility for text games · Remembering player settings"),
+            ("An Android front end with .NET MAUI", "MAUI project structure · XAML basics · Layouts and controls · Data binding · MVVM with the Community Toolkit · Showing the game's text and choices · Touch controls for an RPG · Saving on the phone · Themes and dark mode"),
+            ("Balancing and playtesting", "Balancing with simulations · Difficulty curves · Play statistics on the device · Running a playtest · Acting on feedback"),
+            ("Sharing your game", "Packaging a console game · Release builds and trimming · Packaging an Android app · Publishing on itch.io and Google Play · Updates that keep old saves working"),
         ],
-        "project": ("Scale your MUD: zones, a dungeon instance, an auction house and a 1,000-bot load test", 50),
-        "rpg": "Grow Emberfall into a realm: zones on separate servers, instanced dungeons, an economy and live operations.",
+        "project": ("Ship a finished, polished text RPG as an Android app", 40),
+        "rpg": "Give Emberfall a polished interface and an Android app, balance it with playtests, and package it to share.",
     },
     {
         "n": 13, "title": "Advanced C# and performance", "band": "Professional",
         "units": [
             ("How .NET runs your code", "The CLR · IL and the JIT · Tiered compilation · Native AOT · Assemblies and metadata · Type loading · Trimming · CoreCLR and Mono on Android"),
-            ("Memory and the garbage collector", "Stack vs heap revisited · Generations · The large object heap · Allocations and GC pressure · Weak references · Managed memory leaks · Diagnosing memory · GC modes for servers"),
+            ("Memory and the garbage collector", "Stack vs heap revisited · Generations · The large object heap · Allocations and GC pressure · Weak references · Managed memory leaks · Diagnosing memory · GC settings and pauses"),
             ("High-performance C#", "Span<T> · ReadOnlySpan<T> · Memory<T> · stackalloc · ref returns and ref locals · ref fields and scoped · ref struct interfaces · ArrayPool and object pooling · Inline arrays · SearchValues · UTF-8 and string performance"),
             ("Benchmarking and profiling", "BenchmarkDotNet · Measuring allocations · Profilers · dotnet-counters and dotnet-trace · An optimisation workflow"),
             ("Reflection and attributes", "Reflection basics · Reading types and members · Invoking members dynamically · Attributes · Custom attributes · Caller info attributes · dynamic and the DLR · Reflection costs and AOT"),
-            ("Metaprogramming", "Source generators · Incremental generators · Roslyn analyzers · Code fixes · Interceptors · Generating packet and content code"),
+            ("Metaprogramming", "Source generators · Incremental generators · Roslyn analyzers · Code fixes · Interceptors · Generating content loaders"),
             ("Unsafe code and interop", "Pointers and unsafe code · The new memory-safety model · fixed and pinning · Function pointers · P/Invoke · Marshalling · Native libraries on Android"),
         ],
-        "project": ("Make your server ten times faster and generate its network code", 30),
-        "rpg": "Profile Emberfall's server, cut allocations from the tick, and generate packet serializers.",
+        "project": ("Make your world simulation ten times faster and generate its content loaders", 30),
+        "rpg": "Profile Emberfall's world tick, cut its allocations, and generate its content loaders.",
     },
     {
         "n": 14, "title": "Algorithms, design and the craft", "band": "Professional",
@@ -235,41 +227,41 @@ PARTS = [
             ("Data structures from scratch", "Dynamic arrays · Linked lists · Stacks and queues · Hash tables · Binary trees · Binary search trees · Heaps · Tries · Graphs · Disjoint sets"),
             ("Algorithms", "Linear and binary search · Simple sorts · Merge sort · Quicksort · Two pointers and sliding window · Backtracking · Breadth-first search · Depth-first search · Dijkstra's shortest path · Greedy algorithms · Dynamic programming · Dynamic programming practice"),
             ("Game design for programmers", "What makes games fun · Core loops · Player motivation · Balancing with spreadsheets and simulations · Playtesting · Difficulty and fairness · Scope and finishing games · Writing a game design document"),
-            ("Security", "Thinking like an attacker · OWASP Top 10 · Input validation · SQL injection · Cross-site scripting · Password hashing · Encryption and Data Protection · Secrets management · Securing APIs and HTTPS"),
+            ("Robust saves and safe data", "Validating loaded data · Checksums and hashing · Recovering corrupted saves · Encrypting save files · Loading mods safely"),
             ("Working in game development", "Reading documentation · Asking good questions · Estimating work · Writing specs · Code review · How game teams work · Keeping up with C# and .NET"),
         ],
         "project": ("An algorithm set and a balanced class roster, proven by simulation", 40),
-        "rpg": "Balance Emberfall's classes and economy with simulations, and harden it with a security review.",
+        "rpg": "Balance Emberfall's classes and economy with simulations, and make its saves impossible to lose.",
     },
 ]
 
 CAPSTONE = [
     ("Design document", "the world, races, classes, core loop and what makes it fun", 15),
     ("Engine core", "tick loop, entities and components, events, content from JSON", 30),
-    ("World", "zones, rooms and maps, travel, day and night, weather", 25),
+    ("World", "regions, zones, rooms and maps, travel, day and night, weather", 30),
     ("Characters", "races, classes, stats, talents and levelling", 30),
-    ("Combat", "abilities, cooldowns, effects, threat, death and respawn", 40),
+    ("Combat", "abilities, cooldowns, effects, threat, defeat and recovery", 40),
     ("Items", "inventory, equipment, loot tables, rarity and affixes", 30),
-    ("NPCs and AI", "behaviour trees, patrols, vendors and boss mechanics", 30),
-    ("Quests and story", "quest chains, dialogue trees, factions and reputation", 30),
-    ("Persistence", "accounts, characters and items in a database, with audit logs", 25),
-    ("Game server", "sessions, a binary protocol, server authority and many players", 40),
-    ("Social", "chat channels, parties, guilds, friends and mail", 25),
-    ("Dungeons and raids", "instances, lockouts, group loot and raid bosses", 30),
-    ("Economy", "professions, crafting, vendors and an auction house", 25),
-    ("Scale", "interest management, zone servers, shards and a load test with bots", 40),
-    ("Security", "anti-cheat, exploit hunting and account protection", 20),
-    ("Clients", "telnet and console, a Blazor web client and an Android app", 35),
-    ("Live operations", "deploy to the cloud, monitor, patch and run a world event", 20),
+    ("NPCs and AI", "behaviour trees, schedules, merchants and boss mechanics", 30),
+    ("Quests and story", "a main story, quest chains, dialogue trees, factions and reputation", 35),
+    ("Companions", "recruitable party members, party tactics, approval and banter", 25),
+    ("Dungeons", "hand-built and procedural dungeons, puzzles and huge bosses", 30),
+    ("Economy and crafting", "professions, recipes, merchants and a balanced economy", 25),
+    ("Living world", "towns that run themselves, world events and factions that act", 35),
+    ("Saves", "save slots, autosave, versioned saves and recovery", 20),
+    ("Scripting and mods", "a quest scripting language and mod support", 30),
+    ("Performance", "a huge world that still runs smoothly on a phone", 20),
+    ("Interfaces", "a polished text interface and an Android app version", 35),
+    ("Polish and release", "balancing, playtesting, packaging and sharing it", 20),
 ]
 
 ELECTIVES = [
-    ("Godot with C#", "scenes, nodes and signals; a 2D RPG front end for your server", 60),
+    ("Godot with C#", "scenes, nodes and signals; a 2D front end for Emberfall", 60),
     ("Unity scripting", "MonoBehaviours, prefabs and ScriptableObjects; how big studios structure RPGs", 60),
     ("MonoGame", "sprites, tile maps and cameras, written from the ground up", 40),
     ("3D maths for games", "vectors, matrices, quaternions and transforms", 40),
     ("Graphics and shaders", "the rendering pipeline, lighting and shader basics", 40),
-    ("AI-powered NPCs", "language models for dialogue and quests with Microsoft.Extensions.AI", 30),
+    ("Advanced game AI", "Monte Carlo tree search, influence maps and opponents that adapt", 30),
     ("Game audio", "sound effects, music and audio events", 20),
     ("Publishing games", "Steam, itch.io and Google Play, store pages and updates", 20),
 ]
@@ -299,18 +291,17 @@ def part_markdown(p):
 def full_markdown():
     t = totals()
     out = [
-        "# C# Mastery Curriculum: From Zero to Your Own Online RPG",
+        "# C# Mastery Curriculum: From Zero to Your Own RPG",
         "",
         f"{t['lessons']:,} lessons in {t['units']} units across {len(PARTS)} Parts, then a {len(CAPSTONE)}-stage capstone that builds "
-        f"Emberfall, an online text RPG with the systems of an MMO, and {len(ELECTIVES)} electives: about "
+        f"Emberfall, a big single-player text RPG, and {len(ELECTIVES)} electives: about "
         f"{t['grand_total_hours']:,.0f} hours with every exercise and project.",
         "",
-        "**The goal.** Learn C# properly, then every major system behind an RPG like World of Warcraft: stats and "
-        "combat, abilities and effects, items and loot, quests and dialogue, NPC AI, procedural worlds, economies, "
-        "databases, networking, zone servers, instanced dungeons, anti-cheat and running a live game. Everything is "
-        "built as text first, the way the MUDs that inspired WoW were, so it all runs on your phone. A world the size "
-        "of WoW takes a large team many years; this course gives you the systems and architecture to build a "
-        "smaller one yourself and to work on a big one. Graphics engines need a computer, so they're electives.",
+        "**The goal.** Learn C# properly, then every major system behind a big RPG, with the depth of a world like "
+        "World of Warcraft's but made for one player: stats and combat, abilities and effects, items and loot, "
+        "quests and dialogue, companions, NPC AI, procedural dungeons, economies, living towns, saves, scripting and "
+        "mods. Everything is built as text first, so it all runs on your phone, and it all runs offline. Graphics "
+        "engines need a computer, so they're electives.",
         "",
         "Every lesson has eight steps: Concept, Under the hood, Worked examples, Predict, Practice (8-15 auto-checked "
         "exercises in Core, Stretch and Challenge tiers), Debug drill, Quick check, Recap card. About 2 hours each. "
@@ -326,7 +317,7 @@ def full_markdown():
         out.append("")
     out.append("## The capstone: Emberfall")
     out.append("")
-    out.append("An online text RPG with the systems of an MMO, built from an empty project to a running world.")
+    out.append("A big single-player text RPG, built from an empty project to a finished game.")
     out.append("")
     for i, (title, scope, hours) in enumerate(CAPSTONE, 1):
         out.append(f"{i}. **{title}** ({hours} h): {scope}")
