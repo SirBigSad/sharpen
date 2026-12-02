@@ -1,8 +1,8 @@
 # C# Mastery Curriculum: From Zero to Your Own RPG
 
-982 lessons in 125 units across 14 Parts, then a 17-stage capstone that builds Emberfall, a big single-player text RPG, and 8 electives: about 3,854 hours with every exercise and project.
+1,132 lessons in 140 units across 14 Parts, then a 21-stage capstone that builds Emberfall, a big single-player text RPG, and 9 electives: about 4,374 hours with every exercise and project.
 
-**The goal.** Learn C# properly, then every major system behind a big RPG, with the depth of a world like World of Warcraft's but made for one player: stats and combat, abilities and effects, items and loot, quests and dialogue, companions, NPC AI, procedural dungeons, economies, living towns, saves, scripting and mods. Everything is built as text first, so it all runs on your phone, and it all runs offline. Graphics engines need a computer, so they're electives.
+**The goal.** Learn C# properly, then every major system behind a big RPG, with the depth of a world like World of Warcraft's but made for one player: stats, classes and a combat round you can read, abilities, effects and bosses, items, loot and an economy, professions, quests with receipts, dialogue and story, towns, inns and travel, companions, solo dungeons and raids, the long game, saves and difficulty, pages for every screen, scripting and mods. The systems follow the owner's design bible, summarised in `docs/EMBERFALL_DESIGN.md`. Everything is built as text and pages, so it all runs on your phone, and it all runs offline. Graphics engines need a computer, so they're electives.
 
 Every lesson has eight steps: Concept, Under the hood, Worked examples, Predict, Practice (8-15 auto-checked exercises in Core, Stretch and Challenge tiers), Debug drill, Quick check, Recap card. About 2 hours each. Every unit ends with a build (about 4 h) and a mastery test (about 1 h). Every Part ends with a project and adds to Emberfall, the game you grow through the whole course. Daily spaced-repetition review: 10-15 min.
 
@@ -28,9 +28,9 @@ Beginner level. 15 units, 126 lessons, about 352 hours with practice, unit build
 - **1.14 Enums and tuples** (7): Enums · Converting and parsing enums · Flags enums · Tuples · Named tuple elements · Deconstruction · Tuples vs your own types
 - **1.15 Problem solving** (8): Breaking problems down · Pseudocode · Tracing code by hand · Rubber-duck debugging · Breakpoints · Stepping and watching variables · Writing readable code · Common beginner mistakes
 
-**Part project:** The Lost Cave: a text adventure with rooms, items and a score (about 25 h).
+**Part project:** The prototype: one fight and one conversation, playable in ten minutes (about 25 h).
 
-**Emberfall thread:** Sketch Emberfall on paper: the world, the classes, the first zone and the core loop.
+**Emberfall thread:** Sketch Emberfall on paper: its pillars, the player's fantasy, the three core loops and how big it will be.
 
 ## Part 2: Object-oriented programming and the type system
 
@@ -54,9 +54,9 @@ Intermediate level. 17 units, 139 lessons, about 393 hours with practice, unit b
 - **2.16 Union types and closed hierarchies** (6): The problem unions solve · Declaring union types · Exhaustive switches over unions · Closed hierarchies · Modelling results and errors · Unions vs inheritance vs enums
 - **2.17 SOLID and object design** (8): Single responsibility · Open/closed · Liskov substitution · Interface segregation · Dependency inversion · Composition over inheritance · Tell, don't ask · Refactoring a messy class
 
-**Part project:** Character creator and arena battle simulator (about 30 h).
+**Part project:** Character creator and arena duel: three classes, each with its own resource (about 30 h).
 
-**Emberfall thread:** Model characters, races, classes, stats, abilities and items as classes, records and unions.
+**Emberfall thread:** Model races, classes, stats, abilities and items as classes, records and unions: every class with a fantasy, a resource and a weakness.
 
 ## Part 3: Collections, LINQ and functional C#
 
@@ -73,9 +73,9 @@ Intermediate level. 10 units, 83 lessons, about 241 hours with practice, unit bu
 - **3.9 LINQ in depth** (11): SelectMany · GroupBy · Join and GroupJoin · Left joins · Distinct, DistinctBy and set operators · Zip and Chunk · Aggregate · ToDictionary and ToLookup · Index, CountBy and AggregateBy · Writing your own operators · LINQ performance traps
 - **3.10 Functional programming in C#** (8): Pure functions · Immutability in practice · Higher-order functions · Function composition · Pipelines · Option and Result types · Expression trees · When functional style helps
 
-**Part project:** Item database with searchable loot tables (about 25 h).
+**Part project:** The master tables: zones, people, quests, items, foes, lore and promises, searchable with LINQ (about 25 h).
 
-**Emberfall thread:** Inventories, bestiaries and loot tables: search, filter, sort and group them with LINQ.
+**Emberfall thread:** Keep Emberfall's content in master tables with IDs that tell the truth, and search, filter, sort and group them with LINQ.
 
 ## Part 4: Errors, testing, files and serialization
 
@@ -91,64 +91,74 @@ Intermediate level. 9 units, 76 lessons, about 222 hours with practice, unit bui
 - **4.8 Serialization** (10): What serialization is · JSON basics · System.Text.Json · Naming and options · Custom converters · Source-generated JSON · JsonNode and JsonDocument · XML · CSV files · Saving app settings
 - **4.9 Configuration and logging** (7): appsettings.json · Environment variables · The options pattern · Keeping secrets out of code · ILogger · Log levels and structured logging · Logging providers
 
-**Part project:** Save, load and autosave for your adventure, fully tested (about 25 h).
+**Part project:** Saves you can trust: named saves, rotating autosaves and backups, fully tested (about 25 h).
 
-**Emberfall thread:** Save games as JSON, load game content from files, and cover the combat rules with tests.
+**Emberfall thread:** Save games as JSON with versions and backups, load game content from files, and cover the combat formulas with tests.
 
 ## Part 5: Game programming fundamentals
 
-Intermediate level. 9 units, 74 lessons, about 223 hours with practice, unit builds and the Part project.
+Intermediate level. 10 units, 90 lessons, about 260 hours with practice, unit builds and the Part project.
 
 - **5.1 The game loop** (8): Turns, ticks and frames · The classic game loop · Fixed time steps · Delta time · Pausing and time scale · Turn-based loops · Separating simulation from display · Measuring game time
 - **5.2 Game state and state machines** (8): Why games need states · Finite state machines · States as classes · Transitions and guards · Hierarchical state machines · State stacks for menus · Saving a state machine · Debugging state
-- **5.3 Commands and text parsing** (9): Reading commands · Tokenising input · Verbs and nouns · Synonyms and abbreviations · Ambiguity and disambiguation · The command pattern · Undo and replays · Help and error messages · A parser you can extend
-- **5.4 Text presentation** (7): Text wrapping · Padding and columns · Tables and boxes · ASCII maps · Health bars and gauges · Menus and choices · Pacing text for drama
-- **5.5 Randomness and probability** (10): Random and seeds · Generators per system · Dice notation · Probability basics · Expected value · Weighted random choice · Shuffling · Distributions and bell curves · Bad-luck protection · Testing random code
-- **5.6 Game maths** (9): Integers and floats in games · Grids and coordinates · Manhattan, Chebyshev and Euclidean distance · Vectors · Direction and normalising · Angles and facing · Interpolation and easing · Growth curves · Clamping and remapping
-- **5.7 Events and messaging** (7): Why systems need to talk · C# events in games · An event bus · Queued and deferred events · Event ordering · Avoiding event spaghetti · Observers for achievements and stats
-- **5.8 Data-driven design** (8): Hard-coded vs data-driven · Content as JSON · Loading and validating content · IDs and references between content · Templates and instances · Hot reload · Modding basics · Content tools
-- **5.9 Entity component systems** (8): The limits of inheritance trees · Composition with components · Entities as IDs · Systems that process components · Queries · Storage and performance · Events in an ECS · When an ECS is worth it
+- **5.3 Commands and text parsing** (11): Reading commands · Tokenising input · Verbs and nouns · Synonyms and abbreviations · Ambiguity and disambiguation · The command pattern · Undo and replays · Help and error messages · Suggesting commands · Menus and commands together · A parser you can extend
+- **5.4 Text on the screen** (9): Text wrapping · Padding and columns · Tables and boxes · ASCII maps · Health bars and gauges · The state line · Menus and choices · Colour with meaning · Pacing text for drama
+- **5.5 Pages with Sharpen UI** (10): Your first page · Text, titles and colour · Buttons and actions · Moving between pages · A status strip on every page · Bars, tables and panels · Text boxes and settings · A page is a function of state · Testing pages · Organising a game's pages
+- **5.6 Randomness and probability** (10): Random and seeds · Generators per system · Dice notation · Probability basics · Expected value · Weighted random choice · Shuffling · Distributions and bell curves · Bad-luck protection · Testing random code
+- **5.7 Game maths** (9): Integers and floats in games · Grids and coordinates · Manhattan, Chebyshev and Euclidean distance · Vectors · Direction and normalising · Angles and facing · Interpolation and easing · Growth curves · Clamping and remapping
+- **5.8 Events and messaging** (7): Why systems need to talk · C# events in games · An event bus · Queued and deferred events · Event ordering · Avoiding event spaghetti · Observers for achievements and stats
+- **5.9 Data-driven design** (10): Hard-coded vs data-driven · Content as JSON · A template for every kind of content · IDs that tell the truth · References between content · Loading and validating content · One source of truth · A status on every row · Hot reload · Modding basics
+- **5.10 Entity component systems** (8): The limits of inheritance trees · Composition with components · Entities as IDs · Systems that process components · Queries · Storage and performance · Events in an ECS · When an ECS is worth it
 
-**Part project:** A roguelike in the console: procedural floors, monsters and permadeath (about 30 h).
+**Part project:** A roguelike with pages: procedural floors, monsters, a character page and an iron mode (about 30 h).
 
-**Emberfall thread:** Build Emberfall's engine core: a tick loop, an event bus, content loaded from JSON and a command parser.
+**Emberfall thread:** Build Emberfall's engine core: a turn loop, an event bus, content loaded from JSON with IDs that tell the truth, menus and commands together, and its first pages.
 
 ## Part 6: RPG systems: characters and combat
 
-Intermediate level. 8 units, 59 lessons, about 193 hours with practice, unit builds and the Part project.
+Intermediate level. 11 units, 90 lessons, about 270 hours with practice, unit builds and the Part project.
 
-- **6.1 Attributes and stats** (7): Primary and secondary stats · Derived stats · Stat blocks as types · Base, bonus and final values · Recalculating efficiently · Caps and floors · Showing stats to players
+- **6.1 Attributes and stats** (8): Primary and secondary stats · Derived stats · Stat blocks as types · Base, bonus and final values · Recalculating efficiently · Caps and floors · Stats in plain words · Showing stats to players
 - **6.2 Modifiers and buffs** (8): Flat and percentage modifiers · Order of operations · Stacking rules · Durations and ticks · Sources and removal · Auras · Diminishing returns · A modifier pipeline
-- **6.3 Levels and progression** (8): Experience points · XP curves · Level-up rewards · Classes and roles · Talent trees · Skill points and respecs · Power curves and pacing · Horizontal vs vertical progression
-- **6.4 Combat foundations** (9): Turn order and initiative · Hit chance · Damage formulas · Armour and mitigation · Critical hits · Dodge, parry and block · Damage types and resistances · Combat logs · Simulating thousands of fights
-- **6.5 Abilities and resources** (8): Abilities as data · Mana, energy and rage · Cooldowns and the global cooldown · Cast times and interrupts · Targeting rules · Area effects · Healing and overhealing · Scripted abilities
-- **6.6 Status effects** (6): Damage and healing over time · Stuns, roots and silences · Stacking and refreshing effects · Immunities · Dispels and cleanses · Effect timelines
-- **6.7 Enemies and encounters** (7): Designing enemies · Spawning and respawning · Threat and aggro tables · Tanks, healers and damage dealers · Boss phases and mechanics · Enrage timers · Balancing encounters
-- **6.8 Real-time combat** (6): From turns to ticks · Swing timers · Range and positioning · Line of sight on grids · Pausable real-time combat · Combat inside the world tick
+- **6.3 Levels and progression** (8): Experience points · XP curves · Checking a curve for walls · Where XP comes from · Rested XP · Level-up rewards and no dead levels · Level bands · Power curves and pacing
+- **6.4 Classes, specs and talents** (8): Class fantasies as data · Resources that differ: rage, energy, mana and debt · Specs as playstyles · Talent rows of three · Skill points and respecs · Racial traits · Designed weaknesses · Horizontal vs vertical progression
+- **6.5 Combat foundations** (12): The combat round · The state line · Turn order and initiative · Hit chance and the accuracy floor · Damage formulas · Armour you can see in the log · Critical hits · Dodge, parry and block · Damage types and resistances · Combat logs with prose and numbers · Time-to-kill budgets · Simulating thousands of fights
+- **6.6 Abilities and resources** (9): Abilities as data · Ranks and scaling · Costs and cooldowns · Wind-ups and interrupts · Targeting rules · Area effects · Healing budgets and overhealing · Prose for hit, miss and crit · Scripted abilities
+- **6.7 Status effects** (7): Damage and healing over time · Stuns, roots and silences · Prose states · Stacking and refreshing effects · Immunities · Cures and cleanses · Effect timelines
+- **6.8 Tactics in text** (7): Range bands: engaged, near and far · Repositioning · Telegraphs and tells · Defending and using items · Fleeing and what it costs · Parley · Auto-resolving easy fights
+- **6.9 Enemies and the bestiary** (10): Enemy sheets as data · Families and shared rules · Variants: elite, aged and named · Patterns and exploitable habits · Spawning and respawning · Threat and aggro · Level as a lens · Rares and rumoured foes · Non-combat solutions · Balancing encounters
+- **6.10 Bosses** (7): Boss sheets · Entrances and death scenes · Phases announced in prose · Mechanics taught safely · Enrage as a story · Bosses that remember you · Bosses that adapt after a defeat
+- **6.11 Defeat and difficulty** (6): Death that costs time, not progress · Defeat as a story · Durability and repairs · Difficulty as maths · Story, Classic, Heroic and Custom · Changing difficulty mid-game
 
-**Part project:** A party-based dungeon battler with four classes and a boss (about 35 h).
+**Part project:** A party dungeon battler: four classes, two companions, trash that teaches and a boss with phases (about 35 h).
 
-**Emberfall thread:** Give Emberfall its races, classes, talents, abilities and a combat system that runs on the tick.
+**Emberfall thread:** Give Emberfall its races, classes, specs, talents and abilities, and a turn-based combat round with a state line, tells, range, fleeing and auto-resolve.
 
 ## Part 7: RPG systems: items, worlds and stories
 
-Intermediate level. 11 units, 82 lessons, about 279 hours with practice, unit builds and the Part project.
+Intermediate level. 17 units, 141 lessons, about 427 hours with practice, unit builds and the Part project.
 
-- **7.1 Items and inventory** (9): Item definitions vs item instances · Stacking · Slots and bags · Weight and capacity · Equipment slots · Item stats and affixes · Durability · Unique and bound items · Sorting and searching inventories
-- **7.2 Loot** (7): Loot tables · Rarity tiers · Weighted and nested tables · Random affixes · Guaranteed and pity drops · Sharing loot in a party · Simulating drop rates
-- **7.3 Crafting and professions** (6): Recipes · Gathering nodes · Skill-ups · Crafting chains · Quality and random outcomes · Professions as progression
-- **7.4 Economy** (7): Currencies · Vendors and prices · Sources and sinks · Inflation · Bartering and haggling · Merchant stock and restocking · Simulating an economy
-- **7.5 Worlds and maps** (8): Rooms and exits · Zones and regions · Maps as graphs · Tile maps · Doors, keys and locks · Spawn points · Persistent world state · Day, night and weather
-- **7.6 Pathfinding** (8): Graphs and grids · Breadth-first search · Dijkstra's algorithm · A* · Heuristics · Smoothing paths · Navigation meshes · Pathfinding for many units
-- **7.7 NPCs and AI** (9): What game AI is · State machine AI · Behaviour trees · Utility AI · Goal-oriented action planning · Perception and memory · Group behaviour · Schedules and routines · Fun over perfect
-- **7.8 Quests** (8): How quests are built · Objectives and tracking · Chains and prerequisites · Flags and world state · Rewards · The quest log · Kill, collect and escort quests · Dynamic quests
-- **7.9 Dialogue and narrative** (7): Dialogue trees · Conditions and consequences · Variables in dialogue · Branching stories · Writing formats and tools · Barks and ambient text · Localisation
-- **7.10 Factions, reputation and achievements** (5): Factions · Reputation levels · Achievements · Statistics and tracking · Titles and collections
-- **7.11 Procedural generation** (8): Seeds and reproducibility · Rooms-and-corridors dungeons · Binary space partitioning · Cellular automata caves · Noise for terrain · Name generators · Procedural quests · Keeping generated content fun
+- **7.1 Items and inventory** (9): Item definitions vs item instances · Stacking · Slots and bags · Weight and capacity · Equipment slots · Durability · Bind rules · Salvage: nothing is worthless · Sorting and searching inventories
+- **7.2 Item design** (9): Rarity tiers · The item budget formula · Spending a budget on stats · Slot weights · Upgrades that feel right · The coverage grid · Generated names that sound written · Flavour text · Set bonuses
+- **7.3 Loot** (10): Loot tables · Loot that makes sense · Rarity rolls · Weighted and nested tables · Random affixes · Quest drops with a pity timer · Bad-luck protection · The first-kill bonus · Duplicates as refunds · Simulating drop rates
+- **7.4 Economy** (9): Currencies · Secondary currencies · Vendors and prices · Price anchors · Faucets and sinks · The gold ledger per level band · Vendor purses · Training, repairs and mounts as sinks · Simulating three play styles
+- **7.5 Crafting and professions** (9): Gathering nodes · Rare nodes and events · Recipes · Recipes as loot and rewards · Experimenting to learn recipes · Skill-ups · Quality tiers · Crafting chains · Profession quests
+- **7.6 Worlds and maps** (10): Rooms and exits · Compass words you can trust · First visits and return visits · Zones and level bands · Continents and regions · Maps as graphs · Tile maps · Doors, keys and locks · A map revealed by exploring · Persistent world state
+- **7.7 Travel and mounts** (7): Travel layers · Roads and road events · Caravans, ferries and flight paths · Waystones and unlocking travel · Going home · Mounts with temperaments · Terrain and travel time
+- **7.8 Time, weather and the calendar** (6): A world clock · Day and night · Weather tables with teeth · Seasons · A calendar of festivals · World events announced by rumour
+- **7.9 Pathfinding** (8): Graphs and grids · Breadth-first search · Dijkstra's algorithm · A* · Heuristics · Smoothing paths · Navigation meshes · Pathfinding for many units
+- **7.10 NPCs and AI** (9): What game AI is · State machine AI · Behaviour trees · Utility AI · Goal-oriented action planning · Perception and memory · Group behaviour · Schedules in two states · Fun over perfect
+- **7.11 Towns, inns and gossip** (7): Settlements by tier · NPCs with a want, a wound and a tie · Vendors, trainers and notice boards · Gossip pools: true, dangerous and false · Rumours that lead somewhere · The inn: rest, letters and tomorrow · NPCs that change with the story
+- **7.12 Quests** (11): How quests are built · The quest template · Nine quest types · Objectives and tracking · Chains and prerequisites · Flags and world state · Turn-ins that react to how · Rewards shown honestly · The journal and next steps · Failing and walking away · Dynamic quests
+- **7.13 Dialogue** (8): Dialogue trees · Conditions and consequences · Variables in dialogue · Skill lines: class, profession and reputation · Player lines that keep their promise · Voice sheets · Barks and ambient text · Localisation
+- **7.14 Story systems** (7): Saga, campaign, zone arc and chain · Receipts: choices remembered · The promise ledger · The villain's calendar · Consequences that last · The codex · Lore read in any order
+- **7.15 Factions, reputation and achievements** (7): Factions · Reputation ranks · Spending reputation · Losing a faction and the road back · Achievements in families · Statistics and tracking · Titles and collections
+- **7.16 Prose systems** (7): Text templates · Rotating the five senses · Verb banks that never repeat in a fight · Length budgets · Name generators per culture · Never the same paragraph twice · Settings that rewrite text
+- **7.17 Procedural generation** (8): Seeds and reproducibility · Rooms-and-corridors dungeons · Binary space partitioning · Cellular automata caves · Noise for terrain · Name generators · Procedural quests · Keeping generated content fun
 
-**Part project:** A complete single-player text RPG: a region, quests, loot, crafting and a final boss (about 60 h).
+**Part project:** A vertical slice: one zone for levels 1 to 10, with a town, the wilds, a dungeon finale and one companion (about 60 h).
 
-**Emberfall thread:** Fill Emberfall's first zone: items, loot, vendors, NPCs with AI, quests, dialogue and a dungeon.
+**Emberfall thread:** Fill Emberfall's first zone: items with budgets, fair loot, a gold ledger, professions, a town with an inn and gossip, quests with receipts, dialogue, travel and weather.
 
 ## Part 8: Async, concurrency and parallelism
 
@@ -164,11 +174,11 @@ Advanced level. 7 units, 51 lessons, about 162 hours with practice, unit builds 
 
 **Part project:** A living world: hundreds of NPCs acting on their own, safely and in parallel (about 25 h).
 
-**Emberfall thread:** Run Emberfall's world on a steady background tick, with NPCs, respawns and timers acting concurrently.
+**Emberfall thread:** Run Emberfall's world clock on a steady background tick, with NPC schedules, respawns and world events acting concurrently.
 
 ## Part 9: Data and databases
 
-Advanced level. 7 units, 57 lessons, about 179 hours with practice, unit builds and the Part project.
+Advanced level. 8 units, 64 lessons, about 198 hours with practice, unit builds and the Part project.
 
 - **9.1 Relational databases** (6): Tables, rows and columns · Primary and foreign keys · One-to-many and many-to-many · Normalization · Indexes · Transactions and ACID
 - **9.2 SQL** (12): SELECT and WHERE · ORDER BY and LIMIT · INSERT, UPDATE, DELETE · Aggregates and GROUP BY · HAVING · INNER JOIN · LEFT JOIN · Subqueries · Views · Constraints · Reading query plans · SQL injection and parameters
@@ -176,9 +186,10 @@ Advanced level. 7 units, 57 lessons, about 179 hours with practice, unit builds 
 - **9.4 Dapper** (5): What a micro-ORM is · Querying with Dapper · Mapping results · Multi-mapping · Dapper vs EF Core
 - **9.5 Entity Framework Core basics** (10): What an ORM is · DbContext and DbSet · Entities and conventions · Attributes and the Fluent API · Migrations · Querying with LINQ · Add, update, delete · Change tracking and SaveChanges · Loading related data · No-tracking queries
 - **9.6 EF Core in depth** (10): One-to-many relationships · Many-to-many · Owned types and value objects · Complex types · Inheritance mapping · Concurrency tokens · Global query filters · Raw SQL · Performance and N+1 queries · Interceptors
-- **9.7 Game data design** (7): Schemas for characters and save games · Item instances and ownership · Quest and world state · Save versions and migrations · Seeding game content · Saving often without slowing the game · Backups and corrupted saves
+- **9.7 Game data design** (6): Schemas for characters and save games · Item instances and ownership · Quest and world state · The master tables in a database · Seeding game content · Saving often without slowing the game
+- **9.8 Save systems** (8): Save slots and named saves · Autosaves at the right moments · Rotating autosaves · Chapter bookmarks · Iron mode as a separate save · Save versions and migrations · Backups you can restore · A chronicle the player can read
 
-**Part project:** A save-game database: characters, inventories, world state and quest progress (about 30 h).
+**Part project:** A save-game database: characters, inventories, world state, quest progress and a readable chronicle (about 30 h).
 
 **Emberfall thread:** Store Emberfall's saves and content in SQLite, with versioned saves that upgrade themselves.
 
@@ -202,31 +213,35 @@ Advanced level. 9 units, 70 lessons, about 215 hours with practice, unit builds 
 
 ## Part 11: Big worlds and living simulations
 
-Professional level. 6 units, 38 lessons, about 156 hours with practice, unit builds and the Part project.
+Professional level. 9 units, 64 lessons, about 223 hours with practice, unit builds and the Part project.
 
 - **11.1 World simulation at scale** (7): Simulating thousands of entities · Spatial grids · Quadtrees · Update rates and level of detail · Simulating what the player can't see · Tick budgets · Time skips and fast-forwarding
 - **11.2 Streaming a large world** (5): Chunks and regions · Loading and unloading zones · Seamless travel · Memory budgets and caching · Saving a world in pieces
 - **11.3 Living worlds** (7): NPC needs and goals · Daily schedules at scale · Ecosystems and spawning · Factions at war · Dynamic world events · Rumours that spread · Consequences that last
-- **11.4 Companions and parties** (6): Recruiting companions · Party AI and tactics · Approval and relationships · Managing a party · Formations and positioning · Banter and reactions
-- **11.5 Scripting and modding** (8): Why games embed scripts · Tokenising a script language · Parsing into a syntax tree · Writing an interpreter · Exposing game objects to scripts · Sandboxing scripts · Loading mods · Load order and conflicts
-- **11.6 Tools and content pipelines** (5): Tools for designers · A text-based quest editor · Validating content automatically · Content in version control · Localising a large game
+- **11.4 Companions and the company** (9): Recruiting companions · Doctrine: stances and priorities · Orders in a fight · Downed and rescued · Loyalty earned by witnessed choices · Companions who disagree · Camp conversations and banter · Personal questlines · Leaving, returning and goodbyes
+- **11.5 Dungeons and solo raids** (9): Dungeon structure: spine and wings · Trash that teaches · Bosses as company problems · Failure as a scene · Places that change after victory · Raids saved between wings · Attunement through the story · Hard modes and affixes · Marks: a visible end to farming
+- **11.6 Scripting and modding** (8): Why games embed scripts · Tokenising a script language · Parsing into a syntax tree · Writing an interpreter · Exposing game objects to scripts · Sandboxing scripts · Loading mods · Load order and conflicts
+- **11.7 The long game** (7): Endgame pillars · Collections and curators · Achievements at scale · Oaths and burdens · New Game+ · Alts and a shared legacy · Retirement and an epilogue from deeds
+- **11.8 Housing and pets** (6): A home that grows · Storage and workshops · Trophies with stories · Visitors · Pets with behaviours · A stable of mounts
+- **11.9 Tools and content pipelines** (6): Tools for designers · A text-based quest editor · Validating content automatically · Checking templates and IDs · Content in version control · Localising a large game
 
-**Part project:** A living region: a town that runs itself, scripted quests and your first mod (about 50 h).
+**Part project:** A living region: a town that runs itself, a companion company, a solo dungeon and your first mod (about 50 h).
 
-**Emberfall thread:** Grow Emberfall into a large living world: streamed regions, simulated towns, companions and scriptable content.
+**Emberfall thread:** Grow Emberfall into a large living world: streamed regions, simulated towns, a companion company, dungeons and solo raids, the long game and scriptable content.
 
 ## Part 12: Interfaces, polish and release
 
-Professional level. 4 units, 25 lessons, about 110 hours with practice, unit builds and the Part project.
+Professional level. 5 units, 36 lessons, about 137 hours with practice, unit builds and the Part project.
 
-- **12.1 Great text interfaces** (6): Layouts for text games · Screens and menus · Feedback and game feel in text · Help and onboarding · Accessibility for text games · Remembering player settings
-- **12.2 An Android front end with .NET MAUI** (9): MAUI project structure · XAML basics · Layouts and controls · Data binding · MVVM with the Community Toolkit · Showing the game's text and choices · Touch controls for an RPG · Saving on the phone · Themes and dark mode
-- **12.3 Balancing and playtesting** (5): Balancing with simulations · Difficulty curves · Play statistics on the device · Running a playtest · Acting on feedback
-- **12.4 Sharing your game** (5): Packaging a console game · Release builds and trimming · Packaging an Android app · Publishing on itch.io and Google Play · Updates that keep old saves working
+- **12.1 The cockpit** (9): The permanent cockpit · The status strip · The scene panel and exits · Actions: context first · The journal and what changed · The character sheet · The codex and unread markers · The map · The log and the recap on loading
+- **12.2 Pages in depth** (7): Designing a game's pages · Layouts for phone and PC · Reusable page parts · Dialogs and confirmations · Long lists · Keyboard and touch · Themes and colours with meaning
+- **12.3 Accessibility and settings** (6): Text size and contrast · Screen readers and reading order · Reading speed and auto-scroll · Content warnings and gentler prose · Remembering player settings · Help that lives in the game
+- **12.4 Balancing and playtesting** (9): Balance passes with names · Time to kill from fight logs · The income pass · Death maps · The receipt pass · The prose pass · The five playtests · Play statistics on the device · Feedback triage and the balance diary
+- **12.5 Sharing your game** (5): Exporting a game from Sharpen · Release builds and trimming · Updates that keep old saves working · Publishing on itch.io · Versions and changelogs
 
-**Part project:** Ship a finished, polished text RPG as an Android app (about 40 h).
+**Part project:** Ship a finished, polished text RPG with pages, settings and saves you can trust (about 40 h).
 
-**Emberfall thread:** Give Emberfall a polished interface and an Android app, balance it with playtests, and package it to share.
+**Emberfall thread:** Give Emberfall its cockpit and pages, accessibility settings, named balance passes and playtests, and package it to share.
 
 ## Part 13: Advanced C# and performance
 
@@ -251,7 +266,7 @@ Professional level. 6 units, 49 lessons, about 168 hours with practice, unit bui
 - **14.1 Algorithmic thinking** (7): Big-O notation · Time vs space · Analysing loops · Best, average and worst case · Amortised cost · Choosing data structures · Problem-solving patterns
 - **14.2 Data structures from scratch** (10): Dynamic arrays · Linked lists · Stacks and queues · Hash tables · Binary trees · Binary search trees · Heaps · Tries · Graphs · Disjoint sets
 - **14.3 Algorithms** (12): Linear and binary search · Simple sorts · Merge sort · Quicksort · Two pointers and sliding window · Backtracking · Breadth-first search · Depth-first search · Dijkstra's shortest path · Greedy algorithms · Dynamic programming · Dynamic programming practice
-- **14.4 Game design for programmers** (8): What makes games fun · Core loops · Player motivation · Balancing with spreadsheets and simulations · Playtesting · Difficulty and fairness · Scope and finishing games · Writing a game design document
+- **14.4 Game design for programmers** (8): What makes games fun · Pillars as tie-breakers · The three core loops · Player motivation · Scope and horizons · Cut lines and risks · Difficulty and fairness · Writing a game design document
 - **14.5 Robust saves and safe data** (5): Validating loaded data · Checksums and hashing · Recovering corrupted saves · Encrypting save files · Loading mods safely
 - **14.6 Working in game development** (7): Reading documentation · Asking good questions · Estimating work · Writing specs · Code review · How game teams work · Keeping up with C# and .NET
 
@@ -261,28 +276,33 @@ Professional level. 6 units, 49 lessons, about 168 hours with practice, unit bui
 
 ## The capstone: Emberfall
 
-A big single-player text RPG, built from an empty project to a finished game.
+A big single-player text RPG, built from an empty project to a finished starter game, through the design bible's horizons: a prototype, a vertical slice and a starter game you could release.
 
-1. **Design document** (15 h): the world, races, classes, core loop and what makes it fun
-2. **Engine core** (30 h): tick loop, entities and components, events, content from JSON
-3. **World** (30 h): regions, zones, rooms and maps, travel, day and night, weather
-4. **Characters** (30 h): races, classes, stats, talents and levelling
-5. **Combat** (40 h): abilities, cooldowns, effects, threat, defeat and recovery
-6. **Items** (30 h): inventory, equipment, loot tables, rarity and affixes
-7. **NPCs and AI** (30 h): behaviour trees, schedules, merchants and boss mechanics
-8. **Quests and story** (35 h): a main story, quest chains, dialogue trees, factions and reputation
-9. **Companions** (25 h): recruitable party members, party tactics, approval and banter
-10. **Dungeons** (30 h): hand-built and procedural dungeons, puzzles and huge bosses
-11. **Economy and crafting** (25 h): professions, recipes, merchants and a balanced economy
-12. **Living world** (35 h): towns that run themselves, world events and factions that act
-13. **Saves** (20 h): save slots, autosave, versioned saves and recovery
-14. **Scripting and mods** (30 h): a quest scripting language and mod support
-15. **Performance** (20 h): a huge world that still runs smoothly on a phone
-16. **Interfaces** (35 h): a polished text interface and an Android app version
-17. **Polish and release** (20 h): balancing, playtesting, packaging and sharing it
+1. **Design bible** (15 h): pillars, the promise, the world bible, the master tables and the promise ledger
+2. **Prototype** (15 h): one fight and one conversation, playable in ten minutes
+3. **Engine core** (30 h): turn loop, entities and components, events, content from JSON, menus and commands
+4. **World** (30 h): continents, zones, rooms and maps, travel, the world clock and weather
+5. **Characters** (30 h): races, classes, specs, talents and levelling
+6. **Combat** (40 h): the combat round, abilities, effects, tells, range, fleeing and auto-resolve
+7. **Bestiary and bosses** (30 h): enemy families, variants, rares and bosses with phases
+8. **Items and loot** (30 h): item budgets, rarity, loot tables and the fairness rules
+9. **Economy and professions** (25 h): the gold ledger, vendors, gathering and crafting
+10. **Towns and people** (30 h): settlements, NPC schedules, inns, gossip and dialogue
+11. **Quests and story** (35 h): quest chains, receipts, the promise ledger and the villain's calendar
+12. **Companions** (25 h): recruiting, doctrine, orders, loyalty and personal quests
+13. **Dungeons and solo raids** (30 h): dungeons with wings, raids with a company, and hard modes
+14. **Vertical slice** (20 h): one zone for levels 1 to 10, finished and playtested
+15. **Living world** (30 h): factions, world events, festivals and rumours
+16. **Interface** (30 h): the cockpit and every page, with accessibility settings
+17. **Saves and difficulty** (20 h): autosaves, named saves, chapters, iron mode and difficulty settings
+18. **The long game** (30 h): collections, achievements, housing, New Game+ and alts
+19. **Scripting and mods** (30 h): a quest scripting language and mod support
+20. **Starter game** (40 h): levels 1 to 20, four or five zones and a raid finale, balanced by the named passes
+21. **Polish and release** (20 h): a big world that runs smoothly on a phone, exporting, and updates that keep saves
 
 ## Electives
 
+- **Android apps with .NET MAUI** (40 h): XAML, data binding and MVVM; Emberfall as its own Android app (needs a PC)
 - **Godot with C#** (60 h): scenes, nodes and signals; a 2D front end for Emberfall
 - **Unity scripting** (60 h): MonoBehaviours, prefabs and ScriptableObjects; how big studios structure RPGs
 - **MonoGame** (40 h): sprites, tile maps and cameras, written from the ground up
@@ -294,6 +314,6 @@ A big single-player text RPG, built from an empty project to a finished game.
 
 ## Totals
 
-- Lessons: 982 (1,964 h) · Unit builds and mastery tests: 125 units (625 h) · Part projects: 475 h · Capstone: 480 h · Electives: 310 h
-- Total: 3,854 h; without electives: 3,544 h
+- Lessons: 1,132 (2,264 h) · Unit builds and mastery tests: 140 units (700 h) · Part projects: 475 h · Capstone: 585 h · Electives: 350 h
+- Total: 4,374 h; without electives: 4,024 h
 - Targets C# 15 / .NET 11 (released 10 Nov 2026). The app currently runs programs on .NET 10.

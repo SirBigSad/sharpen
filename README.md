@@ -50,7 +50,7 @@ Sharpen then syncs when it opens, when you switch back to it or away from it, ev
 - Settings: editor text size, a one-file backup of every project and all progress (save it to Drive, restore it on a new phone), and a course reset.
 
 **Learn**
-- The full course map: 14 Parts, 125 units, 982 lessons, a 17-stage capstone that builds Emberfall (a big single-player text RPG) and 8 game-engine and graphics electives, about 3,850 hours. See [docs/curriculum.md](docs/curriculum.md).
+- The full course map: 14 Parts, 140 units, 1,132 lessons, a 21-stage capstone that builds Emberfall (a big single-player text RPG) and 9 electives, about 4,370 hours. The systems follow the design bible summarised in [docs/EMBERFALL_DESIGN.md](docs/EMBERFALL_DESIGN.md). See [docs/curriculum.md](docs/curriculum.md).
 - Every lesson has eight steps: concept, under the hood, worked examples, predict, practice, debug drill, quick check and recap.
 - Practice exercises in Core, Stretch and Challenge tiers, checked automatically by running your code.
 - A spaced-repetition review deck built from each lesson's recap cards.

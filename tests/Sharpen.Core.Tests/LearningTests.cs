@@ -12,18 +12,18 @@ public class CurriculumTests
     public void Course_has_the_documented_size()
     {
         Assert.Equal(14, Catalog.Parts.Count);
-        Assert.Equal(125, Catalog.Parts.Sum(p => p.Units.Count));
-        Assert.Equal(982, Catalog.Lessons.Count);
-        Assert.Equal(982, Catalog.Map.Totals.Lessons);
-        Assert.Equal(17, Catalog.Map.Capstone.Count);
-        Assert.Equal(8, Catalog.Map.Electives.Count);
+        Assert.Equal(140, Catalog.Parts.Sum(p => p.Units.Count));
+        Assert.Equal(1132, Catalog.Lessons.Count);
+        Assert.Equal(1132, Catalog.Map.Totals.Lessons);
+        Assert.Equal(21, Catalog.Map.Capstone.Count);
+        Assert.Equal(9, Catalog.Map.Electives.Count);
     }
 
     [Fact]
     public void Part_estimates_add_up_to_the_documented_total()
     {
         Assert.Equal(Catalog.Map.Totals.PartsHours, Catalog.Parts.Sum(p => p.EstimatedHours));
-        Assert.Equal(3854, Catalog.Map.Totals.GrandTotalHours);
+        Assert.Equal(4374, Catalog.Map.Totals.GrandTotalHours);
     }
 
     [Fact]

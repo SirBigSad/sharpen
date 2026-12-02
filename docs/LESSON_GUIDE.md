@@ -101,13 +101,16 @@ An exercise passes when the program compiles, runs within 10 seconds, prints exa
 - Every claim must be true for C# and .NET 10. Name errors by their real codes. When unsure whether
   something is an error or a warning, or how a feature behaves at an edge, don't state it.
 - Cross-references must match the curriculum: `if` is unit 1.7, loops 1.8, methods 1.9, arrays
-  1.11, classes 2.1, static members 2.5, `List` 3.1, LINQ 3.8, JSON 4.8, the game loop 5.1, randomness
-  5.5, combat 6.4, loot 7.2, async 8.2, scripting 11.5. Check `curriculum.json` for others.
+  1.11, classes 2.1, static members 2.5, `List` 3.1, LINQ 3.8, JSON 4.8, the game loop 5.1, pages 5.5, randomness
+  5.6, combat 6.5, loot 7.3, async 8.2, scripting 11.6. Check `curriculum.json` for others.
 - **The course builds towards RPGs.** The learner's goal is to make RPG systems and, in the end,
   Emberfall, a big single-player RPG with systems as deep as a world like World of Warcraft's. It's
   offline: never teach or theme examples around online play, servers or multiplayer. Theme examples
   and exercises around the RPG whenever it fits naturally: heroes and monsters, hit points and damage,
-  stats and levels, potions and loot, rooms and maps, quests, companions, shops and gold. Keep the
+  stats and levels, potions and loot, rooms and maps, quests, companions, shops and gold. The owner's
+  design for the game is summarised in `docs/EMBERFALL_DESIGN.md`: use its systems and numbers (the
+  combat round and state line, item budgets, drop rates, the gold ledger, quest templates) where they
+  fit, with names of your own. Keep the
   maths honest and the C# point of the lesson front and centre; the theme is flavour, not a
   distraction. Before Part 5, keep programs small: a few lines about a hero, not a game engine.
 - No copyrighted text, no real people's personal details, nothing unkind.

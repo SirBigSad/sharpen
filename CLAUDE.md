@@ -1,6 +1,6 @@
 # Sharpen
 
-An Android app for writing and running C# on a phone, with a full course (982 lessons, about 3,850
+An Android app for writing and running C# on a phone, with a full course (1,132 lessons, about 4,370
 hours) that takes a beginner to building RPG systems and, in the end, Emberfall: a big single-player text
 RPG with systems as deep as a world like World of Warcraft's. It's offline: the course teaches no online
 or multiplayer game development. Owner: SirBigSad.
@@ -30,7 +30,8 @@ or multiplayer game development. Owner: SirBigSad.
 - `tests/Sharpen.Core.Tests`: xUnit. Every lesson's programs run here.
 - `docs/curriculum_generator.py`: the course plan. It writes `docs/curriculum.md` (`python3 docs/curriculum_generator.py doc docs/curriculum.md`)
   and the app's map, `Learning/Resources/curriculum.json` (`... json <path>`). Change the plan there, never by hand.
-- `docs/LESSON_GUIDE.md`: how lessons are written.
+- `docs/LESSON_GUIDE.md`: how lessons are written. `docs/EMBERFALL_DESIGN.md`: the owner's design for the game
+  the course builds towards, summarised from their design bible.
 
 ## Building and testing
 
