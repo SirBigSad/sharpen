@@ -482,6 +482,29 @@ body.keyboard-open .lesson-body { padding-bottom: 80px; }
 .icon-btn.small { width: 36px; height: 36px; }
 .search-results .lesson-row { padding-left: 14px; border-bottom: 1px solid var(--surface-3); }
 
+/* Test results: a count of each outcome, then each test, failures first. */
+.test-results { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.test-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 13px; }
+.test-count { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+.test-count.good { color: var(--good); }
+.test-count.bad { color: var(--bad-soft); }
+.test-count.warn { color: var(--warn-soft); }
+.test-count.quiet { color: var(--faint); }
+.test-list { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; min-height: 0; }
+.test-row { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 6px; border-radius: 8px; }
+.test-icon { display: inline-flex; flex-shrink: 0; }
+.test-row.passed .test-icon { color: var(--good); }
+.test-row.failed .test-icon { color: var(--bad-soft); }
+.test-row.skipped .test-icon { color: var(--warn-soft); }
+.test-name { flex: 1; min-width: 0; padding: 4px 0; border: 0; background: none; color: var(--text-soft); font-family: var(--mono); font-size: 12.5px; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.test-row.failed .test-name { color: var(--text); }
+.test-time { flex-shrink: 0; font-size: 11.5px; color: var(--faint); }
+.test-message {
+  margin: 0 0 6px 30px; padding: 10px 12px; border-radius: 8px; background: var(--bad-bg); color: var(--text-soft);
+  font-family: var(--mono); font-size: 12px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.test-row.skipped + .test-message { background: var(--warn-bg); }
+
 /* Project search: a box, then matches grouped by file. */
 .project-search { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
 .match-case { flex-shrink: 0; height: 30px; min-width: 32px; padding: 0 6px; border: 0; border-radius: 7px; background: none; color: var(--muted); font-size: 12.5px; font-weight: 600; cursor: pointer; }

@@ -8,7 +8,7 @@
 <header class="page-header compact">
     <a class="icon-btn" href="@($"editor/{ProjectId}")" aria-label="Back to the editor"><Icon Name="back" Size="22" StrokeWidth="2.2" /></a>
     <div class="header-text">
-        <span class="header-title">Run</span>
+        <span class="header-title">@(Runs.IsTestRun ? "Tests" : "Run")</span>
         <span class="header-sub">@(Runs.ProjectName ?? "Project")</span>
     </div>
     @if (IsMine && Runs.Phase == RunPhase.Running)
@@ -31,7 +31,7 @@
         }
     </div>
     <div class="segmented" role="tablist" aria-label="Run panels">
-        <button type="button" role="tab" aria-selected="@(!_showProblems ? "true" : "false")" class="@(!_showProblems ? "active" : "")" @onclick="() => _showProblems = false">Output</button>
+        <button type="button" role="tab" aria-selected="@(!_showProblems ? "true" : "false")" class="@(!_showProblems ? "active" : "")" @onclick="() => _showProblems = false">@(Runs.IsTestRun ? "Tests" : "Output")</button>
         <button type="button" role="tab" aria-selected="@(_showProblems ? "true" : "false")" class="@(_showProblems ? "active" : "")" @onclick="() => _showProblems = true">
             Problems
             @if (ProblemCount > 0)
@@ -65,6 +65,12 @@ else if (_showProblems)
         {
             <p class="muted center">No problems. Nice.</p>
         }
+    </main>
+}
+else if (Runs.IsTestRun)
+{
+    <main class="page-scroll">
+        <TestResultsView ProjectId="@ProjectId" OnGoTo="GoToTest" />
     </main>
 }
 else
@@ -113,11 +119,16 @@ else
 
         _autoSwitched = false;
         _showProblems = false;
-        _ = Runs.RunAsync(project, await ConsoleWindow.MeasureAsync(JS));
+        var windowSize = await ConsoleWindow.MeasureAsync(JS);
+        _ = Runs.IsTestRun && IsMine ? Runs.TestAsync(project, windowSize) : Runs.RunAsync(project, windowSize);
     }
 
-    private void GoToLine(CodeDiagnostic diagnostic) =>
-        Navigation.NavigateTo($"editor/{ProjectId}?file={Uri.EscapeDataString(diagnostic.FileName)}&line={diagnostic.Line}");
+    private void GoToLine(CodeDiagnostic diagnostic) => OpenInEditor(diagnostic.FileName, diagnostic.Line);
+
+    private void GoToTest(TestCase test) => OpenInEditor(test.FileName, test.Line);
+
+    private void OpenInEditor(string fileName, int line) =>
+        Navigation.NavigateTo($"editor/{ProjectId}?file={Uri.EscapeDataString(fileName)}&line={line}");
 
     public void Dispose()
     {

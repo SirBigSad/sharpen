@@ -26,6 +26,10 @@ else if (FormFactor.IsDesktop)
                 <Icon Name="chevron" Size="13" Class="crumb-sep" />
                 <span class="crumb current">@_active?.Name</span>
             </nav>
+            <button type="button" class="btn btn-secondary btn-compact" title="Run the tests (Ctrl+Shift+T)" disabled="@(IsCompiling || IsRunning)" @onclick="TestAsync">
+                <Icon Name="flask" Size="14" />
+                Test
+            </button>
             @if (IsRunning)
             {
                 <button type="button" class="btn btn-stop btn-compact" title="Stop (Shift+F5)" @onclick="Runs.Stop">
@@ -145,6 +149,10 @@ else if (FormFactor.IsDesktop)
                                     <span class="count @(ErrorCount > 0 ? "bad" : null)">@Problems.Count</span>
                                 }
                             </button>
+                            <button type="button" role="tab" class="panel-tab @(_panelOpen && _panel == Panel.Tests ? "active" : null)"
+                                    aria-selected="@(_panelOpen && _panel == Panel.Tests ? "true" : "false")" @onclick="() => ShowPanel(Panel.Tests)">
+                                Tests
+                            </button>
                         </div>
                         <span class="panel-status">
                             <span class="dot dot-@LastRun.Tone" aria-hidden="true"></span>
@@ -164,6 +172,11 @@ else if (FormFactor.IsDesktop)
                     {
                         <RunConsole ProjectId="@_project.Id" OnShowProblems="() => ShowPanel(Panel.Problems)" FollowInput="true"
                                     EmptyText="Press F5 or click Run to start your program. What it prints appears here." Class="panel-body" />
+                    }
+                    else if (_panelOpen && _panel == Panel.Tests)
+                    {
+                        <TestResultsView ProjectId="@_project.Id" OnGoTo="GoToTestAsync" Class="panel-body"
+                                         EmptyText="Press Ctrl+Shift+T or click Test to run your [Fact] and [Theory] tests." />
                     }
                     else if (_panelOpen)
                     {
@@ -230,6 +243,7 @@ else
         <div class="sheet" role="dialog" aria-modal="true" aria-label="Actions">
             <h2 class="sheet-title">@_active?.Name</h2>
             <div class="sheet-list">
+                <button type="button" class="sheet-item" @onclick="TestAsync">Run tests</button>
                 <button type="button" class="sheet-item" @onclick="() => OpenFindAsync(withReplace: true)">Find and replace</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.Search">Search the project</button>
                 <button type="button" class="sheet-item" @onclick="GoToDefinitionAtCaretAsync">Go to definition</button>
@@ -325,7 +339,7 @@ else
 @code {
     private enum Sheet { None, Actions, NewFile, RenameFile, DeleteFile, RenameProject, DeleteProject, ClearSavedFiles, Problems, Search, GoToLine }
 
-    private enum Panel { Output, Problems }
+    private enum Panel { Output, Problems, Tests }
 
     private enum ExplorerView { Files, Search }
 
@@ -503,6 +517,7 @@ else
             ["Shift+F5"] = EventCallback.Factory.Create(this, Runs.Stop),
             ["Ctrl+S"] = EventCallback.Factory.Create(this, SaveNowAsync),
             ["Ctrl+N"] = EventCallback.Factory.Create(this, () => _sheet = Sheet.NewFile),
+            ["Ctrl+Shift+T"] = EventCallback.Factory.Create(this, TestAsync),
             ["F2"] = EventCallback.Factory.Create(this, () => _sheet = Sheet.RenameFile),
             ["Ctrl+J"] = EventCallback.Factory.Create(this, TogglePanel),
             ["Ctrl+F"] = EventCallback.Factory.Create(this, () => OpenFindAsync(withReplace: false)),
@@ -645,23 +660,39 @@ else
         await _editor.SetMarkersAsync(ProblemsIn(file.Name));
     }
 
-    private async Task RunAsync()
+    private Task RunAsync() => StartAsync(tests: false);
+
+    private Task TestAsync() => StartAsync(tests: true);
+
+    /// <summary>Runs the program or its tests. The desktop shows them in the panel; phones go to the Run screen.</summary>
+    private async Task StartAsync(bool tests)
     {
+        _sheet = Sheet.None;
         if (_project is null || IsCompiling)
         {
             return;
         }
 
         await FlushAsync();
-        _ = RunInBackgroundAsync(_project, await ConsoleWindow.MeasureAsync(JS));
+        var windowSize = await ConsoleWindow.MeasureAsync(JS);
+        _ = WatchAsync(tests ? Runs.TestAsync(_project, windowSize) : Runs.RunAsync(_project, windowSize));
         if (FormFactor.IsDesktop)
         {
             _followBuild = true;
-            ShowPanel(Panel.Output);
+            ShowPanel(tests ? Panel.Tests : Panel.Output);
         }
         else
         {
             Navigation.NavigateTo($"run/{_project.Id}");
+        }
+    }
+
+    private async Task GoToTestAsync(TestCase test)
+    {
+        if (_project?.FindFile(test.FileName) is { } file && _editor is not null)
+        {
+            await SwitchToAsync(file);
+            await _editor.GoToLineAsync(test.Line);
         }
     }
 
@@ -803,11 +834,12 @@ else
         _sheet = sheet;
     }
 
-    private async Task RunInBackgroundAsync(CodeProject project, (int Width, int Height) windowSize)
+    /// <summary>Lets a run carry on in the background; the run reports its own problems, so only bugs land here.</summary>
+    private static async Task WatchAsync(Task run)
     {
         try
         {
-            await Runs.RunAsync(project, windowSize);
+            await run;
         }
         catch (Exception exception)
         {

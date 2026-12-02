@@ -243,6 +243,9 @@ body.resizing { cursor: row-resize; user-select: none; }
   gap: 10px; align-content: start;
 }
 .desktop .panel-problems .problem { padding: 14px; }
+.desktop .panel-body.test-results { padding: 4px 12px 12px; }
+.desktop .test-row:hover { background: var(--surface-2); }
+.desktop .test-name:hover { color: var(--accent-soft); }
 
 .desktop .status-bar {
   height: 26px; flex-shrink: 0; padding: 0 12px; display: flex; align-items: center; gap: 18px;

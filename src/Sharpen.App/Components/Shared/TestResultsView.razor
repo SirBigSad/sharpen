@@ -1,0 +1,94 @@
+@implements IDisposable
+@inject RunCoordinator Runs
+
+@* How a project's tests went: a count of each outcome, then every test, failures first, with what went wrong. *@
+<div class="test-results @Class">
+    @if (!Runs.HasRunFor(ProjectId) || !Runs.IsTestRun)
+    {
+        <div class="console console-empty">
+            <span class="muted">@EmptyText</span>
+        </div>
+    }
+    else if (Runs.StartError is { } startError)
+    {
+        <p class="field-error">@startError</p>
+    }
+    else if (Runs.Phase == RunPhase.Compiling)
+    {
+        <p class="muted">Building…</p>
+    }
+    else if (Runs.Session is { Tests: { } tests } session)
+    {
+        var results = session.TestResults;
+        var passed = results.Count(r => r.Outcome == TestOutcome.Passed);
+        var failed = results.Count(r => r.Outcome == TestOutcome.Failed);
+        var skipped = results.Count(r => r.Outcome == TestOutcome.Skipped);
+        <div class="test-summary" role="status">
+            <span class="test-count good"><Icon Name="check" Size="14" StrokeWidth="3" /> @passed passed</span>
+            <span class="test-count @(failed > 0 ? "bad" : "quiet")"><Icon Name="close" Size="14" StrokeWidth="3" /> @failed failed</span>
+            @if (skipped > 0)
+            {
+                <span class="test-count warn">@skipped skipped</span>
+            }
+            <span class="muted small">@(session.IsRunning ? $"Running {Math.Min(results.Count + 1, tests.Count)} of {tests.Count}…" : $"{Display.Plural(tests.Count, "test")} in {session.Elapsed.TotalSeconds:0.0}s")</span>
+        </div>
+
+        if (session is { State: RunState.Failed, FailureMessage: { } failure })
+        {
+            <p class="field-error">The tests stopped with @failure.Split('\n')[0]</p>
+        }
+
+        <div class="test-list">
+            @foreach (var result in FailuresFirst(results))
+            {
+                <div class="test-row @result.Outcome.ToString().ToLowerInvariant()">
+                    <span class="test-icon" aria-hidden="true"><Icon Name="@IconFor(result.Outcome)" Size="14" StrokeWidth="3" /></span>
+                    <button type="button" class="test-name" title="Go to the test" @onclick="() => OnGoTo.InvokeAsync(result.Test)">@result.Test.DisplayName</button>
+                    <span class="test-time">@($"{result.Duration.TotalMilliseconds:0} ms")</span>
+                </div>
+                if (result.Outcome != TestOutcome.Passed && result.Message is { } message)
+                {
+                    <pre class="test-message">@message</pre>
+                }
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private RenderThrottle? _throttle;
+
+    [Parameter, EditorRequired] public string ProjectId { get; set; } = string.Empty;
+
+    /// <summary>Opens the file where a test is written, at its line.</summary>
+    [Parameter] public EventCallback<TestCase> OnGoTo { get; set; }
+
+    [Parameter] public string EmptyText { get; set; } = "No tests have run yet.";
+
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Failures first, since they're what to look at; otherwise the order they ran in.</summary>
+    private static IEnumerable<TestResult> FailuresFirst(IEnumerable<TestResult> results) =>
+        results.OrderBy(r => r.Outcome switch { TestOutcome.Failed => 0, TestOutcome.Passed => 1, _ => 2 });
+
+    private static string IconFor(TestOutcome outcome) => outcome switch
+    {
+        TestOutcome.Passed => "check",
+        TestOutcome.Failed => "close",
+        _ => "alert",
+    };
+
+    protected override void OnInitialized()
+    {
+        _throttle = new RenderThrottle(() => InvokeAsync(StateHasChanged));
+        Runs.Changed += _throttle.Request;
+    }
+
+    public void Dispose()
+    {
+        if (_throttle is not null)
+        {
+            Runs.Changed -= _throttle.Request;
+        }
+    }
+}

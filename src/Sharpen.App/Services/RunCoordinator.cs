@@ -40,6 +40,9 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
 
     public bool IsActive => Phase is RunPhase.Compiling or RunPhase.Running;
 
+    /// <summary>Whether the current or last run is running tests rather than the program.</summary>
+    public bool IsTestRun { get; private set; }
+
     /// <summary>What the current or last program's console shows.</summary>
     public string OutputText => _session?.ScreenText ?? string.Empty;
 
@@ -47,7 +50,12 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
     public bool HasRunFor(string projectId) => ProjectId == projectId && Phase != RunPhase.Idle;
 
     /// <summary>Compiles and starts the project in its own folder, with its data files there and the console the given size.</summary>
-    public async Task RunAsync(CodeProject project, (int Width, int Height) windowSize)
+    public Task RunAsync(CodeProject project, (int Width, int Height) windowSize) => StartAsync(project, windowSize, runTests: false);
+
+    /// <summary>Compiles the project and runs its [Fact] and [Theory] tests instead of the program.</summary>
+    public Task TestAsync(CodeProject project, (int Width, int Height) windowSize) => StartAsync(project, windowSize, runTests: true);
+
+    private async Task StartAsync(CodeProject project, (int Width, int Height) windowSize, bool runTests)
     {
         ArgumentNullException.ThrowIfNull(project);
 
@@ -60,6 +68,7 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
         Detach();
         ProjectId = project.Id;
         ProjectName = project.Name;
+        IsTestRun = runTests;
         LastCompile = null;
         StartError = null;
         Phase = RunPhase.Compiling;
@@ -95,9 +104,17 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
             return;
         }
 
+        if (runTests && compiled.Tests.Count == 0)
+        {
+            StartError = "There are no tests yet. Put [Fact] above a method to make it a test.";
+            Phase = RunPhase.Finished;
+            Notify();
+            return;
+        }
+
         try
         {
-            _session = runner.Start(compiled.Image!, options);
+            _session = runner.Start(compiled.Image!, runTests ? options with { Tests = compiled.Tests } : options);
         }
         catch (Exception exception)
         {
