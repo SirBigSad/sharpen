@@ -1,0 +1,174 @@
+using System.Diagnostics;
+using System.IO.Compression;
+using System.Text;
+using Sharpen.Core.Compilation;
+using Sharpen.Core.Projects;
+using Sharpen.Core.Publishing;
+
+namespace Sharpen.Core.Tests;
+
+/// <summary>Exporting a project as a Windows game that runs without Sharpen.</summary>
+public sealed class ExportTests : IDisposable
+{
+    private const string Placeholder = "c3ab8ff13720e8ad9047dd39466b3c8974e592c2fa383d4a3960714caef0c4f2";
+
+    private const string GameCode = """
+        var items = File.ReadAllText("Data/items.json");
+        File.WriteAllText("save.txt", "saved");
+        Console.WriteLine($"Hello from Emberfall {items}");
+        """;
+
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "sharpen-export-tests-" + Guid.NewGuid().ToString("N"));
+
+    private static GameExporter Exporter => new(TestSupport.Compiler);
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_root))
+        {
+            Directory.Delete(_root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("Emberfall", "Emberfall")]
+    [InlineData("Dice roller", "DiceRoller")]
+    [InlineData("my game: 2!", "MyGame2")]
+    [InlineData("2048", "Game2048")]
+    [InlineData("   ", "Game")]
+    public void Game_names_work_as_file_names(string projectName, string expected)
+    {
+        Assert.Equal(expected, GameExporter.GameName(projectName));
+    }
+
+    [Fact]
+    public void The_launcher_gets_the_games_name_where_the_placeholder_was()
+    {
+        var template = Encoding.UTF8.GetBytes("MZ start " + Placeholder + "\0\0\0 end");
+
+        var launcher = GameExporter.Launcher(template, "Emberfall.dll");
+
+        var text = Encoding.UTF8.GetString(launcher);
+        Assert.Equal(template.Length, launcher.Length);
+        Assert.Contains("MZ start Emberfall.dll\0", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(Placeholder, text, StringComparison.Ordinal);
+        Assert.EndsWith(" end", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_launcher_without_exactly_one_placeholder_is_refused()
+    {
+        Assert.Throws<InvalidOperationException>(() => GameExporter.Launcher(Encoding.UTF8.GetBytes("MZ no placeholder"), "Game.dll"));
+        Assert.Throws<InvalidOperationException>(() => GameExporter.Launcher(Encoding.UTF8.GetBytes(Placeholder + Placeholder), "Game.dll"));
+    }
+
+    [Fact]
+    public void Exports_the_game_with_its_runtime_and_data_and_zips_it()
+    {
+        var runtime = FakeRuntime();
+
+        var result = Exporter.Export(Game(), runtime, Path.Combine(_root, "Exports"));
+
+        Assert.True(result.Succeeded);
+        var folder = result.Folder!;
+        Assert.Equal(Path.Combine(_root, "Exports", "Emberfall"), folder);
+        Assert.True(File.Exists(Path.Combine(folder, "System.Runtime.dll")));
+        Assert.True(File.Exists(Path.Combine(folder, "coreclr.dll")));
+        Assert.True(File.Exists(Path.Combine(folder, "hostfxr.dll")));
+        Assert.False(File.Exists(Path.Combine(folder, "Sharpen.App.dll")));
+        Assert.Equal("MZ"u8.ToArray(), File.ReadAllBytes(Path.Combine(folder, "Emberfall.dll"))[..2]);
+        Assert.Contains("Emberfall.dll", Encoding.UTF8.GetString(File.ReadAllBytes(Path.Combine(folder, "Emberfall.exe"))), StringComparison.Ordinal);
+        Assert.Contains("\"version\": \"10.0.1\"", File.ReadAllText(Path.Combine(folder, "Emberfall.runtimeconfig.json")), StringComparison.Ordinal);
+        Assert.Equal("[\"sword\"]", File.ReadAllText(Path.Combine(folder, "Data", "items.json")));
+
+        using var zip = ZipFile.OpenRead(result.ZipFile!);
+        Assert.Contains(zip.Entries, e => e.FullName.Replace('\\', '/') == "Emberfall/Emberfall.exe");
+    }
+
+    [Fact]
+    public void A_game_that_does_not_compile_is_not_exported()
+    {
+        var project = Game();
+        project.Files[0].Text = "Console.WriteLine(";
+
+        var result = Exporter.Export(project, FakeRuntime(), Path.Combine(_root, "Exports"));
+
+        Assert.False(result.Succeeded);
+        Assert.Contains(result.Problems, p => p.Severity == IssueSeverity.Error);
+        Assert.False(Directory.Exists(Path.Combine(_root, "Exports")));
+    }
+
+    /// <summary>
+    /// The real thing: exports a game from the Windows app CI has just built, runs its .exe and reads what it prints.
+    /// CI's Windows job sets SHARPEN_WINDOWS_APP; anywhere else there's no Windows app to export from, so it does nothing.
+    /// </summary>
+    [Fact]
+    public async Task Exported_games_run_on_windows()
+    {
+        var app = Environment.GetEnvironmentVariable("SHARPEN_WINDOWS_APP");
+        if (string.IsNullOrEmpty(app) || !OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var runtime = new ExportRuntime(app, "Sharpen.App", Path.Combine(app, "Export", "apphost.exe"));
+        var result = Exporter.Export(Game(), runtime, Path.Combine(_root, "Exports"));
+        Assert.True(result.Succeeded);
+
+        using var game = Process.Start(new ProcessStartInfo(Path.Combine(result.Folder!, "Emberfall.exe"))
+        {
+            WorkingDirectory = result.Folder!,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+        })!;
+        var output = await game.StandardOutput.ReadToEndAsync();
+        var errors = await game.StandardError.ReadToEndAsync();
+        await game.WaitForExitAsync();
+
+        Assert.True(game.ExitCode == 0, $"The game exited with {game.ExitCode}.\n{output}\n{errors}");
+        Assert.Equal("Hello from Emberfall [\"sword\"]", output.Trim());
+        Assert.Equal("saved", File.ReadAllText(Path.Combine(result.Folder!, "save.txt")));
+    }
+
+    private static CodeProject Game() => new()
+    {
+        Id = "emberfall",
+        Name = "Emberfall",
+        Files =
+        [
+            new CodeFile { Name = "Program.cs", Text = GameCode },
+            new CodeFile { Name = "Data/items.json", Text = "[\"sword\"]" },
+        ],
+    };
+
+    /// <summary>A folder shaped like Sharpen for Windows: a few runtime files, the list of them, and a launcher template.</summary>
+    private ExportRuntime FakeRuntime()
+    {
+        var app = Path.Combine(_root, "App");
+        Directory.CreateDirectory(app);
+        foreach (var file in new[] { "System.Runtime.dll", "coreclr.dll", "hostfxr.dll", "Sharpen.App.dll" })
+        {
+            File.WriteAllText(Path.Combine(app, file), file);
+        }
+
+        File.WriteAllText(Path.Combine(app, "Sharpen.App.deps.json"), """
+            {
+              "runtimeTarget": { "name": ".NETCoreApp,Version=v10.0/win-x64" },
+              "targets": {
+                ".NETCoreApp,Version=v10.0/win-x64": {
+                  "Sharpen.App/1.0.0": { "runtime": { "Sharpen.App.dll": {} } },
+                  "runtimepack.Microsoft.NETCore.App.Runtime.win-x64/10.0.1": {
+                    "runtime": { "System.Runtime.dll": {} },
+                    "native": { "coreclr.dll": {} }
+                  }
+                }
+              }
+            }
+            """);
+        var appHost = Path.Combine(app, "Export", "apphost.exe");
+        Directory.CreateDirectory(Path.GetDirectoryName(appHost)!);
+        File.WriteAllBytes(appHost, Encoding.UTF8.GetBytes("MZ" + Placeholder + new string('\0', 32)));
+        return new ExportRuntime(app, "Sharpen.App", appHost);
+    }
+}

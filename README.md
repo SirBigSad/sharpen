@@ -39,6 +39,11 @@ Sharpen then syncs when it opens, when you switch back to it or away from it, ev
 - Projects with several files and folders, saved automatically.
 - **Run** compiles with Roslyn, the real C# compiler, inside the app. No internet needed.
 - A console that shows output and accepts typed input, plus a Stop button that ends even infinite loops.
+- Everything a console game needs, with the standard `System.Console` API: colours, `Clear()`, drawing anywhere with `SetCursorPosition`, single key presses with `ReadKey()` and `KeyAvailable` (on a phone, a key pad appears), `Title` and `Beep()`.
+- Files: each project's program saves into its own folder (`File.WriteAllText("save.json", …)`), and projects can hold data files such as `Data/items.json` for the game to read.
+- Tests: write xUnit tests (`[Fact]`, `[Theory]`, `[InlineData]`, `Assert`) in any project and run them with **Test**. They run unchanged in Visual Studio later.
+- Find and replace, search across the whole project, Go to definition (F12 or Ctrl+click) and Go to line.
+- On Windows, **Export as a Windows game** builds a folder and a zip with `YourGame.exe` that runs on any Windows PC, with nothing to install.
 - Every compiler error and crash explained in plain English, with a fix and a link to the lesson that teaches it.
 - Copy a program's output, and see its exit code.
 - Sync with GitHub between your phone and PC.
@@ -57,13 +62,14 @@ Sharpen then syncs when it opens, when you switch back to it or away from it, ev
 | Project | What it holds |
 | --- | --- |
 | `src/Sharpen.Core` | Everything that isn't UI: the compiler service, program runner, error explanations, projects, curriculum, lessons, progress and review scheduling. Plain .NET 10, fully unit tested. |
-| `src/Sharpen.App` | The Android app: .NET MAUI hosting a Blazor UI. The editor's typing and highlighting run in `wwwroot/js/editor.js` for speed. |
+| `src/Sharpen.App` | The Android and Windows app: .NET MAUI hosting a Blazor UI. The editor's typing and highlighting run in `wwwroot/js/editor.js` for speed. |
 | `tests/Sharpen.Core.Tests` | xUnit tests, including running every exercise solution and debug drill. |
 
 Key design points:
 
 - **Compiling on the phone.** User code is compiled against .NET reference assemblies embedded in the app (`Basic.Reference.Assemblies.Net100`), so it works offline.
-- **Running safely.** Programs run one at a time on their own thread, with the console redirected into the app. Before running, a syntax rewriter adds a stop check to every loop body. It never changes your code or its line numbers.
+- **Running safely.** Programs run one at a time on their own thread, with the console redirected into the app. Before running, a syntax rewriter adds a stop check to every loop body, and a semantic one points the parts of `Console` that need a terminal (colours, the cursor, keys) at Sharpen's own console. Neither changes your code or its line numbers.
+- **Exporting.** The Windows app carries its own .NET runtime, so an exported game carries the same one, with the .NET launcher (`apphost.exe`) renamed after it.
 - **No trimming.** The app ships the whole .NET library and keeps it JIT-compiled, so your programs can use any API.
 - **Lessons are code.** Each lesson is a C# object, so the compiler checks its structure and the tests run every solution.
 

@@ -5,6 +5,7 @@
 @inject CodeAssist Assist
 @inject SyncCoordinator Sync
 @inject ProgramFolders Folders
+@inject GameExports Exports
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 
@@ -72,6 +73,11 @@ else if (FormFactor.IsDesktop)
                         {
                             <div class="menu-backdrop" @onclick="CloseSheet"></div>
                             <div class="menu" role="menu" aria-label="Project">
+                                @if (GameExports.IsAvailable)
+                                {
+                                    <button type="button" role="menuitem" class="menu-item" @onclick="ExportAsync">Export as a Windows game…</button>
+                                    <div class="menu-divider" role="separator"></div>
+                                }
                                 <button type="button" role="menuitem" class="menu-item" @onclick="OpenSavedFilesFolder">Open saved files folder</button>
                                 <button type="button" role="menuitem" class="menu-item" @onclick="() => _sheet = Sheet.ClearSavedFiles">Delete saved files…</button>
                                 <div class="menu-divider" role="separator"></div>
@@ -308,6 +314,41 @@ else
         </div>
     }
 
+    if (_sheet == Sheet.Export)
+    {
+        <div class="sheet-backdrop" @onclick="CloseExport"></div>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="export-title">
+            @if (_export is null)
+            {
+                <h2 id="export-title" class="sheet-title">Exporting @_project.Name…</h2>
+                <p class="muted">Building the game and copying .NET in beside it, so it runs on any Windows PC. This takes a few seconds.</p>
+            }
+            else if (_export is { Succeeded: true, ZipFile: { } zip })
+            {
+                <h2 id="export-title" class="sheet-title">@_project.Name is ready to play</h2>
+                <p>It's in <span class="mono small">@GameExports.Folder</span>.</p>
+                <p class="muted">
+                    Share <strong>@Path.GetFileName(zip)</strong>. Players unzip it and run <strong>@(Path.GetFileNameWithoutExtension(zip)).exe</strong>;
+                    they don't need to install anything. The first time, Windows may say it protected the PC from an unknown app:
+                    choose More info, then Run anyway.
+                </p>
+                <div class="sheet-actions">
+                    <button type="button" class="btn btn-secondary" @onclick="CloseExport">Done</button>
+                    <button type="button" class="btn btn-primary" @onclick="() => ShowInExplorer(zip)">Show in File Explorer</button>
+                </div>
+            }
+            else
+            {
+                <h2 id="export-title" class="sheet-title">Fix the errors first</h2>
+                <p class="muted">@Display.Plural(_export.Problems.Count(p => p.Severity == IssueSeverity.Error), "error") stop @_project.Name building, so it can't be exported yet.</p>
+                <div class="sheet-actions">
+                    <button type="button" class="btn btn-secondary" @onclick="CloseExport">Close</button>
+                    <button type="button" class="btn btn-primary" @onclick="ShowProblemsFromExport">Show the problems</button>
+                </div>
+            }
+        </div>
+    }
+
     if (_sheet == Sheet.ClearSavedFiles)
     {
         <div class="sheet-backdrop" @onclick="CloseSheet"></div>
@@ -337,7 +378,7 @@ else
 }
 
 @code {
-    private enum Sheet { None, Actions, NewFile, RenameFile, DeleteFile, RenameProject, DeleteProject, ClearSavedFiles, Problems, Search, GoToLine }
+    private enum Sheet { None, Actions, NewFile, RenameFile, DeleteFile, RenameProject, DeleteProject, ClearSavedFiles, Problems, Search, GoToLine, Export }
 
     private enum Panel { Output, Problems, Tests }
 
@@ -371,6 +412,7 @@ else
     private ElementReference _caretLabel;
     private KeyboardShortcuts? _shortcuts;
     private ExplorerView _explorer;
+    private ExportResult? _export;
     private ProjectSearchView? _search;
 
     [Parameter] public string ProjectId { get; set; } = string.Empty;
@@ -949,6 +991,46 @@ else
         Folders.Clear(ProjectId);
         _sheet = Sheet.None;
     }
+
+    private async Task ExportAsync()
+    {
+        if (_project is null)
+        {
+            return;
+        }
+
+        await FlushAsync();
+        _export = null;
+        _sheet = Sheet.Export;
+        StateHasChanged();
+        try
+        {
+            _export = await Exports.ExportAsync(_project);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            _sheet = Sheet.None;
+            ShowNotice($"Export failed: {exception.Message}");
+        }
+    }
+
+    private void CloseExport()
+    {
+        // Closing mid-export would hide a result that's still coming, so the dialog stays until it's done.
+        if (_export is not null)
+        {
+            _sheet = Sheet.None;
+        }
+    }
+
+    private void ShowProblemsFromExport()
+    {
+        _sheet = Sheet.None;
+        ShowPanel(Panel.Problems);
+    }
+
+    private static void ShowInExplorer(string path) =>
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
 
     /// <summary>Opens the project's saved files folder in File Explorer, creating it if the program hasn't saved anything yet.</summary>
     private void OpenSavedFilesFolder()

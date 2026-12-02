@@ -31,6 +31,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<CodeAssist>();
         builder.Services.AddSingleton<AppSettings>();
         builder.Services.AddSingleton<SyncCoordinator>();
+        builder.Services.AddSingleton<GameExports>();
 
         return builder.Build();
     }

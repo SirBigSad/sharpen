@@ -5,6 +5,7 @@ using Sharpen.Core.Editing;
 using Sharpen.Core.Execution;
 using Sharpen.Core.Learning;
 using Sharpen.Core.Projects;
+using Sharpen.Core.Publishing;
 using Sharpen.Core.Storage;
 using Sharpen.Core.Sync;
 
@@ -24,6 +25,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ICSharpCompiler, CSharpCompiler>();
         services.AddSingleton<CompletionEngine>();
         services.AddSingleton<DefinitionFinder>();
+        services.AddSingleton<GameExporter>();
         services.AddSingleton<IProgramRunner, ProgramRunner>();
         services.AddSingleton<ErrorExplainer>();
         services.AddSingleton<IProjectStore>(_ => new JsonProjectStore(Path.Combine(dataDirectory, "projects")));

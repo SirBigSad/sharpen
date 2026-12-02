@@ -154,6 +154,31 @@ jobs:
           -p:ApplicationVersion=${{ github.run_number }}
           -p:ApplicationDisplayVersion=0.1.${{ github.run_number }}
 
+      # Exported games get their .exe from the .NET launcher template, which the SDK has and the app doesn't.
+      - name: Add the launcher for exported games
+        shell: pwsh
+        run: |
+          $root = Split-Path (Get-Command dotnet).Source
+          $pack = Get-ChildItem (Join-Path $root 'packs/Microsoft.NETCore.App.Host.win-x64') -Directory -ErrorAction SilentlyContinue |
+            Where-Object Name -like '10.*' |
+            Sort-Object { [version]($_.Name -replace '-.*$', '') } |
+            Select-Object -Last 1
+          $apphost = if ($pack) { Join-Path $pack.FullName 'runtimes/win-x64/native/apphost.exe' } else { '' }
+          if (-not $apphost -or -not (Test-Path $apphost)) {
+            Write-Output "::error title=Launcher missing::apphost.exe wasn't found in the .NET SDK's packs under $root."
+            exit 1
+          }
+          New-Item -ItemType Directory -Force out-windows/Export | Out-Null
+          Copy-Item $apphost out-windows/Export/apphost.exe
+          Write-Output "Launcher template from $($pack.FullName)"
+
+      - name: Check that an exported game runs
+        env:
+          SHARPEN_WINDOWS_APP: ${{ github.workspace }}\out-windows
+        run: >
+          $REPORT "Windows export check" dotnet test tests/Sharpen.Core.Tests/Sharpen.Core.Tests.csproj
+          -c Release --filter "FullyQualifiedName~ExportTests"
+
       - name: Zip it
         shell: pwsh
         run: |

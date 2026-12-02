@@ -11,6 +11,12 @@ public interface ICSharpCompiler
     /// <summary>Compiles the files into a runnable console program. Safe to call from any thread.</summary>
     CompileResult Compile(IReadOnlyList<SourceFile> sources, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Compiles the files into a program that runs on its own, outside Sharpen, in a real console: no stop guard, and
+    /// System.Console left as it is. The assembly gets the given name, as its .dll and .exe will.
+    /// </summary>
+    CompileResult CompileStandalone(IReadOnlyList<SourceFile> sources, string assemblyName, CancellationToken cancellationToken = default);
+
     /// <summary>Checks the files for errors and warnings without producing a program. Used while typing.</summary>
     IReadOnlyList<CodeDiagnostic> Analyze(IReadOnlyList<SourceFile> sources, CancellationToken cancellationToken = default);
 
@@ -21,7 +27,17 @@ public interface ICSharpCompiler
 /// <summary>Compiles learner code with Roslyn, the same compiler Visual Studio uses.</summary>
 public sealed class CSharpCompiler(CompilationFactory factory) : ICSharpCompiler
 {
-    public CompileResult Compile(IReadOnlyList<SourceFile> sources, CancellationToken cancellationToken = default)
+    public CompileResult Compile(IReadOnlyList<SourceFile> sources, CancellationToken cancellationToken = default) =>
+        Build(sources, Instrument, cancellationToken);
+
+    public CompileResult CompileStandalone(IReadOnlyList<SourceFile> sources, string assemblyName, CancellationToken cancellationToken = default) =>
+        Build(sources, (compilation, _) => compilation.WithAssemblyName(assemblyName), cancellationToken);
+
+    /// <summary>Compiles, reports problems, and if there are no errors emits the program as <paramref name="prepare"/> makes it.</summary>
+    private CompileResult Build(
+        IReadOnlyList<SourceFile> sources,
+        Func<CSharpCompilation, IEnumerable<SyntaxTree>, CSharpCompilation> prepare,
+        CancellationToken cancellationToken)
     {
         var stopwatch = Stopwatch.StartNew();
         var compilation = factory.Create(sources, cancellationToken, out var userTrees);
@@ -33,7 +49,7 @@ public sealed class CSharpCompiler(CompilationFactory factory) : ICSharpCompiler
         }
 
         using var peStream = new MemoryStream();
-        var emit = Instrument(compilation, userTrees).Emit(peStream, cancellationToken: cancellationToken);
+        var emit = prepare(compilation, userTrees).Emit(peStream, cancellationToken: cancellationToken);
         if (!emit.Success)
         {
             var emitDiagnostics = Map(emit.Diagnostics);
