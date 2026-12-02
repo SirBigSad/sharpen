@@ -1,20 +1,20 @@
 @* A page the program shows with Sharpen UI: the header strip every page shares, then the page. Presses and typing go
    back to the program while it runs; once it has finished, its last page stays on screen with the buttons off. *@
-@if (Ui.Page is { } page)
+@if (Ui.Page is { } current)
 {
-    <div class="ui-page" aria-label="@page.Title">
-        @if (page.Header.Count > 0)
+    <div class="ui-page" aria-label="@current.Title">
+        @if (current.Header.Count > 0)
         {
             <div class="ui-header">
-                <PageElements Elements="page.Header" Page="page" Ui="Ui" Live="Live" />
+                <PageElements Elements="current.Header" Page="current" Ui="Ui" Live="Live" />
             </div>
         }
         <div class="ui-body">
-            @if (!string.IsNullOrEmpty(page.Title))
+            @if (!string.IsNullOrEmpty(current.Title))
             {
-                <div class="eyebrow">@page.Title</div>
+                <div class="eyebrow">@current.Title</div>
             }
-            <PageElements Elements="page.Body" Page="page" Ui="Ui" Live="Live" />
+            <PageElements Elements="current.Body" Page="current" Ui="Ui" Live="Live" />
         </div>
     </div>
 }
