@@ -33,6 +33,10 @@
   const NOTIFY_DELAY = 400;
   const COMPLETE_DELAY = 120;
   const INDENT = '    ';
+  const BRACKETS = { '(': ')', '[': ']', '{': '}' };
+  const OPENERS = { ')': '(', ']': '[', '}': '{' };
+  // Typing one of these adds its partner (see autoClose).
+  const PAIRS = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
   const IDENT_CHAR = /[A-Za-z0-9_]/;
   const KIND_GLYPHS = {
     local: 'L', parameter: 'A', field: 'F', property: 'P', method: 'M', event: 'E', enummember: 'V',
@@ -116,6 +120,7 @@
       '<div class="ce-body">' +
       '<pre class="ce-highlight" aria-hidden="true"><code></code></pre>' +
       '<div class="ce-matches" aria-hidden="true"><div class="ce-matches-inner"></div></div>' +
+      '<div class="ce-matches" aria-hidden="true"><div class="ce-matches-inner ce-brackets"></div></div>' +
       '<textarea class="ce-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Code"></textarea>' +
       '<span class="ce-measure" aria-hidden="true">00000000000000000000</span>' +
       '<div class="ce-complete" role="listbox" aria-label="Suggestions" hidden></div>' +
@@ -125,7 +130,10 @@
       dotnet: dotnet,
       host: host,
       textarea: host.querySelector('.ce-input'),
-      matches: host.querySelector('.ce-matches-inner'),
+      matches: host.querySelector('.ce-matches-inner:not(.ce-brackets)'),
+      brackets: host.querySelector('.ce-brackets'),
+      quiet: null,
+      quietFor: null,
       find: null,
       definitions: !!(options && options.definitions),
       code: host.querySelector('.ce-highlight code'),
@@ -157,7 +165,7 @@
 
     state.onInput = function () {
       render(state);
-      showCaret(state);
+      caretChanged(state);
       if (isFindOpen(state)) refreshFind(state);
       scheduleNotify(state);
       if (state.suppressComplete) {
@@ -178,7 +186,7 @@
     state.onKeyDown = function (event) { handleKeyDown(state, event); };
     state.onCaretMoved = function () {
       filterPopup(state, false);
-      showCaret(state);
+      caretChanged(state);
     };
     // Ctrl+click on a name goes to where it's declared, as in an IDE.
     state.onDefinitionClick = function (event) {
@@ -305,12 +313,13 @@
     } else {
       textarea.setSelectionRange(start, start + after.length);
     }
-    showCaret(state);
+    caretChanged(state);
   }
 
-  // ----- Caret position, for the desktop status bar -----
+  // ----- Caret position, for the desktop status bar, and the brackets beside it -----
 
-  function showCaret(state) {
+  function caretChanged(state) {
+    markBrackets(state);
     const label = state.caretLabel;
     if (!label) return;
     const textarea = state.textarea;
@@ -343,11 +352,15 @@
       return;
     }
 
-    // Typing a closing bracket in front of the same bracket steps over it instead of doubling it.
-    if (event.inputType === 'insertText' && (event.data === ')' || event.data === ']')
-      && value[start] === event.data && textarea.selectionEnd === start) {
+    if (event.inputType === 'insertText' && !state.composing && state.language !== 'text'
+      && (typeOver(state, event.data) || autoClose(state, event.data))) {
       event.preventDefault();
-      textarea.setSelectionRange(start + 1, start + 1);
+      caretChanged(state);
+      return;
+    }
+
+    if (event.inputType === 'deleteContentBackward' && !state.composing && state.language !== 'text' && deletePair(state)) {
+      event.preventDefault();
       return;
     }
 
@@ -359,6 +372,132 @@
         insertText(textarea, '}');
       }
     }
+  }
+
+  // ----- Brackets and quotes in pairs -----
+
+  // Typing a closing bracket, or the quote that ends a string, in front of the same character steps over it.
+  function typeOver(state, typed) {
+    const textarea = state.textarea;
+    const value = textarea.value;
+    const start = textarea.selectionStart;
+    if (textarea.selectionEnd !== start || value[start] !== typed) return false;
+    const endsString = (typed === '"' || typed === "'") && insideQuotes(value.slice(lineStart(value, start), start), typed);
+    if (!(typed in OPENERS) && !endsString) return false;
+    textarea.setSelectionRange(start + 1, start + 1);
+    return true;
+  }
+
+  // Typing an opening bracket or quote adds its partner after the caret, or around the selection. A pair is only added
+  // where nothing would run into it, and a quote only where a string could start: not straight after a letter or
+  // digit (an apostrophe), not in a string already, and not in a comment.
+  function autoClose(state, typed) {
+    const closer = PAIRS[typed];
+    if (!closer) return false;
+    const textarea = state.textarea;
+    const value = textarea.value;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const lineBefore = value.slice(lineStart(value, start), start);
+    if (/\/\//.test(lineBefore)) return false;
+    if (end > start) {
+      const selected = value.slice(start, end);
+      insertText(textarea, typed + selected + closer);
+      textarea.setSelectionRange(start + 1, start + 1 + selected.length);
+      return true;
+    }
+    if (start < value.length && !/[\s)\]};,]/.test(value[start])) return false;
+    if (closer === typed && (/[\w"'\\]$/.test(lineBefore) || insideQuotes(lineBefore, typed))) return false;
+    insertText(textarea, typed + closer);
+    textarea.setSelectionRange(start + 1, start + 1);
+    return true;
+  }
+
+  // Backspace between an empty pair, like (|) or "|", removes both halves.
+  function deletePair(state) {
+    const textarea = state.textarea;
+    const value = textarea.value;
+    const start = textarea.selectionStart;
+    if (textarea.selectionEnd !== start || start === 0 || PAIRS[value[start - 1]] !== value[start]) return false;
+    textarea.setSelectionRange(start - 1, start + 1);
+    textarea.focus();
+    if (!document.execCommand || !document.execCommand('delete')) {
+      textarea.setRangeText('', start - 1, start + 1, 'end');
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    return true;
+  }
+
+  // Whether the text so far on a line has an unclosed quote: an odd number of them, not counting escaped ones.
+  function insideQuotes(lineBefore, quote) {
+    let count = 0;
+    for (let i = 0; i < lineBefore.length; i++) {
+      if (lineBefore[i] === '\\') i++;
+      else if (lineBefore[i] === quote) count++;
+    }
+    return count % 2 === 1;
+  }
+
+  // With the caret beside a bracket, it and its partner are outlined. Brackets in strings and comments don't count.
+  function markBrackets(state) {
+    const textarea = state.textarea;
+    const caret = textarea.selectionStart;
+    const pair = state.language !== 'text' && textarea.selectionEnd === caret ? matchingPair(state, caret) : null;
+    state.brackets.innerHTML = pair ? bracketMark(state, pair[0]) + bracketMark(state, pair[1]) : '';
+  }
+
+  function matchingPair(state, caret) {
+    const value = state.textarea.value;
+    const quiet = quietMask(state);
+    for (const at of [caret - 1, caret]) {
+      if (at < 0 || at >= value.length || quiet[at] || !(value[at] in BRACKETS || value[at] in OPENERS)) continue;
+      const partner = partnerOf(value, quiet, at);
+      if (partner >= 0) return [at, partner];
+    }
+    return null;
+  }
+
+  function partnerOf(value, quiet, from) {
+    const self = value[from];
+    const step = self in BRACKETS ? 1 : -1;
+    const partner = step === 1 ? BRACKETS[self] : OPENERS[self];
+    let depth = 0;
+    for (let i = from; i >= 0 && i < value.length; i += step) {
+      if (quiet[i]) continue;
+      if (value[i] === self) depth++;
+      else if (value[i] === partner && --depth === 0) return i;
+    }
+    return -1;
+  }
+
+  // Which characters are inside strings and comments, worked out once for each version of the text.
+  function quietMask(state) {
+    const value = state.textarea.value;
+    if (state.quietFor === value) return state.quiet;
+    const mask = new Uint8Array(value.length);
+    let match;
+    TOKEN.lastIndex = 0;
+    while ((match = TOKEN.exec(value)) !== null) {
+      if (match[0].length === 0) {
+        TOKEN.lastIndex++;
+      } else if (match[1] || match[2] || match[3] || match[4] || match[5] || match[6]) {
+        mask.fill(1, match.index, match.index + match[0].length);
+      }
+    }
+    state.quiet = mask;
+    state.quietFor = value;
+    return mask;
+  }
+
+  function bracketMark(state, offset) {
+    const m = metrics(state);
+    const value = state.textarea.value;
+    const start = lineStart(value, offset);
+    let line = 0;
+    for (let i = value.indexOf('\n'); i !== -1 && i < offset; i = value.indexOf('\n', i + 1)) line++;
+    const column = visualColumn(value.slice(start, offset));
+    return '<span class="ce-bracket" style="left:' + (m.padLeft + column * m.charWidth) + 'px;top:' + (m.padTop + line * m.line) +
+      'px;width:' + m.charWidth + 'px;height:' + m.line + 'px"></span>';
   }
 
   function render(state) {
@@ -385,6 +524,7 @@
     state.highlightPre.scrollLeft = textarea.scrollLeft;
     state.gutter.style.transform = 'translateY(' + (-textarea.scrollTop) + 'px)';
     state.matches.style.transform = 'translate(' + (-textarea.scrollLeft) + 'px,' + (-textarea.scrollTop) + 'px)';
+    state.brackets.style.transform = state.matches.style.transform;
   }
 
   // Scrolls so the text at an offset is in view, about a third of the way down.
@@ -590,7 +730,7 @@
       find.current = index;
       textarea.setSelectionRange(found[index], found[index] + length);
       reveal(state, found[index]);
-      showCaret(state);
+      caretChanged(state);
     }
     showMatches(state, found, length);
   }
@@ -828,7 +968,7 @@
       state.textarea.scrollTop = 0;
       state.dirty = false;
       render(state);
-      showCaret(state);
+      caretChanged(state);
       if (isFindOpen(state)) refreshFind(state);
     },
 
@@ -847,13 +987,16 @@
         const caret = state.textarea.selectionStart - caretBack;
         state.textarea.setSelectionRange(caret, caret);
       }
+      caretChanged(state);
     },
 
     moveCaret: function (host, delta) {
-      const textarea = get(host).textarea;
+      const state = get(host);
+      const textarea = state.textarea;
       textarea.focus();
       const caret = Math.max(0, Math.min(textarea.value.length, textarea.selectionStart + delta));
       textarea.setSelectionRange(caret, caret);
+      caretChanged(state);
     },
 
     caret: function (host) {
@@ -872,7 +1015,7 @@
       textarea.focus();
       textarea.setSelectionRange(start, Math.min(offset + lines[target - 1].length, start + Math.max(0, length)));
       reveal(state, start);
-      showCaret(state);
+      caretChanged(state);
     },
 
     find: function (host, withReplace) {
@@ -899,7 +1042,7 @@
       textarea.setSelectionRange(index, index + lines[target - 1].length);
       textarea.scrollTop = Math.max(0, (target - 1) * metrics(state).line - textarea.clientHeight / 3);
       syncScroll(state);
-      showCaret(state);
+      caretChanged(state);
     },
 
     setLanguage: function (host, language) {
@@ -914,7 +1057,7 @@
     trackCaret: function (host, element) {
       const state = get(host);
       state.caretLabel = element;
-      showCaret(state);
+      caretChanged(state);
     },
 
     setMarkers: function (host, markers) {
@@ -1025,6 +1168,7 @@
         state.markersChanged = true;
         render(state);
         positionPopup(state);
+        caretChanged(state);
         if (isFindOpen(state)) refreshFind(state);
       });
     }
