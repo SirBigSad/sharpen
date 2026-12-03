@@ -13,6 +13,8 @@ or multiplayer game development. Owner: SirBigSad.
     (Sharpen's console, which `ConsoleRedirectRewriter` points colours, the cursor, keys and the like
     at), `TestingSource` (built-in xUnit, found by `TestDiscovery`) and `PagesSource` (Sharpen UI: pages
     that `Execution/ProgramUi` shows on screen in interactive runs, and text menus everywhere else).
+    `EngineSource` (Sharpen Engine: Unity's game objects, MonoBehaviour scripts, coroutines, prefabs and scenes
+    for text games) is added only to programs that mention `Sharpen.Engine`.
   - `Execution/`: `ProgramRunner` runs one program at a time on its own thread, with the console
     redirected. **Never touch `Console.In`**: the getter throws on Android.
   - `Editing/CompletionEngine.cs`: suggestions for the editor.

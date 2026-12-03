@@ -6,7 +6,8 @@ namespace Sharpen.Core.Execution;
 /// <summary>
 /// Connects the support code compiled into every program (see <see cref="SupportSource"/>) to the session running
 /// it: the stop guard, so Stop can end any loop; Sharpen's console, so colours, the cursor, clearing, key presses,
-/// the title and beeps reach the app; and Sharpen UI (see <see cref="PagesSource"/>), so pages reach the screen.
+/// the title and beeps reach the app; Sharpen UI (see <see cref="PagesSource"/>), so pages reach the screen; and Sharpen
+/// Engine (see <see cref="EngineSource"/>), so games use Sharpen's console and run in real time only when someone's watching.
 /// </summary>
 internal static class ProgramHooks
 {
@@ -22,6 +23,7 @@ internal static class ProgramHooks
         }
 
         ConnectPages(program, session);
+        ConnectEngine(program, session);
         if (program.GetType(SupportSource.ConsoleTypeName) is not { } console)
         {
             return;
@@ -52,6 +54,18 @@ internal static class ProgramHooks
             Set(host, PagesSource.ShowerField, (Action<string>)session.Ui.Show);
             Set(host, PagesSource.EventReaderField, (Func<string?>)session.Ui.ReadEvent);
         }
+    }
+
+    /// <summary>Interactive runs play a game at its frame rate. Checks and tests run the same frames as fast as they can.</summary>
+    private static void ConnectEngine(Assembly program, RunSession session)
+    {
+        if (program.GetType(EngineSource.HostTypeName) is not { } host)
+        {
+            return;
+        }
+
+        host.GetField(EngineSource.HostedField, SupportFields)?.SetValue(null, true);
+        host.GetField(EngineSource.PacedField, SupportFields)?.SetValue(null, session.IsInteractive && !session.IsTestRun);
     }
 
     private static void Set(Type type, string hook, Delegate handler) =>

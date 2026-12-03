@@ -170,7 +170,16 @@ public sealed class CompletionEngine(CompilationFactory factory)
         && !symbol.IsImplicitlyDeclared
         && !symbol.Name.StartsWith("__", StringComparison.Ordinal)
         && symbol is not IMethodSymbol { MethodKind: MethodKind.Constructor or MethodKind.StaticConstructor or MethodKind.Destructor }
+        && !IsSupportInternal(symbol)
         && model.IsAccessible(position, symbol);
+
+    /// <summary>
+    /// Sharpen's support code (Sharpen UI, Sharpen Engine, xUnit) is compiled into the program, so its internal parts are
+    /// within reach of the learner's code. They aren't meant for it, so they're never suggested.
+    /// </summary>
+    private static bool IsSupportInternal(ISymbol symbol) =>
+        symbol.DeclaredAccessibility is Accessibility.Internal or Accessibility.Private or Accessibility.ProtectedAndInternal
+        && symbol.Locations.Any(l => l.IsInSource && SupportSource.IsSupportFile(l.SourceTree?.FilePath));
 
     private static CompletionItem ToItem(List<ISymbol> overloads, SemanticModel model, int position)
     {

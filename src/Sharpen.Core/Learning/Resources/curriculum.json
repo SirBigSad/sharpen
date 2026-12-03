@@ -5678,7 +5678,7 @@
     },
     {
       "title": "Unity scripting",
-      "scope": "MonoBehaviours, prefabs and ScriptableObjects; how big studios structure RPGs",
+      "scope": "MonoBehaviours, coroutines, prefabs, ScriptableObjects and scenes, practised with Sharpen Engine; how big studios structure RPGs",
       "hours": 60
     },
     {

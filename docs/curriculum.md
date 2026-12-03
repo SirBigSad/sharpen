@@ -304,7 +304,7 @@ A big single-player text RPG, built from an empty project to a finished starter 
 
 - **Android apps with .NET MAUI** (40 h): XAML, data binding and MVVM; Emberfall as its own Android app (needs a PC)
 - **Godot with C#** (60 h): scenes, nodes and signals; a 2D front end for Emberfall
-- **Unity scripting** (60 h): MonoBehaviours, prefabs and ScriptableObjects; how big studios structure RPGs
+- **Unity scripting** (60 h): MonoBehaviours, coroutines, prefabs, ScriptableObjects and scenes, practised with Sharpen Engine; how big studios structure RPGs
 - **MonoGame** (40 h): sprites, tile maps and cameras, written from the ground up
 - **3D maths for games** (40 h): vectors, matrices, quaternions and transforms
 - **Graphics and shaders** (40 h): the rendering pipeline, lighting and shader basics

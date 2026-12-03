@@ -26,6 +26,18 @@ public class CompletionTests
     }
 
     [Fact]
+    public void Sharpens_own_internals_are_never_suggested()
+    {
+        var onObject = CompleteAtEnd("using Sharpen.Engine;\nvar hero = new GameObject(\"Hero\");\nhero.");
+        var inScript = CompleteAtEnd("using Sharpen.Engine;\nclass Hero : MonoBehaviour\n{\n    void Start()\n    {\n        this.");
+
+        Assert.Contains(onObject.Items, i => i.Label == "AddComponent");
+        Assert.DoesNotContain(onObject.Items, i => i.Label is "Components" or "IsInScene" or "SceneValue");
+        Assert.Contains(inScript.Items, i => i.Label == "StartCoroutine");
+        Assert.DoesNotContain(inScript.Items, i => i.Label is "Awoken" or "Started" or "Live" or "EnabledChanged");
+    }
+
+    [Fact]
     public void Filters_by_the_typed_prefix_and_reports_the_replace_range()
     {
         var code = "Console.Wri";

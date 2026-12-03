@@ -11,8 +11,9 @@ namespace Sharpen.Core.Compilation;
 /// Builds Roslyn compilations from a shared template. The template holds the references and the
 /// support sources, and every compilation made from it reuses the template's bound references.
 /// Binding ~160 reference assemblies is the slow part of compiling, so this makes repeat compiles,
-/// live error checks and autocomplete fast. Projects with NuGet packages get a template of their own, made once per
-/// set of packages. One instance is shared by the whole app.
+/// live error checks and autocomplete fast. Programs that use Sharpen Engine get a template with the engine in it
+/// (see <see cref="EngineSource"/>), and projects with NuGet packages one per set of packages, each made once.
+/// One instance is shared by the whole app.
 /// </summary>
 public sealed class CompilationFactory
 {
@@ -32,6 +33,7 @@ public sealed class CompilationFactory
     private const int MaxPackageTemplates = 8;
 
     private readonly Lazy<CSharpCompilation> _template;
+    private readonly Lazy<CSharpCompilation> _engineTemplate;
     private readonly ConcurrentDictionary<string, Lazy<CSharpCompilation>> _packageTemplates = new(StringComparer.Ordinal);
 
     public CompilationFactory(IReferenceProvider references)
@@ -48,6 +50,9 @@ public sealed class CompilationFactory
                 references.GetReferences(),
                 CompilationOptions),
             LazyThreadSafetyMode.ExecutionAndPublication);
+        _engineTemplate = new Lazy<CSharpCompilation>(
+            () => _template.Value.AddSyntaxTrees(Parse(EngineSource.Text, EngineSource.FileName, CancellationToken.None)),
+            LazyThreadSafetyMode.ExecutionAndPublication);
     }
 
     /// <summary>Parses the sources and adds them to a copy of the template for the packages, if there are any.</summary>
@@ -60,25 +65,27 @@ public sealed class CompilationFactory
         ArgumentNullException.ThrowIfNull(sources);
         var trees = sources.Select(s => Parse(s.Text, s.Name, cancellationToken)).ToList();
         userTrees = trees;
-        return TemplateFor(packages ?? ResolvedPackages.None).AddSyntaxTrees(trees);
+        return TemplateFor(packages ?? ResolvedPackages.None, EngineSource.IsUsedBy(sources)).AddSyntaxTrees(trees);
     }
 
-    private CSharpCompilation TemplateFor(ResolvedPackages packages)
+    private CSharpCompilation TemplateFor(ResolvedPackages packages, bool withEngine)
     {
+        var template = withEngine ? _engineTemplate : _template;
         if (packages.IsEmpty)
         {
-            return _template.Value;
+            return template.Value;
         }
 
-        if (_packageTemplates.Count >= MaxPackageTemplates && !_packageTemplates.ContainsKey(packages.Key))
+        var key = withEngine ? $"engine {packages.Key}" : packages.Key;
+        if (_packageTemplates.Count >= MaxPackageTemplates && !_packageTemplates.ContainsKey(key))
         {
             _packageTemplates.Clear();
         }
 
         return _packageTemplates.GetOrAdd(
-            packages.Key,
+            key,
             _ => new Lazy<CSharpCompilation>(
-                () => _template.Value.AddReferences(packages.CompileAssemblies.Select(path => MetadataReference.CreateFromFile(path))),
+                () => template.Value.AddReferences(packages.CompileAssemblies.Select(path => MetadataReference.CreateFromFile(path))),
                 LazyThreadSafetyMode.ExecutionAndPublication)).Value;
     }
 

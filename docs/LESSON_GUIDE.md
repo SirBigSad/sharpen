@@ -99,6 +99,19 @@ An exercise passes when the program compiles, runs within 10 seconds, prints exa
   reads the next line as its text. `Run` returns when `Quit` is called, when a page has nothing to press, or
   when input runs out. For tests, `app.Open(page)`, `app.Render()`, `app.Press(label)` and
   `app.Type(label, text)` drive pages from code.
+- Sharpen Engine (`using Sharpen.Engine;`) is Unity's way of scripting, for text games: `GameObject`, components,
+  `MonoBehaviour` scripts with `Awake`, `OnEnable`, `Start`, `FixedUpdate`, `Update`, `LateUpdate`, `OnDisable`,
+  `OnDestroy` and `OnApplicationQuit`, coroutines (`WaitForSeconds`, `WaitUntil` and the rest), `Invoke`, prefabs
+  (`GameObject.CreatePrefab`, then `Object.Instantiate`), `ScriptableObject`, scenes (`SceneManager.AddScene`, then
+  `LoadScene`), `Time`, `Input.GetKeyDown`, `Debug.Log`, `Mathf`, `Vector2`, `Vector3`, `Vector2Int` and `Random`,
+  all with Unity's names. It's compiled in only when a program mentions `Sharpen.Engine`, and in those programs
+  `Random` and `Object` mean the engine's, as in Unity (write `System.Random` for .NET's). `Application.Run()` runs
+  frames until `Application.Quit()`, or until nothing is left that could run. Every frame is
+  1 / `Application.targetFrameRate` seconds of game time (30 frames a second unless set), and checks run frames
+  without waiting, so output is the same every run: a 1 second wait started on frame 1 ends on frame 31. Seed
+  randomness with `Random.InitState(42)`. In checks each `Input` line is one key press, read one a frame.
+  `Debug.LogWarning` and `LogError` print their text as it is; the colour isn't checked. Use it in Unity lessons and
+  wherever a unit's plan says so.
 - A lesson whose programs need NuGet packages lists them in `Packages`, such as
   `Packages = [new PackageReference("Microsoft.Data.Sqlite", "10.0.0")]` (with `using Sharpen.Core.Packages;` in
   the unit file): every example, exercise and drill

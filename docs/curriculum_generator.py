@@ -277,7 +277,7 @@ CAPSTONE = [
 ELECTIVES = [
     ("Android apps with .NET MAUI", "XAML, data binding and MVVM; Emberfall as its own Android app (needs a PC)", 40),
     ("Godot with C#", "scenes, nodes and signals; a 2D front end for Emberfall", 60),
-    ("Unity scripting", "MonoBehaviours, prefabs and ScriptableObjects; how big studios structure RPGs", 60),
+    ("Unity scripting", "MonoBehaviours, coroutines, prefabs, ScriptableObjects and scenes, practised with Sharpen Engine; how big studios structure RPGs", 60),
     ("MonoGame", "sprites, tile maps and cameras, written from the ground up", 40),
     ("3D maths for games", "vectors, matrices, quaternions and transforms", 40),
     ("Graphics and shaders", "the rendering pipeline, lighting and shader basics", 40),

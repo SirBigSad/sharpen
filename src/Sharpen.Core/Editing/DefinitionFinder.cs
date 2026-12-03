@@ -68,6 +68,7 @@ public sealed class DefinitionFinder(CompilationFactory factory)
         {
             TestingSource.FileName => "Sharpen's xUnit",
             PagesSource.FileName => "Sharpen UI",
+            EngineSource.FileName => "Sharpen Engine",
             _ when package is not null => $"the {package.Id} package",
             _ => ".NET",
         };
