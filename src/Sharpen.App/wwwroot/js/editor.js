@@ -834,7 +834,7 @@
     } else {
       state.breakpoints.add(line);
     }
-    breakpointsChanged(state);
+    breakpointsChanged(state, true);
   }
 
   // Breakpoints stay with their lines as lines are added or removed above them, and go with a line that's deleted.
@@ -854,14 +854,15 @@
       }
     });
     state.breakpoints = shifted;
-    breakpointsChanged(state);
+    breakpointsChanged(state, false);
   }
 
-  function breakpointsChanged(state) {
+  // toggled: by a tap or F9, rather than moving with the lines around it.
+  function breakpointsChanged(state, toggled) {
     state.markersChanged = true;
     render(state);
     if (state.dotnet) {
-      state.dotnet.invokeMethodAsync('BreakpointsChanged', Array.from(state.breakpoints)).catch(function () { });
+      state.dotnet.invokeMethodAsync('BreakpointsChanged', Array.from(state.breakpoints), toggled).catch(function () { });
     }
   }
 
@@ -1773,6 +1774,26 @@
     } catch (e) {
       // No sound is no reason to stop the program.
     }
+  };
+
+  // Android's back button: closes whatever is open on top, an editor's suggestions or find bar first, then the top
+  // menu or sheet, the way tapping outside it would. False when nothing was open, so back goes back a screen.
+  ui.back = function () {
+    let closed = false;
+    editors.forEach(function (state) {
+      if (isPopupOpen(state) || isHintOpen(state) || isInfoOpen(state)) {
+        hideOverlays(state);
+        closed = true;
+      } else if (isFindOpen(state)) {
+        closeFind(state);
+        closed = true;
+      }
+    });
+    if (closed) return true;
+    const dismissers = document.querySelectorAll('.sheet-backdrop, .menu-backdrop');
+    if (dismissers.length === 0) return false;
+    dismissers[dismissers.length - 1].click();
+    return true;
   };
 
   ui.clearValue = function (input) {

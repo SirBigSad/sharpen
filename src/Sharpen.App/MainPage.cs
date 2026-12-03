@@ -25,6 +25,7 @@ public sealed class MainPage : ContentPage
             if (webView.Handler?.PlatformView is global::Android.Webkit.WebView platformView)
             {
                 KeyboardInsets.Attach(platformView);
+                BackButton.Attach(platformView);
             }
         };
 #endif

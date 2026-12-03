@@ -37,6 +37,13 @@
             </div>
         </div>
         <p class="muted small">Makes all the text in Sharpen bigger or smaller, code included.</p>
+        @if (Haptics.IsSupported)
+        {
+            <label class="check">
+                <input type="checkbox" checked="@_vibration" @onchange="ChangeVibration" />
+                <span>Feel a light tap on the code keys and breakpoints</span>
+            </label>
+        }
     </section>
 
     <section class="card" aria-labelledby="editor-heading">
@@ -248,6 +255,7 @@ else if (_confirm == Confirm.Restore)
 
     private int _textSize;
     private int _codeSize;
+    private bool _vibration;
     private int _goal;
     private bool _reminders;
     private TimeOnly _reminderTime;
@@ -271,6 +279,7 @@ else if (_confirm == Confirm.Restore)
         Sync.Changed += OnSyncChanged;
         _textSize = Settings.TextSize;
         _codeSize = Settings.EditorFontSize;
+        _vibration = Settings.Vibration;
         _goal = Settings.DailyGoal;
         _reminders = Settings.Reminders;
         _reminderTime = Settings.ReminderTime;
@@ -299,6 +308,12 @@ else if (_confirm == Confirm.Restore)
         Settings.EditorFontSize = _codeSize + delta;
         _codeSize = Settings.EditorFontSize;
         await Settings.ApplyAsync(JS);
+    }
+
+    private void ChangeVibration(ChangeEventArgs e)
+    {
+        Settings.Vibration = e.Value is true;
+        _vibration = Settings.Vibration;
     }
 
     private void ChangeGoal(int delta)

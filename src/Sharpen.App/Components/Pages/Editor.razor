@@ -297,26 +297,33 @@ else
         <div class="sheet" role="dialog" aria-modal="true" aria-label="Actions">
             <h2 class="sheet-title">@_active?.Name</h2>
             <div class="sheet-list">
-                <button type="button" class="sheet-item" @onclick="TestAsync">Run tests</button>
-                <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.SavedInput">@(_project.UseSavedInput ? "Saved input: on" : "Saved input")</button>
-                <button type="button" class="sheet-item" @onclick="() => OpenFindAsync(withReplace: true)">Find and replace</button>
-                <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.Search">Search the project</button>
-                <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.Packages">Packages</button>
-                <button type="button" class="sheet-item" @onclick="GoToDefinitionAtCaretAsync">Go to definition</button>
-                <button type="button" class="sheet-item" @onclick="StartRenameAsync">Rename everywhere</button>
-                <button type="button" class="sheet-item" disabled="@(!IsCodeFile)" @onclick="ToggleBreakpointAsync">Breakpoint on this line</button>
+                <h3 class="sheet-section">Run</h3>
+                <SheetItem IconName="flask" Label="Run tests" OnClick="TestAsync" />
+                <SheetItem IconName="keyboard" Label="Saved input" Detail="@(_project.UseSavedInput ? "On" : null)" OnClick="() => _sheet = Sheet.SavedInput" />
+                <SheetItem IconName="dot" Label="Breakpoint on this line" Disabled="!IsCodeFile" OnClick="ToggleBreakpointAsync" />
                 @if (Breakpoints.HasAny(_project.Id))
                 {
-                    <button type="button" class="sheet-item" @onclick="ClearBreakpointsAsync">Clear all breakpoints</button>
+                    <SheetItem IconName="close" Label="Clear all breakpoints" OnClick="ClearBreakpointsAsync" />
                 }
-                <button type="button" class="sheet-item" disabled="@(!CanTidy)" @onclick="TidyAsync">Tidy my code</button>
-                <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.GoToLine">Go to line</button>
-                <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.NewFile">New file</button>
-                <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.RenameFile">Rename file</button>
-                <button type="button" class="sheet-item danger" disabled="@(_project.Files.Count <= 1)" @onclick="() => _sheet = Sheet.DeleteFile">Delete file</button>
-                <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.ClearSavedFiles">Delete saved files</button>
-                <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.RenameProject">Rename project</button>
-                <button type="button" class="sheet-item danger" @onclick="() => _sheet = Sheet.DeleteProject">Delete project</button>
+
+                <h3 class="sheet-section">Code</h3>
+                <SheetItem IconName="code" Label="Go to definition" OnClick="GoToDefinitionAtCaretAsync" />
+                <SheetItem IconName="edit" Label="Rename everywhere" OnClick="StartRenameAsync" />
+                <SheetItem IconName="tidy" Label="Tidy my code" Disabled="!CanTidy" OnClick="TidyAsync" />
+                <SheetItem IconName="search" Label="Find and replace" OnClick="() => OpenFindAsync(withReplace: true)" />
+                <SheetItem IconName="hash" Label="Go to line" OnClick="() => _sheet = Sheet.GoToLine" />
+
+                <h3 class="sheet-section">This file</h3>
+                <SheetItem IconName="plus" Label="New file" OnClick="() => _sheet = Sheet.NewFile" />
+                <SheetItem IconName="edit" Label="Rename file" OnClick="() => _sheet = Sheet.RenameFile" />
+                <SheetItem IconName="trash" Label="Delete file" Danger="true" Disabled="@(_project.Files.Count <= 1)" OnClick="() => _sheet = Sheet.DeleteFile" />
+
+                <h3 class="sheet-section">Project</h3>
+                <SheetItem IconName="folder" Label="Search the project" OnClick="() => _sheet = Sheet.Search" />
+                <SheetItem IconName="package" Label="Packages" Detail="@(_project.Packages.Count > 0 ? _project.Packages.Count.ToString(CultureInfo.InvariantCulture) : null)" OnClick="() => _sheet = Sheet.Packages" />
+                <SheetItem IconName="refresh" Label="Delete saved files" OnClick="() => _sheet = Sheet.ClearSavedFiles" />
+                <SheetItem IconName="edit" Label="Rename project" OnClick="() => _sheet = Sheet.RenameProject" />
+                <SheetItem IconName="trash" Label="Delete project" Danger="true" OnClick="() => _sheet = Sheet.DeleteProject" />
             </div>
             <div class="sheet-actions">
                 <button type="button" class="btn btn-secondary" @onclick="CloseSheet">Close</button>

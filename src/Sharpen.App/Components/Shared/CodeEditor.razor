@@ -1,5 +1,6 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject Haptics Haptics
 
 @* The editor's text, colours and keys are handled in wwwroot/js/editor.js for instant typing;
    this component is the C# side of that bridge. *@
@@ -91,7 +92,15 @@
     public Task RequestDefinition(int caret) => OnDefinitionRequested.InvokeAsync(caret);
 
     [JSInvokable]
-    public Task BreakpointsChanged(int[] lines) => OnBreakpointsChanged.InvokeAsync(lines);
+    public Task BreakpointsChanged(int[] lines, bool toggled)
+    {
+        if (toggled)
+        {
+            Haptics.Tap();
+        }
+
+        return OnBreakpointsChanged.InvokeAsync(lines);
+    }
 
     [JSInvokable]
     public Task<SuggestionList?> RequestCompletions(string text, int caret) =>

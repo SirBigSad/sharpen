@@ -24,6 +24,7 @@ public sealed class AppSettings
 
     private const string TextSizeKey = "app.textSize";
     private const string EditorFontSizeKey = "editor.fontSize";
+    private const string VibrationKey = "app.vibration";
     private const string DailyGoalKey = "learn.dailyGoal";
     private const string RemindersKey = "learn.reminders";
     private const string ReminderTimeKey = "learn.reminderMinutes";
@@ -41,6 +42,13 @@ public sealed class AppSettings
     {
         get => Math.Clamp(Preferences.Default.Get(EditorFontSizeKey, DefaultEditorFontSize), MinEditorFontSize, MaxEditorFontSize);
         set => Preferences.Default.Set(EditorFontSizeKey, Math.Clamp(value, MinEditorFontSize, MaxEditorFontSize));
+    }
+
+    /// <summary>Whether code keys and breakpoints are felt as a light tap on a phone.</summary>
+    public bool Vibration
+    {
+        get => Preferences.Default.Get(VibrationKey, true);
+        set => Preferences.Default.Set(VibrationKey, value);
     }
 
     /// <summary>How much practice a day the learner aims for: exercises passed and review cards rated both count.</summary>

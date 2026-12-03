@@ -1,17 +1,18 @@
 @* The symbols that are awkward to reach on a phone keyboard, one tap away. A computer has a real keyboard, so the desktop app leaves it out. *@
+@inject Haptics Haptics
 @if (!FormFactor.IsDesktop)
 {
     <div class="key-bar" role="toolbar" aria-label="Code keys">
-        <button type="button" class="key key-accent" aria-label="Tab, or accept the suggestion" @onclick="TabAsync">Tab</button>
-        <button type="button" class="key" aria-label="Move left" @onclick="() => Move(-1)">←</button>
-        <button type="button" class="key" aria-label="Move right" @onclick="() => Move(1)">→</button>
-        <button type="button" class="key" aria-label="Undo" @onclick="UndoAsync"><Icon Name="undo" Size="17" /></button>
-        <button type="button" class="key" aria-label="Redo" @onclick="RedoAsync"><Icon Name="redo" Size="17" /></button>
-        <button type="button" class="key" aria-label="What is this name?" @onclick="InfoAsync"><Icon Name="info" Size="17" /></button>
-        <button type="button" class="key" aria-label="Tidy my code" @onclick="TidyAsync"><Icon Name="tidy" Size="17" /></button>
+        <button type="button" class="key key-accent" aria-label="Tab, or accept the suggestion" @onclick="() => PressAsync(e => e.TabAsync())">Tab</button>
+        <button type="button" class="key" aria-label="Move left" @onclick="() => PressAsync(e => e.MoveCaretAsync(-1))">←</button>
+        <button type="button" class="key" aria-label="Move right" @onclick="() => PressAsync(e => e.MoveCaretAsync(1))">→</button>
+        <button type="button" class="key" aria-label="Undo" @onclick="() => PressAsync(e => e.UndoAsync())"><Icon Name="undo" Size="17" /></button>
+        <button type="button" class="key" aria-label="Redo" @onclick="() => PressAsync(e => e.RedoAsync())"><Icon Name="redo" Size="17" /></button>
+        <button type="button" class="key" aria-label="What is this name?" @onclick="() => PressAsync(e => e.ShowInfoAsync())"><Icon Name="info" Size="17" /></button>
+        <button type="button" class="key" aria-label="Tidy my code" @onclick="() => PressAsync(e => e.TidyAsync())"><Icon Name="tidy" Size="17" /></button>
         @foreach (var k in Keys)
         {
-            <button type="button" class="key" @onclick="() => Insert(k.Text, k.CaretBack)">@k.Label</button>
+            <button type="button" class="key" @onclick="() => PressAsync(e => e.InsertAsync(k.Text, k.CaretBack))">@k.Label</button>
         }
     </div>
 }
@@ -39,59 +40,13 @@
     /// <summary>Returns the editor to type into. A function, because the editor reference only exists after it renders.</summary>
     [Parameter, EditorRequired] public Func<CodeEditor?> GetEditor { get; set; } = () => null;
 
-    private async Task TabAsync()
+    // Every key is felt as it's pressed, then acts on the editor once it's there.
+    private async Task PressAsync(Func<CodeEditor, ValueTask> act)
     {
+        Haptics.Tap();
         if (GetEditor() is { } editor)
         {
-            await editor.TabAsync();
-        }
-    }
-
-    private async Task InfoAsync()
-    {
-        if (GetEditor() is { } editor)
-        {
-            await editor.ShowInfoAsync();
-        }
-    }
-
-    private async Task TidyAsync()
-    {
-        if (GetEditor() is { } editor)
-        {
-            await editor.TidyAsync();
-        }
-    }
-
-    private async Task UndoAsync()
-    {
-        if (GetEditor() is { } editor)
-        {
-            await editor.UndoAsync();
-        }
-    }
-
-    private async Task RedoAsync()
-    {
-        if (GetEditor() is { } editor)
-        {
-            await editor.RedoAsync();
-        }
-    }
-
-    private async Task Insert(string text, int caretBack)
-    {
-        if (GetEditor() is { } editor)
-        {
-            await editor.InsertAsync(text, caretBack);
-        }
-    }
-
-    private async Task Move(int delta)
-    {
-        if (GetEditor() is { } editor)
-        {
-            await editor.MoveCaretAsync(delta);
+            await act(editor);
         }
     }
 }
