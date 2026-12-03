@@ -7,6 +7,7 @@
 @inject IJSRuntime JS
 @inject SyncCoordinator Sync
 @inject TimeProvider Clock
+@inject ReminderPlanner Reminders
 @implements IDisposable
 
 <header class="page-header compact">
@@ -50,6 +51,38 @@
         </div>
         <pre class="editor-preview" aria-label="Preview" @ref="_previewHost"><code data-lang="csharp">Console.WriteLine("Hello, Sharpen!");</code></pre>
         <p class="muted small">Tip: suggestions appear as you type. @(FormFactor.IsDesktop ? "Click" : "Tap") one, or press the Tab key, to accept it.</p>
+    </section>
+
+    <section class="card" aria-labelledby="learning-heading">
+        <h2 id="learning-heading" class="card-title">Learning</h2>
+        <div class="row-between">
+            <span>Daily goal</span>
+            <div class="stepper" role="group" aria-label="Daily goal">
+                <button type="button" class="key" aria-label="Lower" disabled="@(_goal <= AppSettings.MinDailyGoal)" @onclick="() => ChangeGoal(-1)">−</button>
+                <span class="stepper-value" aria-live="polite">@_goal</span>
+                <button type="button" class="key" aria-label="Higher" disabled="@(_goal >= AppSettings.MaxDailyGoal)" @onclick="() => ChangeGoal(1)">+</button>
+            </div>
+        </div>
+        <p class="muted small">How much to practise each day. Passing an exercise and reviewing a card both count, and any practice keeps your streak going.</p>
+        @if (Reminders.IsSupported)
+        {
+            <label class="check">
+                <input type="checkbox" checked="@_reminders" @onchange="ToggleRemindersAsync" />
+                <span>Remind me to practise</span>
+            </label>
+            @if (_reminders)
+            {
+                <div class="row-between">
+                    <span>Reminder time</span>
+                    <div class="stepper" role="group" aria-label="Reminder time">
+                        <button type="button" class="key" aria-label="Earlier" @onclick="() => ChangeReminderTime(-AppSettings.ReminderStepMinutes)">−</button>
+                        <span class="stepper-value" aria-live="polite">@_reminderTime.ToString("HH:mm", CultureInfo.InvariantCulture)</span>
+                        <button type="button" class="key" aria-label="Later" @onclick="() => ChangeReminderTime(AppSettings.ReminderStepMinutes)">+</button>
+                    </div>
+                </div>
+                <p class="muted small">A notification comes at this time on days your goal isn't met yet, with the review cards waiting.</p>
+            }
+        }
     </section>
 
     @if (FormFactor.IsDesktop)
@@ -212,6 +245,9 @@ else if (_confirm == Confirm.Restore)
 
     private int _textSize;
     private int _codeSize;
+    private int _goal;
+    private bool _reminders;
+    private TimeOnly _reminderTime;
     private int _completedCount;
     private bool _busy;
     private string? _message;
@@ -232,6 +268,9 @@ else if (_confirm == Confirm.Restore)
         Sync.Changed += OnSyncChanged;
         _textSize = Settings.TextSize;
         _codeSize = Settings.EditorFontSize;
+        _goal = Settings.DailyGoal;
+        _reminders = Settings.Reminders;
+        _reminderTime = Settings.ReminderTime;
         _completedCount = await Progress.CompletedLessonCountAsync();
     }
 
@@ -257,6 +296,40 @@ else if (_confirm == Confirm.Restore)
         Settings.EditorFontSize = _codeSize + delta;
         _codeSize = Settings.EditorFontSize;
         await Settings.ApplyAsync(JS);
+    }
+
+    private void ChangeGoal(int delta)
+    {
+        Settings.DailyGoal = _goal + delta;
+        _goal = Settings.DailyGoal;
+        Reminders.Update();
+    }
+
+    private async Task ToggleRemindersAsync(ChangeEventArgs e)
+    {
+        if (e.Value is not true)
+        {
+            _reminders = false;
+            Reminders.TurnOff();
+            return;
+        }
+
+        // Drawn ticked first, so the box really changes back if the phone says no.
+        _reminders = true;
+        StateHasChanged();
+        await Task.Yield();
+        _reminders = await Reminders.TurnOnAsync();
+        if (!_reminders)
+        {
+            ShowMessage("Sharpen isn't allowed to show notifications. Allow them in the phone's settings for Sharpen, then try again.", isError: true);
+        }
+    }
+
+    private void ChangeReminderTime(int minutes)
+    {
+        Settings.ReminderTime = _reminderTime.AddMinutes(minutes);
+        _reminderTime = Settings.ReminderTime;
+        Reminders.Update();
     }
 
     private async Task BackUpAsync()

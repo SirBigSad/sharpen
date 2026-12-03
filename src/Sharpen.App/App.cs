@@ -9,6 +9,7 @@ public sealed class App : Application
 {
     private readonly GamePlayer _player;
     private readonly SyncCoordinator? _sync;
+    private readonly ReminderPlanner? _reminders;
 
     public App(GamePlayer player, IServiceProvider services)
     {
@@ -42,6 +43,9 @@ public sealed class App : Application
         });
 
         _ = Task.Run(_sync.StartAsync);
+
+        _reminders = services.GetRequiredService<ReminderPlanner>();
+        _reminders.Start();
     }
 
     protected override Window CreateWindow(IActivationState? activationState)
@@ -57,6 +61,12 @@ public sealed class App : Application
         {
             window.Resumed += (_, _) => sync.SyncSoon();
             window.Stopped += (_, _) => _ = sync.SyncNowAsync();
+        }
+
+        // A new day can start while Sharpen is in the background.
+        if (_reminders is { } reminders)
+        {
+            window.Resumed += (_, _) => reminders.Update();
         }
 
         return window;

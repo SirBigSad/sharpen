@@ -4,4 +4,6 @@
   <!-- Learner programs may call web APIs (Part 8 of the course). -->
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <!-- The daily practice reminder. -->
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 </manifest>

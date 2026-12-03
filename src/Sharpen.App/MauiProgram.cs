@@ -33,6 +33,12 @@ public static class MauiProgram
         builder.Services.AddSingleton<SyncCoordinator>();
         builder.Services.AddSingleton<GameExports>();
         builder.Services.AddSingleton(new GamePlayer(AppContext.BaseDirectory));
+#if ANDROID
+        builder.Services.AddSingleton<IReminderScheduler, AndroidReminders>();
+#else
+        builder.Services.AddSingleton<IReminderScheduler, NoReminders>();
+#endif
+        builder.Services.AddSingleton<ReminderPlanner>();
 
         return builder.Build();
     }

@@ -39,12 +39,20 @@ public static class ProgressMerger
             cards[cardId] = cards.TryGetValue(cardId, out var other) && IsFurther(other, card) ? other : card;
         }
 
+        // Each device counts its own practice, so the busier device's count for a day stands.
+        var practice = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var (day, count) in a.PracticeByDay.Concat(b.PracticeByDay))
+        {
+            practice[day] = Math.Max(count, practice.GetValueOrDefault(day));
+        }
+
         return Canonical(new ProgressData
         {
             CompletedLessons = completed,
             PassedExercises = a.PassedExercises.Union(b.PassedExercises).ToHashSet(StringComparer.Ordinal),
             LessonSteps = steps,
             ReviewCards = cards,
+            PracticeByDay = practice,
             ResetAt = a.ResetAt,
         });
     }
@@ -59,6 +67,7 @@ public static class ProgressMerger
             PassedExercises = data.PassedExercises.Order(StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal),
             LessonSteps = data.LessonSteps.OrderBy(p => p.Key, StringComparer.Ordinal).ToDictionary(StringComparer.Ordinal),
             ReviewCards = data.ReviewCards.OrderBy(p => p.Key, StringComparer.Ordinal).ToDictionary(StringComparer.Ordinal),
+            PracticeByDay = data.PracticeByDay.OrderBy(p => p.Key, StringComparer.Ordinal).ToDictionary(StringComparer.Ordinal),
             ResetAt = data.ResetAt,
         };
     }

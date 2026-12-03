@@ -169,6 +169,8 @@ strong, b { font-weight: 600; }
 .progress { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; display: block; }
 .progress.thin { height: 4px; margin-top: 6px; }
 .progress-fill { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.progress-fill.done { background: var(--good); }
+.streak { display: inline-flex; align-items: center; gap: 4px; font-size: 1.3rem; font-weight: 600; color: var(--warn); }
 .stats { display: flex; flex-wrap: wrap; gap: 14px; align-items: baseline; color: var(--muted); font-size: 1.3rem; }
 .stats b { font-size: 2.2rem; color: var(--text); }
 .up-next { flex-direction: row; align-items: center; }

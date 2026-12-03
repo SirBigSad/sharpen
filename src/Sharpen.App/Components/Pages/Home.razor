@@ -5,6 +5,7 @@
 @inject NavigationManager Navigation
 @inject TimeProvider Clock
 @inject SyncCoordinator Sync
+@inject AppSettings Settings
 @implements IDisposable
 
 <header class="page-header">
@@ -58,6 +59,33 @@
                 Scratchpad
             </button>
         </div>
+    }
+
+    @if (_daily is not null)
+    {
+        <section class="card" aria-label="Today's practice">
+            <div class="row-between">
+                <span class="eyebrow">TODAY</span>
+                @if (_daily.Streak > 0)
+                {
+                    <span class="streak"><Icon Name="flame" Size="16" /> @(_daily.Streak)-day streak</span>
+                }
+            </div>
+            <div class="muted">
+                @(_daily.Done >= _goal ? $"Goal met: {_daily.Done} of {_goal}." : $"{_daily.Done} of {_goal} for today's goal.")
+                Exercises passed and cards reviewed both count.
+            </div>
+            <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="@_goal" aria-valuenow="@Math.Min(_daily.Done, _goal)">
+                <div class="progress-fill @(_daily.Done >= _goal ? "done" : null)" style="width: @(GoalPercent.ToString(CultureInfo.InvariantCulture))%"></div>
+            </div>
+            @if (_daily.DueToday > 0)
+            {
+                <div class="row-between">
+                    <span class="muted small">@Display.Plural(_daily.DueToday, "card") to review</span>
+                    <a class="pill-link" href="learn?tab=review">Review <Icon Name="chevron" Size="16" /></a>
+                </div>
+            }
+        </section>
     }
 
     @if (_next is not null)
@@ -140,9 +168,13 @@
     private IReadOnlyList<ProjectSummary>? _projects;
     private LessonLocation? _next;
     private int _completed;
+    private DailyPractice? _daily;
+    private int _goal;
     private bool _creating;
     private string _templateKey = ProjectTemplates.ConsoleApp;
     private string? _lastCrash;
+
+    private double GoalPercent => _daily is null ? 0 : Math.Round(100.0 * Math.Min(_daily.Done, _goal) / _goal, 1);
 
     private double ProgressPercent => Catalog.Lessons.Count == 0 ? 0 : Math.Round(100.0 * _completed / Catalog.Lessons.Count, 1);
 
@@ -158,6 +190,8 @@
         _projects = await Projects.ListAsync();
         _next = await Progress.NextLessonAsync();
         _completed = await Progress.CompletedLessonCountAsync();
+        _daily = await Progress.DailyAsync();
+        _goal = Settings.DailyGoal;
     }
 
     private void OnProjectsSynced(IReadOnlySet<string> projectIds) => _ = InvokeAsync(async () =>

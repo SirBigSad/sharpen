@@ -221,6 +221,10 @@ else
 
     private Tab _tab;
     private string _query = string.Empty;
+
+    /// <summary>The section to open on, such as "review" from Home's review button.</summary>
+    [SupplyParameterFromQuery(Name = "tab")]
+    public string? StartTab { get; set; }
     private IReadOnlySet<string>? _completed;
     private LessonLocation? _next;
     private int _dueCount;
@@ -229,6 +233,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        _tab = Enum.TryParse<Tab>(StartTab, ignoreCase: true, out var start) ? start : Tab.Path;
         _completed = await Progress.CompletedLessonsAsync();
         _next = await Progress.NextLessonAsync();
         _dueCount = (await Progress.DueCardsAsync()).Count;

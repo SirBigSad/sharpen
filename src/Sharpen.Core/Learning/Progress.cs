@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Sharpen.Core.Storage;
 
@@ -15,9 +16,21 @@ public sealed class ProgressData
 
     public Dictionary<string, ReviewCardState> ReviewCards { get; init; } = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// How much practice each day had, by local date (yyyy-MM-dd): exercises passed for the first time, and review
+    /// cards rated. It's what the daily goal and the streak count.
+    /// </summary>
+    public Dictionary<string, int> PracticeByDay { get; init; } = new(StringComparer.Ordinal);
+
     /// <summary>When the learner last started the course over. Progress from before it never comes back through sync.</summary>
     public DateTimeOffset? ResetAt { get; init; }
 }
+
+/// <summary>
+/// Today's practice (exercises passed and review cards rated), how many days in a row have had some, and the
+/// review cards due by the end of today and of tomorrow.
+/// </summary>
+public sealed record DailyPractice(int Done, int Streak, int DueToday, int DueTomorrow);
 
 public interface IProgressStore
 {
@@ -88,7 +101,13 @@ public sealed class ProgressService(IProgressStore store, CurriculumCatalog cata
         UpdateAsync(data => data.LessonSteps[lessonId] = step);
 
     public Task MarkExercisePassedAsync(string exerciseId) =>
-        UpdateAsync(data => data.PassedExercises.Add(exerciseId));
+        UpdateAsync(data =>
+        {
+            if (data.PassedExercises.Add(exerciseId))
+            {
+                Practised(data);
+            }
+        });
 
     /// <summary>Marks the lesson done and adds its recap cards to the review deck.</summary>
     public Task CompleteLessonAsync(string lessonId) =>
@@ -124,8 +143,35 @@ public sealed class ProgressService(IProgressStore store, CurriculumCatalog cata
             if (data.ReviewCards.TryGetValue(cardId, out var state))
             {
                 data.ReviewCards[cardId] = ReviewScheduler.Schedule(state, rating, Today);
+                Practised(data);
             }
         });
+
+    /// <summary>Today's practice, the streak, and how many review cards are waiting.</summary>
+    public async Task<DailyPractice> DailyAsync()
+    {
+        var data = await DataAsync().ConfigureAwait(false);
+        await _lock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            var today = Today;
+            int PracticeOn(DateOnly day) => data.PracticeByDay.GetValueOrDefault(DayKey(day));
+            int DueBy(DateOnly day) => data.ReviewCards.Values.Count(card => card.Due <= day && FindCard(card) is not null);
+
+            // A streak lasts until a whole day passes with no practice, so it isn't broken before today is over.
+            var streak = 0;
+            for (var day = PracticeOn(today) > 0 ? today : today.AddDays(-1); PracticeOn(day) > 0; day = day.AddDays(-1))
+            {
+                streak++;
+            }
+
+            return new DailyPractice(PracticeOn(today), streak, DueBy(today), DueBy(today.AddDays(1)));
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
 
     /// <summary>A copy of all progress, for backups.</summary>
     public async Task<ProgressData> ExportAsync()
@@ -199,6 +245,14 @@ public sealed class ProgressService(IProgressStore store, CurriculumCatalog cata
     }
 
     private DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
+
+    internal static string DayKey(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private void Practised(ProgressData data)
+    {
+        var key = DayKey(Today);
+        data.PracticeByDay[key] = data.PracticeByDay.GetValueOrDefault(key) + 1;
+    }
 
     private RecapCard? FindCard(ReviewCardState state) =>
         library.Find(state.LessonId)?.RecapCards.FirstOrDefault(c => c.Id == state.CardId);
