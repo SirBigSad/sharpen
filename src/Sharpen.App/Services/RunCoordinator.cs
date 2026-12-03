@@ -18,8 +18,32 @@ public enum RunPhase
 /// Owns the current project run, so its output survives moving between screens.
 /// <see cref="Changed"/> fires on background threads; components marshal with InvokeAsync.
 /// </summary>
-public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runner, ProgramFolders folders, PackageRestorer restorer)
+public sealed class RunCoordinator
 {
+    private readonly ICSharpCompiler _compiler;
+    private readonly IProgramRunner _runner;
+    private readonly ProgramFolders _folders;
+    private readonly PackageRestorer _restorer;
+    private readonly BreakpointStore _breakpoints;
+
+    public RunCoordinator(ICSharpCompiler compiler, IProgramRunner runner, ProgramFolders folders, PackageRestorer restorer, BreakpointStore breakpoints)
+    {
+        _compiler = compiler;
+        _runner = runner;
+        _folders = folders;
+        _restorer = restorer;
+        _breakpoints = breakpoints;
+
+        // Breakpoints set or cleared while a program runs take effect straight away.
+        breakpoints.Changed += projectId =>
+        {
+            if (projectId == ProjectId && Debugger is { } debugger)
+            {
+                debugger.SetBreakpoints(breakpoints.All(projectId));
+            }
+        };
+    }
+
     /// <summary>The project id an exported game's run goes under, as it has no project of its own.</summary>
     public const string GameProjectId = "exported-game";
 
@@ -47,6 +71,9 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
 
     /// <summary>Whether the current or last run is running tests rather than the program.</summary>
     public bool IsTestRun { get; private set; }
+
+    /// <summary>The debugger, when the current or last run had breakpoints.</summary>
+    public DebugSession? Debugger => _session?.Debugger;
 
     /// <summary>What the current or last program's console shows.</summary>
     public string OutputText => _session?.ScreenText ?? string.Empty;
@@ -84,7 +111,7 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
 
         await BeginAsync(project.Id, project.Name, runTests).ConfigureAwait(false);
         var sources = project.ToSources();
-        var restore = await restorer.RestoreAsync([.. project.Packages]).ConfigureAwait(false);
+        var restore = await _restorer.RestoreAsync([.. project.Packages]).ConfigureAwait(false);
         if (restore.Packages is not { } packages)
         {
             StartError = restore.Error;
@@ -96,15 +123,16 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
         var options = new RunOptions
         {
             Input = runTests ? [] : project.InputForRun(),
-            WorkingDirectory = folders.For(project.Id),
+            WorkingDirectory = _folders.For(project.Id),
             Files = project.DataFiles(),
             WindowSize = windowSize,
             Packages = packages,
         };
+        var debugging = !runTests && _breakpoints.HasAny(project.Id);
         CompileResult compiled;
         try
         {
-            compiled = await Task.Run(() => compiler.Compile(sources, packages)).ConfigureAwait(false);
+            compiled = await Task.Run(() => debugging ? _compiler.CompileForDebugging(sources, packages) : _compiler.Compile(sources, packages)).ConfigureAwait(false);
         }
         catch (Exception exception)
         {
@@ -132,7 +160,16 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
             return;
         }
 
-        await LaunchAsync(compiled.Image!, runTests ? options with { Tests = compiled.Tests } : options).ConfigureAwait(false);
+        if (runTests)
+        {
+            options = options with { Tests = compiled.Tests };
+        }
+        else if (debugging && compiled.DebugPoints.Count > 0)
+        {
+            options = options with { Debugger = new DebugSession(compiled.DebugPoints, _breakpoints.All(project.Id)) };
+        }
+
+        await LaunchAsync(compiled.Image!, options).ConfigureAwait(false);
     }
 
     /// <summary>Stops whatever is running and clears the last run's results, ready for a new one.</summary>
@@ -159,7 +196,7 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
     {
         try
         {
-            _session = runner.Start(program, options);
+            _session = _runner.Start(program, options);
         }
         catch (Exception exception)
         {
@@ -173,6 +210,11 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
         _session.Changed += Notify;
         _session.Ui.Changed += Notify;
         _session.Beeped += OnBeeped;
+        if (_session.Debugger is { } debugger)
+        {
+            debugger.Changed += Notify;
+        }
+
         Phase = RunPhase.Running;
         Notify();
 
@@ -210,6 +252,11 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
             _session.Changed -= Notify;
             _session.Ui.Changed -= Notify;
             _session.Beeped -= OnBeeped;
+            if (_session.Debugger is { } debugger)
+            {
+                debugger.Changed -= Notify;
+            }
+
             _session = null;
         }
     }

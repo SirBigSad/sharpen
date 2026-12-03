@@ -72,6 +72,7 @@ public sealed class RunSession
 
         WindowSize = options.WindowSize;
         Tests = options.Tests;
+        Debugger = options.Debugger;
         Ui = new ProgramUi(_stop.Token);
     }
 
@@ -113,6 +114,9 @@ public sealed class RunSession
 
     /// <summary>The pages the program shows with Sharpen UI, on interactive runs.</summary>
     public ProgramUi Ui { get; }
+
+    /// <summary>The debugger, when the program runs under it.</summary>
+    public DebugSession? Debugger { get; }
 
     /// <summary>The game objects of a Sharpen Engine game, on interactive runs.</summary>
     public EngineHierarchy Engine { get; } = new();

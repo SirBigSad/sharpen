@@ -3,12 +3,18 @@ namespace Sharpen.Core.Compilation;
 /// <summary>The outcome of compiling a set of source files.</summary>
 public sealed class CompileResult
 {
-    private CompileResult(byte[]? image, IReadOnlyList<CodeDiagnostic> diagnostics, TimeSpan elapsed, IReadOnlyList<TestCase> tests)
+    private CompileResult(
+        byte[]? image,
+        IReadOnlyList<CodeDiagnostic> diagnostics,
+        TimeSpan elapsed,
+        IReadOnlyList<TestCase> tests,
+        IReadOnlyList<DebugPoint> debugPoints)
     {
         Image = image;
         Diagnostics = diagnostics;
         Elapsed = elapsed;
         Tests = tests;
+        DebugPoints = debugPoints;
     }
 
     /// <summary>The compiled program, ready to run. <see langword="null"/> when compilation failed.</summary>
@@ -22,6 +28,9 @@ public sealed class CompileResult
     /// <summary>The program's [Fact] and [Theory] tests, one per [InlineData] row, in the order they're written.</summary>
     public IReadOnlyList<TestCase> Tests { get; }
 
+    /// <summary>Where a program built for the debugger can stop, by id. Empty for a program built to just run.</summary>
+    public IReadOnlyList<DebugPoint> DebugPoints { get; }
+
     public bool Succeeded => Image is not null;
 
     public int ErrorCount => Diagnostics.Count(d => d.Severity == IssueSeverity.Error);
@@ -29,8 +38,10 @@ public sealed class CompileResult
     public int WarningCount => Diagnostics.Count(d => d.Severity == IssueSeverity.Warning);
 
     internal static CompileResult Success(byte[] image, IReadOnlyList<CodeDiagnostic> diagnostics, TimeSpan elapsed, IReadOnlyList<TestCase> tests) =>
-        new(image, diagnostics, elapsed, tests);
+        new(image, diagnostics, elapsed, tests, []);
 
     internal static CompileResult Failure(IReadOnlyList<CodeDiagnostic> diagnostics, TimeSpan elapsed) =>
-        new(null, diagnostics, elapsed, []);
+        new(null, diagnostics, elapsed, [], []);
+
+    internal CompileResult WithDebugPoints(IReadOnlyList<DebugPoint> points) => new(Image, Diagnostics, Elapsed, Tests, points);
 }

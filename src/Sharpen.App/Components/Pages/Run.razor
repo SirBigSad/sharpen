@@ -46,6 +46,11 @@
     </div>
 </div>
 
+@if (IsMine && Runs.Debugger?.Stopped is { } stop)
+{
+    <DebugPanel Stop="stop" OnStep="step => Runs.Debugger?.Resume(step)" Class="run-debug" />
+}
+
 @if (!IsMine)
 {
     <main class="page-scroll center-content">

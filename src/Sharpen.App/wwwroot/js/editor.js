@@ -139,6 +139,7 @@
       '<div class="ce-gutter" aria-hidden="true"><div class="ce-gutter-inner"></div></div>' +
       '<div class="ce-body">' +
       '<pre class="ce-highlight" aria-hidden="true"><code></code></pre>' +
+      '<div class="ce-matches" aria-hidden="true"><div class="ce-matches-inner ce-stop-layer"></div></div>' +
       '<div class="ce-matches" aria-hidden="true"><div class="ce-matches-inner"></div></div>' +
       '<div class="ce-matches" aria-hidden="true"><div class="ce-matches-inner ce-brackets"></div></div>' +
       '<textarea class="ce-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Code"></textarea>' +
@@ -152,7 +153,12 @@
       dotnet: dotnet,
       host: host,
       textarea: host.querySelector('.ce-input'),
-      matches: host.querySelector('.ce-matches-inner:not(.ce-brackets)'),
+      matches: host.querySelector('.ce-matches-inner:not(.ce-brackets):not(.ce-stop-layer)'),
+      stopLayer: host.querySelector('.ce-stop-layer'),
+      // Breakpoint lines, set by tapping the line numbers, and the line the debugger has stopped at (0 for none).
+      breakpoints: new Set(),
+      canBreak: !!(options && options.breakpoints),
+      stopLine: 0,
       brackets: host.querySelector('.ce-brackets'),
       quiet: null,
       quietFor: null,
@@ -198,6 +204,7 @@
 
     state.onInput = function () {
       hideInfo(state);
+      shiftBreakpoints(state);
       render(state);
       caretChanged(state);
       const typed = state.textarea.value[state.textarea.selectionStart - 1];
@@ -261,6 +268,10 @@
       if (event.relatedTarget !== state.textarea) hideInfo(state);
     };
     state.onInfoClick = function () { hideInfo(state); };
+    state.onGutterClick = function (event) {
+      const number = event.target.closest('.ce-ln');
+      if (number && canBreak(state)) toggleBreakpoint(state, parseInt(number.dataset.line, 10));
+    };
 
     textarea.addEventListener('input', state.onInput);
     textarea.addEventListener('scroll', state.onScroll);
@@ -285,6 +296,8 @@
     state.info.addEventListener('mousedown', state.onPopupPointerDown);
     state.info.addEventListener('click', state.onInfoClick);
     state.info.addEventListener('pointerleave', state.onPointerLeave);
+    state.gutter.parentElement.addEventListener('click', state.onGutterClick);
+    if (state.canBreak) state.gutter.parentElement.classList.add('breakable');
     render(state);
   }
 
@@ -808,6 +821,75 @@
     hideInfo(state);
   }
 
+  // ----- Breakpoints and the debugger's stop -----
+
+  // Breakpoints go on code, not data files.
+  function canBreak(state) {
+    return state.canBreak && state.language === 'csharp';
+  }
+
+  function toggleBreakpoint(state, line) {
+    if (state.breakpoints.has(line)) {
+      state.breakpoints.delete(line);
+    } else {
+      state.breakpoints.add(line);
+    }
+    breakpointsChanged(state);
+  }
+
+  // Breakpoints stay with their lines as lines are added or removed above them, and go with a line that's deleted.
+  function shiftBreakpoints(state) {
+    if (state.breakpoints.size === 0) return;
+    const textarea = state.textarea;
+    const delta = textarea.value.split('\n').length - state.lineCount;
+    if (delta === 0) return;
+    const caretLine = lineOf(textarea.value, textarea.selectionStart) + 1;
+    const anchor = delta > 0 ? caretLine - delta : caretLine;
+    const shifted = new Set();
+    state.breakpoints.forEach(function (line) {
+      if (line <= anchor) {
+        shifted.add(line);
+      } else if (delta > 0 || line > anchor - delta) {
+        shifted.add(line + delta);
+      }
+    });
+    state.breakpoints = shifted;
+    breakpointsChanged(state);
+  }
+
+  function breakpointsChanged(state) {
+    state.markersChanged = true;
+    render(state);
+    if (state.dotnet) {
+      state.dotnet.invokeMethodAsync('BreakpointsChanged', Array.from(state.breakpoints)).catch(function () { });
+    }
+  }
+
+  // A band across the line the debugger stopped at, scrolled into view.
+  function showStop(state, line) {
+    state.stopLine = line;
+    state.markersChanged = true;
+    render(state);
+    if (line <= 0) {
+      state.stopLayer.innerHTML = '';
+      return;
+    }
+    const m = metrics(state);
+    state.stopLayer.innerHTML = '<div class="ce-stop-band" style="top:' + (m.padTop + (line - 1) * m.line) + 'px;height:' + m.line + 'px"></div>';
+    reveal(state, offsetOfLine(state.textarea.value, line));
+  }
+
+  // Where a 1-based line starts in the text; past the end, where the last line starts.
+  function offsetOfLine(value, line) {
+    let offset = 0;
+    for (let i = 1; i < line; i++) {
+      const next = value.indexOf('\n', offset);
+      if (next < 0) break;
+      offset = next + 1;
+    }
+    return offset;
+  }
+
   function render(state) {
     const value = state.textarea.value;
     state.code.innerHTML = (state.language === 'text' ? escapeHtml(value) : highlight(value)) + '\n ';
@@ -819,7 +901,8 @@
       let html = '';
       for (let i = 1; i <= lines; i++) {
         const marker = state.markers.get(i);
-        html += '<div class="ce-ln' + (marker ? (marker === 'error' ? ' err' : ' warn') : '') + '">' + i + '</div>';
+        html += '<div class="ce-ln' + (marker ? (marker === 'error' ? ' err' : ' warn') : '') +
+          (state.breakpoints.has(i) ? ' bp' : '') + (state.stopLine === i ? ' stop' : '') + '" data-line="' + i + '">' + i + '</div>';
       }
       state.gutter.innerHTML = html;
     }
@@ -835,6 +918,7 @@
     state.gutter.style.transform = 'translateY(' + (-textarea.scrollTop) + 'px)';
     state.matches.style.transform = shift;
     state.brackets.style.transform = shift;
+    state.stopLayer.style.transform = 'translateY(' + (-textarea.scrollTop) + 'px)';
   }
 
   // Scrolls so the text at an offset is in view, about a third of the way down.
@@ -1460,8 +1544,7 @@
       const textarea = state.textarea;
       const lines = textarea.value.split('\n');
       const target = Math.max(1, Math.min(lines.length, line));
-      let index = 0;
-      for (let i = 0; i < target - 1; i++) index += lines[i].length + 1;
+      const index = offsetOfLine(textarea.value, target);
       textarea.focus();
       textarea.setSelectionRange(index, index + lines[target - 1].length);
       textarea.scrollTop = Math.max(0, (target - 1) * metrics(state).line - textarea.clientHeight / 3);
@@ -1510,6 +1593,23 @@
       showInfoAtCaret(get(host));
     },
 
+    setBreakpoints: function (host, lines) {
+      const state = get(host);
+      state.breakpoints = new Set(lines || []);
+      state.markersChanged = true;
+      render(state);
+    },
+
+    // F9: a breakpoint on the caret's line, or off it.
+    toggleBreakpoint: function (host) {
+      const state = get(host);
+      if (canBreak(state)) toggleBreakpoint(state, lineOf(state.textarea.value, state.textarea.selectionStart) + 1);
+    },
+
+    showStop: function (host, line) {
+      showStop(get(host), line);
+    },
+
     // Asks for the code laid out tidily, and makes the change if nothing was typed while it was worked out.
     tidy: function (host) {
       const state = get(host);
@@ -1553,6 +1653,7 @@
       state.info.removeEventListener('mousedown', state.onPopupPointerDown);
       state.info.removeEventListener('click', state.onInfoClick);
       state.info.removeEventListener('pointerleave', state.onPointerLeave);
+      state.gutter.parentElement.removeEventListener('click', state.onGutterClick);
       state.dotnet = null;
       state.caretLabel = null;
       delete host.__sharpenEditor;

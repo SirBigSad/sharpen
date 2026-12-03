@@ -9,6 +9,7 @@
 @inject PackageRestorer Restorer
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
+@inject BreakpointStore Breakpoints
 
 @if (_project is null)
 {
@@ -152,7 +153,8 @@ else if (FormFactor.IsDesktop)
                 @FileTabs
                 @DataView
                 <CodeEditor @ref="_editor" Text="@(_active?.Text ?? string.Empty)" Language="@EditorLanguage.For(_active?.Name ?? string.Empty)"
-                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" ParameterHints="HintAsync" DescribeName="DescribeAsync" Tidy="TidyFileAsync" OnDefinitionRequested="GoToDefinitionAsync" Class="@EditorClass" />
+                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" ParameterHints="HintAsync" DescribeName="DescribeAsync" Tidy="TidyFileAsync" OnDefinitionRequested="GoToDefinitionAsync"
+                            OnBreakpointsChanged="SaveBreakpoints" Class="@EditorClass" />
 
                 <section class="ide-panel @(_panelOpen ? null : "collapsed")" @ref="_panelElement" aria-label="Output and problems">
                     <div class="panel-resizer" @ref="_panelResizer" title="Drag to resize" aria-hidden="true"></div>
@@ -174,6 +176,13 @@ else if (FormFactor.IsDesktop)
                                     aria-selected="@(_panelOpen && _panel == Panel.Tests ? "true" : "false")" @onclick="() => ShowPanel(Panel.Tests)">
                                 Tests
                             </button>
+                            @if (StopHere is not null)
+                            {
+                                <button type="button" role="tab" class="panel-tab @(_panelOpen && _panel == Panel.Debug ? "active" : null)"
+                                        aria-selected="@(_panelOpen && _panel == Panel.Debug ? "true" : "false")" @onclick="() => ShowPanel(Panel.Debug)">
+                                    <span class="dot dot-warn" aria-hidden="true"></span> Debug
+                                </button>
+                            }
                             @if (HasHierarchy)
                             {
                                 <button type="button" role="tab" class="panel-tab @(_panelOpen && _panel == Panel.Hierarchy ? "active" : null)"
@@ -204,6 +213,10 @@ else if (FormFactor.IsDesktop)
                     {
                         <RunConsole ProjectId="@_project.Id" OnShowProblems="() => ShowPanel(Panel.Problems)" FollowInput="true"
                                     EmptyText="Press F5 or click Run to start your program. What it prints appears here." Class="panel-body" />
+                    }
+                    else if (_panelOpen && _panel == Panel.Debug && StopHere is { } stop)
+                    {
+                        <DebugPanel Stop="stop" OnStep="Step" Class="panel-body" />
                     }
                     else if (_panelOpen && _panel == Panel.Hierarchy && HasHierarchy)
                     {
@@ -262,7 +275,8 @@ else
     <text>@DataView</text>
 
     <CodeEditor @ref="_editor" Text="@(_active?.Text ?? string.Empty)" Language="@EditorLanguage.For(_active?.Name ?? string.Empty)"
-                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" ParameterHints="HintAsync" DescribeName="DescribeAsync" Tidy="TidyFileAsync" OnDefinitionRequested="GoToDefinitionAsync" Class="@EditorClass" />
+                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" ParameterHints="HintAsync" DescribeName="DescribeAsync" Tidy="TidyFileAsync" OnDefinitionRequested="GoToDefinitionAsync"
+                            OnBreakpointsChanged="SaveBreakpoints" Class="@EditorClass" />
 
     <div class="status-strip">
         <span class="@(_notice is null ? null : "status-notice")">@(_notice ?? _saveStatus)</span>
@@ -290,6 +304,11 @@ else
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.Packages">Packages</button>
                 <button type="button" class="sheet-item" @onclick="GoToDefinitionAtCaretAsync">Go to definition</button>
                 <button type="button" class="sheet-item" @onclick="StartRenameAsync">Rename everywhere</button>
+                <button type="button" class="sheet-item" disabled="@(!IsCodeFile)" @onclick="ToggleBreakpointAsync">Breakpoint on this line</button>
+                @if (Breakpoints.HasAny(_project.Id))
+                {
+                    <button type="button" class="sheet-item" @onclick="ClearBreakpointsAsync">Clear all breakpoints</button>
+                }
                 <button type="button" class="sheet-item" disabled="@(!CanTidy)" @onclick="TidyAsync">Tidy my code</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.GoToLine">Go to line</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.NewFile">New file</button>
@@ -439,7 +458,7 @@ else
 @code {
     private enum Sheet { None, Actions, NewFile, RenameFile, DeleteFile, RenameProject, DeleteProject, ClearSavedFiles, Problems, Search, GoToLine, Export, Packages, RenameSymbol, SavedInput }
 
-    private enum Panel { Output, Problems, Tests, Hierarchy }
+    private enum Panel { Output, Problems, Tests, Hierarchy, Debug }
 
     private enum ExplorerView { Files, Search, Packages }
 
@@ -461,6 +480,7 @@ else
     private bool _pendingGoToLine;
     private string _saveStatus = "Saved";
     private DataTable? _table;
+    private DebugStop? _shownStop;
     private string? _tableProblem;
     private string? _notice;
     private int _noticeVersion;
@@ -686,6 +706,11 @@ else
             await _editor.SetMarkersAsync(ProblemsIn(_active.Name));
         }
 
+        if (editorIsNew)
+        {
+            await ShowDebuggingAsync(_active);
+        }
+
         if (_pendingGoToLine && Line is { } line)
         {
             _pendingGoToLine = false;
@@ -700,7 +725,12 @@ else
         await JS.InvokeVoidAsync("Sharpen.ui.makeResizable", _panelResizer, _panelElement, "sharpen.outputPanelHeight");
         _shortcuts = new KeyboardShortcuts(JS, new Dictionary<string, EventCallback>
         {
-            ["F5"] = EventCallback.Factory.Create(this, RunAsync),
+            ["F5"] = EventCallback.Factory.Create(this, RunOrContinueAsync),
+            ["F9"] = EventCallback.Factory.Create(this, ToggleBreakpointAsync),
+            ["Ctrl+Shift+F9"] = EventCallback.Factory.Create(this, ClearBreakpointsAsync),
+            ["F10"] = EventCallback.Factory.Create(this, () => Step(DebugStep.Over)),
+            ["F11"] = EventCallback.Factory.Create(this, () => Step(DebugStep.Into)),
+            ["Shift+F11"] = EventCallback.Factory.Create(this, () => Step(DebugStep.Out)),
             ["Ctrl+Enter"] = EventCallback.Factory.Create(this, RunAsync),
             ["Shift+F5"] = EventCallback.Factory.Create(this, Runs.Stop),
             ["Ctrl+S"] = EventCallback.Factory.Create(this, SaveNowAsync),
@@ -846,6 +876,8 @@ else
         Sync.SyncSoon();
     }
 
+    private bool IsCodeFile => _active is not null && EditorLanguage.For(_active.Name) == EditorLanguage.CSharp;
+
     private bool CanTidy =>
         _active is not null && _table is null && EditorLanguage.For(_active.Name) is EditorLanguage.CSharp or EditorLanguage.Json;
 
@@ -885,6 +917,18 @@ else
         _rename = new RenameRequest(_active, _active.Text, position, target.Name);
         _renameError = null;
         _sheet = Sheet.RenameSymbol;
+    }
+
+    // A file's breakpoints, and the debugger's stop if it's in this file.
+    private async Task ShowDebuggingAsync(CodeFile file)
+    {
+        if (_editor is null || _project is null)
+        {
+            return;
+        }
+
+        await _editor.SetBreakpointsAsync(Breakpoints.In(_project.Id, file.Name));
+        await _editor.ShowStopAsync(StopHere is { } stop && stop.FileName == file.Name ? stop.Line : 0);
     }
 
     private async Task RenameEverywhereAsync(string newName)
@@ -1006,6 +1050,7 @@ else
         await _editor.SetTextAsync(file.Text);
         await _editor.SetLanguageAsync(EditorLanguage.For(file.Name));
         await _editor.SetMarkersAsync(ProblemsIn(file.Name));
+        await ShowDebuggingAsync(file);
     }
 
     private Task RunAsync() => StartAsync(tests: false);
@@ -1045,7 +1090,7 @@ else
     }
 
     /// <summary>On the desktop, a failed build opens the problems, once per run.</summary>
-    private void OnRunUpdated()
+    private async Task OnRunUpdated()
     {
         if (_followBuild && Runs.HasRunFor(ProjectId) && Runs.LastCompile is { } compile)
         {
@@ -1056,7 +1101,85 @@ else
             }
         }
 
+        await FollowStopAsync();
         StateHasChanged();
+    }
+
+    /// <summary>Where the debugger has stopped in this project, or null while it runs or isn't debugging.</summary>
+    private DebugStop? StopHere => _project is not null && Runs.HasRunFor(_project.Id) ? Runs.Debugger?.Stopped : null;
+
+    // A new stop opens its file at its line, with the Debug panel on a PC; going on clears the line.
+    private async Task FollowStopAsync()
+    {
+        var stop = StopHere;
+        if (ReferenceEquals(stop, _shownStop) || _editor is null || _project is null)
+        {
+            return;
+        }
+
+        _shownStop = stop;
+        if (stop is null)
+        {
+            await _editor.ShowStopAsync(0);
+            if (_panel == Panel.Debug)
+            {
+                _panel = Panel.Output;
+            }
+
+            return;
+        }
+
+        if (_project.FindFile(stop.FileName) is { } file && file != _active)
+        {
+            await SwitchToAsync(file);
+        }
+
+        await _editor.ShowStopAsync(stop.Line);
+        if (FormFactor.IsDesktop)
+        {
+            ShowPanel(Panel.Debug);
+        }
+    }
+
+    private void Step(DebugStep step) => Runs.Debugger?.Resume(step);
+
+    // F5 goes on from a stop, as in Visual Studio, and otherwise runs.
+    private Task RunOrContinueAsync()
+    {
+        if (StopHere is null)
+        {
+            return RunAsync();
+        }
+
+        Step(DebugStep.Continue);
+        return Task.CompletedTask;
+    }
+
+    private void SaveBreakpoints(int[] lines)
+    {
+        if (_project is not null && _active is not null)
+        {
+            Breakpoints.Set(_project.Id, _active.Name, lines);
+        }
+    }
+
+    private async Task ToggleBreakpointAsync()
+    {
+        _sheet = Sheet.None;
+        if (_editor is not null)
+        {
+            await _editor.ToggleBreakpointAsync();
+        }
+    }
+
+    private async Task ClearBreakpointsAsync()
+    {
+        _sheet = Sheet.None;
+        if (_project is not null && _editor is not null)
+        {
+            Breakpoints.Clear(_project.Id);
+            await _editor.SetBreakpointsAsync([]);
+        }
     }
 
     private void ShowPanel(Panel panel)

@@ -51,6 +51,7 @@ Sharpen then syncs when it opens, when you switch back to it or away from it, ev
 - What a name is: rest the mouse on it on a PC, or tap the info key on a phone, to see what kind of thing it is, how it's written, where it's declared and its `///` summary.
 - Find and replace, search across the whole project, Go to definition (F12 or Ctrl+click) and Go to line.
 - Tidy my code (Shift+Alt+F, the tidy key on a phone, or the menu): indents, spaces and braces laid out the way Visual Studio does, as one change Undo takes back.
+- A debugger: tap a line number (or press F9) for a breakpoint, and Run stops there. See every variable's value, then continue, step over, step into or step out, as in Visual Studio.
 - Rename everywhere (F2, or **Rename everywhere** in the menu): a variable, method or class changes wherever it's used, in every file, with overrides and constructors kept in step. A new name that would clash, or quietly change what the code means, is refused.
 - On Windows, **Export as a Windows game** builds a folder and a zip with `YourGame.exe` that runs on any Windows PC, with nothing to install. It opens a window that shows the game exactly as Sharpen does, pages and tips included. **Export as a console game** makes a much smaller download that runs in a console and shows pages as numbered menus.
 - Every compiler error and crash explained in plain English, with a fix and a link to the lesson that teaches it.

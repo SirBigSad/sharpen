@@ -41,6 +41,9 @@ public sealed record RunOptions
     /// <summary>The packages the program was compiled with, which it loads as it runs.</summary>
     public ResolvedPackages Packages { get; init; } = ResolvedPackages.None;
 
+    /// <summary>The debugger, for a program compiled with <see cref="ICSharpCompiler.CompileForDebugging"/>. Null runs it straight through.</summary>
+    public DebugSession? Debugger { get; init; }
+
     public static RunOptions InteractiveRun { get; } = new();
 
     /// <summary>For automatic checks: preset input, no waiting, and a time limit.</summary>

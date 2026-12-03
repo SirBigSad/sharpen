@@ -13,6 +13,12 @@ public interface ICSharpCompiler
     CompileResult Compile(IReadOnlyList<SourceFile> sources, ResolvedPackages? packages = null, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Compiles the files into a program the debugger can stop and step through, with its <see cref="CompileResult.DebugPoints"/>.
+    /// If that can't be done, it's the program as <see cref="Compile"/> makes it, with no points, so it still runs.
+    /// </summary>
+    CompileResult CompileForDebugging(IReadOnlyList<SourceFile> sources, ResolvedPackages? packages = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Compiles the files into a program that runs on its own, outside Sharpen, in a real console: no stop guard, and
     /// System.Console left as it is. The assembly gets the given name, as its .dll and .exe will.
     /// </summary>
@@ -30,6 +36,13 @@ public sealed class CSharpCompiler(CompilationFactory factory) : ICSharpCompiler
 {
     public CompileResult Compile(IReadOnlyList<SourceFile> sources, ResolvedPackages? packages = null, CancellationToken cancellationToken = default) =>
         Build(sources, packages, Instrument, cancellationToken);
+
+    public CompileResult CompileForDebugging(IReadOnlyList<SourceFile> sources, ResolvedPackages? packages = null, CancellationToken cancellationToken = default)
+    {
+        var points = new List<DebugPoint>();
+        var result = Build(sources, packages, (compilation, userTrees) => InstrumentForDebugging(compilation, userTrees, points, cancellationToken), cancellationToken);
+        return result.WithDebugPoints(points);
+    }
 
     public CompileResult CompileStandalone(
         IReadOnlyList<SourceFile> sources,
@@ -89,6 +102,38 @@ public sealed class CSharpCompiler(CompilationFactory factory) : ICSharpCompiler
         }
 
         return compilation;
+    }
+
+    /// <summary>
+    /// The copy that runs under the debugger: a stop before every statement, built without optimisations so every
+    /// call stays a call and stepping goes where the code says. Should the stops ever break the code, which would be
+    /// a bug in Sharpen, it's the ordinary copy without them.
+    /// </summary>
+    private static CSharpCompilation InstrumentForDebugging(
+        CSharpCompilation compilation,
+        IEnumerable<SyntaxTree> userTrees,
+        List<DebugPoint> points,
+        CancellationToken cancellationToken)
+    {
+        var debugging = compilation
+            .WithOptions(compilation.Options.WithOptimizationLevel(OptimizationLevel.Debug))
+            .AddSyntaxTrees(CompilationFactory.Parse(DebugSource.Text, DebugSource.FileName, cancellationToken));
+        var stopping = new List<SyntaxTree>();
+        foreach (var tree in userTrees)
+        {
+            var root = new DebugRewriter(compilation.GetSemanticModel(tree), points).Visit(tree.GetRoot(cancellationToken))!;
+            var rewritten = tree.WithRootAndOptions(root, tree.Options);
+            debugging = debugging.ReplaceSyntaxTree(tree, rewritten);
+            stopping.Add(rewritten);
+        }
+
+        if (debugging.GetDiagnostics(cancellationToken).Any(d => d.Severity == RoslynSeverity.Error))
+        {
+            points.Clear();
+            return Instrument(compilation, userTrees);
+        }
+
+        return Instrument(debugging, stopping);
     }
 
     private static List<CodeDiagnostic> Map(IEnumerable<Diagnostic> diagnostics) =>

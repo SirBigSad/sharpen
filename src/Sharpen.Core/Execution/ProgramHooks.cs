@@ -7,7 +7,8 @@ namespace Sharpen.Core.Execution;
 /// Connects the support code compiled into every program (see <see cref="SupportSource"/>) to the session running
 /// it: the stop guard, so Stop can end any loop; Sharpen's console, so colours, the cursor, clearing, key presses,
 /// the title and beeps reach the app; Sharpen UI (see <see cref="PagesSource"/>), so pages reach the screen; and Sharpen
-/// Engine (see <see cref="EngineSource"/>), so games use Sharpen's console and run in real time only when someone's watching.
+/// Engine (see <see cref="EngineSource"/>), so games use Sharpen's console and run in real time only when someone's watching;
+/// and the debugger (see <see cref="DebugSource"/>), so a program can stop at breakpoints.
 /// </summary>
 internal static class ProgramHooks
 {
@@ -24,6 +25,7 @@ internal static class ProgramHooks
 
         ConnectPages(program, session);
         ConnectEngine(program, session);
+        ConnectDebugger(program, session);
         if (program.GetType(SupportSource.ConsoleTypeName) is not { } console)
         {
             return;
@@ -76,6 +78,18 @@ internal static class ProgramHooks
             Set(host, EngineSource.WantsSnapshotField, (Func<bool>)session.Engine.TakeRequest);
             session.Engine.IsAvailable = true;
         }
+    }
+
+    /// <summary>A program built for the debugger asks it before every statement whether to stop, and waits at a stop.</summary>
+    private static void ConnectDebugger(Assembly program, RunSession session)
+    {
+        if (session.Debugger is not { } debugger || program.GetType(DebugSource.HostTypeName) is not { } host)
+        {
+            return;
+        }
+
+        Set(host, DebugSource.StopperField, (Func<int, bool>)debugger.ShouldStop);
+        Set(host, DebugSource.StoppedField, (Action<int, object?[]>)((point, values) => debugger.Stop(point, values, session.StopToken)));
     }
 
     private static void Set(Type type, string hook, Delegate handler) =>

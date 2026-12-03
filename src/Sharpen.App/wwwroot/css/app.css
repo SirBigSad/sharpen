@@ -219,6 +219,14 @@ body.keyboard-open .tab-bar { display: none; }
 .data-cell:focus { background: var(--accent-tint); }
 .data-cell.kind-number, .data-cell.kind-boolean { color: var(--tk-number); }
 .data-cell.bad { box-shadow: inset 0 0 0 2px var(--bad); }
+/* The debugger, stopped at a breakpoint (DebugPanel). */
+.debug-panel { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; overflow: auto; }
+.run-debug { flex-shrink: 0; max-height: 45vh; border-bottom: 1px solid var(--divider); background: var(--surface); }
+.debug-where { display: flex; align-items: center; gap: 8px; font-size: 1.4rem; }
+.debug-code { margin: 0; padding: 8px 10px; border-radius: 8px; background: rgba(251, 191, 36, 0.12); box-shadow: inset 3px 0 0 var(--warn); font-family: var(--mono); font-size: 1.3rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.debug-steps { display: flex; flex-wrap: wrap; gap: 6px; }
+.debug-variables { display: flex; flex-direction: column; }
+
 /* A running game's hierarchy and inspector (EngineHierarchyView). */
 .hierarchy { display: flex; flex-direction: column; gap: 10px; padding: 10px; overflow: auto; }
 .hierarchy-empty { padding: 10px 4px; }
@@ -252,6 +260,11 @@ body.keyboard-open .tab-bar { display: none; }
 .ce-ln { height: var(--editor-line, 20px); padding-right: 8px; font-size: calc(var(--editor-font, 13px) - 1px); }
 .ce-ln.err { color: var(--bad); font-weight: 700; box-shadow: inset 3px 0 0 var(--bad); }
 .ce-ln.warn { color: var(--warn); box-shadow: inset 3px 0 0 var(--warn); }
+.ce-gutter.breakable .ce-ln { cursor: pointer; }
+.ce-ln.bp { position: relative; color: var(--text); }
+.ce-ln.bp::before { content: ""; position: absolute; left: 4px; top: 50%; width: 0.9rem; height: 0.9rem; margin-top: -0.45rem; border-radius: 50%; background: var(--bad); }
+.ce-ln.stop { background: rgba(251, 191, 36, 0.25); color: var(--warn); font-weight: 700; }
+.ce-stop-band { position: absolute; left: 0; right: 0; background: rgba(251, 191, 36, 0.16); box-shadow: inset 3px 0 0 var(--warn); }
 .ce-body { position: relative; flex: 1; min-width: 0; overflow: hidden; }
 .ce-highlight, .ce-input {
   position: absolute; inset: 0; margin: 0; padding: 10px 14px 10px 8px; border: 0;

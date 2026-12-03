@@ -1,0 +1,43 @@
+@* Where the debugger has stopped, the variables there, and the buttons to go on, as in Visual Studio. *@
+<section class="debug-panel @Class" aria-label="Debugger">
+    <div class="debug-where">
+        <span class="dot dot-warn" aria-hidden="true"></span>
+        <span>Stopped at <strong>@Stop.FileName</strong>, line @Stop.Line</span>
+    </div>
+    <pre class="debug-code">@Stop.Code.Trim()</pre>
+    <div class="debug-steps" role="group" aria-label="Go on">
+        <button type="button" class="btn btn-primary btn-small" title="@Hint("Run to the next breakpoint", "F5")" @onclick="() => OnStep.InvokeAsync(DebugStep.Continue)">
+            <Icon Name="play" Size="13" /> Continue
+        </button>
+        <button type="button" class="btn btn-secondary btn-small" title="@Hint("Run this line, then stop at the next", "F10")" @onclick="() => OnStep.InvokeAsync(DebugStep.Over)">Step over</button>
+        <button type="button" class="btn btn-secondary btn-small" title="@Hint("Go inside the method this line calls", "F11")" @onclick="() => OnStep.InvokeAsync(DebugStep.Into)">Step into</button>
+        <button type="button" class="btn btn-secondary btn-small" title="@Hint("Finish this method, and stop where it was called", "Shift+F11")" @onclick="() => OnStep.InvokeAsync(DebugStep.Out)">Step out</button>
+    </div>
+    <div class="debug-variables" aria-label="Variables">
+        @if (Stop.Variables.Count == 0)
+        {
+            <p class="muted small">No variables have a value here yet.</p>
+        }
+        else
+        {
+            foreach (var variable in Stop.Variables)
+            {
+                <div class="inspector-field">
+                    <span class="inspector-name">@variable.Name</span>
+                    <span class="inspector-value">@variable.Value</span>
+                </div>
+            }
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public DebugStop Stop { get; set; } = null!;
+
+    [Parameter] public EventCallback<DebugStep> OnStep { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+
+    // Keys only mean something on a PC.
+    private static string Hint(string what, string key) => FormFactor.IsDesktop ? $"{what} ({key})" : what;
+}

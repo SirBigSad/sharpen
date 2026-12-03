@@ -10,10 +10,11 @@ internal static class SupportSource
     public const string FileName = "Sharpen.Support.g.cs";
 
     /// <summary>
-    /// Whether a file is code Sharpen adds to programs (this, <see cref="TestingSource"/>, <see cref="PagesSource"/> or
-    /// <see cref="EngineSource"/>), not the learner's.
+    /// Whether a file is code Sharpen adds to programs (this, <see cref="TestingSource"/>, <see cref="PagesSource"/>,
+    /// <see cref="EngineSource"/> or <see cref="DebugSource"/>), not the learner's.
     /// </summary>
-    public static bool IsSupportFile(string? path) => path is FileName or TestingSource.FileName or PagesSource.FileName or EngineSource.FileName;
+    public static bool IsSupportFile(string? path) =>
+        path is FileName or TestingSource.FileName or PagesSource.FileName or EngineSource.FileName or DebugSource.FileName;
 
     public const string GuardTypeName = "__SharpenGuard";
 

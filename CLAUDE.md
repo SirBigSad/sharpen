@@ -16,6 +16,8 @@ or multiplayer game development. Owner: SirBigSad.
     `EngineSource` (Sharpen Engine: Unity's game objects, MonoBehaviour scripts, coroutines, prefabs and scenes
     for text games) is added only to programs that mention `Sharpen.Engine`.
     When asked, a running game sends its scene to `Execution/EngineHierarchy` for the live Hierarchy view.
+    A run with breakpoints is compiled with `DebugRewriter`, which adds a stop check before every statement (on the
+    same line, so line numbers never change) and `DebugSource`; `Execution/DebugSession` stops and steps.
   - `Execution/`: `ProgramRunner` runs one program at a time on its own thread, with the console
     redirected. **Never touch `Console.In`**: the getter throws on Android.
   - `Editing/CompletionEngine.cs`: suggestions for the editor.

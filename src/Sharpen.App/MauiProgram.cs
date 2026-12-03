@@ -26,6 +26,7 @@ public static class MauiProgram
 #endif
 
         builder.Services.AddSharpenCore(Microsoft.Maui.Storage.FileSystem.AppDataDirectory);
+        builder.Services.AddSingleton<BreakpointStore>();
         builder.Services.AddSingleton<RunCoordinator>();
         builder.Services.AddSingleton<AttemptCache>();
         builder.Services.AddSingleton<CodeAssist>();
