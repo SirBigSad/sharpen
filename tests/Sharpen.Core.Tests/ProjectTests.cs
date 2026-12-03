@@ -149,6 +149,7 @@ public sealed class ProjectTests : IDisposable
     public async Task Progress_saved_before_practice_history_and_notes_still_loads()
     {
         var path = Path.Combine(_directory, "progress.json");
+        Directory.CreateDirectory(_directory);
         await File.WriteAllTextAsync(path, """
             {
               "completedLessons": ["1.1.1"],
