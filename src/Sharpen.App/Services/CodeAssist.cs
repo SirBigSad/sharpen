@@ -5,8 +5,8 @@ using Sharpen.Core.Packages;
 namespace Sharpen.App.Services;
 
 /// <summary>
-/// Suggestions, parameter hints, quick fixes, what a name is, Go to definition, Rename and live error checking for the
-/// editors. They run on a background thread, because even a fast analysis would make typing stutter if it ran on the
+/// Suggestions, parameter hints, quick fixes, what a name is, Go to definition, Rename, Tidy my code and live error
+/// checking for the editors. They run on a background thread, because even a fast analysis would make typing stutter if it ran on the
 /// UI thread. A project's packages are included once they've been restored; until then the code is checked without them.
 /// </summary>
 public sealed class CodeAssist(
@@ -16,6 +16,7 @@ public sealed class CodeAssist(
     ICSharpCompiler compiler,
     DefinitionFinder definitions,
     Renamer renamer,
+    CodeFormatter formatter,
     PackageRestorer restorer)
 {
     /// <summary>The name single-file editors (exercises and drills) give their code.</summary>
@@ -86,6 +87,9 @@ public sealed class CodeAssist(
         int position,
         string newName) =>
         Task.Run(() => renamer.Rename(sources, fileName, position, newName, restorer.Restored(packages)));
+
+    public Task<string> TidyAsync(string text, CancellationToken cancellationToken) =>
+        Task.Run(() => formatter.Format(text, cancellationToken), cancellationToken);
 
     public Task<IReadOnlyList<CodeDiagnostic>> AnalyzeAsync(
         IReadOnlyList<SourceFile> sources,

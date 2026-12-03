@@ -12,6 +12,7 @@
     private readonly LatestRequest _completionRequests = new();
     private readonly LatestRequest _hintRequests = new();
     private readonly LatestRequest _infoRequests = new();
+    private readonly LatestRequest _tidyRequests = new();
     private bool _ready;
 
     /// <summary>The starting text. Later changes come from the user; use <see cref="SetTextAsync"/> to replace it.</summary>
@@ -47,6 +48,9 @@
     /// </summary>
     [Parameter] public Func<string, int, CancellationToken, Task<NameInfo?>>? DescribeName { get; set; }
 
+    /// <summary>Lays code out tidily, for <see cref="TidyAsync"/>. Leave unset to turn it off.</summary>
+    [Parameter] public Func<string, CancellationToken, Task<string>>? Tidy { get; set; }
+
     /// <summary>
     /// Completes once the editor is in the page. Until then, calls that change it are ignored, so a parent that
     /// sets the editor up straight after its own first render should wait for this.
@@ -64,6 +68,7 @@
                 completions = Completions is not null,
                 hints = ParameterHints is not null,
                 infos = DescribeName is not null,
+                tidy = Tidy is not null,
                 language = Language,
                 definitions = OnDefinitionRequested.HasDelegate,
             });
@@ -96,6 +101,12 @@
         DescribeName is { } describe
             ? AssistAsync(_infoRequests, token => describe(text, offset, token))
             : Task.FromResult<NameInfo?>(null);
+
+    [JSInvokable]
+    public Task<string?> RequestTidy(string text) =>
+        Tidy is { } tidy
+            ? AssistAsync<string>(_tidyRequests, async token => await tidy(text, token))
+            : Task.FromResult<string?>(null);
 
     private static SuggestionList? ToSuggestions(CompletionList list) =>
         list.Items.Count == 0
@@ -132,6 +143,9 @@
 
     /// <summary>Shows what the name at the caret is.</summary>
     public ValueTask ShowInfoAsync() => InvokeIfReadyAsync("Sharpen.editor.showInfo");
+
+    /// <summary>Lays the code out tidily, as one change Undo takes back.</summary>
+    public ValueTask TidyAsync() => InvokeIfReadyAsync("Sharpen.editor.tidy");
 
     public ValueTask UndoAsync() => InvokeIfReadyAsync("Sharpen.editor.undo");
 
@@ -258,6 +272,7 @@
         _completionRequests.Dispose();
         _hintRequests.Dispose();
         _infoRequests.Dispose();
+        _tidyRequests.Dispose();
         _self?.Dispose();
     }
 

@@ -175,6 +175,7 @@
       infoName: null,
       infoTimer: 0,
       infoSeq: 0,
+      tidy: !!(options && options.tidy),
       // 'csharp' (code), 'json' (coloured like code, no suggestions) or 'text' (plain).
       language: (options && options.language) || 'csharp',
       completion: null,
@@ -1315,6 +1316,52 @@
     return result;
   }
 
+  // Replaces the text as one change Undo takes back. Only the spacing differs, so the caret stays by the same code:
+  // after as many non-space characters as it had before it.
+  function replaceKeepingCaret(state, text) {
+    const textarea = state.textarea;
+    const old = textarea.value;
+    const caret = textarea.selectionStart;
+    const code = codeBefore(old, caret);
+    const afterCode = caret > 0 && !/\s/.test(old[caret - 1]);
+    let start = 0;
+    while (start < old.length && start < text.length && old[start] === text[start]) start++;
+    let end = 0;
+    while (end < old.length - start && end < text.length - start && old[old.length - 1 - end] === text[text.length - 1 - end]) end++;
+    hideOverlays(state);
+    textarea.setSelectionRange(start, old.length - end);
+    insertText(textarea, text.slice(start, text.length - end));
+    const moved = offsetOfCode(text, code, afterCode);
+    textarea.setSelectionRange(moved, moved);
+    reveal(state, moved);
+    caretChanged(state);
+  }
+
+  function codeBefore(text, offset) {
+    let count = 0;
+    for (let i = 0; i < offset; i++) if (!/\s/.test(text[i])) count++;
+    return count;
+  }
+
+  // Where to put a caret that had this many non-space characters before it: straight after the last of them, or
+  // just before the next one when there was space between.
+  function offsetOfCode(text, count, afterCode) {
+    let seen = 0;
+    for (let i = 0; i < text.length; i++) {
+      if (/\s/.test(text[i])) continue;
+      if (seen === count) return afterCode ? lastCodeEnd(text, i) : i;
+      seen++;
+    }
+    return afterCode ? lastCodeEnd(text, text.length) : text.length;
+  }
+
+  // The end of the last non-space character before an offset.
+  function lastCodeEnd(text, offset) {
+    let i = offset;
+    while (i > 0 && /\s/.test(text[i - 1])) i--;
+    return i;
+  }
+
   const editor = {
     create: create,
 
@@ -1461,6 +1508,20 @@
 
     showInfo: function (host) {
       showInfoAtCaret(get(host));
+    },
+
+    // Asks for the code laid out tidily, and makes the change if nothing was typed while it was worked out.
+    tidy: function (host) {
+      const state = get(host);
+      if (!state.tidy || !state.dotnet || state.textarea.readOnly || state.language !== 'csharp') return;
+      const before = state.textarea.value;
+      state.dotnet.invokeMethodAsync('RequestTidy', before)
+        .then(function (tidied) {
+          if (typeof tidied === 'string' && tidied !== before && state.dotnet && state.textarea.value === before) {
+            replaceKeepingCaret(state, tidied);
+          }
+        })
+        .catch(function () { });
     },
 
     destroy: function (host) {

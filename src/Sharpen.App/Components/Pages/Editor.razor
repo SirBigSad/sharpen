@@ -149,7 +149,7 @@ else if (FormFactor.IsDesktop)
             <section class="ide-main">
                 @FileTabs
                 <CodeEditor @ref="_editor" Text="@(_active?.Text ?? string.Empty)" Language="@EditorLanguage.For(_active?.Name ?? string.Empty)"
-                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" ParameterHints="HintAsync" DescribeName="DescribeAsync" OnDefinitionRequested="GoToDefinitionAsync" Class="main-editor" />
+                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" ParameterHints="HintAsync" DescribeName="DescribeAsync" Tidy="Assist.TidyAsync" OnDefinitionRequested="GoToDefinitionAsync" Class="main-editor" />
 
                 <section class="ide-panel @(_panelOpen ? null : "collapsed")" @ref="_panelElement" aria-label="Output and problems">
                     <div class="panel-resizer" @ref="_panelResizer" title="Drag to resize" aria-hidden="true"></div>
@@ -243,7 +243,7 @@ else
     <text>@FileTabs</text>
 
     <CodeEditor @ref="_editor" Text="@(_active?.Text ?? string.Empty)" Language="@EditorLanguage.For(_active?.Name ?? string.Empty)"
-                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" ParameterHints="HintAsync" DescribeName="DescribeAsync" OnDefinitionRequested="GoToDefinitionAsync" Class="main-editor" />
+                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" ParameterHints="HintAsync" DescribeName="DescribeAsync" Tidy="Assist.TidyAsync" OnDefinitionRequested="GoToDefinitionAsync" Class="main-editor" />
 
     <div class="status-strip">
         <span class="@(_notice is null ? null : "status-notice")">@(_notice ?? _saveStatus)</span>
@@ -267,6 +267,7 @@ else
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.Packages">Packages</button>
                 <button type="button" class="sheet-item" @onclick="GoToDefinitionAtCaretAsync">Go to definition</button>
                 <button type="button" class="sheet-item" @onclick="StartRenameAsync">Rename everywhere</button>
+                <button type="button" class="sheet-item" disabled="@(!IsCodeFile)" @onclick="TidyAsync">Tidy my code</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.GoToLine">Go to line</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.NewFile">New file</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.RenameFile">Rename file</button>
@@ -640,6 +641,7 @@ else
             ["Ctrl+Shift+F"] = EventCallback.Factory.Create(this, ShowSearchAsync),
             ["F12"] = EventCallback.Factory.Create(this, GoToDefinitionAtCaretAsync),
             ["Ctrl+G"] = EventCallback.Factory.Create(this, () => _sheet = Sheet.GoToLine),
+            ["Shift+Alt+F"] = EventCallback.Factory.Create(this, TidyAsync),
         });
         await _shortcuts.StartAsync();
     }
@@ -740,6 +742,17 @@ else
     {
         _sheet = Sheet.None;
         return ApplyEditsAsync(fix.Edits, keepCaret: false);
+    }
+
+    private bool IsCodeFile => _active is not null && EditorLanguage.For(_active.Name) == EditorLanguage.CSharp;
+
+    private async Task TidyAsync()
+    {
+        _sheet = Sheet.None;
+        if (_editor is not null && IsCodeFile)
+        {
+            await _editor.TidyAsync();
+        }
     }
 
     /// <summary>Asks for a new name for the name at the caret, or says why it can't be renamed.</summary>
