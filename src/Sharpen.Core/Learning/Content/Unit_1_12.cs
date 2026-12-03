@@ -1,6 +1,6 @@
 namespace Sharpen.Core.Learning.Content;
 
-/// <summary>Unit 1.12, Strings in depth: immutability, the everyday methods, searching and replacing, splitting and joining, trimming and padding.</summary>
+/// <summary>Unit 1.12, Strings in depth: immutability, the everyday methods, searching, splitting, trimming, comparing, culture, StringBuilder, chars, performance and encoding.</summary>
 internal static class Unit_1_12
 {
     public static IReadOnlyList<LessonContent> Lessons { get; } =
@@ -10,6 +10,12 @@ internal static class Unit_1_12
         SearchingAndReplacing(),
         SplittingAndJoining(),
         TrimmingAndPadding(),
+        ComparingStrings(),
+        CultureAndCase(),
+        BuildingWithStringBuilder(),
+        CharMethods(),
+        StringPerformance(),
+        TextEncoding(),
     ];
 
     private static LessonContent StringsAreImmutable() => new()
@@ -2825,6 +2831,3656 @@ internal static class Unit_1_12
             new RecapCard("1.12.5.c2", "PadLeft or PadRight?", "PadLeft adds on the left, lining text up on the right, which suits numbers. PadRight adds on the right, which suits names."),
             new RecapCard("1.12.5.c3", "What happens when you pad a string that's already wider than the width?", "Nothing: it comes back unchanged. Padding never cuts, so shorten long text yourself."),
             new RecapCard("1.12.5.c4", "How do you show 7 as 007?", "7.ToString().PadLeft(3, '0'). The number is the total width, and the char is what fills it."),
+        ],
+    };
+
+    private static LessonContent ComparingStrings() => new()
+    {
+        LessonId = "1.12.6",
+        Concept = """
+            Games compare text all the time. Did the player type `north`? Is this the item they asked for? Which name comes first in the bestiary? There are two different questions here, **are these the same?** and **which comes first?**, and two different ways to answer each.
+
+            Picture two clerks at the guild archive. The first, the **ordinal** clerk, compares two labels by the code of each char (lesson 1.3.7), one at a time: exact, quick and strict. To him, `W` and `w` are as different as `W` and `x`. The second, the **cultural** clerk, files labels the way readers of a language expect, so `apple` goes before `Zebra` whatever the capitals. Both are right; they answer different questions.
+
+            **Are these the same?** `==` and `a.Equals(b)` are ordinal and case-sensitive: `"Ember" == "ember"` is false. To ignore case, say so with a **StringComparison**:
+
+            ```
+            string.Equals(typed, "north", StringComparison.OrdinalIgnoreCase)
+            ```
+
+            `StringComparison` is a set of named options, like `StringSplitOptions` in lesson 1.12.4 (unit 1.14 calls these **enums**). There are six: `Ordinal`, `OrdinalIgnoreCase`, `CurrentCulture`, `CurrentCultureIgnoreCase`, `InvariantCulture` and `InvariantCultureIgnoreCase`.
+
+            Prefer `string.Equals(a, b, ...)`, called on `string` itself like `string.IsNullOrEmpty`, to `a.Equals(b, ...)`. The first is happy when either string is null; the second throws if `a` is.
+
+            **Searching.** `Contains`, `StartsWith`, `EndsWith`, `IndexOf`, `LastIndexOf` and `Replace` all take a `StringComparison` as their last argument: `log.Contains("wolf", StringComparison.OrdinalIgnoreCase)` finds `Wolf`, `WOLF` and `wolf`.
+
+            **Which comes first?** `<` and `>` don't work on strings. Instead, `string.Compare(a, b, StringComparison.Ordinal)` returns a number:
+
+            - **negative** when `a` comes first,
+            - **zero** when they're equal,
+            - **positive** when `a` comes after `b`.
+
+            Only the sign is promised. The number can be any negative or positive value, so test `< 0`, `== 0` or `> 0`, never `== -1`. `a.CompareTo(b)` answers the same question using the current culture.
+
+            **Ordinal order is code order.** The capitals A to Z are codes 65 to 90 and the small letters are 97 to 122, so in ordinal order every capital comes before every small letter: `Zebra` before `apple`. Digits are compared one char at a time, so `Item10` comes before `Item9`, because `1` is less than `9`.
+
+            **Sorting.** `Array.Sort(names)` uses the current culture. To choose, pass a **StringComparer**: `Array.Sort(names, StringComparer.Ordinal)` or `Array.Sort(names, StringComparer.OrdinalIgnoreCase)`.
+
+            **Which one?** Text the program uses to decide things, such as commands, ids, file names and keys, compares **ordinal**, with `IgnoreCase` when the player might type capitals. Text you put in order for people to read, such as a list of names, sorts with the **current culture**. Lesson 1.12.7 explains cultures.
+
+            **Common errors:**
+
+            - **CS0019**: Operator '<' cannot be applied to operands of type 'string' and 'string'. Use `string.Compare`.
+            - `a.ToLower() == b.ToLower()`. It works, but it makes two new strings every time, and lower case depends on the culture (lesson 1.12.7). Use `OrdinalIgnoreCase`.
+            - A **NullReferenceException** from `answer.Equals(...)` when `answer` is null. `string.Equals(answer, ...)` handles null.
+            - Testing a `Compare` result with `== -1` or `== 1`.
+            """,
+        UnderTheHood = """
+            **How == works.** `==` on two strings calls `string.Equals`. It first checks whether both are the very same object, which makes them equal straight away. Then it checks the lengths: strings of different lengths can't be equal, so they're rejected without reading a single char. Only then does it compare the chars.
+
+            **Ordinal is plain number comparison.** Ordinal compares the chars' codes from the left, and the first difference decides. If one string runs out first, the shorter one comes first, so `Ash` comes before `Ashen`. .NET compares several chars at once with the processor's wide instructions, so it's very fast.
+
+            **OrdinalIgnoreCase** behaves as if both strings were turned into capitals and then compared ordinally, using one fixed set of rules that's the same in every culture. For plain English letters, that's a quick bit of arithmetic.
+
+            **Cultural comparison** is handed to **ICU**, the International Components for Unicode library that .NET uses on Android, Linux and current versions of Windows. It compares in layers: first the base letters, then accents, then case. That's why `apple` comes before `Zebra`: at the first layer, a beats z, and case only counts when everything else is equal. All those rules make it much slower than ordinal.
+
+            **Why only the sign?** `Compare` is free to return any negative or positive number. An ordinal comparison may simply subtract one char's code from the other's, so `-2` or `-30` is a perfectly good answer. Code that tests `== -1` works for some strings and fails for others, which is the worst kind of bug.
+
+            **StringComparer** is an object that knows one way of comparing. `Array.Sort` asks it about pairs of names, over and over, until the array is in order. Dictionaries (unit 3.2) take one too, so their keys can ignore case.
+
+            **Null.** `string.Compare` treats null as coming before every string, and `string.Equals(null, null, ...)` is true. Calling a method *on* null always throws, which is why the static versions are safer for text that might be missing, such as the answer from `Console.ReadLine()`.
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "Same text, ignoring case",
+                """
+                string typed = "NORTH";
+
+                Console.WriteLine(typed == "north");
+                Console.WriteLine(typed.ToLower() == "north");
+                Console.WriteLine(string.Equals(typed, "north", StringComparison.OrdinalIgnoreCase));
+                Console.WriteLine(typed.Equals("North", StringComparison.OrdinalIgnoreCase));
+                """,
+                """
+                Four ways to ask "did the player type north?".
+
+                1. `==` is case-sensitive: `False`.
+                2. Lower-casing a copy works, `True`, but it makes a new string just to compare it.
+                3. `string.Equals` with `OrdinalIgnoreCase` says exactly what you mean and makes nothing new: `True`.
+                4. The instance version does the same: `True`. It would throw if `typed` were null.
+
+                Set `typed` to `"nOrTh"` and run it again: only the first line changes its mind.
+                """),
+            new WorkedExample(
+                "Which comes first?",
+                """
+                string first = "ghoul";
+                string second = "Wraith";
+
+                int ordinal = string.Compare(first, second, StringComparison.Ordinal);
+                int cultural = string.Compare(first, second, StringComparison.CurrentCulture);
+
+                Console.WriteLine($"Ordinal: {first} comes {(ordinal < 0 ? "before" : "after")} {second}");
+                Console.WriteLine($"Culture: {first} comes {(cultural < 0 ? "before" : "after")} {second}");
+                """,
+                """
+                The two clerks disagree.
+
+                - **Ordinal** compares `g` (code 103) with `W` (code 87). 103 is bigger, so the answer is positive: `ghoul comes after Wraith`.
+                - **Culture** compares the base letters first, g and w, and g comes first in the alphabet: `ghoul comes before Wraith`.
+
+                Each `?:` (lesson 1.7.4) sits in brackets inside the hole, so its `:` isn't read as the start of a format. Change `Wraith` to `wraith` and the two clerks agree.
+                """),
+            new WorkedExample(
+                "Sorting a bestiary",
+                """
+                string[] foes = ["wolf", "Wraith", "ghoul", "Bandit", "adder"];
+
+                string[] byCulture = [.. foes];
+                Array.Sort(byCulture);
+
+                string[] byCode = [.. foes];
+                Array.Sort(byCode, StringComparer.Ordinal);
+
+                string[] ignoringCase = [.. foes];
+                Array.Sort(ignoringCase, StringComparer.OrdinalIgnoreCase);
+
+                Console.WriteLine($"Culture:     {string.Join(", ", byCulture)}");
+                Console.WriteLine($"Ordinal:     {string.Join(", ", byCode)}");
+                Console.WriteLine($"Ignore case: {string.Join(", ", ignoringCase)}");
+                """,
+                """
+                Each sort works on its own copy, made with a spread (lesson 1.11.8), so the original order is kept.
+
+                - **Culture**: `adder, Bandit, ghoul, wolf, Wraith`, the order a reader expects.
+                - **Ordinal**: `Bandit, Wraith, adder, ghoul, wolf`. Both capitals come first, because their codes are smaller.
+                - **Ignore case**: `adder, Bandit, ghoul, wolf, Wraith`. For plain English names it matches the culture's order, and it's faster.
+
+                Add `"Ébène"` to the array. The culture puts it among the e's; ordinal puts it after every plain letter, because É has a much bigger code.
+                """),
+            new WorkedExample(
+                "Searching without caring about case",
+                """
+                string log = "A Grey Wolf howls. The wolf pack answers.";
+
+                Console.WriteLine(log.Contains("WOLF"));
+                Console.WriteLine(log.Contains("WOLF", StringComparison.OrdinalIgnoreCase));
+                Console.WriteLine(log.IndexOf("wolf", StringComparison.OrdinalIgnoreCase));
+                Console.WriteLine(log.Replace("wolf", "warg", StringComparison.OrdinalIgnoreCase));
+                """,
+                """
+                The searching methods from lessons 1.12.2 and 1.12.3 all take a `StringComparison` at the end.
+
+                - `Contains("WOLF")` is case-sensitive: `False`.
+                - With `OrdinalIgnoreCase` it finds `Wolf`: `True`.
+                - `IndexOf` finds the first match, `Wolf`, at index 7.
+                - `Replace` swaps both matches, but notice the result: `A Grey warg howls. The warg pack answers.` The new text is put in exactly as you wrote it, so the capital W is gone.
+
+                Try `log.IndexOf("WOLF", 8, StringComparison.OrdinalIgnoreCase)` to find the second wolf.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                Console.WriteLine("Ember" == "ember");
+                """,
+                "What does this print?",
+                ["False", "True", "Ember", "Nothing: == can't compare strings"],
+                0,
+                "== compares ordinally, char by char, and E and e have different codes."),
+            new PredictQuestion(
+                """
+                int result = string.Compare("Item10", "Item9", StringComparison.Ordinal);
+                Console.WriteLine(result < 0);
+                """,
+                "What does this print?",
+                ["True", "False", "-1", "Nothing: Compare only works on letters"],
+                0,
+                "Ordinal compares one char at a time. The first difference is 1 against 9, and 1 has the smaller code, so Item10 comes first."),
+            new PredictQuestion(
+                """
+                string[] gear = ["bow", "Axe", "arrow"];
+                Array.Sort(gear, StringComparer.Ordinal);
+                Console.WriteLine(string.Join(" ", gear));
+                """,
+                "What does this print?",
+                ["Axe arrow bow", "arrow Axe bow", "arrow bow Axe", "bow Axe arrow"],
+                0,
+                "In ordinal order every capital comes before every small letter, so Axe is first. Then arrow beats bow, because a comes before b."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "1.12.6.e1",
+                Tier = ExerciseTier.Core,
+                Title = "Any case will do",
+                Prompt = "The player typed `YES`, but the chest stays shut, because `==` is case-sensitive. Compare with `string.Equals` and `StringComparison.OrdinalIgnoreCase`, so the program prints `The lid creaks open.` without changing the player's answer.",
+                StarterCode = """
+                    Console.WriteLine("Open the chest? (yes/no)");
+                    string answer = Console.ReadLine() ?? "";
+
+                    if (answer == "yes")
+                    {
+                        Console.WriteLine("The lid creaks open.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("The chest stays shut.");
+                    }
+                    """,
+                Input = ["YES"],
+                ExpectedOutput = "Open the chest? (yes/no)\nThe lid creaks open.",
+                MustContain = ["string.Equals(", "StringComparison.OrdinalIgnoreCase"],
+                MustNotContain = ["ToLower", "ToUpper"],
+                Hint = "string.Equals(answer, \"yes\", StringComparison.OrdinalIgnoreCase) is true for yes, Yes and YES.",
+                Solution = """
+                    Console.WriteLine("Open the chest? (yes/no)");
+                    string answer = Console.ReadLine() ?? "";
+
+                    if (string.Equals(answer, "yes", StringComparison.OrdinalIgnoreCase))
+                    {
+                        Console.WriteLine("The lid creaks open.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("The chest stays shut.");
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.6.e2",
+                Tier = ExerciseTier.Core,
+                Title = "Here be dragons",
+                Prompt = "The scouts' reports mention dragons in any case, but `Contains(\"dragon\")` only finds small letters. Make the search ignore case, so the program prints `Warn the town: True`, `Warn the town: True` and `Warn the town: False`.",
+                StarterCode = """
+                    string[] reports = ["Dragon sighted near the pass.", "A DRAGON! Run!", "Only wolves today."];
+
+                    foreach (string report in reports)
+                    {
+                        Console.WriteLine($"Warn the town: {report.Contains("dragon")}");
+                    }
+                    """,
+                ExpectedOutput = "Warn the town: True\nWarn the town: True\nWarn the town: False",
+                MustContain = ["StringComparison.OrdinalIgnoreCase"],
+                MustNotContain = ["ToLower", "ToUpper"],
+                Hint = "Contains takes a StringComparison as its second argument.",
+                Solution = """
+                    string[] reports = ["Dragon sighted near the pass.", "A DRAGON! Run!", "Only wolves today."];
+
+                    foreach (string report in reports)
+                    {
+                        Console.WriteLine($"Warn the town: {report.Contains("dragon", StringComparison.OrdinalIgnoreCase)}");
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.6.e3",
+                Tier = ExerciseTier.Core,
+                Title = "First in line",
+                Prompt = "Write the body of `First`, so it returns whichever string comes first in **ordinal** order, using `string.Compare` with `StringComparison.Ordinal`. When they're equal, return `a`. The program should print `Ayla`, then `Ember` (capitals have smaller codes than small letters), then `Item10` (the first difference is `1` against `9`).",
+                StarterCode = """
+                    Console.WriteLine(First("Wren", "Ayla"));
+                    Console.WriteLine(First("ember", "Ember"));
+                    Console.WriteLine(First("Item10", "Item9"));
+
+                    string First(string a, string b) => a;
+                    """,
+                ExpectedOutput = "Ayla\nEmber\nItem10",
+                MustContain = ["string.Compare(", "StringComparison.Ordinal"],
+                Hint = "string.Compare(a, b, StringComparison.Ordinal) is negative or zero when a comes first or they're equal. Use ?: to pick a or b.",
+                Solution = """
+                    Console.WriteLine(First("Wren", "Ayla"));
+                    Console.WriteLine(First("ember", "Ember"));
+                    Console.WriteLine(First("Item10", "Item9"));
+
+                    string First(string a, string b) => string.Compare(a, b, StringComparison.Ordinal) <= 0 ? a : b;
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.6.e4",
+                Tier = ExerciseTier.Core,
+                Title = "Sort the roster",
+                Prompt = "The roster is sorted ordinally, so every capitalised name jumps to the front. Sort it with `StringComparer.OrdinalIgnoreCase` instead, so it prints `ayla, Bram, cole, Isolde, wren`.",
+                StarterCode = """
+                    string[] names = ["wren", "Bram", "ayla", "Isolde", "cole"];
+
+                    Array.Sort(names, StringComparer.Ordinal);
+                    Console.WriteLine(string.Join(", ", names));
+                    """,
+                ExpectedOutput = "ayla, Bram, cole, Isolde, wren",
+                MustContain = ["StringComparer.OrdinalIgnoreCase"],
+                Hint = "Swap the comparer you pass to Array.Sort.",
+                Solution = """
+                    string[] names = ["wren", "Bram", "ayla", "Isolde", "cole"];
+
+                    Array.Sort(names, StringComparer.OrdinalIgnoreCase);
+                    Console.WriteLine(string.Join(", ", names));
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.6.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "Titles in any case",
+                Prompt = "Some names start with the title `sir `, typed in any case. For each name that does, print it without the first 4 chars; print the others as they are. Check with `StartsWith` and `StringComparison.OrdinalIgnoreCase`. The program should print `Corin`, `WREN`, `Lady Ayla` and `bram`.",
+                StarterCode = """
+                    string[] names = ["Sir Corin", "SIR WREN", "Lady Ayla", "sir bram"];
+
+                    foreach (string name in names)
+                    {
+                        Console.WriteLine(name);
+                    }
+                    """,
+                ExpectedOutput = "Corin\nWREN\nLady Ayla\nbram",
+                MustContain = ["StartsWith(", "StringComparison.OrdinalIgnoreCase"],
+                MustNotContain = ["ToLower", "ToUpper"],
+                Hint = "If name.StartsWith(\"sir \", StringComparison.OrdinalIgnoreCase), print name[4..]. Otherwise print name.",
+                Solution = """
+                    string[] names = ["Sir Corin", "SIR WREN", "Lady Ayla", "sir bram"];
+
+                    foreach (string name in names)
+                    {
+                        if (name.StartsWith("sir ", StringComparison.OrdinalIgnoreCase))
+                        {
+                            Console.WriteLine(name[4..]);
+                        }
+                        else
+                        {
+                            Console.WriteLine(name);
+                        }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.6.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "Before, after or a match",
+                Prompt = "Write `string Order(string a, string b)`, which compares with `string.Compare` and `StringComparison.OrdinalIgnoreCase` and returns `comes before`, `matches` or `comes after`. Test the sign of the result, not exact numbers. The program should print `adder comes before Bandit`, `WOLF matches wolf` and `wraith comes after Wolf`.",
+                StarterCode = """
+                    Console.WriteLine($"adder {Order("adder", "Bandit")} Bandit");
+                    Console.WriteLine($"WOLF {Order("WOLF", "wolf")} wolf");
+                    Console.WriteLine($"wraith {Order("wraith", "Wolf")} Wolf");
+
+                    // Write Order here.
+                    """,
+                ExpectedOutput = "adder comes before Bandit\nWOLF matches wolf\nwraith comes after Wolf",
+                MustContain = ["string Order(string a, string b)", "string.Compare(", "StringComparison.OrdinalIgnoreCase"],
+                MustNotContain = ["== -1", "== 1"],
+                Hint = "Keep the result in an int. If it's < 0, return \"comes before\"; if it's > 0, \"comes after\"; otherwise \"matches\".",
+                Solution = """
+                    Console.WriteLine($"adder {Order("adder", "Bandit")} Bandit");
+                    Console.WriteLine($"WOLF {Order("WOLF", "wolf")} wolf");
+                    Console.WriteLine($"wraith {Order("wraith", "Wolf")} Wolf");
+
+                    string Order(string a, string b)
+                    {
+                        int result = string.Compare(a, b, StringComparison.OrdinalIgnoreCase);
+                        if (result < 0)
+                        {
+                            return "comes before";
+                        }
+                        if (result > 0)
+                        {
+                            return "comes after";
+                        }
+                        return "matches";
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.6.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "Count every herb",
+                Prompt = "The herbalist's notes mention moonleaf three times, in three different cases, but the loop only counts one. Make **both** searches ignore case, so the program prints `Moonleaf found 3 times.`",
+                StarterCode = """
+                    string notes = "Moonleaf by the river. MOONLEAF on the hill. A moonleaf seed in my boot.";
+                    string herb = "moonleaf";
+
+                    int count = 0;
+                    int at = notes.IndexOf(herb);
+                    while (at != -1)
+                    {
+                        count++;
+                        at = notes.IndexOf(herb, at + herb.Length);
+                    }
+                    Console.WriteLine($"Moonleaf found {count} times.");
+                    """,
+                ExpectedOutput = "Moonleaf found 3 times.",
+                MustContain = ["StringComparison.OrdinalIgnoreCase"],
+                MustNotContain = ["ToLower", "ToUpper"],
+                Hint = "IndexOf(herb, StringComparison.OrdinalIgnoreCase) starts the search, and IndexOf(herb, start, StringComparison.OrdinalIgnoreCase) carries it on. Change only the first, and you'll count 2.",
+                Solution = """
+                    string notes = "Moonleaf by the river. MOONLEAF on the hill. A moonleaf seed in my boot.";
+                    string herb = "moonleaf";
+
+                    int count = 0;
+                    int at = notes.IndexOf(herb, StringComparison.OrdinalIgnoreCase);
+                    while (at != -1)
+                    {
+                        count++;
+                        at = notes.IndexOf(herb, at + herb.Length, StringComparison.OrdinalIgnoreCase);
+                    }
+                    Console.WriteLine($"Moonleaf found {count} times.");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.6.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "The command reader",
+                Prompt = """
+                    Players type commands carelessly: capitals, small letters, stray spaces. Make the reader forgiving. Trim each command, and compare it with every word using `StringComparison.OrdinalIgnoreCase`. A small helper, `bool Is(string typed, string word)`, keeps the `if`s short. Keep `quit` stopping the loop.
+
+                    The player types `  NORTH`, `Look`, `dance`, `south `, `QUIT` and then `north`, which never gets read. The program should print:
+
+                    ```
+                    You walk north.
+                    You see a mossy crossroads.
+                    I don't understand 'dance'.
+                    You walk south.
+                    Farewell.
+                    ```
+                    """,
+                StarterCode = """
+                    while (true)
+                    {
+                        string command = Console.ReadLine() ?? "quit";
+
+                        if (command == "quit")
+                        {
+                            Console.WriteLine("Farewell.");
+                            break;
+                        }
+                        else if (command == "north")
+                        {
+                            Console.WriteLine("You walk north.");
+                        }
+                        else if (command == "south")
+                        {
+                            Console.WriteLine("You walk south.");
+                        }
+                        else if (command == "look")
+                        {
+                            Console.WriteLine("You see a mossy crossroads.");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"I don't understand '{command}'.");
+                        }
+                    }
+                    """,
+                Input = ["  NORTH", "Look", "dance", "south ", "QUIT", "north"],
+                ExpectedOutput = "You walk north.\nYou see a mossy crossroads.\nI don't understand 'dance'.\nYou walk south.\nFarewell.",
+                MustContain = ["StringComparison.OrdinalIgnoreCase", ".Trim()"],
+                MustNotContain = ["ToLower", "ToUpper"],
+                Hint = "Trim straight after reading: (Console.ReadLine() ?? \"quit\").Trim(). Then write bool Is(string typed, string word) => string.Equals(typed, word, StringComparison.OrdinalIgnoreCase); and use Is(command, \"north\") in each if.",
+                Solution = """
+                    while (true)
+                    {
+                        string command = (Console.ReadLine() ?? "quit").Trim();
+
+                        if (Is(command, "quit"))
+                        {
+                            Console.WriteLine("Farewell.");
+                            break;
+                        }
+                        else if (Is(command, "north"))
+                        {
+                            Console.WriteLine("You walk north.");
+                        }
+                        else if (Is(command, "south"))
+                        {
+                            Console.WriteLine("You walk south.");
+                        }
+                        else if (Is(command, "look"))
+                        {
+                            Console.WriteLine("You see a mossy crossroads.");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"I don't understand '{command}'.");
+                        }
+                    }
+
+                    bool Is(string typed, string word) => string.Equals(typed, word, StringComparison.OrdinalIgnoreCase);
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "1.12.6.d1",
+                Prompt = "Names that come before `M` sleep in the first tent. This should print `Ayla sleeps in the first tent` and `Wren sleeps in the second tent`. The compiler says **CS0019**: Operator '<' cannot be applied to operands of type 'string' and 'string'.",
+                BrokenCode = """
+                    string[] names = ["Ayla", "Wren"];
+
+                    foreach (string name in names)
+                    {
+                        if (name < "M")
+                        {
+                            Console.WriteLine($"{name} sleeps in the first tent");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"{name} sleeps in the second tent");
+                        }
+                    }
+                    """,
+                ExpectedOutput = "Ayla sleeps in the first tent\nWren sleeps in the second tent",
+                Hint = "Strings have no < operator. string.Compare(name, \"M\", StringComparison.Ordinal) is negative when name comes first.",
+                Solution = """
+                    string[] names = ["Ayla", "Wren"];
+
+                    foreach (string name in names)
+                    {
+                        if (string.Compare(name, "M", StringComparison.Ordinal) < 0)
+                        {
+                            Console.WriteLine($"{name} sleeps in the first tent");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"{name} sleeps in the second tent");
+                        }
+                    }
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.12.6.d2",
+                Prompt = "The player types `NORTH`, so the program should print `You head north.` It prints `You stay put.`, with no error.",
+                BrokenCode = """
+                    Console.WriteLine("Which way?");
+                    string typed = Console.ReadLine() ?? "";
+
+                    if (typed.ToLower() == "North")
+                    {
+                        Console.WriteLine("You head north.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("You stay put.");
+                    }
+                    """,
+                Input = ["NORTH"],
+                ExpectedOutput = "Which way?\nYou head north.",
+                Hint = "Only one side was lowered, so the two can never match. Let a case-insensitive comparison deal with both sides at once.",
+                Solution = """
+                    Console.WriteLine("Which way?");
+                    string typed = Console.ReadLine() ?? "";
+
+                    if (string.Equals(typed, "North", StringComparison.OrdinalIgnoreCase))
+                    {
+                        Console.WriteLine("You head north.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("You stay put.");
+                    }
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.12.6.d3",
+                Prompt = "When the player closes the input without typing anything, `ReadLine` returns null, and this crashes with a **NullReferenceException**. It should print `You walk on into the night.`",
+                BrokenCode = """
+                    Console.WriteLine("Rest at the inn? (yes/no)");
+                    string? answer = Console.ReadLine();
+
+                    if (answer.Equals("yes", StringComparison.OrdinalIgnoreCase))
+                    {
+                        Console.WriteLine("You sleep soundly.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("You walk on into the night.");
+                    }
+                    """,
+                ExpectedOutput = "Rest at the inn? (yes/no)\nYou walk on into the night.",
+                Hint = "Calling a method on null throws. The static string.Equals takes both strings as arguments, and null is fine there.",
+                Solution = """
+                    Console.WriteLine("Rest at the inn? (yes/no)");
+                    string? answer = Console.ReadLine();
+
+                    if (string.Equals(answer, "yes", StringComparison.OrdinalIgnoreCase))
+                    {
+                        Console.WriteLine("You sleep soundly.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("You walk on into the night.");
+                    }
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "What's the best way to check whether the player typed `look` in any case?",
+                null,
+                ["string.Equals(typed, \"look\", StringComparison.OrdinalIgnoreCase)", "typed == \"look\"", "typed.ToLower() == \"Look\"", "typed < \"look\""],
+                0,
+                "It ignores case without making new strings, says exactly what it means, and handles null."),
+            new QuizQuestion(
+                "What does `string.Compare(a, b, StringComparison.Ordinal)` return when `a` comes first?",
+                null,
+                ["A negative number", "Always exactly -1", "Zero", "true"],
+                0,
+                "Only the sign is promised, so test < 0 rather than == -1."),
+            new QuizQuestion(
+                "In ordinal order, which comes first, `Zebra` or `apple`?",
+                null,
+                ["Zebra, because capitals have smaller codes than small letters", "apple, because a comes before z", "They're equal", "It depends on the phone's language"],
+                0,
+                "Ordinal order is code order: Z is 90 and a is 97."),
+            new QuizQuestion(
+                "Which comparison suits commands, ids and file names?",
+                null,
+                ["Ordinal, or OrdinalIgnoreCase", "CurrentCulture", "CurrentCultureIgnoreCase", "Whichever is shortest to type"],
+                0,
+                "Text the program uses to decide things should compare exactly the same way on every phone."),
+            new QuizQuestion(
+                "Why doesn't `if (name < \"M\")` compile?",
+                null,
+                ["Strings have no < operator; use string.Compare (CS0019)", "\"M\" should be a char", "< only works inside a loop", "name must be in capitals"],
+                0,
+                "C# doesn't define < for strings, because there's more than one sensible order. string.Compare makes you choose."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("1.12.6.c1", "How do you check two strings are equal, ignoring case?", "string.Equals(a, b, StringComparison.OrdinalIgnoreCase). It makes no new strings and handles null."),
+            new RecapCard("1.12.6.c2", "What does string.Compare return?", "A negative number if the first string comes first, zero if they're equal, positive if it comes after. Only the sign counts."),
+            new RecapCard("1.12.6.c3", "Ordinal or cultural?", "Ordinal compares char codes: exact and fast, for commands, ids and keys. Cultural follows a language's rules, for putting text in order for people."),
+            new RecapCard("1.12.6.c4", "How do you sort names ignoring case?", "Array.Sort(names, StringComparer.OrdinalIgnoreCase). Without a comparer, Sort uses the current culture."),
+        ],
+    };
+
+    private static LessonContent CultureAndCase() => new()
+    {
+        LessonId = "1.12.7",
+        Concept = """
+            A **culture** is a bundle of rules for one language in one place: how numbers are written, how dates look, how text is put in order, and how letters change case. In .NET a culture is a **CultureInfo**, from the `System.Globalization` namespace, so programs that name one start with `using System.Globalization;`.
+
+            Every culture has a name: a language, a dash and a region. `en-US` is English in the United States, `en-GB` English in Britain, `de-DE` German in Germany and `tr-TR` Turkish in Turkey. `CultureInfo.GetCultureInfo("de-DE")` hands you one.
+
+            Think of a travelling merchant. In each town she writes her prices the local way, `1,234.50` gold in one and `1.234,50` in the next, because that's what her customers can read. Her own ledger, though, is written the same way everywhere, so she can always read it back. Text for people follows the local customs. Text for yourself uses one fixed system.
+
+            **The current culture.** `CultureInfo.CurrentCulture` is the culture methods use when you don't name one: formatting numbers and dates, `double.Parse`, `ToUpper` and `ToLower`, `string.Compare` and `Array.Sort` on strings. On a phone, it comes from the phone's language settings. Sharpen runs your programs in `en-US`, so every check sees the same text.
+
+            **The invariant culture.** `CultureInfo.InvariantCulture` belongs to no country and never changes. Use it for text a program writes for itself, such as save files, ids and settings.
+
+            **Naming a culture.** Most methods that use the current culture have an overload that takes one:
+
+            - `gold.ToString("N2", german)` formats for a German reader.
+            - `double.Parse(text, CultureInfo.InvariantCulture)` reads a number the program saved.
+            - `name.ToUpper(turkish)` uses Turkish capitals.
+            - `string.Create(CultureInfo.InvariantCulture, $"speed={speed}")` builds a whole interpolated string with one culture.
+
+            **Case is cultural too.** Most languages agree about capitals, but not all. Turkish has a dotted i and a dotless ı, each with its own capital: i becomes İ, and I becomes ı. So on a Turkish phone `"quit".ToUpper()` is `"QUİT"`, which isn't `"QUIT"`. For text that isn't for people, use `ToUpperInvariant()` and `ToLowerInvariant()`. Better still, don't change case at all: compare with `OrdinalIgnoreCase` (lesson 1.12.6).
+
+            **Title case.** `CultureInfo.CurrentCulture.TextInfo.ToTitleCase("ring of fire")` gives `Ring Of Fire`: every word gets a capital, even small words like "of". A **TextInfo** holds a culture's casing rules. Words that are already all capitals are left alone, because they might be abbreviations, so lower-case the text first if it might arrive in capitals.
+
+            **Two kinds of text:**
+
+            - **For people**: what the player reads. Use the current culture, so numbers, dates and order look right to them.
+            - **For the program**: commands, ids, keys, file names and save files. Use ordinal comparisons and the invariant culture, so the program behaves the same on every phone.
+
+            **Common errors:**
+
+            - **CS0103**: The name 'CultureInfo' does not exist in the current context. Add `using System.Globalization;`.
+            - A save file written with the current culture, which another phone reads wrongly with no error at all: `12.5` saved on an English phone reads as `125` on a German one.
+            - Case checks that fail only for Turkish players, from `ToUpper()` or `ToLower()` on commands.
+            - `ToTitleCase` leaving `GRIM` in capitals.
+            """,
+        UnderTheHood = """
+            **What's inside.** A CultureInfo holds several rule books: `NumberFormat` (the decimal point, the thousands separator, the currency symbol), `DateTimeFormat` (month and day names, date patterns), `CompareInfo` (comparing and sorting) and `TextInfo` (casing). `CultureInfo.GetCultureInfo("de-DE").NumberFormat.NumberDecimalSeparator` is `","`.
+
+            **Where the rules come from.** On Android, Linux and current versions of Windows, .NET gets its culture data from ICU, which draws on the Unicode Consortium's shared database of local customs, called CLDR. That data is updated as customs and standards change, so text formatted for people can look slightly different after a system update. That's one more reason never to save it.
+
+            **One per thread.** Each running thread has its own current culture. Sharpen gives your program's thread `en-US`; an ordinary app gets the phone's settings. You can change it with `CultureInfo.CurrentCulture = ...`, but naming the culture right where you need it is clearer, and it can't surprise code elsewhere.
+
+            **Shared and read-only.** `GetCultureInfo` hands out a shared CultureInfo that can't be changed, so asking for `de-DE` twice costs almost nothing. Its `Name` is the `de-DE` you asked for. The invariant culture's `Name` is an empty string.
+
+            **Casing never changes the length.** .NET maps each char to exactly one char when it changes case, so `ToUpper` always returns a string exactly as long as the original. The Turkish İ is a single char, U+0130, and ı is U+0131.
+
+            **Invariant casing** uses Unicode's standard mapping, without any one language's special rules. `ToUpperInvariant()` gives the same result as `ToUpper(CultureInfo.InvariantCulture)`.
+
+            **Why OrdinalIgnoreCase sidesteps all of this.** It uses one fixed mapping in every culture (lesson 1.12.6), so `quit` and `QUIT` match on every phone, and it makes no new strings.
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "One number, three cultures",
+                """
+                using System.Globalization;
+
+                double gold = 1234.5;
+                CultureInfo german = CultureInfo.GetCultureInfo("de-DE");
+
+                Console.WriteLine($"Current culture: {CultureInfo.CurrentCulture.Name}");
+                Console.WriteLine(gold.ToString("N2"));
+                Console.WriteLine(gold.ToString("N2", german));
+                Console.WriteLine(gold.ToString("N2", CultureInfo.InvariantCulture));
+                """,
+                """
+                The same number, written three ways.
+
+                - Sharpen's culture is `en-US`, so plain `N2` (lesson 1.6.4) gives `1,234.50`.
+                - German swaps the two marks: `1.234,50`.
+                - The invariant culture gives `1,234.50`. It looks like the US way, but it's guaranteed never to change.
+
+                Try `CultureInfo.GetCultureInfo("fr-FR")` and look closely at the gap between the thousands.
+                """),
+            new WorkedExample(
+                "The Turkish i",
+                """
+                using System.Globalization;
+
+                CultureInfo turkish = CultureInfo.GetCultureInfo("tr-TR");
+                string command = "quit";
+
+                string upper = command.ToUpper(turkish);
+                Console.WriteLine(upper);
+                Console.WriteLine(upper == "QUIT");
+                Console.WriteLine(command.ToUpperInvariant() == "QUIT");
+                Console.WriteLine(string.Equals(command, "QUIT", StringComparison.OrdinalIgnoreCase));
+                """,
+                """
+                This is what a command check sees on a phone set to Turkish.
+
+                1. Turkish capitals turn `i` into `İ`, with a dot: `QUİT`.
+                2. So the check fails: `False`. A Turkish player could never quit.
+                3. `ToUpperInvariant` uses the same rules everywhere: `True`.
+                4. `OrdinalIgnoreCase` makes no new string at all: `True`.
+
+                Try `"QUIT".ToLower(turkish)`: the capital I becomes a dotless `ı`.
+                """),
+            new WorkedExample(
+                "Reading a saved number safely",
+                """
+                using System.Globalization;
+
+                string saved = "12.5";
+                CultureInfo german = CultureInfo.GetCultureInfo("de-DE");
+
+                double onGermanPhone = double.Parse(saved, german);
+                double anywhere = double.Parse(saved, CultureInfo.InvariantCulture);
+
+                Console.WriteLine($"Read with German rules: {onGermanPhone}");
+                Console.WriteLine($"Read with invariant rules: {anywhere}");
+
+                string written = string.Create(CultureInfo.InvariantCulture, $"speed={anywhere}");
+                Console.WriteLine(written);
+                """,
+                """
+                The game saved `12.5`, with a dot.
+
+                - German rules read the dot as a thousands separator, which may sit anywhere among the digits (lesson 1.5.3), so the number becomes `125`. There's no error: just a hero who suddenly runs ten times faster.
+                - Invariant rules read it as twelve and a half on every phone.
+                - `string.Create` with the invariant culture writes the line back with a dot, whatever the phone: `speed=12.5`.
+
+                Save and load with the same fixed culture, and the file always means the same thing.
+                """),
+            new WorkedExample(
+                "Title case for item names",
+                """
+                using System.Globalization;
+
+                TextInfo text = CultureInfo.CurrentCulture.TextInfo;
+
+                Console.WriteLine(text.ToTitleCase("rusty iron sword"));
+                Console.WriteLine(text.ToTitleCase("ring of fire"));
+                Console.WriteLine(text.ToTitleCase("cloak of the GRIM wolf"));
+                Console.WriteLine(text.ToTitleCase("cloak of the GRIM wolf".ToLower()));
+                """,
+                """
+                `ToTitleCase` belongs to a culture's `TextInfo`.
+
+                - `Rusty Iron Sword`: every word gets a capital.
+                - `Ring Of Fire`: small words too. Book titles often keep "of" small, but ToTitleCase doesn't know that rule.
+                - `Cloak Of The GRIM Wolf`: GRIM was all capitals, so it's treated as an abbreviation and left alone.
+                - Lower-casing first fixes that: `Cloak Of The Grim Wolf`.
+
+                The item names are for people, so the current culture is the right one here.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                using System.Globalization;
+
+                CultureInfo german = CultureInfo.GetCultureInfo("de-DE");
+                Console.WriteLine(1500.25.ToString("N2", german));
+                """,
+                "What does this print?",
+                ["1.500,25", "1,500.25", "1500,25", "1 500.25"],
+                0,
+                "German uses a dot between the thousands and a comma before the decimals."),
+            new PredictQuestion(
+                """
+                using System.Globalization;
+
+                CultureInfo turkish = CultureInfo.GetCultureInfo("tr-TR");
+                Console.WriteLine("item".ToUpper(turkish) == "ITEM");
+                """,
+                "What does this print?",
+                ["False", "True", "ITEM", "İTEM"],
+                0,
+                "Turkish turns i into İ, so the result is İTEM, which isn't the same text as ITEM."),
+            new PredictQuestion(
+                """
+                using System.Globalization;
+
+                TextInfo text = CultureInfo.CurrentCulture.TextInfo;
+                Console.WriteLine(text.ToTitleCase("band of the IRON hand"));
+                """,
+                "What does this print?",
+                ["Band Of The IRON Hand", "Band Of The Iron Hand", "Band of the IRON Hand", "BAND OF THE IRON HAND"],
+                0,
+                "Every word gets a capital, but a word already in capitals is left as it is."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "1.12.7.e1",
+                Tier = ExerciseTier.Core,
+                Title = "Ids in capitals",
+                Prompt = "Ids are text for the program, not for people. Print each one in capitals with `ToUpperInvariant()`, so the program prints `Z04-Q012`, `ITM-0042` and `NPC-AYLA` on every phone.",
+                StarterCode = """
+                    string[] ids = ["z04-q012", "itm-0042", "npc-ayla"];
+
+                    foreach (string id in ids)
+                    {
+                        Console.WriteLine(id);
+                    }
+                    """,
+                ExpectedOutput = "Z04-Q012\nITM-0042\nNPC-AYLA",
+                MustContain = ["ToUpperInvariant()"],
+                MustNotContain = ["ToUpper()"],
+                Hint = "id.ToUpperInvariant() returns a new string in capitals, using rules that are the same everywhere.",
+                Solution = """
+                    string[] ids = ["z04-q012", "itm-0042", "npc-ayla"];
+
+                    foreach (string id in ids)
+                    {
+                        Console.WriteLine(id.ToUpperInvariant());
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.7.e2",
+                Tier = ExerciseTier.Core,
+                Title = "Prices for a German player",
+                Prompt = "Print the price with the `N2` format twice: once in Sharpen's own culture, and once for a German player, with `ToString(\"N2\", ...)` and `CultureInfo.GetCultureInfo(\"de-DE\")`. The program should print `Here: 2,499.50 gold` and `In Germany: 2.499,50 gold`.",
+                StarterCode = """
+                    using System.Globalization;
+
+                    double price = 2499.5;
+
+                    // Print the price for here and for Germany.
+                    """,
+                ExpectedOutput = "Here: 2,499.50 gold\nIn Germany: 2.499,50 gold",
+                MustContain = ["GetCultureInfo(\"de-DE\")", "ToString(\"N2\", "],
+                MustNotContain = ["2,499", "2.499"],
+                Hint = "{price:N2} uses the current culture. price.ToString(\"N2\", german) uses the one you pass.",
+                Solution = """
+                    using System.Globalization;
+
+                    double price = 2499.5;
+                    CultureInfo german = CultureInfo.GetCultureInfo("de-DE");
+
+                    Console.WriteLine($"Here: {price:N2} gold");
+                    Console.WriteLine($"In Germany: {price.ToString("N2", german)} gold");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.7.e3",
+                Tier = ExerciseTier.Core,
+                Title = "Name the loot",
+                Prompt = "Print each item's name in title case with `CultureInfo.CurrentCulture.TextInfo.ToTitleCase`. The program should print `Rusty Iron Sword`, `Cloak Of Embers` and `Potion Of Healing`.",
+                StarterCode = """
+                    using System.Globalization;
+
+                    string[] loot = ["rusty iron sword", "cloak of embers", "potion of healing"];
+
+                    foreach (string item in loot)
+                    {
+                        Console.WriteLine(item);
+                    }
+                    """,
+                ExpectedOutput = "Rusty Iron Sword\nCloak Of Embers\nPotion Of Healing",
+                MustContain = ["ToTitleCase("],
+                MustNotContain = ["\"Rusty", "\"Cloak", "\"Potion"],
+                Hint = "Keep the TextInfo in a variable before the loop: TextInfo text = CultureInfo.CurrentCulture.TextInfo; then print text.ToTitleCase(item).",
+                Solution = """
+                    using System.Globalization;
+
+                    string[] loot = ["rusty iron sword", "cloak of embers", "potion of healing"];
+                    TextInfo text = CultureInfo.CurrentCulture.TextInfo;
+
+                    foreach (string item in loot)
+                    {
+                        Console.WriteLine(text.ToTitleCase(item));
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.7.e4",
+                Tier = ExerciseTier.Core,
+                Title = "Commands for every player",
+                Prompt = "This check upper-cases each command with the player's culture, which is Turkish here, so `quit` and `Quit` never match. Make it culture-proof with `ToUpperInvariant()`, so the program prints `quit: True`, `Quit: True` and `QUIT: True`.",
+                StarterCode = """
+                    using System.Globalization;
+
+                    CultureInfo turkish = CultureInfo.GetCultureInfo("tr-TR");
+                    string[] typed = ["quit", "Quit", "QUIT"];
+
+                    foreach (string command in typed)
+                    {
+                        bool quits = command.ToUpper(turkish) == "QUIT";
+                        Console.WriteLine($"{command}: {quits}");
+                    }
+                    """,
+                ExpectedOutput = "quit: True\nQuit: True\nQUIT: True",
+                MustContain = ["ToUpperInvariant()"],
+                Hint = "Commands are text for the program. Their capitals should follow the same rules on every phone, whatever its language.",
+                Solution = """
+                    string[] typed = ["quit", "Quit", "QUIT"];
+
+                    foreach (string command in typed)
+                    {
+                        bool quits = command.ToUpperInvariant() == "QUIT";
+                        Console.WriteLine($"{command}: {quits}");
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.7.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "One number, two phones",
+                Prompt = "A player types `1,5`. Read it with `double.Parse` twice, once with `CultureInfo.GetCultureInfo(\"en-US\")` and once with `CultureInfo.GetCultureInfo(\"de-DE\")`, and print what each phone sees: `US phone reads 15` and `German phone reads 1.5`.",
+                StarterCode = """
+                    using System.Globalization;
+
+                    string typed = "1,5";
+
+                    // Read it with US rules and with German rules.
+                    """,
+                ExpectedOutput = "US phone reads 15\nGerman phone reads 1.5",
+                MustContain = ["GetCultureInfo(\"en-US\")", "GetCultureInfo(\"de-DE\")", "double.Parse("],
+                MustNotContain = ["reads 15", "reads 1.5"],
+                Hint = "double.Parse(typed, culture) reads the text with that culture's marks. US rules treat the comma as a thousands separator; German rules treat it as the decimal point.",
+                Solution = """
+                    using System.Globalization;
+
+                    string typed = "1,5";
+
+                    double us = double.Parse(typed, CultureInfo.GetCultureInfo("en-US"));
+                    double german = double.Parse(typed, CultureInfo.GetCultureInfo("de-DE"));
+
+                    Console.WriteLine($"US phone reads {us}");
+                    Console.WriteLine($"German phone reads {german}");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.7.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "Sorted for people, sorted for machines",
+                Prompt = "Sort two copies of the names: one with `StringComparer.CurrentCulture`, the order a reader expects, and one with `StringComparer.Ordinal`, char code order. The program should print `For people: aldo, elin, Émile, Zora` and `For machines: Zora, aldo, elin, Émile`.",
+                StarterCode = """
+                    string[] names = ["Zora", "elin", "Émile", "aldo"];
+
+                    // Sort a copy for people and a copy for machines, then print both.
+                    """,
+                ExpectedOutput = "For people: aldo, elin, Émile, Zora\nFor machines: Zora, aldo, elin, Émile",
+                MustContain = ["StringComparer.CurrentCulture", "StringComparer.Ordinal"],
+                MustNotContain = ["aldo, elin", "Zora, aldo"],
+                Hint = "[.. names] makes a copy (lesson 1.11.8). Array.Sort(copy, StringComparer.CurrentCulture) sorts it in place. É has a much bigger code than any plain letter.",
+                Solution = """
+                    string[] names = ["Zora", "elin", "Émile", "aldo"];
+
+                    string[] forPeople = [.. names];
+                    Array.Sort(forPeople, StringComparer.CurrentCulture);
+
+                    string[] forMachines = [.. names];
+                    Array.Sort(forMachines, StringComparer.Ordinal);
+
+                    Console.WriteLine($"For people: {string.Join(", ", forPeople)}");
+                    Console.WriteLine($"For machines: {string.Join(", ", forMachines)}");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.7.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "A save line for every phone",
+                Prompt = """
+                    The save line is built with the phone's culture, so on a German phone it says `gold=1234,5;speed=3,75`, and the game can't read its own save. Build it with `CultureInfo.InvariantCulture` instead, and drop the phone's culture. Then load it back: split it at `;` and `=`, and parse both numbers with the invariant culture. The program should print:
+
+                    ```
+                    gold=1234.5;speed=3.75
+                    Loaded 1234.5 gold and speed 3.75
+                    ```
+                    """,
+                StarterCode = """
+                    using System.Globalization;
+
+                    double gold = 1234.5;
+                    double speed = 3.75;
+
+                    // Pretend the player's phone is set to German.
+                    CultureInfo phone = CultureInfo.GetCultureInfo("de-DE");
+
+                    string line = string.Create(phone, $"gold={gold};speed={speed}");
+                    Console.WriteLine(line);
+
+                    // Load the line back and print the two numbers.
+                    """,
+                ExpectedOutput = "gold=1234.5;speed=3.75\nLoaded 1234.5 gold and speed 3.75",
+                MustContain = ["CultureInfo.InvariantCulture", "double.Parse("],
+                MustNotContain = ["\"gold=1234", "Loaded 1234"],
+                Hint = "line.Split(';') gives the two fields, and fields[0].Split('=')[1] is the gold's text. Parse it with double.Parse(text, CultureInfo.InvariantCulture).",
+                Solution = """
+                    using System.Globalization;
+
+                    double gold = 1234.5;
+                    double speed = 3.75;
+
+                    string line = string.Create(CultureInfo.InvariantCulture, $"gold={gold};speed={speed}");
+                    Console.WriteLine(line);
+
+                    string[] fields = line.Split(';');
+                    double loadedGold = double.Parse(fields[0].Split('=')[1], CultureInfo.InvariantCulture);
+                    double loadedSpeed = double.Parse(fields[1].Split('=')[1], CultureInfo.InvariantCulture);
+                    Console.WriteLine($"Loaded {loadedGold} gold and speed {loadedSpeed}");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.7.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "The name plate",
+                Prompt = """
+                    Players type their hero's name any old way. Make two versions of it:
+
+                    - a **display name**, for people: the words with single spaces between them, lower-cased with `ToLower()` and then put in title case with `ToTitleCase`.
+                    - a **save id**, for the program: the same words joined with `_` and lower-cased with `ToLowerInvariant()`.
+
+                    Split the name with `StringSplitOptions.RemoveEmptyEntries` to get rid of the extra spaces. For the input `  sIR   wREN of ASHFORD `, the program should print:
+
+                    ```
+                    Hero's name?
+                    Display: Sir Wren Of Ashford
+                    Save id: sir_wren_of_ashford
+                    ```
+                    """,
+                StarterCode = """
+                    using System.Globalization;
+
+                    Console.WriteLine("Hero's name?");
+                    string typed = Console.ReadLine() ?? "";
+
+                    // Make the display name and the save id, then print them.
+                    """,
+                Input = ["  sIR   wREN of ASHFORD "],
+                ExpectedOutput = "Hero's name?\nDisplay: Sir Wren Of Ashford\nSave id: sir_wren_of_ashford",
+                MustContain = ["ToTitleCase(", "ToLowerInvariant()", "RemoveEmptyEntries"],
+                MustNotContain = ["Wren", "wren"],
+                Hint = "typed.Split(' ', StringSplitOptions.RemoveEmptyEntries) gives the four words. string.Join(' ', words) tidies the spaces for the display name, and string.Join('_', words) starts the save id.",
+                Solution = """
+                    using System.Globalization;
+
+                    Console.WriteLine("Hero's name?");
+                    string typed = Console.ReadLine() ?? "";
+
+                    string[] words = typed.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    string tidy = string.Join(' ', words);
+
+                    string display = CultureInfo.CurrentCulture.TextInfo.ToTitleCase(tidy.ToLower());
+                    string saveId = string.Join('_', words).ToLowerInvariant();
+
+                    Console.WriteLine($"Display: {display}");
+                    Console.WriteLine($"Save id: {saveId}");
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "1.12.7.d1",
+                Prompt = "The game saved the walking speed with a dot. This should print `Walk speed: 3.75`, but on a German phone it prints `Walk speed: 375`, with no error.",
+                BrokenCode = """
+                    using System.Globalization;
+
+                    // The game wrote this line itself, with a dot.
+                    string saved = "walkSpeed=3.75";
+                    // Pretend the player's phone is set to German.
+                    CultureInfo phone = CultureInfo.GetCultureInfo("de-DE");
+
+                    double speed = double.Parse(saved.Split('=')[1], phone);
+                    Console.WriteLine($"Walk speed: {speed}");
+                    """,
+                ExpectedOutput = "Walk speed: 3.75",
+                Hint = "The program wrote this text for itself, so it should read it with a culture that never changes, not the phone's.",
+                Solution = """
+                    using System.Globalization;
+
+                    // The game wrote this line itself, with a dot.
+                    string saved = "walkSpeed=3.75";
+
+                    double speed = double.Parse(saved.Split('=')[1], CultureInfo.InvariantCulture);
+                    Console.WriteLine($"Walk speed: {speed}");
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.12.7.d2",
+                Prompt = "Should print `12.5`. The compiler says **CS0103**: The name 'CultureInfo' does not exist in the current context.",
+                BrokenCode = """
+                    double weight = 12.5;
+                    Console.WriteLine(weight.ToString(CultureInfo.InvariantCulture));
+                    """,
+                ExpectedOutput = "12.5",
+                Hint = "CultureInfo lives in a namespace that isn't one of the implicit usings.",
+                Solution = """
+                    using System.Globalization;
+
+                    double weight = 12.5;
+                    Console.WriteLine(weight.ToString(CultureInfo.InvariantCulture));
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.12.7.d3",
+                Prompt = "Should print `Helm Of The Owl`. It prints `HELM OF THE OWL`, unchanged.",
+                BrokenCode = """
+                    using System.Globalization;
+
+                    string item = "HELM OF THE OWL";
+                    TextInfo text = CultureInfo.CurrentCulture.TextInfo;
+                    Console.WriteLine(text.ToTitleCase(item));
+                    """,
+                ExpectedOutput = "Helm Of The Owl",
+                Hint = "ToTitleCase leaves words that are all capitals alone, in case they're abbreviations. Give it the name in small letters.",
+                Solution = """
+                    using System.Globalization;
+
+                    string item = "HELM OF THE OWL";
+                    TextInfo text = CultureInfo.CurrentCulture.TextInfo;
+                    Console.WriteLine(text.ToTitleCase(item.ToLower()));
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "What is the invariant culture for?",
+                null,
+                ["Text a program writes for itself, like save files, which must read the same everywhere", "Text shown to the player", "Making text upper case", "Phones with no language set"],
+                0,
+                "Its rules belong to no country and never change, so data written with it always reads back the same."),
+            new QuizQuestion(
+                "On a phone set to Turkish, why isn't `\"quit\".ToUpper()` equal to `\"QUIT\"`?",
+                null,
+                ["Turkish turns i into a dotted capital İ", "ToUpper doesn't work on Turkish phones", "Turkish has no capital letters", "It is equal; culture never affects case"],
+                0,
+                "Use ToUpperInvariant, or compare with OrdinalIgnoreCase, for text the program decides things with."),
+            new QuizQuestion(
+                "What does `1234.5.ToString(\"N2\", CultureInfo.GetCultureInfo(\"de-DE\"))` give?",
+                null,
+                ["1.234,50", "1,234.50", "1234,5", "1.234.50"],
+                0,
+                "German writes a dot between the thousands and a comma before the decimals."),
+            new QuizQuestion(
+                "Which using does `CultureInfo` need?",
+                null,
+                ["using System.Globalization;", "using System.Text;", "using System.Culture;", "None: it's an implicit using"],
+                0,
+                "Without it, the compiler reports CS0103."),
+            new QuizQuestion(
+                "What is `CultureInfo.CurrentCulture.TextInfo.ToTitleCase(\"SWORD of light\")`?",
+                null,
+                ["SWORD Of Light", "Sword Of Light", "Sword of Light", "SWORD OF LIGHT"],
+                0,
+                "Words already in capitals are left alone. Lower-case first to get Sword Of Light."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("1.12.7.c1", "What is a culture?", "A CultureInfo: one language and place's rules for numbers, dates, sorting and casing. It needs using System.Globalization;."),
+            new RecapCard("1.12.7.c2", "Current culture or invariant culture?", "Current for text people read. Invariant for text the program writes and reads itself, such as save files and ids."),
+            new RecapCard("1.12.7.c3", "Why use ToUpperInvariant for ids and commands?", "ToUpper follows the phone's culture, and in Turkish i becomes İ. ToUpperInvariant gives the same result everywhere."),
+            new RecapCard("1.12.7.c4", "What does ToTitleCase do?", "Gives every word a capital first letter, but leaves words already in capitals alone. Lower-case the text first."),
+        ],
+    };
+
+    private static LessonContent BuildingWithStringBuilder() => new()
+    {
+        LessonId = "1.12.8",
+        Concept = """
+            Lesson 1.12.1 showed that a string can never change. That's safe, but it makes building a long text expensive: every `+=` makes a brand-new string and copies everything so far into it. A **StringBuilder** is text you're allowed to change. You add to it piece by piece, and when it's finished, you turn it into an ordinary string once.
+
+            Think of a stonemason who carves a whole new tablet every time a word is added, and a scribe with a notebook. The scribe keeps writing on the same pages, adding and crossing out as she goes, and only at the end copies the finished text onto one clean scroll. The tablet is a string; the notebook is a StringBuilder.
+
+            **Making one.** StringBuilder lives in `System.Text`, which isn't an implicit using:
+
+            ```
+            using System.Text;
+
+            StringBuilder log = new StringBuilder();
+            ```
+
+            `new` makes a new object (lesson 2.1.3 explains it properly); you've already used it in `new string(...)` and `new DateTime(...)`. `new StringBuilder("Round 1")` starts with some text in it.
+
+            **Adding:**
+
+            - `Append(x)` adds anything to the end: text, a char, a number or a bool. Numbers are written just as interpolation writes them.
+            - `Append('-', 20)` adds one char 20 times.
+            - `AppendLine(text)` adds the text and then a line break; `AppendLine()` on its own adds just the line break.
+            - `Append($"...")` takes an interpolated string.
+
+            **Chaining.** `Append` and `AppendLine` hand back the builder itself, so calls can follow one another: `log.Append("Wolf").Append(": ").Append(42);`.
+
+            **Changing.** Unlike a string, a builder can change in the middle:
+
+            - `log[0] = 'A'` changes one char.
+            - `Insert(index, text)`, `Remove(index, count)` and `Replace(old, new)` work like the string methods of lessons 1.12.2 and 1.12.3, but they change the builder itself.
+            - `Length` is how many chars it holds, and you can set it: `log.Length = 0`, or `log.Clear()`, empties it, and a smaller number cuts the end off.
+
+            **Finishing.** `log.ToString()` makes the finished string. `Console.WriteLine(log)` calls `ToString` for you.
+
+            **When to use one:** building text in a loop, or from many pieces when you don't know how many in advance, such as a combat log, a map or a report. For a few pieces in one expression, `+` and `$"..."` are clearer and just as quick (lesson 1.12.10 explains why). For an array of strings, `string.Join` does the job in one line.
+
+            **Shared like an array.** After `var copy = log;`, both names refer to the same builder, so an `Append` through one shows through the other (lesson 1.11.9). A string can't surprise you like that; a builder can.
+
+            **Common errors:**
+
+            - **CS0246**: The type or namespace name 'StringBuilder' could not be found (are you missing a using directive or an assembly reference?). Add `using System.Text;`.
+            - **CS0029**: Cannot implicitly convert type 'System.Text.StringBuilder' to 'string', from `string text = log;`. Call `log.ToString()`.
+            - Reusing one builder in a loop without `Clear()`, so each line still holds the last one's text.
+            - An extra blank line at the end, from `AppendLine` on the last line followed by `Console.WriteLine`.
+            """,
+        UnderTheHood = """
+            **Spare room.** A StringBuilder keeps its chars in a block of memory with room to spare. The room it has is its **Capacity**: 16 chars for a new, empty builder. Appending copies the new chars into the spare room, and nothing that's already there moves.
+
+            **Growing.** When the room runs out, the builder adds another block, about as big as everything it holds so far (up to a limit), and links it to the old ones. The chars already written stay where they are, so growing never copies the text so far. That's the whole trick.
+
+            **ToString** makes one string of exactly the right length and copies each block into it, once. The builder carries on afterwards: appending more doesn't change the string you already got, because strings never change.
+
+            **The sums.** Build a 1,000-line log, 20 chars a line, with `+=`, and the passes copy 20 chars, then 40, then 60, and so on: about 10 million chars in all. A builder copies each char in once, and out once at `ToString`: 40,000.
+
+            **Interpolation without the extra string.** `log.Append($"{name} hits for {damage}")` doesn't build a string and then copy it in. Since C# 10, the compiler writes each piece straight into the builder.
+
+            **Numbers.** `Append(42)` writes the number with the current culture's rules (lesson 1.12.7), exactly as `$"{42}"` would.
+
+            **Not a string.** A StringBuilder is a different type, so it can't go where a string is expected without `ToString()`. And like arrays, two builders holding the same text aren't `==`: for builders, `==` asks whether they're the same object.
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "Building a combat log",
+                """
+                using System.Text;
+
+                StringBuilder log = new StringBuilder();
+                log.AppendLine("Your axe bites under the shield - 34 damage - his stance breaks.");
+                log.AppendLine("The bandit staggers back - 12 damage.");
+                log.Append("Round ").Append(3).Append(": ");
+                log.Append("he drops his sword.");
+
+                Console.WriteLine(log.ToString());
+                """,
+                """
+                One builder collects the whole log, and one `ToString` turns it into a string at the end.
+
+                - Each `AppendLine` adds a line and a line break.
+                - `Append("Round ").Append(3).Append(": ")` chains three calls on one builder. The number 3 is written as text, just as interpolation would write it.
+                - The last `Append` finishes the third line without a line break, so `WriteLine` doesn't leave a blank line at the end.
+
+                The log prints as three lines. Change the last `Append` to `AppendLine` and look at the bottom of the output: there's now an empty line.
+                """),
+            new WorkedExample(
+                "A table built in a loop",
+                """
+                using System.Text;
+
+                string[] foes = ["Wolf", "Ghoul", "Bandit"];
+                int[] hp = [42, 60, 55];
+
+                var report = new StringBuilder();
+                report.Append("Foe".PadRight(8)).AppendLine("HP".PadLeft(3));
+                for (int i = 0; i < foes.Length; i++)
+                {
+                    report.Append(foes[i].PadRight(8)).AppendLine(hp[i].ToString().PadLeft(3));
+                }
+
+                Console.Write(report);
+                """,
+                """
+                Loops are where a builder earns its keep: each pass adds a row to the same builder.
+
+                - Names are padded to 8 chars, and the hit points to 3 (lesson 1.12.5), so the columns line up.
+                - `var` (lesson 1.3.9) saves writing `StringBuilder` twice.
+                - `Console.Write(report)` prints the whole table at once. The last row already ends with a line break, so `Write` is enough.
+
+                ```
+                Foe      HP
+                Wolf     42
+                Ghoul    60
+                Bandit   55
+                ```
+
+                Add a fourth foe to both arrays: the loop doesn't change at all.
+                """),
+            new WorkedExample(
+                "Changing text in place",
+                """
+                using System.Text;
+
+                var title = new StringBuilder("ember knight");
+                title[0] = 'E';
+                title[6] = 'K';
+                title.Insert(0, "Sir ");
+                title.Replace("Knight", "Warden");
+                title.Append(" of Ashford");
+
+                Console.WriteLine(title);
+                Console.WriteLine($"{title.Length} chars");
+                """,
+                """
+                Everything here changes the one builder. No new strings are made until `WriteLine` calls `ToString`.
+
+                1. `title[0] = 'E'` and `title[6] = 'K'` change single chars, which a string would never allow (CS0200): `Ember Knight`.
+                2. `Insert(0, "Sir ")` adds at the front: `Sir Ember Knight`.
+                3. `Replace` swaps a word: `Sir Ember Warden`.
+                4. `Append` adds to the end: `Sir Ember Warden of Ashford`, which is `27 chars` long.
+
+                Try `title.Length = 9;` before the first `WriteLine`: everything after `Sir Ember` is cut off.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                using System.Text;
+
+                var sb = new StringBuilder("Ash");
+                sb.Append("en").Append(' ').Append(3);
+                Console.WriteLine(sb);
+                """,
+                "What does this print?",
+                ["Ashen 3", "Ash", "Ashen3", "Nothing: Append can't take a number"],
+                0,
+                "Each Append adds to the same builder: \"en\", a space, then the number 3 as text."),
+            new PredictQuestion(
+                """
+                using System.Text;
+
+                var a = new StringBuilder("Wolf");
+                var b = a;
+                b.Append("hound");
+                Console.WriteLine(a);
+                """,
+                "What does this print?",
+                ["Wolfhound", "Wolf", "hound", "Nothing: a and b can't share a builder"],
+                0,
+                "a and b refer to one builder, and a builder can change, so the Append through b shows through a."),
+            new PredictQuestion(
+                """
+                using System.Text;
+
+                var sb = new StringBuilder("Bram");
+                sb.Insert(0, "Sir ");
+                sb.Length = 3;
+                Console.WriteLine(sb);
+                """,
+                "What does this print?",
+                ["Sir", "Bra", "Sir Bram", "Nothing: Length can't be set"],
+                0,
+                "After the Insert it holds \"Sir Bram\". Setting Length to 3 keeps only the first 3 chars."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "1.12.8.e1",
+                Tier = ExerciseTier.Core,
+                Title = "Your first builder",
+                Prompt = "Build the line `Wren the Bold, level 7` in `line` using only `Append` calls (chain them if you like), then print `line`. Don't use `+` or interpolation.",
+                StarterCode = """
+                    using System.Text;
+
+                    string name = "Wren";
+                    string title = "the Bold";
+                    int level = 7;
+
+                    var line = new StringBuilder();
+                    // Append the pieces to line, then print it.
+                    """,
+                ExpectedOutput = "Wren the Bold, level 7",
+                MustContain = [".Append("],
+                MustNotContain = ["+", "$\""],
+                Hint = "line.Append(name).Append(' ').Append(title) starts it. Then append \", level \" and the level, and print line.",
+                Solution = """
+                    using System.Text;
+
+                    string name = "Wren";
+                    string title = "the Bold";
+                    int level = 7;
+
+                    var line = new StringBuilder();
+                    line.Append(name).Append(' ').Append(title).Append(", level ").Append(level);
+                    Console.WriteLine(line);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.8.e2",
+                Tier = ExerciseTier.Core,
+                Title = "The quest log",
+                Prompt = """
+                    Build the whole quest log in the builder with `AppendLine`, then print it with a single `Console.Write(log)`. Don't use `Console.WriteLine` at all. It should print:
+
+                    ```
+                    Quest log:
+                    - Find the lost lamb
+                    - Clear the old mill
+                    - Deliver the letter
+                    ```
+                    """,
+                StarterCode = """
+                    using System.Text;
+
+                    string[] quests = ["Find the lost lamb", "Clear the old mill", "Deliver the letter"];
+
+                    var log = new StringBuilder();
+                    // Add the heading and one "- " line per quest, then print the log once.
+                    """,
+                ExpectedOutput = "Quest log:\n- Find the lost lamb\n- Clear the old mill\n- Deliver the letter",
+                MustContain = ["AppendLine(", "Console.Write(log)"],
+                MustNotContain = ["Console.WriteLine"],
+                Hint = "AppendLine(\"Quest log:\") first. In a foreach, log.Append(\"- \").AppendLine(quest) adds each line.",
+                Solution = """
+                    using System.Text;
+
+                    string[] quests = ["Find the lost lamb", "Clear the old mill", "Deliver the letter"];
+
+                    var log = new StringBuilder();
+                    log.AppendLine("Quest log:");
+                    foreach (string quest in quests)
+                    {
+                        log.Append("- ").AppendLine(quest);
+                    }
+                    Console.Write(log);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.8.e3",
+                Tier = ExerciseTier.Core,
+                Title = "Mend the rune",
+                Prompt = "The rune `f1reb0lt` was carved with two digits where letters belong. A builder's chars can be changed, so set index 1 to `'i'` and index 5 to `'o'`, so the program prints `firebolt`.",
+                StarterCode = """
+                    using System.Text;
+
+                    var rune = new StringBuilder("f1reb0lt");
+                    // Change the 1 and the 0 into the letters they should be.
+                    Console.WriteLine(rune);
+                    """,
+                ExpectedOutput = "firebolt",
+                MustContain = ["[1] = 'i'", "[5] = 'o'"],
+                MustNotContain = ["\"firebolt\"", "Replace"],
+                Hint = "rune[1] = 'i'; works on a StringBuilder, even though it's CS0200 on a string.",
+                Solution = """
+                    using System.Text;
+
+                    var rune = new StringBuilder("f1reb0lt");
+                    rune[1] = 'i';
+                    rune[5] = 'o';
+                    Console.WriteLine(rune);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.8.e4",
+                Tier = ExerciseTier.Core,
+                Title = "The victory banner",
+                Prompt = "Put `*** ` at the start of the banner with `Insert(0, ...)` and ` ***` at the end with `Append`, so the program prints `*** Victory ***`.",
+                StarterCode = """
+                    using System.Text;
+
+                    var banner = new StringBuilder("Victory");
+                    // Add the stars at both ends.
+                    Console.WriteLine(banner);
+                    """,
+                ExpectedOutput = "*** Victory ***",
+                MustContain = ["Insert(0, ", ".Append("],
+                MustNotContain = ["\"*** Victory"],
+                Hint = "banner.Insert(0, \"*** \") changes the builder and hands it back, so you can chain .Append(\" ***\") straight after it.",
+                Solution = """
+                    using System.Text;
+
+                    var banner = new StringBuilder("Victory");
+                    banner.Insert(0, "*** ").Append(" ***");
+                    Console.WriteLine(banner);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.8.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "The countdown",
+                Prompt = "Build `5... 4... 3... 2... 1... Fight!` in a StringBuilder with a `for` loop counting down from 5, then print it. Don't use `+=`.",
+                StarterCode = """
+                    using System.Text;
+
+                    // Build the countdown with a loop and a StringBuilder, then print it.
+                    """,
+                ExpectedOutput = "5... 4... 3... 2... 1... Fight!",
+                MustContain = ["new StringBuilder", "for ("],
+                MustNotContain = ["+=", "\"5"],
+                Hint = "Each pass appends the number and then \"... \". After the loop, append \"Fight!\".",
+                Solution = """
+                    using System.Text;
+
+                    var countdown = new StringBuilder();
+                    for (int i = 5; i >= 1; i--)
+                    {
+                        countdown.Append(i).Append("... ");
+                    }
+                    countdown.Append("Fight!");
+                    Console.WriteLine(countdown);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.8.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "One comma too many",
+                Prompt = "The loop adds `, ` after every name, including the last, so the line ends with a stray comma. After the loop, cut the last 2 chars off with `Remove`, so the program prints `Party: Ayla, Bram, Cole`.",
+                StarterCode = """
+                    using System.Text;
+
+                    string[] party = ["Ayla", "Bram", "Cole"];
+
+                    var line = new StringBuilder("Party: ");
+                    foreach (string name in party)
+                    {
+                        line.Append(name).Append(", ");
+                    }
+                    // Cut the extra ", " off the end.
+                    Console.WriteLine(line);
+                    """,
+                ExpectedOutput = "Party: Ayla, Bram, Cole",
+                MustContain = [".Remove("],
+                MustNotContain = ["string.Join"],
+                Hint = "Remove(start, count) takes out count chars from start. The last 2 chars start at line.Length - 2.",
+                Solution = """
+                    using System.Text;
+
+                    string[] party = ["Ayla", "Bram", "Cole"];
+
+                    var line = new StringBuilder("Party: ");
+                    foreach (string name in party)
+                    {
+                        line.Append(name).Append(", ");
+                    }
+                    line.Remove(line.Length - 2, 2);
+                    Console.WriteLine(line);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.8.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "Bars from a builder",
+                Prompt = "Write `string Bar(int filled, int width)`, which builds a bar in a StringBuilder: `[`, then `filled` hashes with `Append('#', filled)`, then the rest of the width in dashes with `Append('-', ...)`, then `]`. The program should print `[######----]`, `[-----]` and `[###]`.",
+                StarterCode = """
+                    using System.Text;
+
+                    Console.WriteLine(Bar(6, 10));
+                    Console.WriteLine(Bar(0, 5));
+                    Console.WriteLine(Bar(3, 3));
+
+                    // Write Bar here.
+                    """,
+                ExpectedOutput = "[######----]\n[-----]\n[###]",
+                MustContain = ["string Bar(int filled, int width)", ".Append('#', ", ".Append('-', "],
+                Hint = "The dashes fill what the hashes don't: width - filled of them. Appending a char 0 times is fine. Return bar.ToString().",
+                Solution = """
+                    using System.Text;
+
+                    Console.WriteLine(Bar(6, 10));
+                    Console.WriteLine(Bar(0, 5));
+                    Console.WriteLine(Bar(3, 3));
+
+                    string Bar(int filled, int width)
+                    {
+                        var bar = new StringBuilder();
+                        bar.Append('[').Append('#', filled).Append('-', width - filled).Append(']');
+                        return bar.ToString();
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.8.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "The battle report",
+                Prompt = """
+                    Build the whole battle report in one StringBuilder, adding up each side's damage as you go, and print it with a single call. Make the dividers with `Append('-', 30)`. Don't call `Console.WriteLine` with text or an interpolated string: only with the builder. It should print:
+
+                    ```
+                    BATTLE REPORT
+                    ------------------------------
+                    1. Ayla slashes - 12 damage
+                    2. Ghoul claws - 7 damage
+                    3. Ayla stabs - 15 damage
+                    ------------------------------
+                    Ayla dealt 27, the ghoul dealt 7
+                    ```
+                    """,
+                StarterCode = """
+                    using System.Text;
+
+                    string[] attackers = ["Ayla", "Ghoul", "Ayla"];
+                    string[] verbs = ["slashes", "claws", "stabs"];
+                    int[] damage = [12, 7, 15];
+
+                    // Build the whole report in one StringBuilder, then print it once.
+                    """,
+                ExpectedOutput = "BATTLE REPORT\n------------------------------\n1. Ayla slashes - 12 damage\n2. Ghoul claws - 7 damage\n3. Ayla stabs - 15 damage\n------------------------------\nAyla dealt 27, the ghoul dealt 7",
+                MustContain = ["new StringBuilder", "AppendLine(", "Append('-', 30)"],
+                MustNotContain = ["Console.WriteLine(\"", "Console.WriteLine($", "Console.Write(\"", "Console.Write($"],
+                Hint = "After the heading, report.Append('-', 30).AppendLine() draws a divider. In the loop, AppendLine($\"{i + 1}. ...\") adds a row, and an if adds the damage to Ayla's total or the ghoul's.",
+                Solution = """
+                    using System.Text;
+
+                    string[] attackers = ["Ayla", "Ghoul", "Ayla"];
+                    string[] verbs = ["slashes", "claws", "stabs"];
+                    int[] damage = [12, 7, 15];
+
+                    var report = new StringBuilder();
+                    report.AppendLine("BATTLE REPORT");
+                    report.Append('-', 30).AppendLine();
+
+                    int byAyla = 0;
+                    int byGhoul = 0;
+                    for (int i = 0; i < attackers.Length; i++)
+                    {
+                        report.AppendLine($"{i + 1}. {attackers[i]} {verbs[i]} - {damage[i]} damage");
+                        if (attackers[i] == "Ayla")
+                        {
+                            byAyla += damage[i];
+                        }
+                        else
+                        {
+                            byGhoul += damage[i];
+                        }
+                    }
+
+                    report.Append('-', 30).AppendLine();
+                    report.Append($"Ayla dealt {byAyla}, the ghoul dealt {byGhoul}");
+                    Console.WriteLine(report);
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "1.12.8.d1",
+                Prompt = "Should print `The torch gutters.` The compiler says **CS0246**: The type or namespace name 'StringBuilder' could not be found (are you missing a using directive or an assembly reference?).",
+                BrokenCode = """
+                    var log = new StringBuilder();
+                    log.Append("The torch gutters.");
+                    Console.WriteLine(log);
+                    """,
+                ExpectedOutput = "The torch gutters.",
+                Hint = "StringBuilder lives in a namespace that isn't one of the implicit usings.",
+                Solution = """
+                    using System.Text;
+
+                    var log = new StringBuilder();
+                    log.Append("The torch gutters.");
+                    Console.WriteLine(log);
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.12.8.d2",
+                Prompt = "Should print `WOLF HOWLS`. The compiler says **CS0029**: Cannot implicitly convert type 'System.Text.StringBuilder' to 'string'.",
+                BrokenCode = """
+                    using System.Text;
+
+                    var log = new StringBuilder();
+                    log.Append("Wolf").Append(" howls");
+                    string text = log;
+                    Console.WriteLine(text.ToUpper());
+                    """,
+                ExpectedOutput = "WOLF HOWLS",
+                Hint = "A builder isn't a string. Ask it for the finished string.",
+                Solution = """
+                    using System.Text;
+
+                    var log = new StringBuilder();
+                    log.Append("Wolf").Append(" howls");
+                    string text = log.ToString();
+                    Console.WriteLine(text.ToUpper());
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.12.8.d3",
+                Prompt = "Should print `Ayla: 20 HP` and then `Bram: 15 HP`. The second line comes out as `Ayla: 20 HPBram: 15 HP`.",
+                BrokenCode = """
+                    using System.Text;
+
+                    string[] names = ["Ayla", "Bram"];
+                    int[] hp = [20, 15];
+
+                    var line = new StringBuilder();
+                    for (int i = 0; i < names.Length; i++)
+                    {
+                        line.Append(names[i]).Append(": ").Append(hp[i]).Append(" HP");
+                        Console.WriteLine(line);
+                    }
+                    """,
+                ExpectedOutput = "Ayla: 20 HP\nBram: 15 HP",
+                Hint = "The same builder is reused on every pass, and it still holds the last line. Empty it before building the next one.",
+                Solution = """
+                    using System.Text;
+
+                    string[] names = ["Ayla", "Bram"];
+                    int[] hp = [20, 15];
+
+                    var line = new StringBuilder();
+                    for (int i = 0; i < names.Length; i++)
+                    {
+                        line.Clear();
+                        line.Append(names[i]).Append(": ").Append(hp[i]).Append(" HP");
+                        Console.WriteLine(line);
+                    }
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "Why is a StringBuilder quicker than `+=` for building a long text in a loop?",
+                null,
+                ["It adds to its own spare room instead of copying all the text into a new string each time", "It compresses the text", "It skips the chars you don't print", "It isn't: += is always quicker"],
+                0,
+                "Each += copies everything so far. A builder copies each char in once, and out once at ToString."),
+            new QuizQuestion(
+                "Which using does StringBuilder need?",
+                null,
+                ["using System.Text;", "using System.Globalization;", "using System.Strings;", "None: it's an implicit using"],
+                0,
+                "Without it, the compiler reports CS0246."),
+            new QuizQuestion(
+                "What lets you write `sb.Append(\"a\").Append(\"b\")`?",
+                null,
+                ["Append hands back the builder itself", "Append returns a new string", "The compiler joins the calls into one", "Chaining only works on strings"],
+                0,
+                "Each call returns the same builder, so the next call carries on adding to it."),
+            new QuizQuestion(
+                "How do you get an ordinary string out of a StringBuilder?",
+                null,
+                ["Call ToString()", "Assign it to a string variable", "Use (string)sb", "Read its Length"],
+                0,
+                "string text = sb; is CS0029. sb.ToString() makes the finished string."),
+            new QuizQuestion(
+                "When is `+` the better choice?",
+                null,
+                ["A few pieces joined in one expression", "Thousands of lines in a loop", "Building a map row by row", "Never: always use a StringBuilder"],
+                0,
+                "For a handful of pieces, + and interpolation are clearer and just as quick."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("1.12.8.c1", "What is a StringBuilder?", "Text you can change: Append, Insert, Remove and Replace change it in place, and ToString() makes the finished string. It needs using System.Text;."),
+            new RecapCard("1.12.8.c2", "When should you use a StringBuilder?", "When building text in a loop or from many pieces. For a few pieces in one expression, + or $\"...\" is fine."),
+            new RecapCard("1.12.8.c3", "Why can Append calls be chained?", "Append and AppendLine hand back the builder itself, so log.Append(\"a\").Append(1) keeps adding to one builder."),
+            new RecapCard("1.12.8.c4", "How do you reuse a builder for a new line?", "Call Clear(), or set Length to 0. Otherwise it still holds the old text."),
+        ],
+    };
+
+    private static LessonContent CharMethods() => new()
+    {
+        LessonId = "1.12.9",
+        Concept = """
+            A string is a row of chars (lesson 1.3.7), and lots of text jobs come down to asking about one char at a time. Is this a letter? A digit? A space? A capital? The `char` type has a set of **static methods** that answer, called on `char` itself, like `string.IsNullOrEmpty`: `char.IsDigit(c)`.
+
+            Picture a gem appraiser at a market stall. Hand her one stone and she tells you what it is: ruby, glass or plain quartz. She can also cut it into a different shape for you. She only ever looks at one stone, so to sort a whole sack you hand them over one by one, in a loop.
+
+            **Questions,** each answered with a bool:
+
+            - `char.IsLetter(c)`: a letter from any alphabet, such as `a`, `Z`, `é` or `Ω`.
+            - `char.IsDigit(c)`: a decimal digit, from any writing system.
+            - `char.IsLetterOrDigit(c)`: either of those.
+            - `char.IsWhiteSpace(c)`: a space, a tab, a line break, or one of Unicode's rarer spaces.
+            - `char.IsUpper(c)` and `char.IsLower(c)`: a capital or a small letter.
+            - `char.IsPunctuation(c)`: `.`, `,`, `!`, `?`, `'`, `-` and their friends.
+            - `char.IsSymbol(c)`: `+`, `=`, `$`, `<` and the like.
+
+            **ASCII only.** `IsLetter` and `IsDigit` know every writing system, so `char.IsDigit('٣')`, the Arabic-Indic three, is true. When you only want `0` to `9`, or plain English letters, use `char.IsAsciiDigit(c)`, `char.IsAsciiLetter(c)` and `char.IsAsciiLetterOrDigit(c)`. `char.IsBetween(c, 'a', 'f')` checks a range of codes, both ends included.
+
+            **Changing case.** `char.ToUpper(c)` and `char.ToLower(c)` return a new char, and the char you passed in doesn't change, so keep the answer. Chars with no capital, such as digits and punctuation, come back as they were. Like the string versions, they follow the current culture; `char.ToUpperInvariant(c)` and `char.ToLowerInvariant(c)` don't (lesson 1.12.7).
+
+            **Digits as numbers.** The char `'7'` is code 55, not the number 7. The ASCII digits sit in order, `'0'` to `'9'` as codes 48 to 57, so `c - '0'` turns a digit char into its value: `'7' - '0'` is 7. Only do it after checking `char.IsAsciiDigit(c)`. `char.GetNumericValue(c)` works for any digit and gives a double, or -1 for a char that isn't a number.
+
+            **A string and a position.** Most of these methods also take a string and an index: `char.IsDigit(id, 2)` checks `id[2]`.
+
+            **Chars into strings.** A char and a string join with `+` into a string, so `char.ToUpper(name[0]) + name[1..]` capitalises a name. (Two chars on their own add up as numbers, as lesson 1.3.7 warned.)
+
+            **Common errors:**
+
+            - **CS1503**: Argument 1: cannot convert from 'string' to 'char', from `char.IsDigit("7")`, or from passing a range like `text[^1..]` where an index, `text[^1]`, belongs. Double quotes or a range make a string; single quotes or an index make a char.
+            - Adding a digit char as if it were its value: `total += c` adds 55 for `'7'`. Subtract `'0'` first.
+            - `char.ToUpper(c);` on its own line: the answer is thrown away.
+            - Accepting digits from other scripts with `IsDigit` and then using `c - '0'` on them, which gives nonsense. Check with `IsAsciiDigit`.
+            """,
+        UnderTheHood = """
+            **Every char has a category.** The Unicode standard puts every character in a **category**: upper-case letter, lower-case letter, decimal digit, space separator, dash punctuation, maths symbol and about two dozen more. `char.GetUnicodeCategory(c)` tells you which. `IsLetter` checks for any of the letter categories, `IsDigit` for the decimal digit one, `IsPunctuation` for the punctuation ones, and so on.
+
+            **Built in, not cultural.** The category table is built into .NET, so these questions give the same answers on every phone, whatever its language. Only the case-changing methods consult the culture.
+
+            **Fast for ASCII.** Most game text is ASCII, so for codes below 128 the answers come from a small table, and the ASCII-only methods are a single range check.
+
+            **IsDigit and IsNumber.** `IsDigit` means decimal digits, which exist in many scripts. `char.IsNumber` is wider still: it also says yes to chars like `½`, `²` and Roman numerals. For game input, you almost always want `IsAsciiDigit`.
+
+            **Why c - '0' works.** C# turns both chars into ints and subtracts the codes: `'7' - '0'` is 55 − 48, which is 7, an int. Going back works the same way: `(char)('0' + 7)` is `'7'`.
+
+            **One char isn't always one character.** A char holds 16 bits, so characters beyond U+FFFF, including most emoji, are stored as two chars, a surrogate pair (lesson 1.3.7), and lesson 1.12.11 shows how to work with them. Ask `IsLetter` about half of a pair and the answer is false. `char.IsSurrogate(c)` spots them.
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "What kind of char is it?",
+                """
+                string sample = "Ash 7!";
+
+                foreach (char c in sample)
+                {
+                    string kind = char.IsUpper(c) ? "a capital"
+                        : char.IsLower(c) ? "a small letter"
+                        : char.IsDigit(c) ? "a digit"
+                        : char.IsWhiteSpace(c) ? "whitespace"
+                        : char.IsPunctuation(c) ? "punctuation"
+                        : "something else";
+                    Console.WriteLine($"'{c}' is {kind}");
+                }
+                """,
+                """
+                The loop hands each char to a chain of questions, and the first `true` decides. Each `?:` (lesson 1.7.4) tries the next question only when the one before it said no.
+
+                It prints `'A' is a capital`, `'s' is a small letter`, `'h' is a small letter`, `' ' is whitespace`, `'7' is a digit` and `'!' is punctuation`.
+
+                Add a `+` to the sample: none of the questions match it, so it's `something else`. Add `char.IsSymbol(c) ? "a symbol"` to the chain and try again.
+                """),
+            new WorkedExample(
+                "Checking a hero's name",
+                """
+                string[] names = ["Ayla", "bram", "Cole7", "Isolde Vane"];
+
+                foreach (string name in names)
+                {
+                    Console.WriteLine($"{name}: {Check(name)}");
+                }
+
+                string Check(string name)
+                {
+                    if (!char.IsUpper(name[0]))
+                    {
+                        return "must start with a capital";
+                    }
+                    foreach (char c in name)
+                    {
+                        if (!char.IsLetter(c) && c != ' ')
+                        {
+                            return $"'{c}' isn't allowed";
+                        }
+                    }
+                    return "ok";
+                }
+                """,
+                """
+                `Check` returns at the first broken rule, a guard clause (lesson 1.7.8) for each.
+
+                - `Ayla: ok`.
+                - `bram: must start with a capital`: `char.IsUpper('b')` is false.
+                - `Cole7: '7' isn't allowed`: the loop finds a char that's neither a letter nor a space.
+                - `Isolde Vane: ok`: the space is allowed.
+
+                Try the name `Émile`: `IsUpper` and `IsLetter` both know É, so it's fine. Swap `char.IsLetter` for `char.IsAsciiLetter` and it isn't.
+                """),
+            new WorkedExample(
+                "Digits into numbers",
+                """
+                string id = "Z04-Q012";
+
+                int zone = (id[1] - '0') * 10 + (id[2] - '0');
+                Console.WriteLine($"Zone {zone}");
+
+                Console.WriteLine('7' - '0');
+                Console.WriteLine((int)'7');
+                Console.WriteLine(char.GetNumericValue('7'));
+                Console.WriteLine(char.GetNumericValue('x'));
+                """,
+                """
+                A digit char is a code, and subtracting `'0'` turns it into the digit's value.
+
+                - `id[1]` is `'0'` and `id[2]` is `'4'`, so the zone is 0 × 10 + 4: `Zone 4`.
+                - `'7' - '0'` is `7`, while `(int)'7'` shows the code itself: `55`.
+                - `GetNumericValue('7')` gives `7` too, as a double.
+                - `GetNumericValue('x')` gives `-1`: x isn't a number.
+
+                Change the id to `Z14-Q012` and the zone becomes 14.
+                """),
+            new WorkedExample(
+                "Capitals one char at a time",
+                """
+                string typed = "grey wolf pelt";
+                char[] letters = typed.ToCharArray();
+
+                bool startOfWord = true;
+                for (int i = 0; i < letters.Length; i++)
+                {
+                    if (startOfWord)
+                    {
+                        letters[i] = char.ToUpper(letters[i]);
+                    }
+                    startOfWord = char.IsWhiteSpace(letters[i]);
+                }
+
+                Console.WriteLine(new string(letters));
+                """,
+                """
+                `startOfWord` remembers whether the previous char was whitespace.
+
+                - It starts `true`, so the first letter becomes a capital.
+                - After each char, it becomes `true` only if that char was whitespace, so the char after a space is the next to get a capital.
+                - `char.ToUpper` returns the new char, and the code stores it back in the array (lesson 1.12.1).
+
+                It prints `Grey Wolf Pelt`. This is the idea behind `ToTitleCase` (lesson 1.12.7), minus its rule about words already in capitals.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                Console.WriteLine(char.IsLetter('7'));
+                """,
+                "What does this print?",
+                ["False", "True", "7", "Nothing: IsLetter only takes letters"],
+                0,
+                "'7' is a digit, not a letter. IsLetter takes any char and answers yes or no."),
+            new PredictQuestion(
+                """
+                Console.WriteLine('9' - '0' + 1);
+                """,
+                "What does this print?",
+                ["10", "91", "58", "9 - 0 + 1"],
+                0,
+                "'9' - '0' is the difference of their codes, 57 - 48, which is 9. Then 9 + 1 is 10."),
+            new PredictQuestion(
+                """
+                Console.WriteLine(char.ToUpper('a') + "sh");
+                """,
+                "What does this print?",
+                ["Ash", "ash", "65sh", "Nothing: you can't add a char and a string"],
+                0,
+                "ToUpper gives the char 'A', and a char joined to a string with + makes a string."),
+            new PredictQuestion(
+                """
+                char three = '٣';
+                Console.WriteLine(char.IsDigit(three) + " " + char.IsAsciiDigit(three));
+                """,
+                "U+0663 is ٣, the Arabic-Indic digit three. What does this print?",
+                ["True False", "False False", "True True", "False True"],
+                0,
+                "IsDigit knows the digits of every writing system. IsAsciiDigit only says yes to 0 to 9."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "1.12.9.e1",
+                Tier = ExerciseTier.Core,
+                Title = "Count the digits",
+                Prompt = "Count the digits in the note with `char.IsDigit`, so the program prints `Digits: 5`.",
+                StarterCode = """
+                    string note = "Room 12, chest 3, key 45";
+                    int digits = 0;
+
+                    // Count the digits in note.
+
+                    Console.WriteLine($"Digits: {digits}");
+                    """,
+                ExpectedOutput = "Digits: 5",
+                MustContain = ["char.IsDigit("],
+                MustNotContain = ["Digits: 5", "digits = 5"],
+                Hint = "foreach (char c in note), and add 1 to digits whenever char.IsDigit(c) is true.",
+                Solution = """
+                    string note = "Room 12, chest 3, key 45";
+                    int digits = 0;
+
+                    foreach (char c in note)
+                    {
+                        if (char.IsDigit(c))
+                        {
+                            digits++;
+                        }
+                    }
+
+                    Console.WriteLine($"Digits: {digits}");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.9.e2",
+                Tier = ExerciseTier.Core,
+                Title = "A capital first",
+                Prompt = "Rewrite `Capitalised` so it returns the word with its first char made a capital by `char.ToUpper(word[0])`, joined to the rest with `+`. The program should print `Wren`, `Ashford` and `Bram`.",
+                StarterCode = """
+                    Console.WriteLine(Capitalised("wren"));
+                    Console.WriteLine(Capitalised("ashford"));
+                    Console.WriteLine(Capitalised("Bram"));
+
+                    string Capitalised(string word) => word;
+                    """,
+                ExpectedOutput = "Wren\nAshford\nBram",
+                MustContain = ["char.ToUpper(word[0])"],
+                MustNotContain = ["[..1]", "ToUpper()"],
+                Hint = "word[1..] is everything after the first char. A char + a string makes a string.",
+                Solution = """
+                    Console.WriteLine(Capitalised("wren"));
+                    Console.WriteLine(Capitalised("ashford"));
+                    Console.WriteLine(Capitalised("Bram"));
+
+                    string Capitalised(string word) => char.ToUpper(word[0]) + word[1..];
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.9.e3",
+                Tier = ExerciseTier.Core,
+                Title = "Letters only",
+                Prompt = "The player's name arrived with junk in it. Keep only the letters, checked with `char.IsLetter`, so the program prints `[Ayla]`.",
+                StarterCode = """
+                    string typed = "  Ay!la_7 ";
+                    string clean = "";
+
+                    // Keep only the letters.
+
+                    Console.WriteLine($"[{clean}]");
+                    """,
+                ExpectedOutput = "[Ayla]",
+                MustContain = ["char.IsLetter("],
+                MustNotContain = ["Ayla"],
+                Hint = "Loop through typed. When char.IsLetter(c) is true, add it: clean += c; (for a few chars, += is fine).",
+                Solution = """
+                    string typed = "  Ay!la_7 ";
+                    string clean = "";
+
+                    foreach (char c in typed)
+                    {
+                        if (char.IsLetter(c))
+                        {
+                            clean += c;
+                        }
+                    }
+
+                    Console.WriteLine($"[{clean}]");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.9.e4",
+                Tier = ExerciseTier.Core,
+                Title = "Every vowel counts",
+                Prompt = "The count misses the capital `E` and `A`, because `\"aeiou\"` only holds small letters. Check `char.ToLower(c)` instead of `c`, so the program prints `Vowels: 6`.",
+                StarterCode = """
+                    string name = "Emberfall Awaits";
+                    int vowels = 0;
+
+                    foreach (char c in name)
+                    {
+                        if ("aeiou".Contains(c))
+                        {
+                            vowels++;
+                        }
+                    }
+                    Console.WriteLine($"Vowels: {vowels}");
+                    """,
+                ExpectedOutput = "Vowels: 6",
+                MustContain = ["char.ToLower(c)"],
+                MustNotContain = ["AEIOU", "ToLower()"],
+                Hint = "\"aeiou\".Contains(char.ToLower(c)) asks about the small-letter version of each char.",
+                Solution = """
+                    string name = "Emberfall Awaits";
+                    int vowels = 0;
+
+                    foreach (char c in name)
+                    {
+                        if ("aeiou".Contains(char.ToLower(c)))
+                        {
+                            vowels++;
+                        }
+                    }
+                    Console.WriteLine($"Vowels: {vowels}");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.9.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "Who's shouting?",
+                Prompt = "Write `bool IsShout(string line)`: a line is a shout when it has at least one letter and every letter in it is a capital. Use `char.IsLetter` and `char.IsUpper`. The program should print `RUN!: True`, `Run!: False`, `123!: False` and `WATCH OUT, WREN!: True`.",
+                StarterCode = """
+                    string[] lines = ["RUN!", "Run!", "123!", "WATCH OUT, WREN!"];
+
+                    foreach (string line in lines)
+                    {
+                        Console.WriteLine($"{line}: {IsShout(line)}");
+                    }
+
+                    // Write IsShout here.
+                    """,
+                ExpectedOutput = "RUN!: True\nRun!: False\n123!: False\nWATCH OUT, WREN!: True",
+                MustContain = ["bool IsShout(string line)", "char.IsLetter(", "char.IsUpper("],
+                MustNotContain = ["ToUpper"],
+                Hint = "Keep a bool hasLetter. For each letter: if it isn't upper case, return false straight away; otherwise set hasLetter. After the loop, return hasLetter, so 123! isn't a shout.",
+                Solution = """
+                    string[] lines = ["RUN!", "Run!", "123!", "WATCH OUT, WREN!"];
+
+                    foreach (string line in lines)
+                    {
+                        Console.WriteLine($"{line}: {IsShout(line)}");
+                    }
+
+                    bool IsShout(string line)
+                    {
+                        bool hasLetter = false;
+                        foreach (char c in line)
+                        {
+                            if (char.IsLetter(c))
+                            {
+                                if (!char.IsUpper(c))
+                                {
+                                    return false;
+                                }
+                                hasLetter = true;
+                            }
+                        }
+                        return hasLetter;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.9.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "Read the number",
+                Prompt = "Write `int Number(string text)`, which reads every ASCII digit in the text, in order, as one number, without `Parse`. Check each char with `char.IsAsciiDigit`, and turn it into its value with `c - '0'`. The program should print `105`, `7` and `12`.",
+                StarterCode = """
+                    Console.WriteLine(Number("Q105"));
+                    Console.WriteLine(Number("Z07"));
+                    Console.WriteLine(Number("lvl 12"));
+
+                    // Write Number here.
+                    """,
+                ExpectedOutput = "105\n7\n12",
+                MustContain = ["int Number(string text)", "char.IsAsciiDigit(", "- '0'"],
+                MustNotContain = ["Parse"],
+                Hint = "Start at 0. For each digit, value = value * 10 + (c - '0'). Reading 1, 0, 5 gives 1, then 10, then 105.",
+                Solution = """
+                    Console.WriteLine(Number("Q105"));
+                    Console.WriteLine(Number("Z07"));
+                    Console.WriteLine(Number("lvl 12"));
+
+                    int Number(string text)
+                    {
+                        int value = 0;
+                        foreach (char c in text)
+                        {
+                            if (char.IsAsciiDigit(c))
+                            {
+                                value = value * 10 + (c - '0');
+                            }
+                        }
+                        return value;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.9.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "Title case by hand",
+                Prompt = "Write `string TitleCase(string text)`, which gives the first char of every word a capital with `char.ToUpper`. A word starts at the beginning of the text and after every whitespace char (`char.IsWhiteSpace`). The program should print `The Grey Wolf Of Ashford` and `A  Lantern`, keeping both spaces.",
+                StarterCode = """
+                    Console.WriteLine(TitleCase("the grey wolf of ashford"));
+                    Console.WriteLine(TitleCase("a  lantern"));
+
+                    // Write TitleCase here.
+                    """,
+                ExpectedOutput = "The Grey Wolf Of Ashford\nA  Lantern",
+                MustContain = ["string TitleCase(string text)", "char.ToUpper(", "char.IsWhiteSpace("],
+                MustNotContain = ["ToTitleCase"],
+                Hint = "Copy the chars with ToCharArray(). Keep a bool that's true at the start and after whitespace; when it's true, store char.ToUpper of the char. Return new string(letters).",
+                Solution = """
+                    Console.WriteLine(TitleCase("the grey wolf of ashford"));
+                    Console.WriteLine(TitleCase("a  lantern"));
+
+                    string TitleCase(string text)
+                    {
+                        char[] letters = text.ToCharArray();
+                        bool startOfWord = true;
+                        for (int i = 0; i < letters.Length; i++)
+                        {
+                            if (startOfWord)
+                            {
+                                letters[i] = char.ToUpper(letters[i]);
+                            }
+                            startOfWord = char.IsWhiteSpace(letters[i]);
+                        }
+                        return new string(letters);
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.9.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "The name rules",
+                Prompt = """
+                    Write `string Check(string name)`, which returns `ok` or the first rule the name breaks, checked in this order:
+
+                    1. From 3 to 12 chars long: otherwise `too short` or `too long`.
+                    2. Starts with a capital letter: otherwise `must start with a capital`.
+                    3. Going through the chars from the left, each must be a letter, a space or an apostrophe: otherwise `'3' isn't allowed`, with the char that broke it.
+                    4. At the same time, never two spaces in a row: otherwise `two spaces in a row`.
+
+                    The program should print:
+
+                    ```
+                    Ayla: ok
+                    Al: too short
+                    Bartholomew Stone: too long
+                    bram: must start with a capital
+                    Cole 3: '3' isn't allowed
+                    Isolde  Vane: two spaces in a row
+                    Mara O'Dell: ok
+                    ```
+                    """,
+                StarterCode = """
+                    string[] names = ["Ayla", "Al", "Bartholomew Stone", "bram", "Cole 3", "Isolde  Vane", "Mara O'Dell"];
+
+                    foreach (string name in names)
+                    {
+                        Console.WriteLine($"{name}: {Check(name)}");
+                    }
+
+                    // Write Check here.
+                    """,
+                ExpectedOutput = "Ayla: ok\nAl: too short\nBartholomew Stone: too long\nbram: must start with a capital\nCole 3: '3' isn't allowed\nIsolde  Vane: two spaces in a row\nMara O'Dell: ok",
+                MustContain = ["string Check(string name)", "char.IsUpper(", "char.IsLetter("],
+                Hint = "Return as soon as a rule is broken. In a for loop over the indexes, check the char first; then, if it's a space and i > 0, check whether name[i - 1] is a space too. An apostrophe char is written '\\''.",
+                Solution = """
+                    string[] names = ["Ayla", "Al", "Bartholomew Stone", "bram", "Cole 3", "Isolde  Vane", "Mara O'Dell"];
+
+                    foreach (string name in names)
+                    {
+                        Console.WriteLine($"{name}: {Check(name)}");
+                    }
+
+                    string Check(string name)
+                    {
+                        if (name.Length < 3)
+                        {
+                            return "too short";
+                        }
+                        if (name.Length > 12)
+                        {
+                            return "too long";
+                        }
+                        if (!char.IsUpper(name[0]))
+                        {
+                            return "must start with a capital";
+                        }
+                        for (int i = 0; i < name.Length; i++)
+                        {
+                            char c = name[i];
+                            if (!char.IsLetter(c) && c != ' ' && c != '\'')
+                            {
+                                return $"'{c}' isn't allowed";
+                            }
+                            if (c == ' ' && i > 0 && name[i - 1] == ' ')
+                            {
+                                return "two spaces in a row";
+                            }
+                        }
+                        return "ok";
+                    }
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "1.12.9.d1",
+                Prompt = "Should print `Room number found: 7`. The compiler says **CS1503**: Argument 1: cannot convert from 'string' to 'char'.",
+                BrokenCode = """
+                    string room = "Room 7";
+
+                    if (char.IsDigit(room[^1..]))
+                    {
+                        Console.WriteLine($"Room number found: {room[^1]}");
+                    }
+                    """,
+                ExpectedOutput = "Room number found: 7",
+                Hint = "A range gives a string, even a one-char string. IsDigit wants a char, which an index gives.",
+                Solution = """
+                    string room = "Room 7";
+
+                    if (char.IsDigit(room[^1]))
+                    {
+                        Console.WriteLine($"Room number found: {room[^1]}");
+                    }
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.12.9.d2",
+                Prompt = "Three dice rolled 2, 4 and 6, saved as the text `246`. This should print `Total: 12`. It prints `Total: 156`.",
+                BrokenCode = """
+                    string rolls = "246";
+                    int total = 0;
+
+                    foreach (char c in rolls)
+                    {
+                        total += c;
+                    }
+                    Console.WriteLine($"Total: {total}");
+                    """,
+                ExpectedOutput = "Total: 12",
+                Hint = "156 is 50 + 52 + 54: the codes of the chars, not their values. What turns '2' into 2?",
+                Solution = """
+                    string rolls = "246";
+                    int total = 0;
+
+                    foreach (char c in rolls)
+                    {
+                        total += c - '0';
+                    }
+                    Console.WriteLine($"Total: {total}");
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.12.9.d3",
+                Prompt = "Should print `Wren`. It prints `wren`, with no error.",
+                BrokenCode = """
+                    char[] letters = "wren".ToCharArray();
+                    char.ToUpper(letters[0]);
+                    Console.WriteLine(new string(letters));
+                    """,
+                ExpectedOutput = "Wren",
+                Hint = "char.ToUpper returns a new char. Where does this code put it?",
+                Solution = """
+                    char[] letters = "wren".ToCharArray();
+                    letters[0] = char.ToUpper(letters[0]);
+                    Console.WriteLine(new string(letters));
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "What is `char.IsLetter('é')`?",
+                null,
+                ["True", "False", "'e'", "It throws, because é isn't ASCII"],
+                0,
+                "IsLetter knows the letters of every alphabet. char.IsAsciiLetter('é') would be false."),
+            new QuizQuestion(
+                "How do you turn the char `'7'` into the int 7?",
+                null,
+                ["'7' - '0'", "(int)'7'", "'7' + 0", "char.ToUpper('7')"],
+                0,
+                "(int)'7' is its code, 55. Subtracting the code of '0', 48, leaves 7."),
+            new QuizQuestion(
+                "What's the difference between `char.IsDigit` and `char.IsAsciiDigit`?",
+                null,
+                ["IsDigit accepts digits from every writing system; IsAsciiDigit only 0 to 9", "They're the same", "IsAsciiDigit also accepts letters", "IsDigit only works on strings"],
+                0,
+                "For game input that you'll turn into numbers, IsAsciiDigit is the safe one."),
+            new QuizQuestion(
+                "After `char c = 'a'; char.ToUpper(c);`, what is `c`?",
+                null,
+                ["'a'", "'A'", "65", "An empty char"],
+                0,
+                "ToUpper returns the capital and leaves c alone. Write c = char.ToUpper(c); to keep it."),
+            new QuizQuestion(
+                "What is `char.IsWhiteSpace('\\t')`?",
+                null,
+                ["True", "False", "4", "It doesn't compile"],
+                0,
+                "A tab is whitespace, like a space or a line break."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("1.12.9.c1", "How do you ask what kind of char c is?", "Static methods on char: char.IsLetter(c), IsDigit, IsWhiteSpace, IsUpper, IsLower, IsPunctuation. Each returns a bool."),
+            new RecapCard("1.12.9.c2", "How do you turn a digit char into its value?", "c - '0', after checking char.IsAsciiDigit(c). '7' - '0' is 7."),
+            new RecapCard("1.12.9.c3", "IsDigit or IsAsciiDigit?", "IsDigit accepts digits from every writing system. IsAsciiDigit only accepts 0 to 9, which is what c - '0' needs."),
+            new RecapCard("1.12.9.c4", "How do you make a char a capital?", "c = char.ToUpper(c); keeps the answer. char.ToUpperInvariant(c) ignores the culture."),
+        ],
+    };
+
+    private static LessonContent StringPerformance() => new()
+    {
+        LessonId = "1.12.10",
+        Concept = """
+            Most string code is fast enough without a second thought. A few habits, though, waste huge amounts of work once they're inside a loop that runs thousands of times, and a text game has plenty of those: logs, maps, tables, parsers. This lesson collects the habits worth having, so your code is quick by default.
+
+            Think of a copyist in a monastery who, every time a sentence is added to a chronicle, writes out the whole chronicle again on fresh parchment. After a hundred sentences, he's copied thousands. The fix isn't to write faster; it's to stop copying what's already written.
+
+            **1. Build in loops with a StringBuilder** (lesson 1.12.8), or with `string.Join` when you have an array. `text += line` copies all the text so far on every pass, so the work grows with the square of the length: twice the lines, four times the copying.
+
+            **2. One expression is fine.** `a + b + c` or `$"{name} hits for {damage}"` makes just one new string. Don't swap a clear one-liner for a StringBuilder; it only pays off across many separate steps.
+
+            **3. Compare without copies.** `a.ToLower() == b.ToLower()` makes two new strings to answer one yes-or-no question. `string.Equals(a, b, StringComparison.OrdinalIgnoreCase)` makes none (lesson 1.12.6).
+
+            **4. Use ordinal for program text.** Cultural comparisons follow a language's rules and are much slower. Commands, ids and keys don't need them.
+
+            **5. Search for a char when you mean a char.** `IndexOf(':')` is always ordinal and very quick; `IndexOf(":")` is a cultural search for a one-char string.
+
+            **6. Do the work once.** Splitting the same row, or lower-casing the same search word, inside a loop repeats work whose answer never changes. Do it before the loop and keep the answer.
+
+            **7. Repeat a char with new string.** `new string('=', 30)` makes the divider in one go, with no loop at all.
+
+            **Clarity first.** These habits cost nothing in readability, so use them everywhere. Beyond them, don't contort your code for speed until you've measured a real problem: unit 13.4 shows how to measure properly.
+
+            **Common errors:** slow code compiles and runs, so there's no error code to look up. The signs are a game that stutters while it builds text, or a program that runs so long Sharpen stops it: `The program ran for over 10 seconds.`
+            """,
+        UnderTheHood = """
+            **What a + chain compiles to.** The compiler turns `a + b + c + d` into a single call, `string.Concat(a, b, c, d)`, which adds up the lengths, makes one string of that size and copies each piece in. So a chain of `+` in one expression is one new string, however long the chain.
+
+            **What += in a loop does.** Each pass is its own expression, so each pass makes its own new string: the old text plus the new line. Building 1,000 lines of 20 chars copies 20 chars, then 40, then 60, and so on up to 20,000: about 10 million chars, for 20,000 chars of text. Ten times the lines means about a hundred times the copying.
+
+            **Interpolation is clever too.** Since C# 10, `$"..."` writes its pieces into a borrowed buffer and makes one string at the end. It doesn't need to turn each number into a string of its own first.
+
+            **Garbage.** Every string you stop using becomes garbage, and the garbage collector (lesson 1.11.9) has to find it and free its memory. A loop that makes thousands of throwaway strings makes the collector run more often, and in a game that can show up as a stutter. Unit 13.2 looks at this in depth.
+
+            **Why ordinal is faster.** An ordinal comparison compares numbers, many chars at a time. A cultural one asks ICU to apply a language's rules for accents, case and special characters. For text the player never sees, that's work for nothing.
+
+            **Literals are free.** The same literal written twice is one string object, created once (lesson 1.12.1), so `"north"` inside a loop costs nothing on each pass. It's strings made while the program runs that cost.
+
+            **Further on.** Spans (unit 13.3) can look at part of a string without copying it at all, and lesson 13.3.11 returns to string performance with them.
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "Counting the copies",
+                """
+                using System.Text;
+
+                string line = "The wolf circles.\n";
+                int lines = 1000;
+
+                long copiedByPlus = 0;
+                string text = "";
+                for (int i = 0; i < lines; i++)
+                {
+                    text += line;
+                    copiedByPlus += text.Length;
+                }
+
+                var builder = new StringBuilder();
+                for (int i = 0; i < lines; i++)
+                {
+                    builder.Append(line);
+                }
+                string built = builder.ToString();
+
+                Console.WriteLine($"Same text: {text == built}");
+                Console.WriteLine($"+= copied {copiedByPlus:N0} chars");
+                Console.WriteLine($"StringBuilder copied {built.Length * 2:N0} chars");
+                """,
+                """
+                Both loops build the same 18,000 chars. The program counts how much copying each one does.
+
+                - Each `+=` makes a new string as long as all the text so far, so it copies `text.Length` chars. Adding those up gives `9,009,000`.
+                - The builder copies each char in once, and `ToString` copies each one out once: `36,000`.
+
+                That's about 250 times the work, for the same text. Change `lines` to 2000: the builder's count doubles, but the `+=` count roughly quadruples.
+                """),
+            new WorkedExample(
+                "Join instead of a loop",
+                """
+                string[] loot = ["Wolf Pelt", "Rusty Dagger", "3 Copper", "Torn Map"];
+
+                string slow = "";
+                for (int i = 0; i < loot.Length; i++)
+                {
+                    if (i > 0)
+                    {
+                        slow += ", ";
+                    }
+                    slow += loot[i];
+                }
+
+                string quick = string.Join(", ", loot);
+
+                Console.WriteLine(slow);
+                Console.WriteLine(quick);
+                Console.WriteLine(slow == quick);
+                """,
+                """
+                Both make `Wolf Pelt, Rusty Dagger, 3 Copper, Torn Map`, and the last line prints `True`: it's the same text.
+
+                - The loop needs an `if` to keep the separator off the front, and it runs `+=` seven times for four items, each one after the first building a new, longer string.
+                - `string.Join` adds up the lengths first, makes one string, and copies each piece in once.
+
+                The Join is shorter, clearer and quicker. When the pieces are already in an array, it's the first thing to reach for.
+                """),
+            new WorkedExample(
+                "Questions without copies",
+                """
+                string[] lines = ["A wolf howls.", "The WOLF circles.", "Rain falls.", "wolves gather."];
+                string word = "wolf";
+
+                int found = 0;
+                foreach (string line in lines)
+                {
+                    if (line.Contains(word, StringComparison.OrdinalIgnoreCase))
+                    {
+                        found++;
+                    }
+                }
+                Console.WriteLine($"{found} lines mention a {word}");
+
+                string row = "Bram:Warrior:12";
+                int colon = row.IndexOf(':');
+                Console.WriteLine($"Name: {row[..colon]}");
+                """,
+                """
+                Two habits in one program.
+
+                - `Contains` with `OrdinalIgnoreCase` answers each question without making a string. The common alternative, `line.ToLower().Contains(word)`, makes a lower-case copy of every line just to throw it away. `wolves` doesn't contain `wolf`, so it prints `2 lines mention a wolf`.
+                - `IndexOf(':')` searches for a char, which is always an exact, ordinal search: `Name: Bram`.
+
+                Neither habit makes the code any harder to read, which is why they're worth having everywhere.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                string a = "Ash";
+                string b = "en";
+                string c = "vale";
+                string place = a + b + c;
+                """,
+                "How many new strings does the last line make?",
+                ["One", "Two", "Three", "None"],
+                0,
+                "The compiler turns the whole chain into one string.Concat call, which makes one string of the right length."),
+            new PredictQuestion(
+                """
+                string text = "";
+                int copied = 0;
+                for (int i = 0; i < 3; i++)
+                {
+                    text += "ab";
+                    copied += text.Length;
+                }
+                Console.WriteLine(copied);
+                """,
+                "Each += copies the whole new string. What does this print?",
+                ["12", "6", "8", "3"],
+                0,
+                "The three new strings are 2, 4 and 6 chars long: 2 + 4 + 6 is 12."),
+            new PredictQuestion(
+                """
+                string divider = new string('-', 4) + new string('=', 2);
+                Console.WriteLine(divider);
+                """,
+                "What does this print?",
+                ["----==", "-=-=-=", "--==", "4-2="],
+                0,
+                "new string(c, n) repeats the char n times, and + joins the two pieces."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "1.12.10.e1",
+                Tier = ExerciseTier.Core,
+                Title = "Waves without +=",
+                Prompt = "This builds the wave list with `+=`, copying everything so far on every pass. Build it in a StringBuilder with `AppendLine` instead, and print it with `Console.Write`. The output stays the same, and the code must not use `+=`.",
+                StarterCode = """
+                    using System.Text;
+
+                    string text = "";
+                    for (int wave = 1; wave <= 4; wave++)
+                    {
+                        text += $"Wave {wave}: {wave * 2} wolves\n";
+                    }
+                    Console.Write(text);
+                    """,
+                ExpectedOutput = "Wave 1: 2 wolves\nWave 2: 4 wolves\nWave 3: 6 wolves\nWave 4: 8 wolves",
+                MustContain = ["new StringBuilder", "AppendLine("],
+                MustNotContain = ["+="],
+                Hint = "var text = new StringBuilder(); then text.AppendLine($\"Wave {wave}: {wave * 2} wolves\"); inside the loop.",
+                Solution = """
+                    using System.Text;
+
+                    var text = new StringBuilder();
+                    for (int wave = 1; wave <= 4; wave++)
+                    {
+                        text.AppendLine($"Wave {wave}: {wave * 2} wolves");
+                    }
+                    Console.Write(text);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.10.e2",
+                Tier = ExerciseTier.Core,
+                Title = "Join the party",
+                Prompt = "Replace the whole loop with one `string.Join` call, so the program still prints `Ayla, Bram, Cole, Isolde` but with no loop and no `+=`.",
+                StarterCode = """
+                    string[] party = ["Ayla", "Bram", "Cole", "Isolde"];
+
+                    string line = "";
+                    for (int i = 0; i < party.Length; i++)
+                    {
+                        if (i > 0)
+                        {
+                            line += ", ";
+                        }
+                        line += party[i];
+                    }
+                    Console.WriteLine(line);
+                    """,
+                ExpectedOutput = "Ayla, Bram, Cole, Isolde",
+                MustContain = ["string.Join("],
+                MustNotContain = ["+=", "for (", "foreach"],
+                Hint = "string.Join(\", \", party) puts \", \" between the names and nothing at the ends.",
+                Solution = """
+                    string[] party = ["Ayla", "Bram", "Cole", "Isolde"];
+
+                    string line = string.Join(", ", party);
+                    Console.WriteLine(line);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.10.e3",
+                Tier = ExerciseTier.Core,
+                Title = "No copies to compare",
+                Prompt = "This works, but it makes a lower-case copy of the answer just to compare it. Compare with `string.Equals` and `StringComparison.OrdinalIgnoreCase` instead, without `ToLower` or `ToUpper`. The output stays the same.",
+                StarterCode = """
+                    Console.WriteLine("Rest or travel?");
+                    string answer = Console.ReadLine() ?? "";
+
+                    if (answer.ToLower() == "rest")
+                    {
+                        Console.WriteLine("You sleep until dawn.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("You take the north road.");
+                    }
+                    """,
+                Input = ["REST"],
+                ExpectedOutput = "Rest or travel?\nYou sleep until dawn.",
+                MustContain = ["StringComparison.OrdinalIgnoreCase"],
+                MustNotContain = ["ToLower", "ToUpper"],
+                Hint = "string.Equals(answer, \"rest\", StringComparison.OrdinalIgnoreCase) answers the same question with no new string.",
+                Solution = """
+                    Console.WriteLine("Rest or travel?");
+                    string answer = Console.ReadLine() ?? "";
+
+                    if (string.Equals(answer, "rest", StringComparison.OrdinalIgnoreCase))
+                    {
+                        Console.WriteLine("You sleep until dawn.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("You take the north road.");
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.10.e4",
+                Tier = ExerciseTier.Core,
+                Title = "A divider in one go",
+                Prompt = "The loop builds a divider of 30 `=` signs one `+=` at a time. Make it in one step with `new string('=', 30)` instead. The output stays the same.",
+                StarterCode = """
+                    string divider = "";
+                    for (int i = 0; i < 30; i++)
+                    {
+                        divider += "=";
+                    }
+                    Console.WriteLine(divider);
+                    Console.WriteLine("THE INN OF THE SLEEPING FOX");
+                    Console.WriteLine(divider);
+                    """,
+                ExpectedOutput = "==============================\nTHE INN OF THE SLEEPING FOX\n==============================",
+                MustContain = ["new string('=', 30)"],
+                MustNotContain = ["+=", "for ("],
+                Hint = "new string(c, n) makes a string of n copies of the char c.",
+                Solution = """
+                    string divider = new string('=', 30);
+                    Console.WriteLine(divider);
+                    Console.WriteLine("THE INN OF THE SLEEPING FOX");
+                    Console.WriteLine(divider);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.10.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "Count the copies",
+                Prompt = """
+                    Find out what `+=` really costs. The loop adds a 10-char line 50 times. After each `+=`, add the new text's length to `copied`, because that's how many chars that `+=` copied. Then print how many chars a StringBuilder would copy instead: each char once in and once out, so twice the final length. Use the `N0` format. The program should print:
+
+                    ```
+                    += copied 12,750 chars
+                    StringBuilder copied 1,000 chars
+                    ```
+                    """,
+                StarterCode = """
+                    string line = "Arrow hit.";
+                    int copied = 0;
+                    string text = "";
+
+                    for (int i = 0; i < 50; i++)
+                    {
+                        text += line;
+                        // Count what this += copied.
+                    }
+
+                    Console.WriteLine($"+= copied {copied:N0} chars");
+                    // Print what a StringBuilder would copy.
+                    """,
+                ExpectedOutput = "+= copied 12,750 chars\nStringBuilder copied 1,000 chars",
+                MustContain = ["copied += text.Length", "text.Length * 2"],
+                MustNotContain = ["12,750", "12750", "1,000", "1000"],
+                Hint = "Inside the loop, copied += text.Length;. After it, the final text is text.Length chars, and the builder copies each of them twice.",
+                Solution = """
+                    string line = "Arrow hit.";
+                    int copied = 0;
+                    string text = "";
+
+                    for (int i = 0; i < 50; i++)
+                    {
+                        text += line;
+                        copied += text.Length;
+                    }
+
+                    Console.WriteLine($"+= copied {copied:N0} chars");
+                    Console.WriteLine($"StringBuilder copied {text.Length * 2:N0} chars");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.10.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "A map built to size",
+                Prompt = """
+                    The map is 5 rows of 8 chars, each row ending in `'\n'`, so it needs exactly `rows * (columns + 1)` chars. Give the builder that much room from the start with `new StringBuilder(...)`, so it never has to grow. The last line proves it: the builder's `Capacity` should equal its `Length`. The program should print:
+
+                    ```
+                    ........
+                    ........
+                    ...@....
+                    ........
+                    ........
+                    Length 45, capacity 45
+                    ```
+                    """,
+                StarterCode = """
+                    using System.Text;
+
+                    int rows = 5;
+                    int columns = 8;
+                    var map = new StringBuilder();
+
+                    for (int row = 0; row < rows; row++)
+                    {
+                        for (int column = 0; column < columns; column++)
+                        {
+                            map.Append(row == 2 && column == 3 ? '@' : '.');
+                        }
+                        map.Append('\n');
+                    }
+
+                    Console.Write(map);
+                    Console.WriteLine($"Length {map.Length}, capacity {map.Capacity}");
+                    """,
+                ExpectedOutput = "........\n........\n...@....\n........\n........\nLength 45, capacity 45",
+                MustContain = ["new StringBuilder(rows * (columns + 1))"],
+                MustNotContain = ["45"],
+                Hint = "new StringBuilder(capacity) starts with room for that many chars. Work the number out from rows and columns rather than typing it.",
+                Solution = """
+                    using System.Text;
+
+                    int rows = 5;
+                    int columns = 8;
+                    var map = new StringBuilder(rows * (columns + 1));
+
+                    for (int row = 0; row < rows; row++)
+                    {
+                        for (int column = 0; column < columns; column++)
+                        {
+                            map.Append(row == 2 && column == 3 ? '@' : '.');
+                        }
+                        map.Append('\n');
+                    }
+
+                    Console.Write(map);
+                    Console.WriteLine($"Length {map.Length}, capacity {map.Capacity}");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.10.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "Split once",
+                Prompt = "The loop splits the same row three times, once per pass, though the answer never changes. Split it once, into `string[] fields`, before the loop, and use `fields[i]` inside. The output stays the same.",
+                StarterCode = """
+                    string row = "Grey Wolf,Beast,40";
+                    string[] labels = ["Name", "Family", "HP"];
+
+                    for (int i = 0; i < labels.Length; i++)
+                    {
+                        Console.WriteLine($"{labels[i]}: {row.Split(',')[i]}");
+                    }
+                    """,
+                ExpectedOutput = "Name: Grey Wolf\nFamily: Beast\nHP: 40",
+                MustContain = ["string[] fields = row.Split(',');", "fields[i]"],
+                MustNotContain = ["Split(',')["],
+                Hint = "Move the Split above the for loop and keep its answer in fields.",
+                Solution = """
+                    string row = "Grey Wolf,Beast,40";
+                    string[] labels = ["Name", "Family", "HP"];
+
+                    string[] fields = row.Split(',');
+                    for (int i = 0; i < labels.Length; i++)
+                    {
+                        Console.WriteLine($"{labels[i]}: {fields[i]}");
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.10.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "The chronicle, done right",
+                Prompt = """
+                    This chronicle works, but every habit in it is a slow one: it lower-cases every command to compare it, and it builds the text with `+=`. Rewrite it with the good habits: a StringBuilder for the chronicle, and comparisons with `StringComparison.OrdinalIgnoreCase` (a helper like `bool Is(string typed, string word)` keeps it short). No `ToLower`, no `ToUpper` and no `+=`. Counting with `++` is fine.
+
+                    The player types `fight`, `REST`, `travel`, `dance`, `Fight` and `quit`. The output stays:
+
+                    ```
+                    Day 1: You fought.
+                    Day 2: You rested.
+                    Day 3: You travelled.
+                    Day 4: You hesitated.
+                    Day 5: You fought.
+                    Fights: 2, rests: 1, journeys: 1
+                    ```
+                    """,
+                StarterCode = """
+                    string chronicle = "";
+                    int day = 0;
+                    int fights = 0;
+                    int rests = 0;
+                    int journeys = 0;
+
+                    while (true)
+                    {
+                        string command = (Console.ReadLine() ?? "quit").ToLower();
+                        if (command == "quit")
+                        {
+                            break;
+                        }
+
+                        day++;
+                        if (command == "fight")
+                        {
+                            chronicle += $"Day {day}: You fought.\n";
+                            fights++;
+                        }
+                        else if (command == "rest")
+                        {
+                            chronicle += $"Day {day}: You rested.\n";
+                            rests++;
+                        }
+                        else if (command == "travel")
+                        {
+                            chronicle += $"Day {day}: You travelled.\n";
+                            journeys++;
+                        }
+                        else
+                        {
+                            chronicle += $"Day {day}: You hesitated.\n";
+                        }
+                    }
+
+                    Console.Write(chronicle);
+                    Console.WriteLine($"Fights: {fights}, rests: {rests}, journeys: {journeys}");
+                    """,
+                Input = ["fight", "REST", "travel", "dance", "Fight", "quit"],
+                ExpectedOutput = "Day 1: You fought.\nDay 2: You rested.\nDay 3: You travelled.\nDay 4: You hesitated.\nDay 5: You fought.\nFights: 2, rests: 1, journeys: 1",
+                MustContain = ["StringBuilder", "StringComparison.OrdinalIgnoreCase"],
+                MustNotContain = ["ToLower", "ToUpper", "+="],
+                Hint = "Start with using System.Text; and var chronicle = new StringBuilder();. Each += becomes chronicle.AppendLine($\"Day {day}: ...\"). Write bool Is(string typed, string word) => string.Equals(typed, word, StringComparison.OrdinalIgnoreCase); and test Is(command, \"fight\").",
+                Solution = """
+                    using System.Text;
+
+                    var chronicle = new StringBuilder();
+                    int day = 0;
+                    int fights = 0;
+                    int rests = 0;
+                    int journeys = 0;
+
+                    while (true)
+                    {
+                        string command = Console.ReadLine() ?? "quit";
+                        if (Is(command, "quit"))
+                        {
+                            break;
+                        }
+
+                        day++;
+                        if (Is(command, "fight"))
+                        {
+                            chronicle.AppendLine($"Day {day}: You fought.");
+                            fights++;
+                        }
+                        else if (Is(command, "rest"))
+                        {
+                            chronicle.AppendLine($"Day {day}: You rested.");
+                            rests++;
+                        }
+                        else if (Is(command, "travel"))
+                        {
+                            chronicle.AppendLine($"Day {day}: You travelled.");
+                            journeys++;
+                        }
+                        else
+                        {
+                            chronicle.AppendLine($"Day {day}: You hesitated.");
+                        }
+                    }
+
+                    Console.Write(chronicle);
+                    Console.WriteLine($"Fights: {fights}, rests: {rests}, journeys: {journeys}");
+
+                    bool Is(string typed, string word) => string.Equals(typed, word, StringComparison.OrdinalIgnoreCase);
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "1.12.10.d1",
+                Prompt = "This should print `Built 2,500,000 chars` almost at once. Instead it runs until Sharpen stops it: `The program ran for over 10 seconds.` There's no endless loop: it's just doing an enormous amount of copying.",
+                BrokenCode = """
+                    string log = "";
+                    for (int i = 0; i < 500000; i++)
+                    {
+                        log += "Hit! ";
+                    }
+                    Console.WriteLine($"Built {log.Length:N0} chars");
+                    """,
+                ExpectedOutput = "Built 2,500,000 chars",
+                Hint = "Each += copies the whole log so far, and the log gets very long. Build it in a StringBuilder, which never copies what it already holds, and take its Length at the end.",
+                Solution = """
+                    using System.Text;
+
+                    var log = new StringBuilder();
+                    for (int i = 0; i < 500000; i++)
+                    {
+                        log.Append("Hit! ");
+                    }
+                    Console.WriteLine($"Built {log.Length:N0} chars");
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.12.10.d2",
+                Prompt = "Should print `Loot: Pelt, Fang, Claw`. It prints `Loot: Pelt, Fang, Claw,`, with a stray comma at the end.",
+                BrokenCode = """
+                    string[] loot = ["Pelt", "Fang", "Claw"];
+
+                    string line = "Loot: ";
+                    foreach (string item in loot)
+                    {
+                        line += item + ", ";
+                    }
+                    Console.WriteLine(line);
+                    """,
+                ExpectedOutput = "Loot: Pelt, Fang, Claw",
+                Hint = "The loop puts a separator after every item, the last one included. Which method puts separators only between items, and makes one string while it's at it?",
+                Solution = """
+                    string[] loot = ["Pelt", "Fang", "Claw"];
+
+                    string line = "Loot: " + string.Join(", ", loot);
+                    Console.WriteLine(line);
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "Why does `text += line` in a long loop get so slow?",
+                null,
+                ["Each pass copies all the text so far into a new string", "+= checks the spelling of each line", "Strings get slower the more variables there are", "It doesn't: += is as quick as a StringBuilder"],
+                0,
+                "The copying grows with the square of the length: twice the lines, about four times the work."),
+            new QuizQuestion(
+                "How many new strings does `string s = a + b + c;` make?",
+                null,
+                ["One", "Two", "Three", "Four"],
+                0,
+                "The compiler turns the whole chain into one string.Concat call."),
+            new QuizQuestion(
+                "What's the quickest correct way to check a command ignoring case?",
+                null,
+                ["string.Equals(typed, \"look\", StringComparison.OrdinalIgnoreCase)", "typed.ToLower() == \"look\"", "typed.ToUpper() == \"LOOK\"", "string.Compare(typed.ToLower(), \"look\") == 0"],
+                0,
+                "It compares in place, with no new strings and no cultural rules."),
+            new QuizQuestion(
+                "When should you rewrite clear string code to make it faster?",
+                null,
+                ["When it runs many times in a loop, or you've measured a real problem", "Always, before anything else", "Only when it uses interpolation", "Never: string code can't be made faster"],
+                0,
+                "Good habits cost nothing. Beyond them, clarity comes first until a measurement says otherwise."),
+            new QuizQuestion(
+                "Why is `IndexOf(':')` a good habit?",
+                null,
+                ["Searching for a char is always ordinal and very quick", "It finds every colon at once", "It ignores case", "IndexOf(\":\") doesn't compile"],
+                0,
+                "IndexOf(\":\") searches for a one-char string with the culture's rules, which is slower and occasionally surprising."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("1.12.10.c1", "Why avoid += on strings in a long loop?", "Each pass copies all the text so far, so the work grows with the square of the length. Use a StringBuilder or string.Join."),
+            new RecapCard("1.12.10.c2", "Is a + b + c slow?", "No. One expression compiles to one string.Concat call, which makes a single string."),
+            new RecapCard("1.12.10.c3", "How do you compare ignoring case without making copies?", "string.Equals(a, b, StringComparison.OrdinalIgnoreCase), not a.ToLower() == b.ToLower()."),
+            new RecapCard("1.12.10.c4", "What's the rule about work inside loops?", "Do work whose answer never changes, like splitting the same row or lower-casing the search word, once before the loop."),
+        ],
+    };
+
+    private static LessonContent TextEncoding() => new()
+    {
+        LessonId = "1.12.11",
+        Concept = """
+            Inside your program, a string is a row of chars, each a 16-bit number (lesson 1.3.7). But files, save games and anything passed between programs hold **bytes**: numbers from 0 to 255 (lesson 1.3.3). An **encoding** is the rule for turning chars into bytes and back again. The one to use is **UTF-8**, the standard encoding for text almost everywhere.
+
+            Think of a cipher book shared by a scout and her captain. She writes her report in code; he decodes it with his copy of the book. If he picks up the wrong book, the report comes out as gibberish, even though not a single mark was lost. The bytes are the coded report, and the encoding is the book.
+
+            **UTF-8 uses 1 to 4 bytes per character:**
+
+            - 1 byte for the 128 ASCII characters: English letters, digits and common punctuation.
+            - 2 bytes for most other European letters, and Greek and Cyrillic: é, ë, Ω.
+            - 3 bytes for most of the rest, including Chinese characters and the euro sign €.
+            - 4 bytes for characters beyond U+FFFF, including most emoji.
+
+            Plain English text is the same size in UTF-8 as in ASCII, which is a big part of why UTF-8 won.
+
+            **Encoding and decoding.** The `Encoding` class lives in `System.Text`:
+
+            - `Encoding.UTF8.GetBytes(text)` gives a `byte[]`.
+            - `Encoding.UTF8.GetString(bytes)` turns bytes back into a string.
+            - `Encoding.UTF8.GetByteCount(text)` says how many bytes it would take, without making them.
+            - `Convert.ToHexString(bytes)` shows bytes as hex (lesson 1.3.10), two digits per byte.
+
+            **Three different lengths.** `"Aëlin".Length` is 5 chars, but in UTF-8 it takes 6 bytes, because ë needs 2. An emoji is 2 chars and 4 bytes, yet one picture on the screen. So `Length` counts chars: not bytes, and not what you see. When something has a limit in bytes, count bytes.
+
+            **Code points.** A **code point** is one Unicode character's number, such as U+00EB for ë. Most fit in one char, but those beyond U+FFFF take two, a surrogate pair (lesson 1.3.7). `text.EnumerateRunes()` walks through a string one code point at a time, handing you each as a **Rune** (also in `System.Text`).
+
+            **Files.** `File.WriteAllText` and `File.ReadAllText` use UTF-8 unless you pass another encoding, so text your own program writes and reads comes back exactly as it was.
+
+            **Common errors:**
+
+            - **Mojibake**, garbled text: bytes written as UTF-8 and read with another encoding, so `Aëlin` comes out as `AÃ«lin`. There's no error, just wrong letters. Decode with the encoding the text was written in.
+            - `?` in place of letters, from encoding with `Encoding.ASCII`, which has no ë and writes `?` instead.
+            - `�`, the **replacement character** U+FFFD, standing in for bytes that aren't valid UTF-8, such as a file cut off in the middle of a character.
+            - Checking a byte limit with `Length`, which counts chars.
+            - **CS0103**: The name 'Encoding' does not exist in the current context. Add `using System.Text;`.
+            """,
+        UnderTheHood = """
+            **How UTF-8 packs a character.** The code point's bits are spread over the bytes. A one-byte character is `0xxxxxxx`: 7 bits. A longer one starts with a byte that says how many bytes are coming, `110xxxxx` for two, `1110xxxx` for three or `11110xxx` for four, and every byte after it starts with `10`. ë is U+00EB, which needs 8 bits, so it takes two bytes: C3 AB.
+
+            **Why that's clever.** A byte starting `10` is never the start of a character, so a program can jump into the middle of UTF-8 text and find where the next character begins. And every byte of a multi-byte character is 128 or more, so it can never be mistaken for an ASCII one: searching UTF-8 bytes for `:` or a line break is always safe.
+
+            **UTF-16 inside.** .NET strings use **UTF-16**: one 16-bit char for each code point up to U+FFFF, and two for the rest. A pair is a **high surrogate**, from U+D800 to U+DBFF, followed by a **low surrogate**, from U+DC00 to U+DFFF, codes set aside for nothing else. Windows and Java chose 16-bit characters in the early 1990s, when it looked as if 65,536 characters would be enough for every language, and .NET followed them.
+
+            **One letter, two spellings.** ë can be one code point, U+00EB, or two: e followed by a combining diaeresis, U+0308. They look identical, but they're different strings, so `==` says false. `text.Normalize()` turns both into the single code point form, so normalise text that comes from outside before you compare it.
+
+            **What you see.** Some things the eye reads as one character are several code points, such as a letter with stacked accents, or an emoji with a skin tone. `StringInfo` in `System.Globalization` counts these **text elements**, with `new StringInfo(text).LengthInTextElements`, when you need to know what fits on the screen.
+
+            **Byte order marks.** Some files start with the bytes EF BB BF, a mark that says "this is UTF-8". `File.WriteAllText(path, text)` doesn't write one. Passing `Encoding.UTF8` to it does, which can confuse other programs; `ReadAllText` recognises the mark and skips it either way.
+
+            **Bad bytes don't throw.** When decoding meets bytes that can't be UTF-8, it puts U+FFFD in their place and carries on.
+
+            **UTF-8 literals.** C# 11 added `"text"u8`, which gives the UTF-8 bytes directly, worked out by the compiler. It's a span of bytes, which unit 13.3 covers, and lesson 13.3.11 puts it to work.
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "Chars and bytes",
+                """
+                using System.Text;
+
+                string[] words = ["Wolf", "Aëlin", "Ω", "€5"];
+
+                foreach (string word in words)
+                {
+                    byte[] bytes = Encoding.UTF8.GetBytes(word);
+                    Console.WriteLine($"{word}: chars {word.Length}, bytes {bytes.Length}, hex {Convert.ToHexString(bytes)}");
+                }
+                """,
+                """
+                Each word's length in chars, then in UTF-8 bytes, then the bytes themselves.
+
+                - `Wolf`: 4 chars, 4 bytes, `576F6C66`. Every ASCII letter is one byte, the same number as its char code: W is 0x57, which is 87.
+                - `Aëlin`: 5 chars, 6 bytes. The ë is `C3AB`.
+                - `Ω`: 1 char, 2 bytes, `CEA9`.
+                - `€5`: 2 chars, 4 bytes. The euro sign takes three, `E282AC`, and the 5 is `35`.
+
+                Add an emoji to the array, such as `"\U0001F525"`: 2 chars and 4 bytes.
+                """),
+            new WorkedExample(
+                "Reading with the wrong book",
+                """
+                using System.Text;
+
+                string name = "Aëlin";
+                byte[] saved = Encoding.UTF8.GetBytes(name);
+
+                Console.WriteLine($"Read as UTF-8:   {Encoding.UTF8.GetString(saved)}");
+                Console.WriteLine($"Read as Latin-1: {Encoding.Latin1.GetString(saved)}");
+                Console.WriteLine($"Through ASCII:   {Encoding.ASCII.GetString(Encoding.ASCII.GetBytes(name))}");
+
+                byte[] cutShort = saved[..2];
+                Console.WriteLine($"Cut short:       {Encoding.UTF8.GetString(cutShort)}");
+                """,
+                """
+                The same six bytes, decoded four ways.
+
+                - With the right book: `Aëlin`.
+                - **Latin-1**, an old encoding with one byte per character, reads C3 as `Ã` and AB as `«`: `AÃ«lin`. That's mojibake, and it's what you see when a program guesses the wrong encoding.
+                - **ASCII** has no ë, so encoding swaps it for `?`, and the letter is gone for good: `A?lin`.
+                - Cutting the bytes after C3 leaves half a character. The decoder doesn't throw; it puts in the replacement character: `A�`.
+
+                Only the first line is right, and the bytes never changed: just the book used to read them.
+                """),
+            new WorkedExample(
+                "Emoji take two chars",
+                """
+                using System.Text;
+
+                string loot = "Gem \U0001F48E";
+
+                Console.WriteLine($"Chars: {loot.Length}");
+                Console.WriteLine($"Bytes: {Encoding.UTF8.GetByteCount(loot)}");
+
+                int codePoints = 0;
+                foreach (Rune rune in loot.EnumerateRunes())
+                {
+                    codePoints++;
+                }
+                Console.WriteLine($"Code points: {codePoints}");
+                Console.WriteLine($"Last char is half a pair: {char.IsSurrogate(loot[^1])}");
+                """,
+                """
+                `\U0001F48E` is an escape (lesson 1.6.6) for the gem emoji, U+1F48E: a capital U and eight hex digits, for code points beyond U+FFFF.
+
+                - `Chars: 6`: four for `Gem `, and two for the gem, a surrogate pair.
+                - `Bytes: 8`: four ASCII bytes, and four for the gem.
+                - `Code points: 5`: `EnumerateRunes` treats the pair as one Rune.
+                - The last char is the second half of the pair: `True`.
+
+                Try `loot[..5]`: it cuts the gem in half, leaving a char that means nothing on its own.
+                """),
+            new WorkedExample(
+                "Saving and loading a journal",
+                """
+                File.WriteAllText("journal.txt", "Day 1: Met Aëlin at the ford.");
+
+                byte[] onDisk = File.ReadAllBytes("journal.txt");
+                string back = File.ReadAllText("journal.txt");
+
+                Console.WriteLine($"{back.Length} chars, {onDisk.Length} bytes on disk");
+                Console.WriteLine($"Starts with a byte order mark: {onDisk[0] == 0xEF}");
+                Console.WriteLine(back);
+                """,
+                """
+                `File` comes from `System.IO`, one of the implicit usings, and unit 4.7 covers it in depth.
+
+                - `WriteAllText` saves the text as UTF-8. `ReadAllBytes` reads the raw bytes, and `ReadAllText` decodes them as UTF-8.
+                - The entry is 29 chars and 30 bytes on disk: the ë takes two.
+                - The first byte is `D`, not 0xEF, so there's no byte order mark: `False`.
+                - The text comes back exactly as it was written.
+
+                Pass `Encoding.UTF8` as a third argument to `WriteAllText` (with `using System.Text;`) and run it again: the file grows by three bytes, and the mark is there.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                using System.Text;
+
+                Console.WriteLine(Encoding.UTF8.GetBytes("Ash").Length);
+                """,
+                "What does this print?",
+                ["3", "6", "1", "4"],
+                0,
+                "A, s and h are all ASCII, and ASCII characters take one byte each in UTF-8."),
+            new PredictQuestion(
+                """
+                Console.WriteLine("Aëlin".Length);
+                """,
+                "What does this print?",
+                ["5", "6", "4", "10"],
+                0,
+                "Length counts chars, and ë is one char. It takes 2 bytes in UTF-8, but Length doesn't count bytes."),
+            new PredictQuestion(
+                """
+                using System.Text;
+
+                Console.WriteLine(Encoding.UTF8.GetByteCount("ë"));
+                """,
+                "What does this print?",
+                ["2", "1", "3", "4"],
+                0,
+                "ë is U+00EB. Anything from U+0080 to U+07FF takes two bytes in UTF-8."),
+            new PredictQuestion(
+                """
+                Console.WriteLine("\U0001F525".Length);
+                """,
+                "The escape is the fire emoji, U+1F525. What does this print?",
+                ["2", "1", "4", "8"],
+                0,
+                "It's beyond U+FFFF, so it's stored as two chars, a surrogate pair."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "1.12.11.e1",
+                Tier = ExerciseTier.Core,
+                Title = "Count the bytes",
+                Prompt = "Print the name, its length in chars, and its size in UTF-8 bytes from `Encoding.UTF8.GetByteCount`, so the program prints `Aëlin: 5 chars, 6 bytes`.",
+                StarterCode = """
+                    using System.Text;
+
+                    string name = "Aëlin";
+
+                    // Print the name, its length in chars and its size in UTF-8 bytes.
+                    """,
+                ExpectedOutput = "Aëlin: 5 chars, 6 bytes",
+                MustContain = ["Encoding.UTF8.GetByteCount("],
+                MustNotContain = ["5 chars", "6 bytes"],
+                Hint = "name.Length counts chars. Encoding.UTF8.GetByteCount(name) counts bytes.",
+                Solution = """
+                    using System.Text;
+
+                    string name = "Aëlin";
+
+                    Console.WriteLine($"{name}: {name.Length} chars, {Encoding.UTF8.GetByteCount(name)} bytes");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.11.e2",
+                Tier = ExerciseTier.Core,
+                Title = "Bytes and back",
+                Prompt = "Turn `word` into UTF-8 bytes with `GetBytes`, print them with `Convert.ToHexString`, then turn the bytes back into a string with `GetString` and print that. The program should print `546F726368` and `Torch`.",
+                StarterCode = """
+                    using System.Text;
+
+                    string word = "Torch";
+
+                    // Encode, print the bytes as hex, decode, print the text.
+                    """,
+                ExpectedOutput = "546F726368\nTorch",
+                MustContain = ["GetBytes(", "GetString(", "Convert.ToHexString("],
+                MustNotContain = ["546F"],
+                Hint = "byte[] bytes = Encoding.UTF8.GetBytes(word); then print Convert.ToHexString(bytes), and then Encoding.UTF8.GetString(bytes).",
+                Solution = """
+                    using System.Text;
+
+                    string word = "Torch";
+
+                    byte[] bytes = Encoding.UTF8.GetBytes(word);
+                    Console.WriteLine(Convert.ToHexString(bytes));
+                    Console.WriteLine(Encoding.UTF8.GetString(bytes));
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.11.e3",
+                Tier = ExerciseTier.Core,
+                Title = "Decode the scout's message",
+                Prompt = "A scout left a message as UTF-8 bytes. Decode it with `Encoding.UTF8.GetString` and print it. The last three bytes are one character, an arrow, so the program should print `Go north ↑`.",
+                StarterCode = """
+                    using System.Text;
+
+                    byte[] message = [0x47, 0x6F, 0x20, 0x6E, 0x6F, 0x72, 0x74, 0x68, 0x20, 0xE2, 0x86, 0x91];
+
+                    // Decode the message and print it.
+                    """,
+                ExpectedOutput = "Go north ↑",
+                MustContain = ["Encoding.UTF8.GetString("],
+                MustNotContain = ["\"Go", "↑"],
+                Hint = "Encoding.UTF8.GetString(message) does the whole job.",
+                Solution = """
+                    using System.Text;
+
+                    byte[] message = [0x47, 0x6F, 0x20, 0x6E, 0x6F, 0x72, 0x74, 0x68, 0x20, 0xE2, 0x86, 0x91];
+
+                    Console.WriteLine(Encoding.UTF8.GetString(message));
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.11.e4",
+                Tier = ExerciseTier.Core,
+                Title = "Plain ASCII?",
+                Prompt = "In UTF-8, a string is plain ASCII exactly when its byte count equals its length in chars, because every other character takes more than one byte per char. Use that to print `Bram: plain ASCII`, `Aëlin: other letters too` and `Cole: plain ASCII`.",
+                StarterCode = """
+                    using System.Text;
+
+                    string[] names = ["Bram", "Aëlin", "Cole"];
+
+                    foreach (string name in names)
+                    {
+                        // Compare the byte count with the length.
+                    }
+                    """,
+                ExpectedOutput = "Bram: plain ASCII\nAëlin: other letters too\nCole: plain ASCII",
+                MustContain = ["GetByteCount(", "name.Length"],
+                Hint = "bool plain = Encoding.UTF8.GetByteCount(name) == name.Length; then pick the message with ?: or an if.",
+                Solution = """
+                    using System.Text;
+
+                    string[] names = ["Bram", "Aëlin", "Cole"];
+
+                    foreach (string name in names)
+                    {
+                        bool plain = Encoding.UTF8.GetByteCount(name) == name.Length;
+                        Console.WriteLine($"{name}: {(plain ? "plain ASCII" : "other letters too")}");
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.11.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "Cut to fit",
+                Prompt = "A rune stone holds a limited number of UTF-8 bytes. Write `string Fit(string name, int maxBytes)`, which returns the longest start of the name that fits, never cutting a character in half. Grow the start one char at a time while `Encoding.UTF8.GetByteCount` of the longer start still fits. The program should print `Ysol`, `Ŷs` and `Aë`.",
+                StarterCode = """
+                    using System.Text;
+
+                    Console.WriteLine(Fit("Ysolde", 4));
+                    Console.WriteLine(Fit("Ŷsëlda", 4));
+                    Console.WriteLine(Fit("Aëlin", 3));
+
+                    // Write Fit here.
+                    """,
+                ExpectedOutput = "Ysol\nŶs\nAë",
+                MustContain = ["string Fit(string name, int maxBytes)", "GetByteCount("],
+                Hint = "Keep an int end, starting at 0. While end < name.Length and the byte count of name[..(end + 1)] is at most maxBytes, add 1 to end. Return name[..end].",
+                Solution = """
+                    using System.Text;
+
+                    Console.WriteLine(Fit("Ysolde", 4));
+                    Console.WriteLine(Fit("Ŷsëlda", 4));
+                    Console.WriteLine(Fit("Aëlin", 3));
+
+                    string Fit(string name, int maxBytes)
+                    {
+                        int end = 0;
+                        while (end < name.Length && Encoding.UTF8.GetByteCount(name[..(end + 1)]) <= maxBytes)
+                        {
+                            end++;
+                        }
+                        return name[..end];
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.11.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "Count the code points",
+                Prompt = "Write `int CodePoints(string text)`, which counts the Runes that `text.EnumerateRunes()` hands out. The program should print `plain: 4 chars, 4 code points`, `gem: 6 chars, 5 code points` and `fires: 4 chars, 2 code points`.",
+                StarterCode = """
+                    using System.Text;
+
+                    string[] labels = ["plain", "gem", "fires"];
+                    string[] texts = ["Wolf", "Gem \U0001F48E", "\U0001F525\U0001F525"];
+
+                    for (int i = 0; i < texts.Length; i++)
+                    {
+                        Console.WriteLine($"{labels[i]}: {texts[i].Length} chars, {CodePoints(texts[i])} code points");
+                    }
+
+                    // Write CodePoints here.
+                    """,
+                ExpectedOutput = "plain: 4 chars, 4 code points\ngem: 6 chars, 5 code points\nfires: 4 chars, 2 code points",
+                MustContain = ["int CodePoints(string text)", "EnumerateRunes()"],
+                Hint = "foreach (Rune rune in text.EnumerateRunes()) runs once per code point. Count the passes.",
+                Solution = """
+                    using System.Text;
+
+                    string[] labels = ["plain", "gem", "fires"];
+                    string[] texts = ["Wolf", "Gem \U0001F48E", "\U0001F525\U0001F525"];
+
+                    for (int i = 0; i < texts.Length; i++)
+                    {
+                        Console.WriteLine($"{labels[i]}: {texts[i].Length} chars, {CodePoints(texts[i])} code points");
+                    }
+
+                    int CodePoints(string text)
+                    {
+                        int count = 0;
+                        foreach (Rune rune in text.EnumerateRunes())
+                        {
+                            count++;
+                        }
+                        return count;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.11.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "A safe file name",
+                Prompt = "Some systems only like plain ASCII in file names. Make one from the hero's name: copy the chars, and swap every char that isn't an ASCII letter or digit (`char.IsAsciiLetterOrDigit`, lesson 1.12.9) for `'_'`. Print the file name with `.save` on the end, then its length in chars and in UTF-8 bytes, which are now the same. The program should print `A_lin_of__s.save` and `11 chars, 11 bytes`.",
+                StarterCode = """
+                    using System.Text;
+
+                    string hero = "Aëlin of Ŷs";
+
+                    // Make the file name, then print it and its sizes.
+                    """,
+                ExpectedOutput = "A_lin_of__s.save\n11 chars, 11 bytes",
+                MustContain = ["char.IsAsciiLetterOrDigit(", "GetByteCount("],
+                MustNotContain = ["A_lin", "11"],
+                Hint = "char[] chars = hero.ToCharArray(); then a for loop that sets chars[i] = '_' when it isn't an ASCII letter or digit. new string(chars) is the file name.",
+                Solution = """
+                    using System.Text;
+
+                    string hero = "Aëlin of Ŷs";
+
+                    char[] chars = hero.ToCharArray();
+                    for (int i = 0; i < chars.Length; i++)
+                    {
+                        if (!char.IsAsciiLetterOrDigit(chars[i]))
+                        {
+                            chars[i] = '_';
+                        }
+                    }
+                    string fileName = new string(chars);
+
+                    Console.WriteLine($"{fileName}.save");
+                    Console.WriteLine($"{fileName.Length} chars, {Encoding.UTF8.GetByteCount(fileName)} bytes");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.12.11.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "The journal file",
+                Prompt = """
+                    Save the journal to `journal.txt` with `File.WriteAllText`, as the entries joined with `'\n'`. Read it back twice: with `File.ReadAllBytes` for the bytes and `File.ReadAllText` for the text. Print the file's size in both, then split the text back into lines and print each line that takes more bytes than chars, with how many extra bytes it needs (use `GetByteCount`). The program should print:
+
+                    ```
+                    File: 79 bytes, 76 chars
+                    Day 2: Met Aëlin at the ford. (1 extra)
+                    Day 3: Saw Ŷsëlda's sign. (2 extra)
+                    ```
+                    """,
+                StarterCode = """
+                    using System.Text;
+
+                    string[] entries = ["Day 1: Left Ashford.", "Day 2: Met Aëlin at the ford.", "Day 3: Saw Ŷsëlda's sign."];
+
+                    // Save, read back, and report.
+                    """,
+                ExpectedOutput = "File: 79 bytes, 76 chars\nDay 2: Met Aëlin at the ford. (1 extra)\nDay 3: Saw Ŷsëlda's sign. (2 extra)",
+                MustContain = ["File.WriteAllText(", "File.ReadAllBytes(", "File.ReadAllText(", "GetByteCount("],
+                MustNotContain = ["(1 extra)", "(2 extra)", "79", "76"],
+                Hint = "string.Join('\\n', entries) is the file's text. After reading, text.Split('\\n') gives the lines back. For each, extra = Encoding.UTF8.GetByteCount(line) - line.Length.",
+                Solution = """
+                    using System.Text;
+
+                    string[] entries = ["Day 1: Left Ashford.", "Day 2: Met Aëlin at the ford.", "Day 3: Saw Ŷsëlda's sign."];
+
+                    File.WriteAllText("journal.txt", string.Join('\n', entries));
+
+                    byte[] bytes = File.ReadAllBytes("journal.txt");
+                    string text = File.ReadAllText("journal.txt");
+                    Console.WriteLine($"File: {bytes.Length} bytes, {text.Length} chars");
+
+                    foreach (string line in text.Split('\n'))
+                    {
+                        int extra = Encoding.UTF8.GetByteCount(line) - line.Length;
+                        if (extra > 0)
+                        {
+                            Console.WriteLine($"{line} ({extra} extra)");
+                        }
+                    }
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "1.12.11.d1",
+                Prompt = "The sign's text was saved as UTF-8. This should print `Welcome to Ŷs!`, but it prints `Welcome to Å¶s!`, with no error.",
+                BrokenCode = """
+                    using System.Text;
+
+                    byte[] saved = [0x57, 0x65, 0x6C, 0x63, 0x6F, 0x6D, 0x65, 0x20, 0x74, 0x6F, 0x20, 0xC5, 0xB6, 0x73, 0x21];
+                    string greeting = Encoding.Latin1.GetString(saved);
+                    Console.WriteLine(greeting);
+                    """,
+                ExpectedOutput = "Welcome to Ŷs!",
+                Hint = "The bytes are fine. They're being read with a different book from the one they were written with.",
+                Solution = """
+                    using System.Text;
+
+                    byte[] saved = [0x57, 0x65, 0x6C, 0x63, 0x6F, 0x6D, 0x65, 0x20, 0x74, 0x6F, 0x20, 0xC5, 0xB6, 0x73, 0x21];
+                    string greeting = Encoding.UTF8.GetString(saved);
+                    Console.WriteLine(greeting);
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.12.11.d2",
+                Prompt = "The sign's memory holds 9 bytes of UTF-8. This should print `Aëlin Ŷs is too long for the sign (10 bytes)`, but it says the name fits, in 8 bytes.",
+                BrokenCode = """
+                    using System.Text;
+
+                    string name = "Aëlin Ŷs";
+                    int size = name.Length;
+
+                    if (size <= 9)
+                    {
+                        Console.WriteLine($"{name} fits on the sign ({size} bytes)");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"{name} is too long for the sign ({size} bytes)");
+                    }
+                    """,
+                ExpectedOutput = "Aëlin Ŷs is too long for the sign (10 bytes)",
+                Hint = "Length counts chars. Two of these chars take two bytes each.",
+                Solution = """
+                    using System.Text;
+
+                    string name = "Aëlin Ŷs";
+                    int size = Encoding.UTF8.GetByteCount(name);
+
+                    if (size <= 9)
+                    {
+                        Console.WriteLine($"{name} fits on the sign ({size} bytes)");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"{name} is too long for the sign ({size} bytes)");
+                    }
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.12.11.d3",
+                Prompt = "Should print `5`. The compiler says **CS0103**: The name 'Encoding' does not exist in the current context.",
+                BrokenCode = """
+                    string word = "Ember";
+                    Console.WriteLine(Encoding.UTF8.GetByteCount(word));
+                    """,
+                ExpectedOutput = "5",
+                Hint = "Encoding lives in the same namespace as StringBuilder.",
+                Solution = """
+                    using System.Text;
+
+                    string word = "Ember";
+                    Console.WriteLine(Encoding.UTF8.GetByteCount(word));
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "What is an encoding?",
+                null,
+                ["The rule for turning chars into bytes and back", "A way to hide text from players", "A kind of compression", "The font text is drawn in"],
+                0,
+                "Strings are chars in memory; files hold bytes. The encoding connects the two."),
+            new QuizQuestion(
+                "How many bytes does UTF-8 use for `A`, and for `é`?",
+                null,
+                ["1 and 2", "1 and 1", "2 and 2", "2 and 4"],
+                0,
+                "ASCII characters take one byte. Most other European letters take two."),
+            new QuizQuestion(
+                "A save file shows `AÃ«lin` where it should say `Aëlin`. What happened?",
+                null,
+                ["UTF-8 bytes were read with a different encoding, such as Latin-1", "The file is broken beyond repair", "ë can't be saved in a file", "The name was typed wrong"],
+                0,
+                "The bytes are fine. Decoding them as UTF-8 gives the right text back."),
+            new QuizQuestion(
+                "Why is the length of a single emoji 2?",
+                null,
+                ["It's beyond U+FFFF, so it's stored as a surrogate pair of two chars", "Emoji are always two letters", "Length counts bytes", "Emoji count twice to make them stand out"],
+                0,
+                "A char holds 16 bits, up to U+FFFF. Code points beyond that take two chars."),
+            new QuizQuestion(
+                "Which encoding does `File.WriteAllText(path, text)` use?",
+                null,
+                ["UTF-8, without a byte order mark", "ASCII", "UTF-16", "Whatever the phone's language uses"],
+                0,
+                "And ReadAllText reads UTF-8 by default, so your own files always read back correctly."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("1.12.11.c1", "How many bytes does UTF-8 use per character?", "1 for ASCII, 2 for most other European letters, 3 for most of the rest, 4 beyond U+FFFF, like most emoji."),
+            new RecapCard("1.12.11.c2", "How do you turn a string into UTF-8 bytes and back?", "Encoding.UTF8.GetBytes(text) and Encoding.UTF8.GetString(bytes), with using System.Text;."),
+            new RecapCard("1.12.11.c3", "Length, bytes or code points?", "Length counts chars. GetByteCount counts UTF-8 bytes. EnumerateRunes walks code points, counting a surrogate pair once."),
+            new RecapCard("1.12.11.c4", "What causes mojibake like AÃ«lin?", "Bytes decoded with a different encoding from the one that wrote them. Decode UTF-8 as UTF-8."),
         ],
     };
 }
