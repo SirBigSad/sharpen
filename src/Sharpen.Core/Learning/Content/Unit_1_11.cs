@@ -1,6 +1,6 @@
 namespace Sharpen.Core.Learning.Content;
 
-/// <summary>Unit 1.11, Arrays: fixed rows of values, indexes and bounds, looping, sorting and searching, slices and grids.</summary>
+/// <summary>Unit 1.11, Arrays: fixed rows of values, indexes and bounds, looping, sorting and searching, slices, grids, jagged arrays, collection expressions and copying.</summary>
 internal static class Unit_1_11
 {
     public static IReadOnlyList<LessonContent> Lessons { get; } =
@@ -11,6 +11,9 @@ internal static class Unit_1_11
         SortReverseAndIndexOf(),
         IndicesAndRanges(),
         MultidimensionalArrays(),
+        JaggedArrays(),
+        CollectionExpressions(),
+        CopyingArrays(),
     ];
 
     private static LessonContent CreatingArrays() => new()
@@ -3332,6 +3335,1961 @@ internal static class Unit_1_11
             new RecapCard("1.11.6.c2", "How do you get a grid's sizes?", "GetLength(0) for the rows and GetLength(1) for the columns. Length is the total, rows × columns."),
             new RecapCard("1.11.6.c3", "How do you read position (x, y) on a map?", "map[y, x]: the row, y, comes first, then the column, x."),
             new RecapCard("1.11.6.c4", "How is a two-dimensional array stored?", "In one block, row after row (row-major order), so loops with rows outside and columns inside read memory in order."),
+        ],
+    };
+
+    private static LessonContent JaggedArrays() => new()
+    {
+        LessonId = "1.11.7",
+        Concept = """
+            A **jagged array** is an array whose elements are arrays. Each inner array is a row of its own, and the rows can have different lengths. `int[][]` reads as "an array of `int[]`".
+
+            The grids of lesson 1.11.6 are rectangular: every row is as long as every other. Real data often isn't. A tower's ground floor might have six rooms and its attic one. One hero knows five spells and another knows none. A wolf drops two things and a dragon drops nine. A jagged array gives each row exactly the elements it needs.
+
+            Think of a caravan of wagons. Each wagon is its own rack of crates, and a long wagon can follow a short one. To find a crate, you name the wagon first, then the crate in it. You can even unhitch one wagon and hitch a longer one in its place.
+
+            **Making one.** Collection expressions nest, so each inner pair of brackets becomes one row:
+
+            ```
+            int[][] floors =
+            [
+                [10, 0, 25],
+                [40, 15],
+                [5, 5, 5, 60],
+            ];
+            ```
+
+            Or give the number of rows with `new`, and add each row later. `int[][] floors = new int[3][];` makes three slots, each holding `null`, because no rows exist yet. Then `floors[0] = new int[3];` or `floors[1] = [40, 15];` puts a row in a slot. Only the first size goes in the brackets: `new int[3][4]` is an error.
+
+            **Reading an element** takes two pairs of brackets: `floors[2][3]` picks row 2, then element 3 of that row, which is 60. Each pair of brackets indexes a separate array.
+
+            **Sizes.** `floors.Length` is the number of rows: 3. `floors[1].Length` is the length of row 1: 2. There's no single total of every element; add the rows up if you need one.
+
+            **Looping.** The outer loop counts the rows. The inner loop asks *each row* for its own length:
+
+            ```
+            for (int f = 0; f < floors.Length; f++)
+            {
+                for (int r = 0; r < floors[f].Length; r++)
+                {
+                    Console.Write($"{floors[f][r]} ");
+                }
+                Console.WriteLine();
+            }
+            ```
+
+            With `foreach`, each row is an `int[]`: `foreach (int[] floor in floors)`, then `foreach (int gold in floor)` inside it.
+
+            **A row is an ordinary array.** You can hand `floors[0]` to a method that takes an `int[]`, sort it with `Array.Sort`, print it with `string.Join`, or replace it with a row of a different length.
+
+            **Jagged or rectangular?** Use `int[,]` when every row has the same length, like a map. Use `int[][]` when the rows differ, or when you want to work with one row as an array of its own. You've met the idea before: in lesson 1.11.6, `rows[y][x]` picked a string out of an array, then a char out of that string.
+
+            **Common errors:**
+
+            - **CS0178**: invalid rank specifier: expected ',' or ']'. `new int[3][4]` tries to size the rows. Only the number of rows goes in: `new int[3][]`.
+            - **CS0022**: wrong number of indices inside []; expected 1. `floors[1, 2]` is grid syntax. A jagged array takes `floors[1][2]`.
+            - A **NullReferenceException** from a row that was never created, after `new int[3][]`.
+            - An **IndexOutOfRangeException** from using one row's length for every row, as in `r < floors[0].Length`.
+            """,
+        UnderTheHood = """
+            **The outer array holds references.** A jagged array isn't one block of numbers. The outer array is an array of references (lesson 1.11.1), and each row is a separate array object elsewhere on the heap, with its own header and its own `Length`. That's why `new int[3][]` holds three `null`s: it makes the outer array only, and there are no rows yet for it to refer to.
+
+            **Two steps to an element.** Reading `floors[2][3]` first reads slot 2 of the outer array, checking that 2 is in bounds, to find the row. Then it reads element 3 of that row, checking 3 against the row's own length. A rectangular grid works out a single position in a single block instead.
+
+            **Fast rows.** Each row is an ordinary one-dimensional array, the streamlined kind the runtime handles best (lesson 1.11.6). A loop over one row gets the same treatment as a loop over any array, including the bounds checks the JIT can remove (lesson 1.11.2). That's why jagged arrays are often a little quicker than rectangular ones in tight loops. The price is more objects: a jagged array with 100 rows is 101 arrays.
+
+            **Rows can be shared.** Because the outer array only holds references, two slots can refer to the same row. After `floors[2] = floors[0];`, changing `floors[2][0]` changes `floors[0][0]` too, because they're one array. Lesson 1.11.9 explains this properly.
+
+            **Deeper nesting.** You can nest again: `int[][][]` is an array of jagged arrays, and `GetType()` names it `System.Int32[][][]`. In practice, more than two levels usually means it's time for a class of your own (unit 2.1).
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "A tower with uneven floors",
+                """
+                int[][] floors =
+                [
+                    [10, 0, 25],
+                    [40, 15],
+                    [5, 5, 5, 60],
+                ];
+
+                Console.WriteLine($"Floors: {floors.Length}");
+                for (int f = 0; f < floors.Length; f++)
+                {
+                    Console.WriteLine($"Floor {f + 1} has {floors[f].Length} rooms: {string.Join(", ", floors[f])}");
+                }
+                Console.WriteLine($"Floor 3, room 4: {floors[2][3]} gold");
+                """,
+                """
+                Each row holds the gold in one floor's rooms, and every floor has a different number of rooms.
+
+                - `floors.Length` is 3: it counts rows, not rooms.
+                - Inside the loop, `floors[f]` is a whole row, an `int[]`. Its `Length` is that floor's number of rooms, and `string.Join` prints it like any other array: `Floor 2 has 2 rooms: 40, 15`.
+                - `floors[2][3]` picks row 2, the third floor, then index 3 in that row: 60.
+
+                Now try `floors[1][2]`. The other floors have a room at index 2, but floor 2 doesn't, so it throws an IndexOutOfRangeException. Every row has its own bounds.
+                """),
+            new WorkedExample(
+                "Adding rows one at a time",
+                """
+                string[] heroes = ["Ayla", "Bram", "Cole"];
+                string[][] spells = new string[3][];
+
+                spells[0] = ["Fireball", "Ember Shield"];
+                spells[1] = ["Mend"];
+                spells[2] = [];
+
+                for (int i = 0; i < heroes.Length; i++)
+                {
+                    string known = spells[i].Length == 0 ? "no spells yet" : string.Join(", ", spells[i]);
+                    Console.WriteLine($"{heroes[i]}: {known}");
+                }
+                """,
+                """
+                `new string[3][]` makes the outer array only: three slots, each `null`. The next three lines put a row in each slot, and each row is a different length. Cole's row is empty, with no elements, which isn't the same as `null`: an empty array has a `Length` of 0 you can ask for.
+
+                The loop walks the heroes and their spell rows in step, so it prints `Ayla: Fireball, Ember Shield`, `Bram: Mend` and `Cole: no spells yet`.
+
+                Delete the line `spells[2] = [];` and run it again. Slot 2 is still `null`, so `spells[2].Length` throws a NullReferenceException on Cole's turn.
+                """),
+            new WorkedExample(
+                "Each row is an ordinary array",
+                """
+                int[][] rolls =
+                [
+                    [4, 6, 2],
+                    [5, 1],
+                    [3, 6, 1, 2],
+                ];
+
+                int turn = 1;
+                foreach (int[] dice in rolls)
+                {
+                    Console.WriteLine($"Turn {turn}: {Total(dice)} damage from {dice.Length} dice");
+                    turn++;
+                }
+
+                Array.Sort(rolls[2]);
+                Console.WriteLine($"Turn 3 sorted: {string.Join(", ", rolls[2])}");
+
+                int Total(int[] values)
+                {
+                    int sum = 0;
+                    foreach (int value in values)
+                    {
+                        sum += value;
+                    }
+                    return sum;
+                }
+                """,
+                """
+                Each row is the dice rolled on one turn. The `foreach` hands over one row at a time, as an `int[]` called `dice`.
+
+                - `Total` takes an `int[]`, so a row can be passed straight in. It doesn't know or care that the row came from a jagged array.
+                - The turns deal 12, 6 and 12 damage, from 3, 2 and 4 dice.
+                - `Array.Sort(rolls[2])` sorts the third row in place, giving `1, 2, 3, 6`. The other rows don't move.
+
+                Try `Array.Sort(rolls)` instead. It compiles, but the elements it would sort are whole arrays, which have no natural order, so it throws an InvalidOperationException when it runs.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                int[][] packs = [[3, 1], [7, 2, 9], [4]];
+                Console.WriteLine(packs.Length);
+                Console.WriteLine(packs[1].Length);
+                """,
+                "What does this print?",
+                ["3, then 3", "6, then 3", "3, then 2", "6, then 2"],
+                0,
+                "packs.Length counts the rows, and packs[1] is the row [7, 2, 9], which has 3 elements."),
+            new PredictQuestion(
+                """
+                int[][] grid = [[1, 2], [3, 4, 5]];
+                Console.WriteLine(grid[1][2]);
+                """,
+                "What does this print?",
+                ["5", "4", "Nothing: it throws an IndexOutOfRangeException, because row 0 has only 2 elements", "3"],
+                0,
+                "Row 1 is [3, 4, 5], and index 2 in it is 5. Row 0's length doesn't matter here: each row has its own bounds."),
+            new PredictQuestion(
+                """
+                int[][] floors = new int[2][];
+                Console.WriteLine(floors[0].Length);
+                """,
+                "What happens?",
+                ["It throws a NullReferenceException", "It prints 0", "It prints 2", "Error CS0178"],
+                0,
+                "new int[2][] makes the outer array only. Both slots are null until a row is put in them."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "1.11.7.e1",
+                Tier = ExerciseTier.Core,
+                Title = "Read the right room",
+                Prompt = "Print `Floor 2, room 1: 40 gold` and `Floor 3, room 4: 60 gold`, reading each amount from `floors` with two pairs of brackets. Floors and rooms are numbered from 1 here, but indexes start at 0.",
+                StarterCode = """
+                    int[][] floors =
+                    [
+                        [10, 0, 25],
+                        [40, 15],
+                        [5, 5, 5, 60],
+                    ];
+
+                    Console.WriteLine("Floor 2, room 1: ? gold");
+                    Console.WriteLine("Floor 3, room 4: ? gold");
+                    """,
+                ExpectedOutput = "Floor 2, room 1: 40 gold\nFloor 3, room 4: 60 gold",
+                MustContain = ["floors[1][0]", "floors[2][3]"],
+                MustNotContain = ["40 gold", "60 gold"],
+                Hint = "Floor 2 is row index 1, and its first room is index 0 in that row: floors[1][0].",
+                Solution = """
+                    int[][] floors =
+                    [
+                        [10, 0, 25],
+                        [40, 15],
+                        [5, 5, 5, 60],
+                    ];
+
+                    Console.WriteLine($"Floor 2, room 1: {floors[1][0]} gold");
+                    Console.WriteLine($"Floor 3, room 4: {floors[2][3]} gold");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.11.7.e2",
+                Tier = ExerciseTier.Core,
+                Title = "Rooms on every floor",
+                Prompt = "With a `for` loop, print how many rooms each floor has, numbering floors from 1: `Floor 1: 3 rooms`, `Floor 2: 2 rooms` and `Floor 3: 4 rooms`. Then print `Tower: 3 floors`. Take every number from a `Length`.",
+                StarterCode = """
+                    int[][] floors =
+                    [
+                        [10, 0, 25],
+                        [40, 15],
+                        [5, 5, 5, 60],
+                    ];
+
+                    // Print the rooms on each floor, then the number of floors.
+                    """,
+                ExpectedOutput = "Floor 1: 3 rooms\nFloor 2: 2 rooms\nFloor 3: 4 rooms\nTower: 3 floors",
+                MustContain = ["for (", "floors.Length", "].Length"],
+                MustNotContain = ["3 rooms", "4 rooms", "3 floors"],
+                Hint = "floors.Length is the number of rows. Inside the loop, floors[f].Length is the length of row f.",
+                Solution = """
+                    int[][] floors =
+                    [
+                        [10, 0, 25],
+                        [40, 15],
+                        [5, 5, 5, 60],
+                    ];
+
+                    for (int f = 0; f < floors.Length; f++)
+                    {
+                        Console.WriteLine($"Floor {f + 1}: {floors[f].Length} rooms");
+                    }
+                    Console.WriteLine($"Tower: {floors.Length} floors");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.11.7.e3",
+                Tier = ExerciseTier.Core,
+                Title = "All the gold in the tower",
+                Prompt = "Add up the gold in every room of every floor with two `foreach` loops, one inside the other, and print `Whole tower: 165 gold`. The outer loop's variable is a whole row, so its type is `int[]`.",
+                StarterCode = """
+                    int[][] floors =
+                    [
+                        [10, 0, 25],
+                        [40, 15],
+                        [5, 5, 5, 60],
+                    ];
+                    int total = 0;
+
+                    // Add up every room.
+
+                    Console.WriteLine($"Whole tower: {total} gold");
+                    """,
+                ExpectedOutput = "Whole tower: 165 gold",
+                MustContain = ["foreach (int[] "],
+                MustNotContain = ["165"],
+                Hint = "foreach (int[] floor in floors) gives you one row at a time. Inside it, foreach (int gold in floor) gives you each room.",
+                Solution = """
+                    int[][] floors =
+                    [
+                        [10, 0, 25],
+                        [40, 15],
+                        [5, 5, 5, 60],
+                    ];
+                    int total = 0;
+
+                    foreach (int[] floor in floors)
+                    {
+                        foreach (int gold in floor)
+                        {
+                            total += gold;
+                        }
+                    }
+
+                    Console.WriteLine($"Whole tower: {total} gold");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.11.7.e4",
+                Tier = ExerciseTier.Core,
+                Title = "Fill the bags",
+                Prompt = "`new string[3][]` made three empty slots, so the loop crashes. Before the loop, put a row in each slot with a collection expression: hero 1 carries `Rope` and `Torch`, hero 2 carries nothing (an empty array, not `null`), and hero 3 carries `Bread`, `Cheese` and `Apple`.",
+                StarterCode = """
+                    string[][] bags = new string[3][];
+
+                    // Fill the three bags here.
+
+                    for (int i = 0; i < bags.Length; i++)
+                    {
+                        string items = bags[i].Length == 0 ? "(empty)" : string.Join(", ", bags[i]);
+                        Console.WriteLine($"Hero {i + 1}: {items}");
+                    }
+                    """,
+                ExpectedOutput = "Hero 1: Rope, Torch\nHero 2: (empty)\nHero 3: Bread, Cheese, Apple",
+                MustContain = ["bags[0] =", "bags[1] =", "bags[2] ="],
+                Hint = "bags[0] = [\"Rope\", \"Torch\"]; puts a row in the first slot. An empty row is just [].",
+                Solution = """
+                    string[][] bags = new string[3][];
+
+                    bags[0] = ["Rope", "Torch"];
+                    bags[1] = [];
+                    bags[2] = ["Bread", "Cheese", "Apple"];
+
+                    for (int i = 0; i < bags.Length; i++)
+                    {
+                        string items = bags[i].Length == 0 ? "(empty)" : string.Join(", ", bags[i]);
+                        Console.WriteLine($"Hero {i + 1}: {items}");
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.11.7.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "The richest floor",
+                Prompt = "Write `int Sum(int[] row)`, which adds up one row. Use it to find the floor with the most gold, and print `Richest floor: 3 with 75 gold`, numbering floors from 1.",
+                StarterCode = """
+                    int[][] floors =
+                    [
+                        [10, 0, 25],
+                        [40, 15],
+                        [5, 5, 5, 60],
+                    ];
+
+                    // Find the richest floor here.
+
+                    // Write Sum here.
+                    """,
+                ExpectedOutput = "Richest floor: 3 with 75 gold",
+                MustContain = ["int Sum(int[] row)"],
+                MustNotContain = ["75"],
+                Hint = "Keep the index of the best floor so far, starting at 0. For each other floor, compare Sum(floors[f]) with Sum(floors[best]).",
+                Solution = """
+                    int[][] floors =
+                    [
+                        [10, 0, 25],
+                        [40, 15],
+                        [5, 5, 5, 60],
+                    ];
+
+                    int best = 0;
+                    for (int f = 1; f < floors.Length; f++)
+                    {
+                        if (Sum(floors[f]) > Sum(floors[best]))
+                        {
+                            best = f;
+                        }
+                    }
+                    Console.WriteLine($"Richest floor: {best + 1} with {Sum(floors[best])} gold");
+
+                    int Sum(int[] row)
+                    {
+                        int total = 0;
+                        foreach (int gold in row)
+                        {
+                            total += gold;
+                        }
+                        return total;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.11.7.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "Sort every hand",
+                Prompt = "Each row is one hero's dice. With a `foreach` over the rows, sort each row with `Array.Sort` and print it with `string.Join(\", \", ...)`. You can't assign to a `foreach` variable, but you can sort the array it refers to. It should print `2, 4, 6`, `1, 5` and `1, 2, 3, 6`.",
+                StarterCode = """
+                    int[][] rolls =
+                    [
+                        [6, 2, 4],
+                        [5, 1],
+                        [3, 6, 1, 2],
+                    ];
+
+                    // Sort and print each row.
+                    """,
+                ExpectedOutput = "2, 4, 6\n1, 5\n1, 2, 3, 6",
+                MustContain = ["foreach (", "Array.Sort("],
+                MustNotContain = ["2, 4, 6", "1, 2, 3, 6"],
+                Hint = "foreach (int[] row in rolls) gives you each row. Array.Sort(row); sorts it in place.",
+                Solution = """
+                    int[][] rolls =
+                    [
+                        [6, 2, 4],
+                        [5, 1],
+                        [3, 6, 1, 2],
+                    ];
+
+                    foreach (int[] row in rolls)
+                    {
+                        Array.Sort(row);
+                        Console.WriteLine(string.Join(", ", row));
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.11.7.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "A tower of any shape",
+                Prompt = """
+                    Read how many floors the tower has, and make an `int[][]` with that many rows using `new`. Then, for each floor, ask how many rooms it has and give it a new row of that length. Finally, draw each floor, writing `[ ]` for every room in that floor's row. For the input 3, 2, 4 and 1, the program should print:
+
+                    ```
+                    How many floors?
+                    Rooms on floor 1?
+                    Rooms on floor 2?
+                    Rooms on floor 3?
+                    Floor 1: [ ][ ]
+                    Floor 2: [ ][ ][ ][ ]
+                    Floor 3: [ ]
+                    ```
+                    """,
+                StarterCode = """
+                    Console.WriteLine("How many floors?");
+
+                    // Make the tower, ask about each floor, then draw it.
+                    """,
+                Input = ["3", "2", "4", "1"],
+                ExpectedOutput = "How many floors?\nRooms on floor 1?\nRooms on floor 2?\nRooms on floor 3?\nFloor 1: [ ][ ]\nFloor 2: [ ][ ][ ][ ]\nFloor 3: [ ]",
+                MustContain = ["][]", "Console.Write("],
+                MustNotContain = ["[ ][ ]"],
+                Hint = "new int[count][] makes the outer array. In a loop, tower[f] = new int[rooms]; gives floor f its row. To draw, write \"Floor 1: \" with Console.Write, then one \"[ ]\" per element of the row, then end the line.",
+                Solution = """
+                    Console.WriteLine("How many floors?");
+                    int count = int.Parse(Console.ReadLine() ?? "0");
+
+                    int[][] tower = new int[count][];
+                    for (int f = 0; f < tower.Length; f++)
+                    {
+                        Console.WriteLine($"Rooms on floor {f + 1}?");
+                        int rooms = int.Parse(Console.ReadLine() ?? "0");
+                        tower[f] = new int[rooms];
+                    }
+
+                    for (int f = 0; f < tower.Length; f++)
+                    {
+                        Console.Write($"Floor {f + 1}: ");
+                        for (int r = 0; r < tower[f].Length; r++)
+                        {
+                            Console.Write("[ ]");
+                        }
+                        Console.WriteLine();
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.11.7.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "Talk around the campfire",
+                Prompt = """
+                    Each companion has their own row of camp lines, and the rows are different lengths. Every night, each companion in turn says their next line; a companion who has run out of lines stays quiet. Work out how many nights it takes from the longest row, then print each night. The program should print:
+
+                    ```
+                    Night 1
+                    Wren: The stars are wrong tonight.
+                    Tobin: Pass the stew.
+                    Isolde: Keep your blade close.
+                    Night 2
+                    Wren: I miss the sea.
+                    Isolde: I trust you.
+                    Night 3
+                    Isolde: Thank you, friend.
+                    ```
+                    """,
+                StarterCode = """
+                    string[] companions = ["Wren", "Tobin", "Isolde"];
+                    string[][] lines =
+                    [
+                        ["The stars are wrong tonight.", "I miss the sea."],
+                        ["Pass the stew."],
+                        ["Keep your blade close.", "I trust you.", "Thank you, friend."],
+                    ];
+
+                    // Work out how many nights there are, then print each night's talk.
+                    """,
+                ExpectedOutput = "Night 1\nWren: The stars are wrong tonight.\nTobin: Pass the stew.\nIsolde: Keep your blade close.\nNight 2\nWren: I miss the sea.\nIsolde: I trust you.\nNight 3\nIsolde: Thank you, friend.",
+                MustContain = [".Length"],
+                MustNotContain = ["Night 3", "Wren: "],
+                Hint = "The number of nights is the biggest row Length: start at 0 and use Math.Max over the rows. Then loop over the nights, and inside, over the companions. Companion c has a line for night n only when n < lines[c].Length.",
+                Solution = """
+                    string[] companions = ["Wren", "Tobin", "Isolde"];
+                    string[][] lines =
+                    [
+                        ["The stars are wrong tonight.", "I miss the sea."],
+                        ["Pass the stew."],
+                        ["Keep your blade close.", "I trust you.", "Thank you, friend."],
+                    ];
+
+                    int nights = 0;
+                    foreach (string[] said in lines)
+                    {
+                        nights = Math.Max(nights, said.Length);
+                    }
+
+                    for (int night = 0; night < nights; night++)
+                    {
+                        Console.WriteLine($"Night {night + 1}");
+                        for (int c = 0; c < companions.Length; c++)
+                        {
+                            if (night < lines[c].Length)
+                            {
+                                Console.WriteLine($"{companions[c]}: {lines[c][night]}");
+                            }
+                        }
+                    }
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "1.11.7.d1",
+                Prompt = "Should print `Floor 1: 2 rooms` and `Floor 2: 3 rooms`. The compiler says **CS0178**: Invalid rank specifier: expected ',' or ']'.",
+                BrokenCode = """
+                    int[][] floors = new int[2][3];
+                    floors[0] = new int[2];
+                    floors[1] = new int[3];
+
+                    for (int f = 0; f < floors.Length; f++)
+                    {
+                        Console.WriteLine($"Floor {f + 1}: {floors[f].Length} rooms");
+                    }
+                    """,
+                ExpectedOutput = "Floor 1: 2 rooms\nFloor 2: 3 rooms",
+                Hint = "When you make a jagged array with new, only the number of rows goes in the brackets. Each row gets its own size later.",
+                Solution = """
+                    int[][] floors = new int[2][];
+                    floors[0] = new int[2];
+                    floors[1] = new int[3];
+
+                    for (int f = 0; f < floors.Length; f++)
+                    {
+                        Console.WriteLine($"Floor {f + 1}: {floors[f].Length} rooms");
+                    }
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.11.7.d2",
+                Prompt = "Should print each pack's weight: `Pack 1: 8 kg`, `Pack 2: 11 kg` and `Pack 3: 6 kg`. It prints `Pack 1: 8 kg`, then a wrong `Pack 2: 6 kg`, then crashes with **IndexOutOfRangeException: Index was outside the bounds of the array.**",
+                BrokenCode = """
+                    int[][] packs =
+                    [
+                        [3, 1, 4],
+                        [2, 2, 2, 5],
+                        [6],
+                    ];
+
+                    for (int p = 0; p < packs.Length; p++)
+                    {
+                        int weight = 0;
+                        for (int i = 0; i < packs[0].Length; i++)
+                        {
+                            weight += packs[p][i];
+                        }
+                        Console.WriteLine($"Pack {p + 1}: {weight} kg");
+                    }
+                    """,
+                ExpectedOutput = "Pack 1: 8 kg\nPack 2: 11 kg\nPack 3: 6 kg",
+                Hint = "The inner loop always counts up to the length of the first pack. Each pack should be counted to its own length.",
+                Solution = """
+                    int[][] packs =
+                    [
+                        [3, 1, 4],
+                        [2, 2, 2, 5],
+                        [6],
+                    ];
+
+                    for (int p = 0; p < packs.Length; p++)
+                    {
+                        int weight = 0;
+                        for (int i = 0; i < packs[p].Length; i++)
+                        {
+                            weight += packs[p][i];
+                        }
+                        Console.WriteLine($"Pack {p + 1}: {weight} kg");
+                    }
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.11.7.d3",
+                Prompt = "Should print `Bram's second spell: Ward`. The compiler says **CS0022**: Wrong number of indices inside []; expected 1.",
+                BrokenCode = """
+                    string[][] spells =
+                    [
+                        ["Fireball"],
+                        ["Mend", "Ward", "Smite"],
+                    ];
+
+                    Console.WriteLine($"Bram's second spell: {spells[1, 1]}");
+                    """,
+                ExpectedOutput = "Bram's second spell: Ward",
+                Hint = "spells[1, 1] is how a rectangular grid is read. A jagged array is an array of arrays: index the outer one, then the row.",
+                Solution = """
+                    string[][] spells =
+                    [
+                        ["Fireball"],
+                        ["Mend", "Ward", "Smite"],
+                    ];
+
+                    Console.WriteLine($"Bram's second spell: {spells[1][1]}");
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "What is a jagged array?",
+                null,
+                ["An array whose elements are arrays, and each one can be a different length", "A grid where every row is the same length", "An array with some elements missing", "An array that can grow"],
+                0,
+                "int[][] is an array of int[]. Each row is its own array with its own Length."),
+            new QuizQuestion(
+                "What does `new int[3][]` make?",
+                null,
+                ["An outer array with 3 slots, each null until you give it a row", "A 3 by 3 grid of zeros", "Three empty rows, each of length 0", "Nothing: it's an error, because the second size is missing"],
+                0,
+                "It makes the outer array only. Give each slot a row with new int[n] or a collection expression."),
+            new QuizQuestion(
+                "In `int[][] floors`, how do you read index 1 of row 0?",
+                null,
+                ["floors[0][1]", "floors[0, 1]", "floors[1][0]", "floors[0..1]"],
+                0,
+                "The first brackets pick the row, the second pick the element in it. floors[0, 1] is grid syntax, error CS0022."),
+            new QuizQuestion(
+                "For `int[][] floors`, what is `floors.Length`?",
+                null,
+                ["The number of rows", "The number of elements in every row added together", "The length of the longest row", "The length of the first row"],
+                0,
+                "The outer array's elements are the rows. Each row's own length is floors[i].Length."),
+            new QuizQuestion(
+                "When is a jagged array a better fit than `int[,]`?",
+                null,
+                ["When the rows have different lengths, or you want to handle each row as an array of its own", "When every row has the same length", "When you want a single block of memory", "Never: they're the same thing"],
+                0,
+                "A rectangular array suits a map where every row is the same width. Jagged arrays suit rows of different sizes."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("1.11.7.c1", "What is an int[][]?", "A jagged array: an array of int arrays. Each row is its own int[], and the rows can have different lengths."),
+            new RecapCard("1.11.7.c2", "How do you make a jagged array?", "With nested collection expressions, like [[1, 2], [3]], or with new int[3][] and then a row for each slot. Only the number of rows goes in the brackets."),
+            new RecapCard("1.11.7.c3", "How do you loop over every element of a jagged array?", "The outer loop runs to floors.Length. The inner loop runs to floors[f].Length, each row's own length."),
+            new RecapCard("1.11.7.c4", "Why can floors[1][0] throw a NullReferenceException?", "After new int[3][], every row slot is null until you put a row in it."),
+        ],
+    };
+
+    private static LessonContent CollectionExpressions() => new()
+    {
+        LessonId = "1.11.8",
+        Concept = """
+            You've written `[12, 7, 15]` since lesson 1.11.1. That's a **collection expression**: a list of elements in square brackets, which the compiler turns into whatever collection the code needs. This lesson shows the rest of what it can do, including the most useful part, the **spread**.
+
+            **The target decides the type.** A collection expression has no type of its own. It takes the type of wherever it's going, which is called its **target type**:
+
+            - a variable with a type: `int[] hp = [30, 45];`
+            - an assignment to an array you already have: `hp = [50, 50];`
+            - an argument, when the method's parameter is an `int[]`: `Total([12, 7, 15])`
+            - a return value, when the method returns an `int[]`: `return [];`
+            - a row of a jagged array: `floors[1] = [40, 15];`
+
+            With no target, there's nothing to go on, so `var hp = [30, 45];` doesn't compile. Each element is converted to the element type, so `double[] weights = [1, 2.5];` turns the 1 into 1.0, but `int[] hp = [1, 2.5];` is an error, because 2.5 can't quietly become an int.
+
+            **Spreading with ..** Inside the brackets, `..` followed by a collection puts **every element of that collection** in at that spot, in order:
+
+            ```
+            string[] party = [.. heroes, .. hirelings];
+            string[] escorted = ["Guide", .. party, "Mule"];
+            ```
+
+            Picture a quartermaster packing a crate from a list. "Rope, torch" means those two things. "Everything from that sack" means tip the whole sack in. That's a spread. You'll often see a space after it, `[.. bag]`, which helps tell it apart from a range at a glance; `[..bag]` means the same.
+
+            **Growing and shrinking arrays.** An array can't change length, but a collection expression can build a new one from the old, and you point the variable at it:
+
+            - Add to the end: `bag = [.. bag, "Lantern"];`
+            - Add to the start: `bag = ["Map", .. bag];`
+            - Insert at index i: `bag = [.. bag[..i], "Lantern", .. bag[i..]];`
+            - Remove index i: `bag = [.. bag[..i], .. bag[(i + 1)..]];`
+
+            The last two use both meanings of `..`: a range picks a slice (lesson 1.11.5), and a spread pours it in. Notice the brackets in `(i + 1)..`. `..` binds more tightly than `+`, so without them C# reads `i + 1..` as `i + (1..)` and reports an error.
+
+            **Not just arrays.** The same brackets can make a `List<string>` (unit 3.1) and other collections, which is why they're called collection expressions. They can't make a rectangular `int[,]` (lesson 1.11.6), but they can make jagged arrays (lesson 1.11.7).
+
+            **Common errors:**
+
+            - **CS0029**: cannot implicitly convert type 'string[]' to 'string', from `[bag, "Lantern"]`. Without `..`, the whole array is one element, and an array isn't a string.
+            - "There is no target type for the collection expression", from `var` or anywhere else with no type to aim at.
+            - Missing brackets around `(i + 1)`, as above.
+            - Expecting `bag = [.. bag, item];` in a loop to be free. Each one copies the whole array; for long lists, unit 3.1's `List` grows far more cheaply.
+            """,
+        UnderTheHood = """
+            **The compiler writes the code for you.** A collection expression isn't a special kind of object. The compiler rewrites it into ordinary code that makes the collection and fills it, so it runs as fast as the code you'd have written by hand.
+
+            **Counting first.** For an array, the compiler needs the length before it can make the array. When it can count everything up front, as it can with single elements and with spreads of arrays, which know their `Length`, it adds the counts together, makes one array of exactly that size, and copies each part in. So `[.. a, .. b]` is one new array, with no wasted copying in between.
+
+            **Always a new array.** `[.. bag]` doesn't hand you `bag` itself: it makes a new array with the same elements. Lesson 1.11.9 uses that to copy arrays. The one exception is `[]`, which for an array becomes `Array.Empty<T>()`, a single shared empty array (lesson 1.9.12). Sharing it is safe, because an array with no elements has nothing anyone could change.
+
+            **Left to right, once each.** Elements and spreads are worked out in the order you write them, and each one exactly once. In `[Roll(), Roll()]`, `Roll` is called twice, first for element 0.
+
+            **Why the target matters.** The compiler can only write that code once it knows what to make: an array needs `new string[n]`, a list needs a different recipe. That's why a collection expression needs a target type, and why the same brackets can build different collections in different places.
+
+            **Growing in a loop.** `found = [.. found, value];` makes a new array one longer and copies every element so far. Done once per item, that's a lot of copying: adding 1,000 items one at a time copies about half a million elements in total. A `List` (unit 3.1) keeps spare room so it rarely needs to copy.
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "Spreading arrays together",
+                """
+                string[] front = ["Ayla", "Bram"];
+                string[] back = ["Cole", "Dara"];
+
+                string[] party = [.. front, .. back];
+                string[] withGuide = ["Wren", .. party];
+                string[] escorted = [.. front, "Merchant", .. back];
+
+                Console.WriteLine(string.Join(", ", party));
+                Console.WriteLine(string.Join(", ", withGuide));
+                Console.WriteLine(string.Join(", ", escorted));
+                Console.WriteLine($"{party.Length} heroes, {escorted.Length} travellers");
+                """,
+                """
+                Each `..` pours a whole array into the new one, in the place where it's written.
+
+                - `party` is `Ayla, Bram, Cole, Dara`: front first, then back.
+                - `withGuide` puts a single element before the spread: `Wren, Ayla, Bram, Cole, Dara`.
+                - `escorted` puts the merchant in the middle of the march: `Ayla, Bram, Merchant, Cole, Dara`.
+
+                Every one is a new array, so the last line prints `4 heroes, 5 travellers`. Try spreading `front` twice, `[.. front, .. front]`: nothing stops you, and you get each hero two times.
+                """),
+            new WorkedExample(
+                "Growing and shrinking a bag",
+                """
+                string[] bag = ["Rope", "Torch"];
+                Console.WriteLine($"Start: {string.Join(", ", bag)}");
+
+                bag = [.. bag, "Lantern"];
+                Console.WriteLine($"Picked up a lantern: {string.Join(", ", bag)}");
+
+                int torch = Array.IndexOf(bag, "Torch");
+                bag = [.. bag[..torch], .. bag[(torch + 1)..]];
+                Console.WriteLine($"Dropped the torch: {string.Join(", ", bag)}");
+                Console.WriteLine($"Items: {bag.Length}");
+                """,
+                """
+                An array never changes length, so each change builds a new array and points `bag` at it.
+
+                1. `[.. bag, "Lantern"]` spreads the two items and adds a third: `Rope, Torch, Lantern`.
+                2. `Array.IndexOf` finds the torch at index 1.
+                3. `bag[..torch]` is the slice before it, `Rope`, and `bag[(torch + 1)..]` is the slice after it, `Lantern`. Spreading both, with nothing between, leaves the torch out: `Rope, Lantern`.
+
+                The last line prints `Items: 2`. Take the brackets off `(torch + 1)` and read the error: `..` grabs the 1 before `+` gets a chance.
+                """),
+            new WorkedExample(
+                "Anywhere an array can go",
+                """
+                int[] hits = [12, 7, 15];
+                Console.WriteLine($"Total: {Total(hits)}");
+                Console.WriteLine($"Straight in: {Total([20, 5])}");
+                Console.WriteLine($"Nothing: {Total([])}");
+
+                double[] weights = [1, 2.5, 4];
+                Console.WriteLine($"Weights: {string.Join(", ", weights)}");
+                Console.WriteLine($"Big hits: {string.Join(", ", Above(hits, 10))}");
+
+                int Total(int[] values)
+                {
+                    int sum = 0;
+                    foreach (int value in values)
+                    {
+                        sum += value;
+                    }
+                    return sum;
+                }
+
+                int[] Above(int[] values, int limit)
+                {
+                    int[] found = [];
+                    foreach (int value in values)
+                    {
+                        if (value > limit)
+                        {
+                            found = [.. found, value];
+                        }
+                    }
+                    return found;
+                }
+                """,
+                """
+                A collection expression works wherever an array is expected, because the target tells it what to become.
+
+                - `Total([20, 5])` builds an `int[]` for the parameter on the spot: `Straight in: 25`. `Total([])` passes an empty one: `Nothing: 0`.
+                - In `double[] weights`, the ints 1 and 4 are converted to doubles. They print as `1` and `4`, because a whole double prints without a decimal point.
+                - `Above` starts with an empty array and returns a bigger one each time it finds a hit over the limit: `Big hits: 12, 15`.
+
+                Change `double[] weights` to `int[] weights` and read the error on 2.5.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                int[] a = [1, 2];
+                int[] b = [3];
+                int[] c = [.. b, .. a, .. b];
+                Console.WriteLine(string.Join(" ", c));
+                """,
+                "What does this print?",
+                ["3 1 2 3", "3 1 2", "1 2 3", "Nothing: it's an error to spread b twice"],
+                0,
+                "Each spread pours in the whole array where it's written, so b's 3 appears at both ends."),
+            new PredictQuestion(
+                """
+                string[] bag = ["Rope"];
+                bag = [.. bag, "Torch"];
+                bag = ["Map", .. bag];
+                Console.WriteLine($"{bag.Length}: {string.Join(", ", bag)}");
+                """,
+                "What does this print?",
+                ["3: Map, Rope, Torch", "3: Rope, Torch, Map", "1: Rope", "2: Map, Torch"],
+                0,
+                "The torch goes after the rope, then the map goes in front of both. Each line builds a new, longer array."),
+            new PredictQuestion(
+                """
+                int[] rolls = [4, 9, 2, 7];
+                int[] middle = [.. rolls[1..3]];
+                Console.WriteLine(string.Join(", ", middle));
+                """,
+                "What does this print?",
+                ["9, 2", "9, 2, 7", "4, 9, 2", "Nothing: .. can't be used twice on one line"],
+                0,
+                "rolls[1..3] is the range from index 1 up to, but not including, index 3. The spread then pours that slice in."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "1.11.8.e1",
+                Tier = ExerciseTier.Core,
+                Title = "Join the party",
+                Prompt = "Make `party` from `heroes` and `hirelings` with one collection expression and two spreads, heroes first. Then print `Party: Ayla, Bram, Cole, Dara` and `Size: 4`, using `string.Join` and `party.Length`.",
+                StarterCode = """
+                    string[] heroes = ["Ayla", "Bram"];
+                    string[] hirelings = ["Cole", "Dara"];
+
+                    // Make party here.
+
+                    Console.WriteLine("Party: ?");
+                    """,
+                ExpectedOutput = "Party: Ayla, Bram, Cole, Dara\nSize: 4",
+                MustContain = ["..", "party.Length", "string.Join("],
+                MustNotContain = ["\"Bram\", \"Cole\""],
+                Hint = "string[] party = [.. heroes, .. hirelings]; then print it with string.Join(\", \", party).",
+                Solution = """
+                    string[] heroes = ["Ayla", "Bram"];
+                    string[] hirelings = ["Cole", "Dara"];
+
+                    string[] party = [.. heroes, .. hirelings];
+
+                    Console.WriteLine($"Party: {string.Join(", ", party)}");
+                    Console.WriteLine($"Size: {party.Length}");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.11.8.e2",
+                Tier = ExerciseTier.Core,
+                Title = "Pick things up",
+                Prompt = "Add `Lantern` to the end of `bag`, then `Map` to the start, each time by assigning a collection expression with a spread back to `bag`. The program should print `Map, Rope, Torch, Lantern` and `4 items`.",
+                StarterCode = """
+                    string[] bag = ["Rope", "Torch"];
+
+                    // Add the lantern, then the map.
+
+                    Console.WriteLine(string.Join(", ", bag));
+                    Console.WriteLine($"{bag.Length} items");
+                    """,
+                ExpectedOutput = "Map, Rope, Torch, Lantern\n4 items",
+                MustContain = ["bag = [", "bag]"],
+                MustNotContain = ["\"Map\", \"Rope\"", "\"Torch\", \"Lantern\""],
+                Hint = "bag = [.. bag, \"Lantern\"]; puts the lantern after everything already in the bag. Put \"Map\" before the spread to add it at the front.",
+                Solution = """
+                    string[] bag = ["Rope", "Torch"];
+
+                    bag = [.. bag, "Lantern"];
+                    bag = ["Map", .. bag];
+
+                    Console.WriteLine(string.Join(", ", bag));
+                    Console.WriteLine($"{bag.Length} items");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.11.8.e3",
+                Tier = ExerciseTier.Core,
+                Title = "Straight into the method",
+                Prompt = "Call `Total` three times, passing a collection expression straight in each time: `[12, 7, 15]`, `[30]` and `[]`. Print `Fight 1: 34 damage`, `Fight 2: 30 damage` and `Fight 3: 0 damage`.",
+                StarterCode = """
+                    // Call Total three times, with a collection expression each time.
+
+                    int Total(int[] values)
+                    {
+                        int sum = 0;
+                        foreach (int value in values)
+                        {
+                            sum += value;
+                        }
+                        return sum;
+                    }
+                    """,
+                ExpectedOutput = "Fight 1: 34 damage\nFight 2: 30 damage\nFight 3: 0 damage",
+                MustContain = ["Total([12", "Total([30", "Total([])"],
+                MustNotContain = ["34", "30 damage"],
+                Hint = "The parameter is an int[], so Total([12, 7, 15]) builds the array on the spot. Put each call inside an interpolated string.",
+                Solution = """
+                    Console.WriteLine($"Fight 1: {Total([12, 7, 15])} damage");
+                    Console.WriteLine($"Fight 2: {Total([30])} damage");
+                    Console.WriteLine($"Fight 3: {Total([])} damage");
+
+                    int Total(int[] values)
+                    {
+                        int sum = 0;
+                        foreach (int value in values)
+                        {
+                            sum += value;
+                        }
+                        return sum;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.11.8.e4",
+                Tier = ExerciseTier.Core,
+                Title = "Modernise the merge",
+                Prompt = "This code joins two arrays the long way: it makes an array of the right size and copies each element in with two loops. Replace all of that with a single collection expression that spreads `day` and then `night`. The output stays the same.",
+                StarterCode = """
+                    string[] day = ["Wolf", "Boar"];
+                    string[] night = ["Ghoul", "Wraith", "Bat"];
+
+                    string[] all = new string[day.Length + night.Length];
+                    for (int i = 0; i < day.Length; i++)
+                    {
+                        all[i] = day[i];
+                    }
+                    for (int i = 0; i < night.Length; i++)
+                    {
+                        all[day.Length + i] = night[i];
+                    }
+
+                    Console.WriteLine($"Foes in the forest: {string.Join(", ", all)}");
+                    """,
+                ExpectedOutput = "Foes in the forest: Wolf, Boar, Ghoul, Wraith, Bat",
+                MustContain = [".."],
+                MustNotContain = ["for (", "new string["],
+                Hint = "string[] all = [.. day, .. night]; does the sizing and copying for you.",
+                Solution = """
+                    string[] day = ["Wolf", "Boar"];
+                    string[] night = ["Ghoul", "Wraith", "Bat"];
+
+                    string[] all = [.. day, .. night];
+
+                    Console.WriteLine($"Foes in the forest: {string.Join(", ", all)}");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.11.8.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "Drop the torch",
+                Prompt = "Remove the element at index `slot` from `bag` by spreading the slice before it and the slice after it into a new array. Use ranges for the slices, and remember the brackets in `(slot + 1)..`. It should print `Rope, Bread, Map` and `3 items`.",
+                StarterCode = """
+                    string[] bag = ["Rope", "Torch", "Bread", "Map"];
+                    int slot = Array.IndexOf(bag, "Torch");
+
+                    // Remove the item at slot.
+
+                    Console.WriteLine(string.Join(", ", bag));
+                    Console.WriteLine($"{bag.Length} items");
+                    """,
+                ExpectedOutput = "Rope, Bread, Map\n3 items",
+                MustContain = ["[..slot]", "(slot + 1).."],
+                MustNotContain = ["\"Rope\", \"Bread\""],
+                Hint = "bag[..slot] is everything before the torch, and bag[(slot + 1)..] is everything after it. Spread both into one new array and assign it to bag.",
+                Solution = """
+                    string[] bag = ["Rope", "Torch", "Bread", "Map"];
+                    int slot = Array.IndexOf(bag, "Torch");
+
+                    bag = [.. bag[..slot], .. bag[(slot + 1)..]];
+
+                    Console.WriteLine(string.Join(", ", bag));
+                    Console.WriteLine($"{bag.Length} items");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.11.8.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "Join the march",
+                Prompt = """
+                    Write `string[] InsertAt(string[] items, int index, string item)`, which returns a new array with `item` placed at `index` and everything from `index` onwards moved one place along. Build it with one collection expression: the slice before `index`, the item, then the slice from `index`. The program should print:
+
+                    ```
+                    Ayla, Wren, Bram, Cole
+                    Scout, Ayla, Wren, Bram, Cole
+                    Scout, Ayla, Wren, Bram, Cole, Mule
+                    ```
+                    """,
+                StarterCode = """
+                    string[] order = ["Ayla", "Bram", "Cole"];
+
+                    order = InsertAt(order, 1, "Wren");
+                    Console.WriteLine(string.Join(", ", order));
+                    order = InsertAt(order, 0, "Scout");
+                    Console.WriteLine(string.Join(", ", order));
+                    order = InsertAt(order, order.Length, "Mule");
+                    Console.WriteLine(string.Join(", ", order));
+
+                    // Write InsertAt here.
+                    """,
+                ExpectedOutput = "Ayla, Wren, Bram, Cole\nScout, Ayla, Wren, Bram, Cole\nScout, Ayla, Wren, Bram, Cole, Mule",
+                MustContain = ["string[] InsertAt(string[] items, int index, string item)", "[..index]", "[index..]"],
+                Hint = "The slices are items[..index] and items[index..]. An index of 0 makes the first slice empty, and an index of Length makes the second one empty, so the same expression works at both ends.",
+                Solution = """
+                    string[] order = ["Ayla", "Bram", "Cole"];
+
+                    order = InsertAt(order, 1, "Wren");
+                    Console.WriteLine(string.Join(", ", order));
+                    order = InsertAt(order, 0, "Scout");
+                    Console.WriteLine(string.Join(", ", order));
+                    order = InsertAt(order, order.Length, "Mule");
+                    Console.WriteLine(string.Join(", ", order));
+
+                    string[] InsertAt(string[] items, int index, string item) =>
+                        [.. items[..index], item, .. items[index..]];
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.11.8.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "Everything above the line",
+                Prompt = "Write `int[] Above(int[] values, int limit)`. Start with `int[] found = [];`, and for each value over the limit, assign `found` a new array with the value spread onto the end. Return `found`. The program should print `Above 10: 15, 20, 11` and `Above 25: none`.",
+                StarterCode = """
+                    int[] rolls = [4, 15, 8, 20, 11, 6];
+
+                    Show(10);
+                    Show(25);
+
+                    void Show(int limit)
+                    {
+                        int[] matches = Above(rolls, limit);
+                        string list = matches.Length == 0 ? "none" : string.Join(", ", matches);
+                        Console.WriteLine($"Above {limit}: {list}");
+                    }
+
+                    // Write Above here.
+                    """,
+                ExpectedOutput = "Above 10: 15, 20, 11\nAbove 25: none",
+                MustContain = ["int[] found = [];", "found = [.."],
+                Hint = "Inside the if, found = [.. found, value]; replaces found with an array one longer. When nothing passes, found stays empty, and Show prints none.",
+                Solution = """
+                    int[] rolls = [4, 15, 8, 20, 11, 6];
+
+                    Show(10);
+                    Show(25);
+
+                    void Show(int limit)
+                    {
+                        int[] matches = Above(rolls, limit);
+                        string list = matches.Length == 0 ? "none" : string.Join(", ", matches);
+                        Console.WriteLine($"Above {limit}: {list}");
+                    }
+
+                    int[] Above(int[] values, int limit)
+                    {
+                        int[] found = [];
+                        foreach (int value in values)
+                        {
+                            if (value > limit)
+                            {
+                                found = [.. found, value];
+                            }
+                        }
+                        return found;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.11.8.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "Sort out the loot",
+                Prompt = """
+                    Each row of `drops` is what one foe dropped. Gather everything into `string[] loot`, starting from `[]` and spreading each row onto the end in turn. Then build `string[] keep`, also starting from `[]`, holding everything except `Junk`: a `Silver Ring` goes at the **front** of `keep`, and anything else at the back. The program should print:
+
+                    ```
+                    Gathered 7 items
+                    Kept 4: Silver Ring, Pelt, Fang, Pelt
+                    Junk sold: 3
+                    ```
+                    """,
+                StarterCode = """
+                    string[][] drops =
+                    [
+                        ["Pelt", "Fang"],
+                        [],
+                        ["Junk", "Pelt"],
+                        ["Silver Ring", "Junk", "Junk"],
+                    ];
+
+                    // Gather the loot, then sort out what to keep.
+                    """,
+                ExpectedOutput = "Gathered 7 items\nKept 4: Silver Ring, Pelt, Fang, Pelt\nJunk sold: 3",
+                MustContain = ["loot = [", "keep = ["],
+                MustNotContain = ["Gathered 7", "Kept 4", "sold: 3"],
+                Hint = "loot = [.. loot, .. drop]; adds a whole row. For keep, skip Junk; put a ring in with keep = [item, .. keep]; and anything else with keep = [.. keep, item];. Junk sold is loot.Length - keep.Length.",
+                Solution = """
+                    string[][] drops =
+                    [
+                        ["Pelt", "Fang"],
+                        [],
+                        ["Junk", "Pelt"],
+                        ["Silver Ring", "Junk", "Junk"],
+                    ];
+
+                    string[] loot = [];
+                    foreach (string[] drop in drops)
+                    {
+                        loot = [.. loot, .. drop];
+                    }
+
+                    string[] keep = [];
+                    foreach (string item in loot)
+                    {
+                        if (item == "Junk")
+                        {
+                            continue;
+                        }
+
+                        if (item == "Silver Ring")
+                        {
+                            keep = [item, .. keep];
+                        }
+                        else
+                        {
+                            keep = [.. keep, item];
+                        }
+                    }
+
+                    Console.WriteLine($"Gathered {loot.Length} items");
+                    Console.WriteLine($"Kept {keep.Length}: {string.Join(", ", keep)}");
+                    Console.WriteLine($"Junk sold: {loot.Length - keep.Length}");
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "1.11.8.d1",
+                Prompt = "Should print `Rope, Torch, Lantern`. The compiler says **CS0029**: Cannot implicitly convert type 'string[]' to 'string'.",
+                BrokenCode = """
+                    string[] bag = ["Rope", "Torch"];
+                    bag = [bag, "Lantern"];
+                    Console.WriteLine(string.Join(", ", bag));
+                    """,
+                ExpectedOutput = "Rope, Torch, Lantern",
+                Hint = "Without .., the whole bag is a single element, and an element of a string[] must be a string. Spread the bag instead.",
+                Solution = """
+                    string[] bag = ["Rope", "Torch"];
+                    bag = [.. bag, "Lantern"];
+                    Console.WriteLine(string.Join(", ", bag));
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.11.8.d2",
+                Prompt = "Should print `Rope, Bread`, with the torch removed. The compiler says **CS0019**: Operator '+' cannot be applied to operands of type 'int' and 'Range'.",
+                BrokenCode = """
+                    string[] bag = ["Rope", "Torch", "Bread"];
+                    int slot = 1;
+                    bag = [.. bag[..slot], .. bag[slot + 1..]];
+                    Console.WriteLine(string.Join(", ", bag));
+                    """,
+                ExpectedOutput = "Rope, Bread",
+                Hint = ".. binds more tightly than +, so slot + 1.. means slot + (1..). Put brackets round the sum.",
+                Solution = """
+                    string[] bag = ["Rope", "Torch", "Bread"];
+                    int slot = 1;
+                    bag = [.. bag[..slot], .. bag[(slot + 1)..]];
+                    Console.WriteLine(string.Join(", ", bag));
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "What decides which kind of collection `[1, 2, 3]` becomes?",
+                null,
+                ["Its target type: the variable, parameter or return type it's going into", "Nothing: it's always an int[]", "The type of its first element", "Whatever var decides"],
+                0,
+                "A collection expression has no type of its own. int[] hp = [1, 2, 3]; makes an array because hp is an int[]."),
+            new QuizQuestion(
+                "What does `..` do in `[.. first, .. second]`?",
+                null,
+                ["It spreads every element of each array into the new one, in order", "It makes a range from first to second", "It puts the two arrays in as two elements", "It joins only the first and last elements"],
+                0,
+                "Inside a collection expression, .. before a collection is a spread."),
+            new QuizQuestion(
+                "After `bag = [.. bag, \"Map\"];`, what happened to the old array?",
+                null,
+                ["Nothing: a new, longer array was made, and bag now refers to it", "It grew by one slot", "Map replaced its last element", "It was emptied"],
+                0,
+                "Arrays never change length. The collection expression builds a new array, and the old one is left as it was."),
+            new QuizQuestion(
+                "Which line doesn't compile?",
+                null,
+                ["var hp = [30, 45];", "int[] hp = [30, 45];", "int[] none = [];", "int[][] rows = [[1], [2, 3]];"],
+                0,
+                "With var there's no target type, so the compiler can't tell what to make."),
+            new QuizQuestion(
+                "Why is it `bag[(i + 1)..]` and not `bag[i + 1..]`?",
+                null,
+                ["Because .. binds more tightly than +, so without brackets it means i + (1..)", "Because brackets make the slice a copy", "Because every range needs brackets", "Because it counts from the end"],
+                0,
+                "The range operator comes before + in the order of operations, so the sum needs brackets."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("1.11.8.c1", "What is a collection expression?", "Elements in square brackets, like [1, 2, 3], that become whatever collection the target type needs. [] is an empty one."),
+            new RecapCard("1.11.8.c2", "What does .. do inside a collection expression?", "It spreads: every element of the collection after it goes in at that point, in order. [.. a, .. b] joins two arrays."),
+            new RecapCard("1.11.8.c3", "How do you add to the end of an array?", "Build a new one and point the variable at it: bag = [.. bag, item];. The old array is left unchanged."),
+            new RecapCard("1.11.8.c4", "Why doesn't var x = [1, 2]; compile?", "A collection expression has no type of its own. It needs a target type, such as int[] x = [1, 2];."),
+        ],
+    };
+
+    private static LessonContent CopyingArrays() => new()
+    {
+        LessonId = "1.11.9",
+        Concept = """
+            An array variable doesn't hold the elements. It holds a **reference**: a way to find the array, which lives on the heap (lesson 1.11.1). That one fact explains every surprise in this lesson.
+
+            **Copying the variable copies the reference.** After `int[] backup = hp;`, there's still only one array, now with two names. The two variables are **aliases**. Change `hp[0]`, and `backup[0]` shows the change, because it's the same element of the same array.
+
+            Compare an `int`. After `int b = a;`, `b` has its own copy of the number, and changing one leaves the other alone. Types like `int`, whose variables hold the value itself, are **value types**. Arrays are **reference types**. Unit 2.9 looks at the difference in depth.
+
+            Think of a chest in the inn's storeroom. Your variable is a key to it. `backup = hp` cuts a second key to the same chest; it doesn't build a second chest. Take a potion out with one key, and the chest is one potion lighter whichever key opens it next. To get a second chest, you have to build one and copy the contents across.
+
+            **Arrays passed to methods.** A method that takes an `int[]` receives a copy of the reference, so it reaches the caller's array: if it changes `values[0]`, the caller sees the change. But if it assigns a whole new array to its parameter, only its own copy of the reference moves. The caller's variable still refers to the old array. (A `ref` parameter, from lesson 1.9.11, would let it move the caller's variable too.)
+
+            **Making a real copy**, a new array with the same elements:
+
+            - `int[] copy = [.. hp];` spreads the elements into a new array (lesson 1.11.8).
+            - `int[] copy = hp[..];` takes a range of everything, which is also a new array (lesson 1.11.5).
+            - `int[] copy = (int[])hp.Clone();` `Clone` gives back an `object`, so it needs a cast (lesson 1.5.2).
+            - `Array.Copy(hp, other, hp.Length);` copies elements into an array you already made. `Array.Copy(source, from, destination, to, count)` copies part of one array into part of another.
+            - `Array.Resize(ref hp, 5);` makes a new array of length 5, copies the elements across, and points `hp` at it. It needs `ref` because it changes your variable.
+
+            **== compares references.** For two arrays, `a == b` is true only when they're the same array. Two separate arrays holding the same values are not `==`. To compare contents, check the lengths, then each pair of elements. Strings are different: `==` on strings compares the text (lesson 1.4.6).
+
+            **Shallow and deep copies.** All of these copy the elements as they are, which is a **shallow copy**. For an `int[]`, the elements are numbers, so the copy is fully separate. For a jagged array, the elements are references to rows, so a shallow copy shares its rows with the original. For a **deep copy**, copy each row as well.
+
+            **Common errors:**
+
+            - A "backup" made with `=`, which changes along with the original.
+            - **CS0266**: cannot implicitly convert type 'object' to 'int[]'. An explicit conversion exists (are you missing a cast?), from `int[] copy = hp.Clone();`.
+            - **CS1620**: argument 1 must be passed with the 'ref' keyword, from `Array.Resize(hp, 5)`.
+            - Expecting `==` to compare what's inside two arrays.
+            """,
+        UnderTheHood = """
+            **Small variables, big arrays.** A local variable lives in its method's stack frame. An array lives on the heap, and the variable holds its address: 8 bytes on a 64-bit phone, whether the array has three elements or three million. That's why `backup = hp`, and passing an array to a method, cost almost nothing: only the address is copied. Unit 2.1 draws the full picture of the stack and the heap.
+
+            **The garbage collector.** When nothing refers to an array any more, such as the old array after `bag = [.. bag, "Map"]`, it becomes garbage. The **garbage collector** finds unreachable objects from time to time and reuses their memory. You never free memory yourself in C#.
+
+            **What Clone does.** `Clone` is defined once, on `System.Array`, for every kind of array, so it can only promise to return an `object`. It makes a new array of the same type and length, and copies each element across as it is. That's what makes it shallow: if the elements are references, the references are copied, not the objects they point to.
+
+            **How Array.Copy copies.** For an array of numbers, `Array.Copy` moves the whole block of memory in one go, which is much faster than a loop for large arrays. It also handles a source and destination that overlap within the same array correctly: it behaves as if it had copied the source somewhere safe first. That's what makes `Array.Copy(order, 1, order, 0, order.Length - 1)` a safe way to move everyone up one place.
+
+            **Why == checks references.** For arrays, `==` asks "are these the same object?", which is a single comparison of two addresses, however long the arrays are. Comparing contents means visiting every element. C# makes you ask for that on purpose. Unit 2.10 shows how types choose what `==` means, which is how strings get to compare their text.
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "Two names for one array",
+                """
+                int[] hp = [50, 40, 30];
+                int[] backup = hp;
+
+                hp[0] = 10;
+                Console.WriteLine($"hp: {string.Join(", ", hp)}");
+                Console.WriteLine($"backup: {string.Join(", ", backup)}");
+                Console.WriteLine($"Same array? {hp == backup}");
+
+                int[] copy = [.. hp];
+                hp[1] = 0;
+                Console.WriteLine($"hp: {string.Join(", ", hp)}");
+                Console.WriteLine($"copy: {string.Join(", ", copy)}");
+                Console.WriteLine($"Same array? {hp == copy}");
+                """,
+                """
+                `backup = hp` copies the reference, so `backup` is just another name for the same array. Setting `hp[0]` to 10 shows up through both names: `hp: 10, 40, 30` and `backup: 10, 40, 30`. `hp == backup` is `True`, because they're the same array.
+
+                `[.. hp]` builds a new array holding `10, 40, 30`. After that, setting `hp[1]` to 0 changes only the original: `hp: 10, 0, 30` but `copy: 10, 40, 30`. And `hp == copy` is `False`, even though the two arrays started with equal values.
+
+                Change the copy line to `int[] copy = hp;` and run it again: the copy stops being one.
+                """),
+            new WorkedExample(
+                "What a method can and can't change",
+                """
+                int[] hp = [50, 40, 30];
+
+                Poison(hp);
+                Console.WriteLine($"After poison: {string.Join(", ", hp)}");
+
+                Replace(hp);
+                Console.WriteLine($"After replace: {string.Join(", ", hp)}");
+
+                Array.Resize(ref hp, 4);
+                hp[3] = 60;
+                Console.WriteLine($"After a new hero joins: {string.Join(", ", hp)}");
+
+                void Poison(int[] party)
+                {
+                    for (int i = 0; i < party.Length; i++)
+                    {
+                        party[i] -= 5;
+                    }
+                }
+
+                void Replace(int[] party)
+                {
+                    party = [99, 99, 99];
+                }
+                """,
+                """
+                `party` receives a copy of the reference to the caller's array.
+
+                - `Poison` changes elements through that reference, so the caller's array changes: `After poison: 45, 35, 25`.
+                - `Replace` points its own `party` at a brand-new array. The caller's `hp` still refers to the old one, so nothing changes: `After replace: 45, 35, 25`.
+                - `Array.Resize(ref hp, 4)` can move the caller's variable, because it takes `hp` by `ref`. It makes a 4-slot array, copies the three values, and points `hp` at it. The new slot starts at 0, and then gets 60: `45, 35, 25, 60`.
+
+                Add `ref` to `Replace`'s parameter, and to the call, and the 99s reach the caller.
+                """),
+            new WorkedExample(
+                "Four ways to copy",
+                """
+                int[] gold = [10, 20, 30, 40];
+
+                int[] a = [.. gold];
+                int[] b = gold[..];
+                int[] c = (int[])gold.Clone();
+                int[] d = new int[6];
+                Array.Copy(gold, d, gold.Length);
+
+                gold[0] = 0;
+                Console.WriteLine(string.Join(" ", a));
+                Console.WriteLine(string.Join(" ", b));
+                Console.WriteLine(string.Join(" ", c));
+                Console.WriteLine(string.Join(" ", d));
+                Console.WriteLine(string.Join(" ", gold));
+                """,
+                """
+                Each line makes a separate array, so setting `gold[0]` to 0 afterwards touches none of them.
+
+                - `a`, `b` and `c` are exact copies: `10 20 30 40`.
+                - `d` was made first, with 6 slots, and `Array.Copy` filled the first four. The last two keep their default: `10 20 30 40 0 0`.
+                - Only `gold` itself shows the change: `0 20 30 40`.
+
+                The spread and the range are the modern choices. `Clone` and `Array.Copy` are older, and you'll meet them in plenty of existing code. `Array.Copy` is the one to use when the destination already exists.
+                """),
+            new WorkedExample(
+                "Copies of a jagged array share their rows",
+                """
+                int[][] packs = [[3, 1], [2, 2, 5]];
+
+                int[][] shallow = [.. packs];
+                shallow[0][0] = 99;
+                Console.WriteLine($"After changing the shallow copy: {packs[0][0]}");
+
+                int[][] deep = new int[packs.Length][];
+                for (int i = 0; i < packs.Length; i++)
+                {
+                    deep[i] = [.. packs[i]];
+                }
+                deep[1][0] = 77;
+                Console.WriteLine($"After changing the deep copy: {packs[1][0]}");
+                """,
+                """
+                The elements of `packs` are references to two row arrays.
+
+                - `[.. packs]` copies those references into a new outer array, so `shallow[0]` and `packs[0]` are the same row. Changing `shallow[0][0]` changes `packs[0][0]`: it prints 99.
+                - The deep copy gives every row a copy of its own with `[.. packs[i]]`. Changing `deep[1][0]` leaves `packs[1][0]` at 2.
+
+                Try `shallow[1] = [7];` instead. That replaces a reference in the shallow copy's own outer array, so `packs[1]` isn't affected. Sharing only bites when you change *inside* a shared row.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                string[] bag = ["Rope", "Torch"];
+                string[] other = bag;
+                other[1] = "Lantern";
+                Console.WriteLine(bag[1]);
+                """,
+                "What does this print?",
+                ["Lantern", "Torch", "Rope", "Nothing: two variables can't share one array"],
+                0,
+                "other = bag copies the reference, so both names reach the same array."),
+            new PredictQuestion(
+                """
+                int[] a = [1, 2, 3];
+                int[] b = [1, 2, 3];
+                Console.WriteLine(a == b);
+                """,
+                "What does this print?",
+                ["False", "True", "Nothing: == doesn't work on arrays", "1, 2, 3"],
+                0,
+                "== on arrays asks whether they're the same array. These are two arrays that happen to hold the same values."),
+            new PredictQuestion(
+                """
+                int[] hp = [10, 20];
+                Reset(hp);
+                Console.WriteLine(hp[0]);
+
+                void Reset(int[] values)
+                {
+                    values = [0, 0];
+                }
+                """,
+                "What does this print?",
+                ["10", "0", "20", "Nothing: an array parameter can't be assigned"],
+                0,
+                "Reset points its own copy of the reference at a new array. The caller's hp still refers to [10, 20]."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "1.11.9.e1",
+                Tier = ExerciseTier.Core,
+                Title = "A real backup",
+                Prompt = "The backup is supposed to remember the party's health before the fight, but it changes along with `hp`. Make `backup` a real copy, so the program prints `Before the fight: 50, 40, 30` and `After the fight: 38, 15, 30`.",
+                StarterCode = """
+                    int[] hp = [50, 40, 30];
+                    int[] backup = hp;
+
+                    hp[0] -= 12;
+                    hp[1] -= 25;
+
+                    Console.WriteLine($"Before the fight: {string.Join(", ", backup)}");
+                    Console.WriteLine($"After the fight: {string.Join(", ", hp)}");
+                    """,
+                ExpectedOutput = "Before the fight: 50, 40, 30\nAfter the fight: 38, 15, 30",
+                MustNotContain = ["backup = hp;", "50, 40, 30\""],
+                Hint = "backup = hp copies the reference, not the elements. [.. hp] makes a new array with the same elements.",
+                Solution = """
+                    int[] hp = [50, 40, 30];
+                    int[] backup = [.. hp];
+
+                    hp[0] -= 12;
+                    hp[1] -= 25;
+
+                    Console.WriteLine($"Before the fight: {string.Join(", ", backup)}");
+                    Console.WriteLine($"After the fight: {string.Join(", ", hp)}");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.11.9.e2",
+                Tier = ExerciseTier.Core,
+                Title = "Clone needs a cast",
+                Prompt = "The compiler says **CS0266**: Cannot implicitly convert type 'object' to 'int[]'. Keep using `Clone`, but fix the line so the program prints `Original: 50, 40, 30` and `Copy: 50, 40, 99`.",
+                StarterCode = """
+                    int[] hp = [50, 40, 30];
+                    int[] copy = hp.Clone();
+                    copy[2] = 99;
+
+                    Console.WriteLine($"Original: {string.Join(", ", hp)}");
+                    Console.WriteLine($"Copy: {string.Join(", ", copy)}");
+                    """,
+                ExpectedOutput = "Original: 50, 40, 30\nCopy: 50, 40, 99",
+                MustContain = ["(int[])", ".Clone()"],
+                Hint = "Clone returns an object. Tell the compiler what it really is with a cast: (int[]) in front of hp.Clone().",
+                Solution = """
+                    int[] hp = [50, 40, 30];
+                    int[] copy = (int[])hp.Clone();
+                    copy[2] = 99;
+
+                    Console.WriteLine($"Original: {string.Join(", ", hp)}");
+                    Console.WriteLine($"Copy: {string.Join(", ", copy)}");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.11.9.e3",
+                Tier = ExerciseTier.Core,
+                Title = "The same items?",
+                Prompt = "`==` can't tell you whether two arrays hold the same values. Write `bool SameItems(int[] a, int[] b)`: false if the lengths differ, false as soon as a pair of elements differs, and true otherwise. Don't use `SequenceEqual`. The program should print `Same array: False`, then `True`, `False` and `False` for the three comparisons.",
+                StarterCode = """
+                    int[] ayla = [3, 1, 4];
+                    int[] bram = [3, 1, 4];
+                    int[] cole = [3, 1, 5];
+
+                    Console.WriteLine($"Same array: {ayla == bram}");
+                    Console.WriteLine($"Ayla and Bram rolled the same: {SameItems(ayla, bram)}");
+                    Console.WriteLine($"Ayla and Cole rolled the same: {SameItems(ayla, cole)}");
+                    Console.WriteLine($"Ayla and a shorter roll: {SameItems(ayla, [3, 1])}");
+
+                    // Write SameItems here.
+                    """,
+                ExpectedOutput = "Same array: False\nAyla and Bram rolled the same: True\nAyla and Cole rolled the same: False\nAyla and a shorter roll: False",
+                MustContain = ["bool SameItems(int[] a, int[] b)", ".Length"],
+                MustNotContain = ["SequenceEqual"],
+                Hint = "Return false straight away if a.Length != b.Length. Then loop over the indexes, returning false when a[i] != b[i]. If the loop finishes, every pair matched.",
+                Solution = """
+                    int[] ayla = [3, 1, 4];
+                    int[] bram = [3, 1, 4];
+                    int[] cole = [3, 1, 5];
+
+                    Console.WriteLine($"Same array: {ayla == bram}");
+                    Console.WriteLine($"Ayla and Bram rolled the same: {SameItems(ayla, bram)}");
+                    Console.WriteLine($"Ayla and Cole rolled the same: {SameItems(ayla, cole)}");
+                    Console.WriteLine($"Ayla and a shorter roll: {SameItems(ayla, [3, 1])}");
+
+                    bool SameItems(int[] a, int[] b)
+                    {
+                        if (a.Length != b.Length)
+                        {
+                            return false;
+                        }
+
+                        for (int i = 0; i < a.Length; i++)
+                        {
+                            if (a[i] != b[i])
+                            {
+                                return false;
+                            }
+                        }
+                        return true;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.11.9.e4",
+                Tier = ExerciseTier.Core,
+                Title = "A longer belt",
+                Prompt = "Grow the potion belt from 3 slots to 5 with `Array.Resize`, then put a 40 potion in the new last slot. The program should print `25, 25, 25, 0, 40` and `5 slots`.",
+                StarterCode = """
+                    int[] belt = [25, 25, 25];
+
+                    // Grow the belt to 5 slots, then fill the last one.
+
+                    Console.WriteLine(string.Join(", ", belt));
+                    Console.WriteLine($"{belt.Length} slots");
+                    """,
+                ExpectedOutput = "25, 25, 25, 0, 40\n5 slots",
+                MustContain = ["Array.Resize(ref belt"],
+                MustNotContain = ["0, 40"],
+                Hint = "Array.Resize(ref belt, 5); points belt at a new 5-slot array. The last slot is belt[^1] or belt[4].",
+                Solution = """
+                    int[] belt = [25, 25, 25];
+
+                    Array.Resize(ref belt, 5);
+                    belt[^1] = 40;
+
+                    Console.WriteLine(string.Join(", ", belt));
+                    Console.WriteLine($"{belt.Length} slots");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.11.9.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "Preview the healing",
+                Prompt = "`Healed` is meant to show what a heal *would* do, without healing anyone yet. Instead it changes the party's own array. Fix `Healed` so it copies the array first, changes the copy, and returns the copy. The program should print `Preview: 60, 50, 40` and `Party: 50, 40, 30`.",
+                StarterCode = """
+                    int[] party = [50, 40, 30];
+                    int[] preview = Healed(party, 10);
+
+                    Console.WriteLine($"Preview: {string.Join(", ", preview)}");
+                    Console.WriteLine($"Party: {string.Join(", ", party)}");
+
+                    int[] Healed(int[] hp, int amount)
+                    {
+                        for (int i = 0; i < hp.Length; i++)
+                        {
+                            hp[i] += amount;
+                        }
+                        return hp;
+                    }
+                    """,
+                ExpectedOutput = "Preview: 60, 50, 40\nParty: 50, 40, 30",
+                MustContain = ["int[] Healed(int[] hp, int amount)"],
+                Hint = "hp refers to the caller's array. Make int[] result = [.. hp]; first, then add the amount to result's elements and return result.",
+                Solution = """
+                    int[] party = [50, 40, 30];
+                    int[] preview = Healed(party, 10);
+
+                    Console.WriteLine($"Preview: {string.Join(", ", preview)}");
+                    Console.WriteLine($"Party: {string.Join(", ", party)}");
+
+                    int[] Healed(int[] hp, int amount)
+                    {
+                        int[] result = [.. hp];
+                        for (int i = 0; i < result.Length; i++)
+                        {
+                            result[i] += amount;
+                        }
+                        return result;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.11.9.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "Change of leader",
+                Prompt = """
+                    Each turn, the leader moves to the back of the marching order and everyone else moves up one place. Do it inside the loop with `Array.Copy` on the same array: remember the leader, copy elements 1 onwards down to index 0, then put the leader in the last slot. The program should print:
+
+                    ```
+                    Turn 1: Bram, Cole, Dara, Ayla
+                    Turn 2: Cole, Dara, Ayla, Bram
+                    Turn 3: Dara, Ayla, Bram, Cole
+                    ```
+                    """,
+                StarterCode = """
+                    string[] order = ["Ayla", "Bram", "Cole", "Dara"];
+
+                    for (int turn = 1; turn <= 3; turn++)
+                    {
+                        // Move the leader to the back.
+
+                        Console.WriteLine($"Turn {turn}: {string.Join(", ", order)}");
+                    }
+                    """,
+                ExpectedOutput = "Turn 1: Bram, Cole, Dara, Ayla\nTurn 2: Cole, Dara, Ayla, Bram\nTurn 3: Dara, Ayla, Bram, Cole",
+                MustContain = ["Array.Copy(order, 1, order, 0"],
+                Hint = "Array.Copy(order, 1, order, 0, order.Length - 1) copies from index 1 of order to index 0 of the same array. Overlapping is safe. Save order[0] before you do it.",
+                Solution = """
+                    string[] order = ["Ayla", "Bram", "Cole", "Dara"];
+
+                    for (int turn = 1; turn <= 3; turn++)
+                    {
+                        string leader = order[0];
+                        Array.Copy(order, 1, order, 0, order.Length - 1);
+                        order[^1] = leader;
+
+                        Console.WriteLine($"Turn {turn}: {string.Join(", ", order)}");
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.11.9.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "Save the packs properly",
+                Prompt = "`Copy` makes a shallow copy, so a change inside one of the packs leaks into the saved version. Rewrite `Copy` to make a deep copy: a new outer array, and a copy of every row. The program should print `Packs: 9 1 | 1` and `Saved: 3 1 | 2 2 5`.",
+                StarterCode = """
+                    int[][] packs = [[3, 1], [2, 2, 5]];
+                    int[][] saved = Copy(packs);
+
+                    packs[0][0] = 9;
+                    packs[1] = [1];
+
+                    Console.WriteLine($"Packs: {Show(packs)}");
+                    Console.WriteLine($"Saved: {Show(saved)}");
+
+                    string Show(int[][] rows)
+                    {
+                        string[] parts = new string[rows.Length];
+                        for (int i = 0; i < rows.Length; i++)
+                        {
+                            parts[i] = string.Join(" ", rows[i]);
+                        }
+                        return string.Join(" | ", parts);
+                    }
+
+                    int[][] Copy(int[][] rows) => [.. rows];
+                    """,
+                ExpectedOutput = "Packs: 9 1 | 1\nSaved: 3 1 | 2 2 5",
+                MustContain = ["int[][] Copy(int[][] rows)"],
+                Hint = "Make int[][] copy = new int[rows.Length][]; then, in a loop, give each slot its own copy of a row: copy[i] = [.. rows[i]];.",
+                Solution = """
+                    int[][] packs = [[3, 1], [2, 2, 5]];
+                    int[][] saved = Copy(packs);
+
+                    packs[0][0] = 9;
+                    packs[1] = [1];
+
+                    Console.WriteLine($"Packs: {Show(packs)}");
+                    Console.WriteLine($"Saved: {Show(saved)}");
+
+                    string Show(int[][] rows)
+                    {
+                        string[] parts = new string[rows.Length];
+                        for (int i = 0; i < rows.Length; i++)
+                        {
+                            parts[i] = string.Join(" ", rows[i]);
+                        }
+                        return string.Join(" | ", parts);
+                    }
+
+                    int[][] Copy(int[][] rows)
+                    {
+                        int[][] copy = new int[rows.Length][];
+                        for (int i = 0; i < rows.Length; i++)
+                        {
+                            copy[i] = [.. rows[i]];
+                        }
+                        return copy;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.11.9.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "Undo",
+                Prompt = """
+                    The hero's state is `[hp, gold, potions]`. Read commands until the input runs out:
+
+                    - `fight` takes 15 HP and gives 10 gold.
+                    - `shop` spends 15 gold on 1 potion.
+                    - `drink` uses 1 potion for 25 HP.
+                    - `undo` goes back to how things were before the last fight, shop or drink that hasn't already been undone. With nothing left to undo, print `Nothing to undo.` and print nothing else for that command.
+
+                    Before every fight, shop or drink, save a snapshot of the state onto the end of `history`. The snapshot must be a **copy**: if it's the state array itself, the next command changes it too. After each command, except an undo with nothing to undo, print the state like this: `fight: HP 35, gold 30, potions 1`. For the input fight, shop, drink, undo, undo, fight, undo, undo and undo, the program should print:
+
+                    ```
+                    fight: HP 35, gold 30, potions 1
+                    shop: HP 35, gold 15, potions 2
+                    drink: HP 60, gold 15, potions 1
+                    undo: HP 35, gold 15, potions 2
+                    undo: HP 35, gold 30, potions 1
+                    fight: HP 20, gold 40, potions 1
+                    undo: HP 35, gold 30, potions 1
+                    undo: HP 50, gold 20, potions 1
+                    Nothing to undo.
+                    ```
+                    """,
+                StarterCode = """
+                    int[] state = [50, 20, 1];
+                    int[][] history = [];
+
+                    // Read commands until there are none left.
+                    """,
+                Input = ["fight", "shop", "drink", "undo", "undo", "fight", "undo", "undo", "undo"],
+                ExpectedOutput = "fight: HP 35, gold 30, potions 1\nshop: HP 35, gold 15, potions 2\ndrink: HP 60, gold 15, potions 1\nundo: HP 35, gold 15, potions 2\nundo: HP 35, gold 30, potions 1\nfight: HP 20, gold 40, potions 1\nundo: HP 35, gold 30, potions 1\nundo: HP 50, gold 20, potions 1\nNothing to undo.",
+                MustContain = ["history = ["],
+                MustNotContain = ["HP 35", "HP 60"],
+                Hint = "To save, history = [.. history, [.. state]]; adds a copy of the state as a new row. To undo, state = history[^1]; then history = history[..^1]; drops the last row.",
+                Solution = """
+                    int[] state = [50, 20, 1];
+                    int[][] history = [];
+
+                    while (true)
+                    {
+                        string? command = Console.ReadLine();
+                        if (command is null)
+                        {
+                            break;
+                        }
+
+                        if (command == "undo")
+                        {
+                            if (history.Length == 0)
+                            {
+                                Console.WriteLine("Nothing to undo.");
+                                continue;
+                            }
+
+                            state = history[^1];
+                            history = history[..^1];
+                        }
+                        else
+                        {
+                            history = [.. history, [.. state]];
+                            switch (command)
+                            {
+                                case "fight":
+                                    state[0] -= 15;
+                                    state[1] += 10;
+                                    break;
+                                case "shop":
+                                    state[1] -= 15;
+                                    state[2] += 1;
+                                    break;
+                                case "drink":
+                                    state[2] -= 1;
+                                    state[0] += 25;
+                                    break;
+                            }
+                        }
+
+                        Console.WriteLine($"{command}: HP {state[0]}, gold {state[1]}, potions {state[2]}");
+                    }
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "1.11.9.d1",
+                Prompt = "The shop has a sale: every price drops to three quarters. It should print what each price was and what it is now: `Was 40, now 30`, `Was 120, now 90` and `Was 15, now 11`. Instead, every line says the old price is the same as the new one, starting `Was 30, now 30`.",
+                BrokenCode = """
+                    int[] prices = [40, 120, 15];
+                    int[] oldPrices = prices;
+
+                    for (int i = 0; i < prices.Length; i++)
+                    {
+                        prices[i] = prices[i] * 3 / 4;
+                    }
+
+                    for (int i = 0; i < prices.Length; i++)
+                    {
+                        Console.WriteLine($"Was {oldPrices[i]}, now {prices[i]}");
+                    }
+                    """,
+                ExpectedOutput = "Was 40, now 30\nWas 120, now 90\nWas 15, now 11",
+                Hint = "oldPrices = prices doesn't copy any prices. It's a second name for the same array, so the sale changes both. Copy the elements instead.",
+                Solution = """
+                    int[] prices = [40, 120, 15];
+                    int[] oldPrices = [.. prices];
+
+                    for (int i = 0; i < prices.Length; i++)
+                    {
+                        prices[i] = prices[i] * 3 / 4;
+                    }
+
+                    for (int i = 0; i < prices.Length; i++)
+                    {
+                        Console.WriteLine($"Was {oldPrices[i]}, now {prices[i]}");
+                    }
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.11.9.d2",
+                Prompt = "Should print `Ayla, Bram, Cole`. The compiler says **CS1620**: Argument 1 must be passed with the 'ref' keyword.",
+                BrokenCode = """
+                    string[] party = ["Ayla", "Bram"];
+                    Array.Resize(party, 3);
+                    party[2] = "Cole";
+                    Console.WriteLine(string.Join(", ", party));
+                    """,
+                ExpectedOutput = "Ayla, Bram, Cole",
+                Hint = "Array.Resize makes a new array and has to point your variable at it, so it needs the variable itself, passed with ref.",
+                Solution = """
+                    string[] party = ["Ayla", "Bram"];
+                    Array.Resize(ref party, 3);
+                    party[2] = "Cole";
+                    Console.WriteLine(string.Join(", ", party));
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.11.9.d3",
+                Prompt = "After a rest, every ability's cooldown should be back to 0, so it should print `Cooldowns: 0, 0, 0`. It prints `Cooldowns: 3, 0, 2`, as if `ResetAll` did nothing.",
+                BrokenCode = """
+                    int[] cooldowns = [3, 0, 2];
+                    ResetAll(cooldowns);
+                    Console.WriteLine($"Cooldowns: {string.Join(", ", cooldowns)}");
+
+                    void ResetAll(int[] turns)
+                    {
+                        turns = new int[turns.Length];
+                    }
+                    """,
+                ExpectedOutput = "Cooldowns: 0, 0, 0",
+                Hint = "Assigning a new array to turns only moves the method's own copy of the reference. Change the elements of the array it was given instead. Array.Fill from lesson 1.11.4 does it in one call.",
+                Solution = """
+                    int[] cooldowns = [3, 0, 2];
+                    ResetAll(cooldowns);
+                    Console.WriteLine($"Cooldowns: {string.Join(", ", cooldowns)}");
+
+                    void ResetAll(int[] turns)
+                    {
+                        Array.Fill(turns, 0);
+                    }
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "After `int[] b = a;`, what is `b`?",
+                null,
+                ["Another name for the same array", "A copy of a's elements", "An empty array of the same length", "Nothing: it's a compiler error"],
+                0,
+                "Assigning an array variable copies the reference. a and b are aliases."),
+            new QuizQuestion(
+                "Which of these doesn't make a separate copy of `hp`?",
+                null,
+                ["int[] c = hp;", "int[] c = [.. hp];", "int[] c = hp[..];", "int[] c = (int[])hp.Clone();"],
+                0,
+                "The other three all build a new array with the same elements."),
+            new QuizQuestion(
+                "A method receives an `int[]` and sets `values[0] = 0;`. What does the caller see?",
+                null,
+                ["The change, because both refer to the same array", "No change, because the method has its own copy of the array", "A compiler error", "The change, but only if the method returns the array"],
+                0,
+                "The method gets a copy of the reference, which reaches the caller's array."),
+            new QuizQuestion(
+                "Why does `Array.Resize` need `ref`?",
+                null,
+                ["It makes a new array and has to point your variable at it", "Arrays can only be passed with ref", "To make it faster", "To stop it changing the elements"],
+                0,
+                "An array's length can't change, so Resize replaces the array, and only a ref parameter can change the caller's variable."),
+            new QuizQuestion(
+                "What does a shallow copy of an `int[][]` share with the original?",
+                null,
+                ["Its rows: both outer arrays refer to the same inner arrays", "Nothing at all", "Only its first row", "Its outer array"],
+                0,
+                "The elements of a jagged array are references to rows, and a shallow copy copies the references. Copy each row too for a deep copy."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("1.11.9.c1", "What does int[] b = a; copy?", "The reference. a and b are two names for one array, so a change made through either shows in both."),
+            new RecapCard("1.11.9.c2", "How do you copy an array's elements?", "[.. a], a[..], (int[])a.Clone(), or Array.Copy into an array you made. Each gives a separate array."),
+            new RecapCard("1.11.9.c3", "Does == compare the contents of two arrays?", "No. It's true only when both sides are the same array. Compare the lengths, then each pair of elements."),
+            new RecapCard("1.11.9.c4", "What is a shallow copy?", "A copy of the elements as they are. For a jagged array, the copy shares its rows with the original; copy each row as well for a deep copy."),
         ],
     };
 }
