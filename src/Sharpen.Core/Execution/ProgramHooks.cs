@@ -56,7 +56,10 @@ internal static class ProgramHooks
         }
     }
 
-    /// <summary>Interactive runs play a game at its frame rate. Checks and tests run the same frames as fast as they can.</summary>
+    /// <summary>
+    /// Interactive runs play a game at its frame rate, and can show its live hierarchy. Checks and tests run the same
+    /// frames as fast as they can.
+    /// </summary>
     private static void ConnectEngine(Assembly program, RunSession session)
     {
         if (program.GetType(EngineSource.HostTypeName) is not { } host)
@@ -64,8 +67,15 @@ internal static class ProgramHooks
             return;
         }
 
+        var shown = session.IsInteractive && !session.IsTestRun;
         host.GetField(EngineSource.HostedField, SupportFields)?.SetValue(null, true);
-        host.GetField(EngineSource.PacedField, SupportFields)?.SetValue(null, session.IsInteractive && !session.IsTestRun);
+        host.GetField(EngineSource.PacedField, SupportFields)?.SetValue(null, shown);
+        if (shown)
+        {
+            Set(host, EngineSource.SnapshotField, (Action<string>)session.Engine.Receive);
+            Set(host, EngineSource.WantsSnapshotField, (Func<bool>)session.Engine.TakeRequest);
+            session.Engine.IsAvailable = true;
+        }
     }
 
     private static void Set(Type type, string hook, Delegate handler) =>

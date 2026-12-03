@@ -255,3 +255,8 @@ body.resizing { cursor: row-resize; user-select: none; }
 .desktop .status-spacer { flex: 1; }
 .desktop .status-bar .status-problems { min-height: 20px; padding: 0 6px; margin-left: -6px; border-radius: 4px; }
 .desktop .status-bar .status-problems:hover { background: var(--surface-2); }
+
+/* The hierarchy sits beside the inspector when there's room. */
+.desktop .hierarchy { flex-direction: row; align-items: flex-start; }
+.desktop .hierarchy-tree { flex: 0 0 280px; }
+.desktop .inspector { flex: 1; min-width: 0; }

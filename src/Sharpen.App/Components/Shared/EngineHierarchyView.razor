@@ -1,0 +1,87 @@
+@* A running Sharpen Engine game's hierarchy and inspector, as Unity shows them: its game objects, and the selected one's components and fields, kept up to date as it plays. *@
+@implements IDisposable
+@inject RunCoordinator Runs
+
+<div class="hierarchy @Class">
+    @if (Hierarchy?.Latest is not { } scene)
+    {
+        <p class="muted hierarchy-empty">@(Hierarchy is null ? "Run a game that uses Sharpen Engine to see its game objects here." : "Waiting for the game's next frame…")</p>
+    }
+    else
+    {
+        <div class="hierarchy-tree" role="tree" aria-label="Game objects">
+            <div class="hierarchy-scene">@(scene.Scene.Length > 0 ? scene.Scene : "Scene") · frame @scene.Frame · @scene.Time.ToString("0.0", CultureInfo.InvariantCulture)s</div>
+            @foreach (var gameObject in scene.Objects)
+            {
+                var id = gameObject.Id;
+                <button type="button" role="treeitem" aria-selected="@(id == _selected ? "true" : "false")"
+                        class="hierarchy-item @(id == _selected ? "selected" : null) @(gameObject.Active ? null : "inactive")"
+                        style="padding-left: @((1.2 + (gameObject.Depth * 1.6)).ToString(CultureInfo.InvariantCulture))rem" @onclick="() => _selected = id">
+                    @gameObject.Name
+                </button>
+            }
+        </div>
+        <div class="inspector" aria-label="Inspector">
+            @if (scene.Objects.FirstOrDefault(o => o.Id == _selected) is { } chosen)
+            {
+                <div class="inspector-title">@chosen.Name@(chosen.Active ? null : " (inactive)")</div>
+                @foreach (var component in chosen.Components)
+                {
+                    <section class="inspector-component">
+                        <div class="inspector-type @(component.Enabled ? null : "disabled")">@component.Type@(component.Enabled ? null : " (disabled)")</div>
+                        @foreach (var field in component.Fields)
+                        {
+                            <div class="inspector-field">
+                                <span class="inspector-name">@field.Name</span>
+                                <span class="inspector-value">@field.Value</span>
+                            </div>
+                        }
+                    </section>
+                }
+            }
+            else
+            {
+                <p class="muted">@(FormFactor.IsDesktop ? "Click" : "Tap") a game object to see its components and fields.</p>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private static readonly TimeSpan RefreshEvery = TimeSpan.FromMilliseconds(250);
+
+    private readonly PeriodicTimer _timer = new(RefreshEvery);
+    private int _selected;
+
+    [Parameter, EditorRequired] public string ProjectId { get; set; } = string.Empty;
+
+    [Parameter] public string? Class { get; set; }
+
+    private EngineHierarchy? Hierarchy =>
+        Runs.HasRunFor(ProjectId) && Runs.Session?.Engine is { IsAvailable: true } engine ? engine : null;
+
+    protected override void OnInitialized() => _ = KeepUpToDateAsync();
+
+    // While this is on screen, ask the game for its scene a few times a second and show the latest.
+    private async Task KeepUpToDateAsync()
+    {
+        try
+        {
+            while (await _timer.WaitForNextTickAsync())
+            {
+                if (Runs.Session is { IsRunning: true })
+                {
+                    Hierarchy?.Refresh();
+                }
+
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+            // The view closed while it was being drawn.
+        }
+    }
+
+    public void Dispose() => _timer.Dispose();
+}

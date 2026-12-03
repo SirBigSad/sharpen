@@ -31,14 +31,18 @@
         }
     </div>
     <div class="segmented" role="tablist" aria-label="Run panels">
-        <button type="button" role="tab" aria-selected="@(!_showProblems ? "true" : "false")" class="@(!_showProblems ? "active" : "")" @onclick="() => _showProblems = false">@(Runs.IsTestRun ? "Tests" : "Output")</button>
-        <button type="button" role="tab" aria-selected="@(_showProblems ? "true" : "false")" class="@(_showProblems ? "active" : "")" @onclick="() => _showProblems = true">
+        <button type="button" role="tab" aria-selected="@(_view == View.Output ? "true" : "false")" class="@(_view == View.Output ? "active" : "")" @onclick="() => _view = View.Output">@(Runs.IsTestRun ? "Tests" : "Output")</button>
+        <button type="button" role="tab" aria-selected="@(_view == View.Problems ? "true" : "false")" class="@(_view == View.Problems ? "active" : "")" @onclick="() => _view = View.Problems">
             Problems
             @if (ProblemCount > 0)
             {
                 <span class="count">@ProblemCount</span>
             }
         </button>
+        @if (HasHierarchy)
+        {
+            <button type="button" role="tab" aria-selected="@(_view == View.Hierarchy ? "true" : "false")" class="@(_view == View.Hierarchy ? "active" : "")" @onclick="() => _view = View.Hierarchy">Hierarchy</button>
+        }
     </div>
 </div>
 
@@ -51,7 +55,7 @@
         </div>
     </main>
 }
-else if (_showProblems)
+else if (_view == View.Problems)
 {
     <main class="page-scroll stack">
         @if (Runs.LastCompile is { } compile && compile.Diagnostics.Count > 0)
@@ -67,6 +71,10 @@ else if (_showProblems)
         }
     </main>
 }
+else if (_view == View.Hierarchy && HasHierarchy)
+{
+    <EngineHierarchyView ProjectId="@ProjectId" Class="page-scroll" />
+}
 else if (Runs.IsTestRun)
 {
     <main class="page-scroll">
@@ -75,11 +83,13 @@ else if (Runs.IsTestRun)
 }
 else
 {
-    <RunConsole ProjectId="@ProjectId" OnShowProblems="() => _showProblems = true" />
+    <RunConsole ProjectId="@ProjectId" OnShowProblems="() => _view = View.Problems" />
 }
 
 @code {
-    private bool _showProblems;
+    private enum View { Output, Problems, Hierarchy }
+
+    private View _view;
     private bool _autoSwitched;
     private RenderThrottle? _throttle;
 
@@ -88,6 +98,9 @@ else
     private bool IsMine => Runs.HasRunFor(ProjectId);
 
     private RunStatus Status => RunStatus.For(Runs, ProjectId);
+
+    /// <summary>Whether the run is a Sharpen Engine game, with game objects to show.</summary>
+    private bool HasHierarchy => IsMine && Runs.Session?.Engine.IsAvailable == true;
 
     private int ProblemCount => IsMine ? Runs.LastCompile?.Diagnostics.Count ?? 0 : 0;
 
@@ -103,7 +116,7 @@ else
         if (!_autoSwitched && IsMine && Runs.LastCompile is { Succeeded: false })
         {
             _autoSwitched = true;
-            _showProblems = true;
+            _view = View.Problems;
         }
 
         StateHasChanged();
@@ -118,7 +131,7 @@ else
         }
 
         _autoSwitched = false;
-        _showProblems = false;
+        _view = View.Output;
         var windowSize = await ConsoleWindow.MeasureAsync(JS);
         _ = Runs.IsTestRun && IsMine ? Runs.TestAsync(project, windowSize) : Runs.RunAsync(project, windowSize);
     }

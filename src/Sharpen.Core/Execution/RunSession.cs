@@ -114,6 +114,9 @@ public sealed class RunSession
     /// <summary>The pages the program shows with Sharpen UI, on interactive runs.</summary>
     public ProgramUi Ui { get; }
 
+    /// <summary>The game objects of a Sharpen Engine game, on interactive runs.</summary>
+    public EngineHierarchy Engine { get; } = new();
+
     /// <summary>Whether someone can answer the program as it runs, rather than it reading preset input.</summary>
     internal bool IsInteractive => _interactive;
 

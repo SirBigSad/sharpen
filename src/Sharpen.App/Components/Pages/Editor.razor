@@ -174,6 +174,13 @@ else if (FormFactor.IsDesktop)
                                     aria-selected="@(_panelOpen && _panel == Panel.Tests ? "true" : "false")" @onclick="() => ShowPanel(Panel.Tests)">
                                 Tests
                             </button>
+                            @if (HasHierarchy)
+                            {
+                                <button type="button" role="tab" class="panel-tab @(_panelOpen && _panel == Panel.Hierarchy ? "active" : null)"
+                                        aria-selected="@(_panelOpen && _panel == Panel.Hierarchy ? "true" : "false")" @onclick="() => ShowPanel(Panel.Hierarchy)">
+                                    Hierarchy
+                                </button>
+                            }
                         </div>
                         <span class="panel-status">
                             <span class="dot dot-@LastRun.Tone" aria-hidden="true"></span>
@@ -197,6 +204,10 @@ else if (FormFactor.IsDesktop)
                     {
                         <RunConsole ProjectId="@_project.Id" OnShowProblems="() => ShowPanel(Panel.Problems)" FollowInput="true"
                                     EmptyText="Press F5 or click Run to start your program. What it prints appears here." Class="panel-body" />
+                    }
+                    else if (_panelOpen && _panel == Panel.Hierarchy && HasHierarchy)
+                    {
+                        <EngineHierarchyView ProjectId="@_project.Id" Class="panel-body" />
                     }
                     else if (_panelOpen && _panel == Panel.Tests)
                     {
@@ -428,7 +439,7 @@ else
 @code {
     private enum Sheet { None, Actions, NewFile, RenameFile, DeleteFile, RenameProject, DeleteProject, ClearSavedFiles, Problems, Search, GoToLine, Export, Packages, RenameSymbol, SavedInput }
 
-    private enum Panel { Output, Problems, Tests }
+    private enum Panel { Output, Problems, Tests, Hierarchy }
 
     private enum ExplorerView { Files, Search, Packages }
 
@@ -813,6 +824,9 @@ else
         _sheet = Sheet.None;
         return ApplyEditsAsync(fix.Edits, keepCaret: false);
     }
+
+    /// <summary>Whether this project's last run is a Sharpen Engine game, with game objects to show.</summary>
+    private bool HasHierarchy => _project is not null && Runs.HasRunFor(_project.Id) && Runs.Session?.Engine.IsAvailable == true;
 
     /// <summary>The lines the program read in this project's last run, to save as its input.</summary>
     private IReadOnlyList<string> LinesFromLastRun =>

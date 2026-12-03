@@ -23,6 +23,12 @@ internal static class EngineSource
     /// </summary>
     public const string PacedField = "Paced";
 
+    /// <summary>Where the game sends the scene, as JSON, for Sharpen's live hierarchy.</summary>
+    public const string SnapshotField = "Snapshot";
+
+    /// <summary>Asked at the end of each frame: whether Sharpen wants the scene sent.</summary>
+    public const string WantsSnapshotField = "WantsSnapshot";
+
     private const string Namespace = "Sharpen.Engine";
 
     public static bool IsUsedBy(IReadOnlyList<SourceFile> sources) =>
@@ -36,6 +42,8 @@ internal static class EngineSource
         {
             internal static bool Hosted;
             internal static bool Paced = true;
+            internal static global::System.Action<string>? Snapshot;
+            internal static global::System.Func<bool>? WantsSnapshot;
         }
 
         namespace Sharpen.Engine
@@ -46,9 +54,12 @@ internal static class EngineSource
             using System.Collections.Generic;
             using System.Diagnostics.CodeAnalysis;
             using System.Globalization;
+            using System.IO;
             using System.Linq;
             using System.Reflection;
             using System.Runtime.ExceptionServices;
+            using System.Text;
+            using System.Text.Json;
             using Sharpen.Engine.Internals;
             using Sharpen.Engine.SceneManagement;
 
@@ -1707,6 +1718,7 @@ internal static class EngineSource
                                 Scheduler.Resume(Moment.EndOfFrame);
                                 DestroyDue();
                                 SceneManager.LoadPending();
+                                Inspector.Publish();
                                 if (QuitRequested || !AnythingLeft())
                                 {
                                     break;
@@ -2514,25 +2526,16 @@ internal static class EngineSource
                         return copy;
                     }
 
-                    // Unity copies public fields and [SerializeField] ones, but not readonly, [NonSerialized] or delegate ones.
                     private static void CopyFields(object source, object target, Dictionary<Object, Object> map, int depth)
                     {
-                        const BindingFlags Declared = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
-                        for (var type = source.GetType(); type is not null && !Messages.IsEngineType(type); type = type.BaseType)
+                        foreach (var field in Serialized.Fields(source.GetType()))
                         {
-                            foreach (var field in type.GetFields(Declared).Where(IsCopied))
+                            if (TryCopy(field.GetValue(source), map, depth, out var copy))
                             {
-                                if (TryCopy(field.GetValue(source), map, depth, out var copy))
-                                {
-                                    field.SetValue(target, copy);
-                                }
+                                field.SetValue(target, copy);
                             }
                         }
                     }
-
-                    private static bool IsCopied(FieldInfo field) =>
-                        !field.IsInitOnly && !field.IsLiteral && !field.IsNotSerialized && !typeof(Delegate).IsAssignableFrom(field.FieldType)
-                        && (field.IsPublic || field.IsDefined(typeof(SerializeField), inherit: false));
 
                     // What Unity copies: numbers, text, structs and enums as they are; engine objects inside the copy as their
                     // copies; lists, arrays and your own [Serializable] classes as new copies. Anything else, such as a
@@ -2581,6 +2584,143 @@ internal static class EngineSource
                     private static bool IsSerializableClass(Type type) =>
                         type.IsClass && type.Assembly == typeof(Object).Assembly && type.IsDefined(typeof(SerializableAttribute), inherit: false)
                         && type.GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, Type.EmptyTypes) is not null;
+                }
+
+                /// <summary>
+                /// The fields Unity saves, copies and shows in its Inspector: public fields and [SerializeField] ones, but not
+                /// readonly, [NonSerialized] or delegate ones. A base class's come before its subclass's.
+                /// </summary>
+                internal static class Serialized
+                {
+                    public static IEnumerable<FieldInfo> Fields(Type type)
+                    {
+                        const BindingFlags Declared = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+                        var types = new Stack<Type>();
+                        for (var current = type; current is not null && !Messages.IsEngineType(current); current = current.BaseType)
+                        {
+                            types.Push(current);
+                        }
+
+                        return types.SelectMany(t => t.GetFields(Declared)).Where(IsSerialized);
+                    }
+
+                    private static bool IsSerialized(FieldInfo field) =>
+                        !field.IsInitOnly && !field.IsLiteral && !field.IsNotSerialized && !typeof(Delegate).IsAssignableFrom(field.FieldType)
+                        && (field.IsPublic || field.IsDefined(typeof(SerializeField), inherit: false));
+                }
+
+                /// <summary>
+                /// The live hierarchy Sharpen shows beside a running game, like Unity's Hierarchy and Inspector: when Sharpen
+                /// asks, the end of a frame sends the scene as JSON, every game object in order with its components and the
+                /// fields the Inspector would show. Nothing is written while no one is looking.
+                /// </summary>
+                internal static class Inspector
+                {
+                    private const int MaxValueLength = 80;
+                    private const int MaxItems = 5;
+                    private const int MaxDepth = 2;
+
+                    public static void Publish()
+                    {
+                        if (global::__SharpenEngine.Snapshot is { } send && global::__SharpenEngine.WantsSnapshot?.Invoke() == true)
+                        {
+                            send(Write());
+                        }
+                    }
+
+                    private static string Write()
+                    {
+                        using var stream = new MemoryStream();
+                        using (var writer = new Utf8JsonWriter(stream))
+                        {
+                            writer.WriteStartObject();
+                            writer.WriteString("scene", World.ActiveScene.name);
+                            writer.WriteNumber("frame", Time.frameCount);
+                            writer.WriteNumber("time", Math.Round(Time.time, 2));
+                            writer.WriteStartArray("objects");
+                            foreach (var root in World.Objects.Where(o => o.transform.parent is null))
+                            {
+                                WriteTree(writer, root, depth: 0);
+                            }
+
+                            writer.WriteEndArray();
+                            writer.WriteEndObject();
+                        }
+
+                        return Encoding.UTF8.GetString(stream.ToArray());
+                    }
+
+                    // An object, then its children under it, each one deeper.
+                    private static void WriteTree(Utf8JsonWriter writer, GameObject gameObject, int depth)
+                    {
+                        writer.WriteStartObject();
+                        writer.WriteNumber("id", gameObject.GetInstanceID());
+                        writer.WriteString("name", gameObject.name);
+                        writer.WriteNumber("depth", depth);
+                        writer.WriteBoolean("active", gameObject.activeInHierarchy);
+                        writer.WriteStartArray("components");
+                        foreach (var component in gameObject.Components.Where(c => !c.IsDestroyed))
+                        {
+                            writer.WriteStartObject();
+                            writer.WriteString("type", component.GetType().Name);
+                            writer.WriteBoolean("enabled", component is not Behaviour behaviour || behaviour.enabled);
+                            writer.WriteStartArray("fields");
+                            foreach (var (name, value) in FieldsOf(component))
+                            {
+                                writer.WriteStartObject();
+                                writer.WriteString("name", name);
+                                writer.WriteString("value", value);
+                                writer.WriteEndObject();
+                            }
+
+                            writer.WriteEndArray();
+                            writer.WriteEndObject();
+                        }
+
+                        writer.WriteEndArray();
+                        writer.WriteEndObject();
+                        foreach (var child in gameObject.transform.Children)
+                        {
+                            WriteTree(writer, child.gameObject, depth + 1);
+                        }
+                    }
+
+                    private static IEnumerable<(string Name, string Value)> FieldsOf(Component component) =>
+                        component is Transform transform
+                            ? [("position", transform.position.ToString())]
+                            : Serialized.Fields(component.GetType())
+                                .Where(field => !field.IsDefined(typeof(HideInInspector), inherit: false))
+                                .Select(field => (field.Name, Describe(field.GetValue(component), depth: 0)));
+
+                    // A value as the Inspector shows it: an engine object by its name, a list by its first few items, the rest as text.
+                    private static string Describe(object? value, int depth)
+                    {
+                        try
+                        {
+                            var text = value switch
+                            {
+                                null => "None",
+                                Object engineObject => engineObject.IsDestroyed ? "Missing" : $"{engineObject.name} ({engineObject.GetType().Name})",
+                                string words => words,
+                                bool flag => flag ? "true" : "false",
+                                IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
+                                IEnumerable items => depth < MaxDepth ? Items(items, depth) : "[…]",
+                                _ => value.ToString() ?? string.Empty,
+                            };
+                            return text.Length <= MaxValueLength ? text : text[..(MaxValueLength - 1)] + "…";
+                        }
+                        catch (Exception exception) when (exception is not OperationCanceledException)
+                        {
+                            return $"({exception.GetType().Name} when read)";
+                        }
+                    }
+
+                    private static string Items(IEnumerable items, int depth)
+                    {
+                        var all = items.Cast<object?>().ToList();
+                        var shown = string.Join(", ", all.Take(MaxItems).Select(item => Describe(item, depth + 1)));
+                        return all.Count > MaxItems ? $"[{shown}, … {all.Count} in all]" : $"[{shown}]";
+                    }
                 }
 
                 internal static class Create

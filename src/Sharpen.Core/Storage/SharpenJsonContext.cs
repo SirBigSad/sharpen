@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Sharpen.Core.Execution;
 using Sharpen.Core.Learning;
 using Sharpen.Core.Projects;
 using Sharpen.Core.Publishing;
@@ -17,6 +18,7 @@ namespace Sharpen.Core.Storage;
 [JsonSerializable(typeof(BackupData))]
 [JsonSerializable(typeof(SyncState))]
 [JsonSerializable(typeof(PlayManifest))]
+[JsonSerializable(typeof(EngineSnapshot))]
 internal sealed partial class SharpenJsonContext : JsonSerializerContext
 {
 }

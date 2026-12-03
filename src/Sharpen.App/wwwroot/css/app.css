@@ -219,6 +219,22 @@ body.keyboard-open .tab-bar { display: none; }
 .data-cell:focus { background: var(--accent-tint); }
 .data-cell.kind-number, .data-cell.kind-boolean { color: var(--tk-number); }
 .data-cell.bad { box-shadow: inset 0 0 0 2px var(--bad); }
+/* A running game's hierarchy and inspector (EngineHierarchyView). */
+.hierarchy { display: flex; flex-direction: column; gap: 10px; padding: 10px; overflow: auto; }
+.hierarchy-empty { padding: 10px 4px; }
+.hierarchy-tree { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.hierarchy-scene { padding: 8px 12px; background: var(--surface-2); color: var(--muted); font-size: 1.2rem; }
+.hierarchy-item { min-height: 36px; padding-right: 12px; border: 0; border-top: 1px solid var(--surface-3); background: transparent; color: var(--text); font-family: var(--mono); font-size: 1.3rem; text-align: left; cursor: pointer; }
+.hierarchy-item.selected { background: var(--accent-tint); color: var(--accent-soft); }
+.hierarchy-item.inactive { color: var(--faint); }
+.inspector { display: flex; flex-direction: column; gap: 8px; }
+.inspector-title { font-weight: 600; font-size: 1.5rem; }
+.inspector-component { border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; }
+.inspector-type { font-family: var(--mono); font-size: 1.3rem; font-weight: 600; color: var(--tk-type); margin-bottom: 4px; }
+.inspector-type.disabled { color: var(--faint); }
+.inspector-field { display: flex; justify-content: space-between; gap: 12px; min-height: 26px; align-items: baseline; font-size: 1.3rem; }
+.inspector-name { color: var(--muted); }
+.inspector-value { font-family: var(--mono); color: var(--text); text-align: right; overflow-wrap: anywhere; }
 .data-table-actions { flex-shrink: 0; display: flex; align-items: center; gap: 12px; }
 .status-strip { height: 28px; flex-shrink: 0; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--divider); font-size: 1.1rem; color: var(--muted); }
 

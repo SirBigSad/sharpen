@@ -497,6 +497,53 @@ public class EngineTests
         Assert.Equal(RunState.TimedOut, await TestSupport.WaitAsync(session));
     }
 
+    [Fact]
+    public async Task A_running_game_shows_its_hierarchy_and_inspector_fields_when_asked()
+    {
+        var session = new ProgramRunner().Start(
+            TestSupport.CompileOrFail("""
+                using Sharpen.Engine;
+
+                var hero = new GameObject("Hero");
+                hero.AddComponent<Health>();
+                var sword = new GameObject("Sword");
+                sword.transform.SetParent(hero.transform);
+                sword.SetActive(false);
+                Application.Run();
+
+                class Health : MonoBehaviour
+                {
+                    public int hp = 10;
+                    public string[] bag = ["rope", "torch"];
+                    [SerializeField] private int armour = 2;
+                    [HideInInspector] public int hidden = 1;
+                    private int secret = 3;
+
+                    void Update() => hp = 10 + secret + armour + hidden - 6;
+                }
+                """),
+            RunOptions.InteractiveRun);
+
+        for (var i = 0; i < 100 && session.Engine.Latest is null; i++)
+        {
+            session.Engine.Refresh();
+            await Task.Delay(50);
+        }
+
+        session.Stop();
+        await TestSupport.WaitAsync(session);
+        var scene = session.Engine.Latest;
+
+        Assert.True(session.Engine.IsAvailable);
+        Assert.NotNull(scene);
+        Assert.Equal([("Hero", 0, true), ("Sword", 1, false)], scene.Objects.Select(o => (o.Name, o.Depth, o.Active)));
+        var health = scene.Objects[0].Components.Single(c => c.Type == "Health");
+        Assert.Equal(
+            [new EngineField("hp", "10"), new EngineField("bag", "[rope, torch]"), new EngineField("armour", "2")],
+            health.Fields);
+        Assert.Equal("Transform", scene.Objects[0].Components[0].Type);
+    }
+
     // Sharpen hides problems in its own support code from learners, so this is where they'd show.
     [Fact]
     public void The_engine_compiles_without_errors()
