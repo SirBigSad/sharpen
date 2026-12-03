@@ -1,0 +1,20 @@
+@* One choice in a PC menu, with its keyboard shortcut on the right. *@
+<button type="button" role="menuitem" class="menu-item @(Danger ? "danger" : null)" disabled="@Disabled" @onclick="OnClick">
+    <span class="menu-label">@Label</span>
+    @if (Shortcut is not null)
+    {
+        <span class="menu-key">@Shortcut</span>
+    }
+</button>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    [Parameter] public string? Shortcut { get; set; }
+
+    [Parameter] public bool Danger { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    [Parameter] public EventCallback OnClick { get; set; }
+}

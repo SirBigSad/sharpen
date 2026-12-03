@@ -95,29 +95,175 @@
   }
 
   function highlight(code) {
-    let html = '';
-    let last = 0;
+    return spansHtml(code, scanTokens(code, 0, null).tokens, 0, code.length);
+  }
+
+  // ----- Colouring, a line at a time -----
+  // The coloured copy is a span per line, so typing redraws only the lines it changed. A token can run over several
+  // lines (block comments, verbatim and raw strings), and a word's colour depends on what comes near it, so after an
+  // edit the tokens are worked out again from a little before it until they line up with the old ones again.
+
+  // How far after a word can change its colour: classifyIdentifier looks this far ahead for a "(".
+  const LOOK_AHEAD = 80;
+
+  // The tokens from an offset on, each { start, end, cls }. Stops early when stop(token, found) says the rest are
+  // known, and says which token it stopped at.
+  function scanTokens(code, from, stop) {
+    const tokens = [];
     let match;
-    TOKEN.lastIndex = 0;
+    TOKEN.lastIndex = from;
     while ((match = TOKEN.exec(code)) !== null) {
       const text = match[0];
       if (text.length === 0) {
         TOKEN.lastIndex++;
         continue;
       }
-      if (match.index > last) html += escapeHtml(code.slice(last, match.index));
-
-      let cls = null;
-      if (match[1] || match[2]) cls = 'tk-comment';
-      else if (match[3] || match[4] || match[5] || match[6]) cls = 'tk-string';
-      else if (match[7]) cls = 'tk-number';
-      else if (match[8]) cls = 'tk-preproc';
-      else if (match[9]) cls = classifyIdentifier(code, match.index, text);
-
-      html += cls ? '<span class="' + cls + '">' + escapeHtml(text) + '</span>' : escapeHtml(text);
-      last = match.index + text.length;
+      const token = { start: match.index, end: match.index + text.length, cls: tokenClass(code, match) };
+      if (stop && stop(token, tokens)) return { tokens: tokens, stoppedAt: token };
+      tokens.push(token);
     }
-    return html + escapeHtml(code.slice(last));
+    return { tokens: tokens, stoppedAt: null };
+  }
+
+  function tokenClass(code, match) {
+    if (match[1] || match[2]) return 'tk-comment';
+    if (match[3] || match[4] || match[5] || match[6]) return 'tk-string';
+    if (match[7]) return 'tk-number';
+    if (match[8]) return 'tk-preproc';
+    return classifyIdentifier(code, match.index, match[0]);
+  }
+
+  // The first token that ends after an offset: the one it's in, or the next.
+  function firstTokenEndingAfter(tokens, offset) {
+    let low = 0;
+    let high = tokens.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (tokens[middle].end > offset) high = middle;
+      else low = middle + 1;
+    }
+    return low;
+  }
+
+  // The text between two offsets as HTML, each token in its colour, including the parts of tokens that run past them.
+  function spansHtml(code, tokens, from, to) {
+    let html = '';
+    let at = from;
+    for (let i = firstTokenEndingAfter(tokens, from); i < tokens.length && tokens[i].start < to; i++) {
+      const token = tokens[i];
+      const start = Math.max(token.start, from);
+      const end = Math.min(token.end, to);
+      if (start > at) html += escapeHtml(code.slice(at, start));
+      const text = escapeHtml(code.slice(start, end));
+      html += token.cls ? '<span class="' + token.cls + '">' + text + '</span>' : text;
+      at = end;
+    }
+    return html + escapeHtml(code.slice(at, to));
+  }
+
+  // Lines of the text, from its line firstLine (0-based) to lastLine, as HTML, each line in a span of its own that
+  // ends with its line break, except the text's last line.
+  function linesHtml(code, tokens, firstLine, lastLine) {
+    const html = [];
+    let start = offsetOfLine(code, firstLine + 1);
+    for (let line = firstLine; line <= lastLine; line++) {
+      const next = code.indexOf('\n', start);
+      const end = next < 0 ? code.length : next;
+      html.push('<span>' + spansHtml(code, tokens, start, end) + (next < 0 ? '' : '\n') + '</span>');
+      start = end + 1;
+    }
+    return html;
+  }
+
+  function countLines(code, from, to) {
+    let lines = 0;
+    for (let i = code.indexOf('\n', from); i !== -1 && i < to; i = code.indexOf('\n', i + 1)) lines++;
+    return lines;
+  }
+
+  // What colouring the text anew needs after an edit: the tokens now, and the HTML for the lines that changed, which
+  // replace the old ones from firstLine to oldLastLine. Plain text has no tokens, so only the edited lines change.
+  function recolour(painted, code, plain) {
+    const before = painted.text;
+    const shorter = Math.min(before.length, code.length);
+    let start = 0;
+    while (start < shorter && before.charCodeAt(start) === code.charCodeAt(start)) start++;
+    let same = 0;
+    while (same < shorter - start && before.charCodeAt(before.length - 1 - same) === code.charCodeAt(code.length - 1 - same)) same++;
+    const oldEnd = before.length - same;
+    const newEnd = code.length - same;
+    const shift = code.length - before.length;
+
+    let tokens = painted.tokens;
+    let from = start;
+    let settled = newEnd;
+    if (!plain) {
+      // Tokens that end well before the edit stay as they were; the rest are worked out again until one lines up
+      // with an old token after the edit, with the token before it after the edit too, so its colour is settled.
+      const kept = firstTokenEndingAfter(painted.tokens, Math.max(0, start - LOOK_AHEAD));
+      from = Math.max(0, start - LOOK_AHEAD);
+      if (kept < painted.tokens.length) from = Math.min(from, painted.tokens[kept].start);
+      let resume = -1;
+      const scan = scanTokens(code, from, function (token, found) {
+        if (token.start < newEnd + LOOK_AHEAD || found.length === 0 || found[found.length - 1].start < newEnd) return false;
+        const twin = firstTokenEndingAfter(painted.tokens, token.start - shift);
+        const old = painted.tokens[twin];
+        if (!old || old.start !== token.start - shift || old.end - old.start !== token.end - token.start || old.cls !== token.cls) return false;
+        resume = twin;
+        return true;
+      });
+      // The old tokens after that are moved along by what the edit added or took away; the old list goes after this.
+      const rest = resume < 0 ? [] : painted.tokens.slice(resume);
+      if (shift !== 0) rest.forEach(function (token) { token.start += shift; token.end += shift; });
+      tokens = painted.tokens.slice(0, kept).concat(scan.tokens, rest);
+      settled = rest.length > 0 ? rest[0].start : code.length;
+    } else {
+      tokens = [];
+    }
+
+    const firstLine = countLines(code, 0, Math.min(from, start));
+    const lastLine = countLines(code, 0, settled);
+    const addedLines = countLines(code, start, newEnd) - countLines(before, start, oldEnd);
+    return {
+      painted: { text: code, plain: plain, tokens: tokens },
+      firstLine: firstLine,
+      oldLastLine: lastLine - addedLines,
+      lines: linesHtml(code, tokens, firstLine, lastLine)
+    };
+  }
+
+  // Draws the coloured copy of the text: all of it the first time, then only the lines each edit changed.
+  function paint(state) {
+    const code = state.textarea.value;
+    const plain = state.language === 'text';
+    const painted = state.painted;
+    if (painted && painted.text === code && painted.plain === plain) return;
+
+    if (!painted || painted.plain !== plain) {
+      const tokens = plain ? [] : scanTokens(code, 0, null).tokens;
+      state.painted = { text: code, plain: plain, tokens: tokens };
+      state.code.innerHTML = linesHtml(code, tokens, 0, countLines(code, 0, code.length)).join('') + '\n ';
+      state.lineNodes = Array.from(state.code.children);
+      return;
+    }
+
+    const change = recolour(painted, code, plain);
+    const template = document.createElement('template');
+    template.innerHTML = change.lines.join('');
+    const fresh = Array.from(template.content.children);
+    const following = state.lineNodes[change.oldLastLine + 1] || state.code.lastChild;
+    state.lineNodes.slice(change.firstLine, change.oldLastLine + 1).forEach(function (node) { node.remove(); });
+    state.code.insertBefore(template.content, following);
+    state.lineNodes.splice.apply(state.lineNodes, [change.firstLine, change.oldLastLine - change.firstLine + 1].concat(fresh));
+    state.painted = change.painted;
+  }
+
+  // Whether an offset is inside a string or a comment, where brackets and names don't count.
+  function isQuiet(state, offset) {
+    paint(state);
+    const tokens = state.painted.tokens;
+    const i = firstTokenEndingAfter(tokens, offset);
+    return i < tokens.length && tokens[i].start <= offset && (tokens[i].cls === 'tk-comment' || tokens[i].cls === 'tk-string');
   }
 
   function lineStart(text, index) {
@@ -160,8 +306,9 @@
       canBreak: !!(options && options.breakpoints),
       stopLine: 0,
       brackets: host.querySelector('.ce-brackets'),
-      quiet: null,
-      quietFor: null,
+      // The text as last coloured, with its tokens, and the span for each line (see paint).
+      painted: null,
+      lineNodes: [],
       find: null,
       definitions: !!(options && options.definitions),
       code: host.querySelector('.ce-highlight code'),
@@ -268,6 +415,22 @@
       if (event.relatedTarget !== state.textarea) hideInfo(state);
     };
     state.onInfoClick = function () { hideInfo(state); };
+    // A right-click on a PC opens Sharpen's own menu for the code. Outside the selection, it moves the caret first,
+    // as in Visual Studio, so the menu acts on what was clicked.
+    state.onContextMenu = function (event) {
+      if (!desktopMode || !state.dotnet || !(options && options.contextMenu)) return;
+      event.preventDefault();
+      hideOverlays(state);
+      const textarea = state.textarea;
+      const offset = offsetAtPoint(state, event.clientX, event.clientY, true);
+      if (offset < textarea.selectionStart || offset > textarea.selectionEnd) {
+        textarea.setSelectionRange(offset, offset);
+        caretChanged(state);
+      }
+      textarea.focus();
+      state.dotnet.invokeMethodAsync('OpenContextMenu', event.clientX, event.clientY, window.innerWidth, window.innerHeight,
+        textarea.selectionEnd > textarea.selectionStart).catch(function () { });
+    };
     state.onGutterClick = function (event) {
       const number = event.target.closest('.ce-ln');
       if (number && canBreak(state)) toggleBreakpoint(state, parseInt(number.dataset.line, 10));
@@ -284,6 +447,7 @@
     textarea.addEventListener('compositionstart', state.onCompositionStart);
     textarea.addEventListener('compositionend', state.onCompositionEnd);
     textarea.addEventListener('pointermove', state.onPointerMove);
+    textarea.addEventListener('contextmenu', state.onContextMenu);
     textarea.addEventListener('pointerleave', state.onPointerLeave);
     // Keep the keyboard open while a suggestion is tapped.
     state.popup.addEventListener('pointerdown', state.onPopupPointerDown);
@@ -542,9 +706,9 @@
 
   function matchingPair(state, caret) {
     const value = state.textarea.value;
-    const quiet = quietMask(state);
+    const quiet = function (offset) { return isQuiet(state, offset); };
     for (const at of [caret - 1, caret]) {
-      if (at < 0 || at >= value.length || quiet[at] || !(value[at] in BRACKETS || value[at] in OPENERS)) continue;
+      if (at < 0 || at >= value.length || quiet(at) || !(value[at] in BRACKETS || value[at] in OPENERS)) continue;
       const partner = partnerOf(value, quiet, at);
       if (partner >= 0) return [at, partner];
     }
@@ -557,30 +721,11 @@
     const partner = step === 1 ? BRACKETS[self] : OPENERS[self];
     let depth = 0;
     for (let i = from; i >= 0 && i < value.length; i += step) {
-      if (quiet[i]) continue;
+      if (quiet(i)) continue;
       if (value[i] === self) depth++;
       else if (value[i] === partner && --depth === 0) return i;
     }
     return -1;
-  }
-
-  // Which characters are inside strings and comments, worked out once for each version of the text.
-  function quietMask(state) {
-    const value = state.textarea.value;
-    if (state.quietFor === value) return state.quiet;
-    const mask = new Uint8Array(value.length);
-    let match;
-    TOKEN.lastIndex = 0;
-    while ((match = TOKEN.exec(value)) !== null) {
-      if (match[0].length === 0) {
-        TOKEN.lastIndex++;
-      } else if (match[1] || match[2] || match[3] || match[4] || match[5] || match[6]) {
-        mask.fill(1, match.index, match.index + match[0].length);
-      }
-    }
-    state.quiet = mask;
-    state.quietFor = value;
-    return mask;
   }
 
   function bracketMark(state, offset) {
@@ -708,20 +853,22 @@
   // The name with a character at the offset, as { start, end }, or null for anything else: a number, a string, a comment.
   function nameAt(state, offset) {
     const value = state.textarea.value;
-    if (!IDENT_CHAR.test(value[offset] || '') || quietMask(state)[offset]) return null;
+    if (!IDENT_CHAR.test(value[offset] || '') || isQuiet(state, offset)) return null;
     const word = wordAt(value, offset);
     return /[0-9]/.test(value[word.start]) ? null : { start: word.start, end: word.end };
   }
 
-  // The offset of the character under a point on the screen, or -1 when there's none.
-  function offsetAtPoint(state, clientX, clientY) {
+  // The offset of the character under a point on the screen, or -1 when there's none. With toLineEnd, a point past
+  // the end of a line, or below the last, gives the end of that line instead.
+  function offsetAtPoint(state, clientX, clientY, toLineEnd) {
     const textarea = state.textarea;
     const m = metrics(state);
     const box = textarea.getBoundingClientRect();
     const lineIndex = Math.floor((clientY - box.top + textarea.scrollTop - m.padTop) / m.line);
     const column = (clientX - box.left + textarea.scrollLeft - m.padLeft) / m.charWidth;
     const lines = textarea.value.split('\n');
-    if (lineIndex < 0 || lineIndex >= lines.length || column < 0) return -1;
+    if (toLineEnd && lineIndex >= lines.length) return textarea.value.length;
+    if (lineIndex < 0 || lineIndex >= lines.length || column < 0) return toLineEnd ? offsetOfLine(textarea.value, Math.max(lineIndex, 0) + 1) : -1;
     let start = 0;
     for (let i = 0; i < lineIndex; i++) start += lines[i].length + 1;
     const line = lines[lineIndex];
@@ -730,7 +877,7 @@
       visual += columnsOf(line[i], visual);
       if (column < visual) return start + i;
     }
-    return -1;
+    return toLineEnd ? start + line.length : -1;
   }
 
   // For the info key: the name the caret is in or just after.
@@ -893,9 +1040,9 @@
 
   function render(state) {
     const value = state.textarea.value;
-    state.code.innerHTML = (state.language === 'text' ? escapeHtml(value) : highlight(value)) + '\n ';
+    paint(state);
 
-    const lines = value.split('\n').length;
+    const lines = countLines(value, 0, value.length) + 1;
     if (lines !== state.lineCount || state.markersChanged) {
       state.lineCount = lines;
       state.markersChanged = false;
@@ -1366,7 +1513,7 @@
     const textarea = state.textarea;
     const value = textarea.value;
     const word = wordAt(value, textarea.selectionStart);
-    return word.prefix.length > 0 && value[word.start - 1] !== '.' && !quietMask(state)[word.start];
+    return word.prefix.length > 0 && value[word.start - 1] !== '.' && !isQuiet(state, word.start);
   }
 
   function expandSnippet(state, snippet, word) {
@@ -1600,6 +1747,13 @@
       showInfoAtCaret(get(host));
     },
 
+    // Cut or copy the selection, as Ctrl+X and Ctrl+C would. (Pasting comes from C#, which can read the clipboard.)
+    clipboard: function (host, action) {
+      const state = get(host);
+      state.textarea.focus();
+      document.execCommand(action === 'cut' ? 'cut' : 'copy');
+    },
+
     setBreakpoints: function (host, lines) {
       const state = get(host);
       state.breakpoints = new Set(lines || []);
@@ -1660,6 +1814,7 @@
       textarea.removeEventListener('compositionend', state.onCompositionEnd);
       textarea.removeEventListener('pointermove', state.onPointerMove);
       textarea.removeEventListener('pointerleave', state.onPointerLeave);
+      textarea.removeEventListener('contextmenu', state.onContextMenu);
       state.popup.removeEventListener('pointerdown', state.onPopupPointerDown);
       state.popup.removeEventListener('mousedown', state.onPopupPointerDown);
       state.popup.removeEventListener('click', state.onPopupClick);
@@ -1842,7 +1997,11 @@
     // A desktop window shrinks because someone resized it, never because of an on-screen keyboard.
     const keyboardOpen = !desktopMode && (keyboardInset > 0 || (!!focused && visible < tallest * 0.8));
     document.body.classList.toggle('keyboard-open', keyboardOpen);
-    editors.forEach(function (state) { positionPopup(state); });
+    // The keyboard takes room from the code, so the line being typed on is brought back into view.
+    editors.forEach(function (state) {
+      positionPopup(state);
+      if (document.activeElement === state.textarea) reveal(state, state.textarea.selectionStart);
+    });
   }
 
   ui.setKeyboardInset = function (pixels) {

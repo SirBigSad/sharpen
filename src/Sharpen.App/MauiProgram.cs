@@ -30,6 +30,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<Haptics>();
         builder.Services.AddSingleton<Toasts>();
         builder.Services.AddSingleton<Tips>();
+        builder.Services.AddSingleton<EditorMemory>();
         builder.Services.AddSingleton<RunCoordinator>();
         builder.Services.AddSingleton<AttemptCache>();
         builder.Services.AddSingleton<CodeAssist>();

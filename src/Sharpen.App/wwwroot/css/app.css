@@ -562,6 +562,20 @@ body.keyboard-open .exercise:focus-within .key-bar {
   background: var(--bar); border-top: 1px solid var(--divider);
 }
 body.keyboard-open .lesson-footer { display: none; }
+
+/* A phone on its side has little height, and less with the keyboard up: the bars around the code get slimmer so
+   more lines fit. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-shell:not(.desktop) { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+  .app-shell:not(.desktop) .page-header { height: 48px; }
+  .app-shell:not(.desktop) .file-tabs { height: 34px; }
+  .app-shell:not(.desktop) .key-bar { padding: 4px 8px; }
+  .app-shell:not(.desktop) .key-bar .key { height: 36px; }
+  .app-shell:not(.desktop) .tab-bar { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
+  .app-shell:not(.desktop) .sheet { max-height: 92vh; padding-top: 14px; }
+  body.keyboard-open .app-shell:not(.desktop) .status-strip { display: none; }
+  body.keyboard-open .app-shell:not(.desktop) .page-header { display: none; }
+}
 body.keyboard-open .lesson-body { padding-bottom: 80px; }
 .exercise-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .tier { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; padding: 3px 7px; border-radius: 6px; }

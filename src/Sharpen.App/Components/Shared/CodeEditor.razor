@@ -56,6 +56,9 @@
     /// </summary>
     [Parameter] public Func<string, int, CancellationToken, Task<NameInfo?>>? DescribeName { get; set; }
 
+    /// <summary>A right-click in the code on a PC asks for a menu there. Leave unset for the system's own.</summary>
+    [Parameter] public EventCallback<ContextMenuRequest> OnContextMenu { get; set; }
+
     /// <summary>Lays code out tidily, for <see cref="TidyAsync"/>. Leave unset to turn it off.</summary>
     [Parameter] public Func<string, CancellationToken, Task<string>>? Tidy { get; set; }
 
@@ -76,6 +79,7 @@
                 completions = Completions is not null,
                 hints = ParameterHints is not null,
                 infos = DescribeName is not null,
+                contextMenu = OnContextMenu.HasDelegate,
                 tidy = Tidy is not null,
                 language = Language,
                 definitions = OnDefinitionRequested.HasDelegate,
@@ -121,6 +125,10 @@
         DescribeName is { } describe
             ? AssistAsync(_infoRequests, token => describe(text, offset, token))
             : Task.FromResult<NameInfo?>(null);
+
+    [JSInvokable]
+    public Task OpenContextMenu(double x, double y, double windowWidth, double windowHeight, bool hasSelection) =>
+        OnContextMenu.InvokeAsync(new ContextMenuRequest(x, y, windowWidth, windowHeight, hasSelection));
 
     [JSInvokable]
     public Task<string?> RequestTidy(string text) =>
@@ -183,6 +191,10 @@
             Toasts.Show("Already tidy.");
         }
     }
+
+    public ValueTask CutAsync() => _ready ? JS.InvokeVoidAsync("Sharpen.editor.clipboard", _host, "cut") : ValueTask.CompletedTask;
+
+    public ValueTask CopyAsync() => _ready ? JS.InvokeVoidAsync("Sharpen.editor.clipboard", _host, "copy") : ValueTask.CompletedTask;
 
     /// <summary>Replaces all the text, as one change Undo takes back.</summary>
     public ValueTask ReplaceTextAsync(string text) =>
@@ -329,6 +341,9 @@
 
     /// <summary>The shape editor.js expects (serialised as camelCase).</summary>
     public sealed record SuggestionList(int Start, int Length, IReadOnlyList<Suggestion> Items);
+
+    /// <summary>Where a right-click was, the window's size so a menu can stay inside it, and whether text was selected.</summary>
+    public sealed record ContextMenuRequest(double X, double Y, double WindowWidth, double WindowHeight, bool HasSelection);
 
     public sealed record Suggestion(string Label, string Kind, string Detail, bool Method);
 

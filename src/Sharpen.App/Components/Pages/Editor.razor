@@ -12,6 +12,7 @@
 @inject BreakpointStore Breakpoints
 @inject Toasts Toasts
 @inject Tips Tips
+@inject EditorMemory Memory
 
 @if (_project is null)
 {
@@ -55,7 +56,7 @@ else if (FormFactor.IsDesktop)
             <aside class="explorer" aria-label="Files">
                 <div class="explorer-head">
                     <div class="explorer-views" role="tablist" aria-label="Explorer">
-                        <button type="button" role="tab" class="icon-btn tiny @(_explorer == ExplorerView.Files ? "active" : null)" title="Files"
+                        <button type="button" role="tab" class="icon-btn tiny @(_explorer == ExplorerView.Files ? "active" : null)" title="Files (Ctrl+Shift+E)"
                                 aria-selected="@(_explorer == ExplorerView.Files ? "true" : "false")" @onclick="() => _explorer = ExplorerView.Files">
                             <Icon Name="folder" Size="15" />
                         </button>
@@ -156,17 +157,34 @@ else if (FormFactor.IsDesktop)
                 @DataView
                 <CodeEditor @ref="_editor" Text="@(_active?.Text ?? string.Empty)" Language="@EditorLanguage.For(_active?.Name ?? string.Empty)"
                             TextChanged="OnTextChangedAsync" Completions="CompleteAsync" ParameterHints="HintAsync" DescribeName="DescribeAsync" Tidy="TidyFileAsync" OnDefinitionRequested="GoToDefinitionAsync"
-                            OnBreakpointsChanged="SaveBreakpoints" Class="@EditorClass" />
+                            OnBreakpointsChanged="SaveBreakpoints" OnContextMenu="OpenContextMenu" Class="@EditorClass" />
+                @if (_contextMenu is { } menu)
+                {
+                    <div class="menu-backdrop" @onclick="CloseContextMenu" @oncontextmenu="CloseContextMenu" @oncontextmenu:preventDefault="true"></div>
+                    <div class="menu context-menu" role="menu" aria-label="Code" style="@MenuPlace(menu)">
+                        <MenuItem Label="Go to definition" Shortcut="F12" Disabled="!IsCodeFile" OnClick="() => FromMenuAsync(GoToDefinitionAtCaretAsync)" />
+                        <MenuItem Label="Rename everywhere" Shortcut="F2" Disabled="!IsCodeFile" OnClick="() => FromMenuAsync(StartRenameAsync)" />
+                        <MenuItem Label="Breakpoint on this line" Shortcut="F9" Disabled="!IsCodeFile" OnClick="() => FromMenuAsync(ToggleBreakpointAsync)" />
+                        <MenuItem Label="Tidy my code" Shortcut="Shift+Alt+F" Disabled="!CanTidy" OnClick="() => FromMenuAsync(TidyAsync)" />
+                        <div class="menu-divider" role="separator"></div>
+                        <MenuItem Label="Cut" Shortcut="Ctrl+X" Disabled="!menu.HasSelection" OnClick="() => FromMenuAsync(() => _editor!.CutAsync().AsTask())" />
+                        <MenuItem Label="Copy" Shortcut="Ctrl+C" Disabled="!menu.HasSelection" OnClick="() => FromMenuAsync(() => _editor!.CopyAsync().AsTask())" />
+                        <MenuItem Label="Paste" Shortcut="Ctrl+V" OnClick="() => FromMenuAsync(PasteAsync)" />
+                        <div class="menu-divider" role="separator"></div>
+                        <MenuItem Label="Find" Shortcut="Ctrl+F" OnClick="() => FromMenuAsync(() => OpenFindAsync(withReplace: false))" />
+                        <MenuItem Label="Find and replace" Shortcut="Ctrl+H" OnClick="() => FromMenuAsync(() => OpenFindAsync(withReplace: true))" />
+                    </div>
+                }
 
                 <section class="ide-panel @(_panelOpen ? null : "collapsed")" @ref="_panelElement" aria-label="Output and problems">
                     <div class="panel-resizer" @ref="_panelResizer" title="Drag to resize" aria-hidden="true"></div>
                     <div class="panel-head">
                         <div class="panel-tabs" role="tablist">
-                            <button type="button" role="tab" class="panel-tab @(_panelOpen && _panel == Panel.Output ? "active" : null)"
+                            <button type="button" role="tab" class="panel-tab @(_panelOpen && _panel == Panel.Output ? "active" : null)" title="What your program prints (Ctrl+Shift+U)"
                                     aria-selected="@(_panelOpen && _panel == Panel.Output ? "true" : "false")" @onclick="() => ShowPanel(Panel.Output)">
                                 Output
                             </button>
-                            <button type="button" role="tab" class="panel-tab @(_panelOpen && _panel == Panel.Problems ? "active" : null)"
+                            <button type="button" role="tab" class="panel-tab @(_panelOpen && _panel == Panel.Problems ? "active" : null)" title="Errors and warnings in your code (Ctrl+Shift+M)"
                                     aria-selected="@(_panelOpen && _panel == Panel.Problems ? "true" : "false")" @onclick="() => ShowPanel(Panel.Problems)">
                                 Problems
                                 @if (Problems.Count > 0)
@@ -174,20 +192,20 @@ else if (FormFactor.IsDesktop)
                                     <span class="count @(ErrorCount > 0 ? "bad" : null)">@Problems.Count</span>
                                 }
                             </button>
-                            <button type="button" role="tab" class="panel-tab @(_panelOpen && _panel == Panel.Tests ? "active" : null)"
+                            <button type="button" role="tab" class="panel-tab @(_panelOpen && _panel == Panel.Tests ? "active" : null)" title="Your [Fact] and [Theory] tests (Ctrl+Shift+T runs them)"
                                     aria-selected="@(_panelOpen && _panel == Panel.Tests ? "true" : "false")" @onclick="() => ShowPanel(Panel.Tests)">
                                 Tests
                             </button>
                             @if (StopHere is not null)
                             {
-                                <button type="button" role="tab" class="panel-tab @(_panelOpen && _panel == Panel.Debug ? "active" : null)"
+                                <button type="button" role="tab" class="panel-tab @(_panelOpen && _panel == Panel.Debug ? "active" : null)" title="Where the program stopped (F5 continue, F10 step over, F11 step into)"
                                         aria-selected="@(_panelOpen && _panel == Panel.Debug ? "true" : "false")" @onclick="() => ShowPanel(Panel.Debug)">
                                     <span class="dot dot-warn" aria-hidden="true"></span> Debug
                                 </button>
                             }
                             @if (HasHierarchy)
                             {
-                                <button type="button" role="tab" class="panel-tab @(_panelOpen && _panel == Panel.Hierarchy ? "active" : null)"
+                                <button type="button" role="tab" class="panel-tab @(_panelOpen && _panel == Panel.Hierarchy ? "active" : null)" title="Your game's objects and their fields, as it runs"
                                         aria-selected="@(_panelOpen && _panel == Panel.Hierarchy ? "true" : "false")" @onclick="() => ShowPanel(Panel.Hierarchy)">
                                     Hierarchy
                                 </button>
@@ -492,6 +510,7 @@ else
     private string _saveStatus = "Saved";
     private DataTable? _table;
     private DebugStop? _shownStop;
+    private CodeEditor.ContextMenuRequest? _contextMenu;
     private string? _tableProblem;
     private bool _renaming;
     private bool _hierarchyTipChecked;
@@ -650,7 +669,9 @@ else
 
         _project = await Projects.LoadAsync(ProjectId);
         _loaded = true;
-        _active = _project?.FindFile(FileName ?? "Program.cs") ?? _project?.Files.FirstOrDefault();
+        _active = (FileName ?? Memory.FileIn(ProjectId)) is { } wanted && _project?.FindFile(wanted) is { } found
+            ? found
+            : _project?.FindFile("Program.cs") ?? _project?.Files.FirstOrDefault();
         _pendingGoToLine = Line is > 0;
         RestorePackages();
     }
@@ -687,6 +708,7 @@ else
 
     protected override void OnInitialized()
     {
+        RestorePanel();
         _runThrottle = new RenderThrottle(() => InvokeAsync(OnRunUpdated));
         Runs.Changed += _runThrottle.Request;
         Sync.ProjectsUpdated += OnProjectsSynced;
@@ -759,6 +781,11 @@ else
             ["F12"] = EventCallback.Factory.Create(this, GoToDefinitionAtCaretAsync),
             ["Ctrl+G"] = EventCallback.Factory.Create(this, () => _sheet = Sheet.GoToLine),
             ["Shift+Alt+F"] = EventCallback.Factory.Create(this, TidyAsync),
+            ["Ctrl+Tab"] = EventCallback.Factory.Create(this, () => SwitchFileByAsync(1)),
+            ["Ctrl+Shift+Tab"] = EventCallback.Factory.Create(this, () => SwitchFileByAsync(-1)),
+            ["Ctrl+Shift+U"] = EventCallback.Factory.Create(this, () => ShowPanel(Panel.Output)),
+            ["Ctrl+Shift+M"] = EventCallback.Factory.Create(this, () => ShowPanel(Panel.Problems)),
+            ["Ctrl+Shift+E"] = EventCallback.Factory.Create(this, () => _explorer = ExplorerView.Files),
         });
         await _shortcuts.StartAsync();
     }
@@ -1103,6 +1130,11 @@ else
         _active = file;
         _table = null;
         _tableProblem = null;
+        if (_project is not null)
+        {
+            Memory.RememberFile(_project.Id, file.Name);
+        }
+
         if (_editor is null)
         {
             return;
@@ -1182,7 +1214,7 @@ else
         }
         else if (EditorLanguage.For(file.Name) == EditorLanguage.CSharp)
         {
-            Tips.ShowFirstUnseen(FormFactor.IsDesktop ? [Tip.Breakpoints] : [Tip.Breakpoints, Tip.NameInfo]);
+            Tips.ShowFirstUnseen(FormFactor.IsDesktop ? [Tip.Breakpoints, Tip.RightClick] : [Tip.Breakpoints, Tip.NameInfo]);
         }
     }
 
@@ -1267,9 +1299,72 @@ else
     {
         _panel = panel;
         _panelOpen = true;
+        RememberPanel();
     }
 
-    private void TogglePanel() => _panelOpen = !_panelOpen;
+    private void TogglePanel()
+    {
+        _panelOpen = !_panelOpen;
+        RememberPanel();
+    }
+
+    // The panel opens as it was left. Debug and Hierarchy only last as long as a run, so they aren't kept.
+    private void RememberPanel()
+    {
+        if (_panel is Panel.Output or Panel.Problems or Panel.Tests)
+        {
+            Memory.Panel = _panel.ToString();
+        }
+
+        Memory.PanelOpen = _panelOpen;
+    }
+
+    private void RestorePanel()
+    {
+        _panel = Enum.TryParse<Panel>(Memory.Panel, out var panel) && panel is Panel.Output or Panel.Problems or Panel.Tests ? panel : Panel.Output;
+        _panelOpen = Memory.PanelOpen;
+    }
+
+    // Ctrl+Tab and Ctrl+Shift+Tab go through the files in the order of their tabs, round and round.
+    private Task SwitchFileByAsync(int step)
+    {
+        if (_project is not { Files.Count: > 1 } project || _active is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        var index = project.Files.IndexOf(_active);
+        return SwitchToAsync(project.Files[(index + step + project.Files.Count) % project.Files.Count]);
+    }
+
+    private void OpenContextMenu(CodeEditor.ContextMenuRequest request) => _contextMenu = request;
+
+    private void CloseContextMenu() => _contextMenu = null;
+
+    private async Task FromMenuAsync(Func<Task> act)
+    {
+        _contextMenu = null;
+        await act();
+    }
+
+    // Pasting reads the clipboard here, where the app can; the page can't without asking.
+    private async Task PasteAsync()
+    {
+        if (_editor is not null && await Microsoft.Maui.ApplicationModel.DataTransfer.Clipboard.Default.GetTextAsync() is { Length: > 0 } text)
+        {
+            await _editor.InsertAsync(text);
+        }
+    }
+
+    // The menu opens at the click, kept inside the window.
+    private static string MenuPlace(CodeEditor.ContextMenuRequest menu)
+    {
+        const double Width = 260;
+        const double Height = 380;
+        var left = Math.Max(8, Math.Min(menu.X, menu.WindowWidth - Width - 8));
+        var top = menu.Y + Height > menu.WindowHeight ? Math.Max(8, menu.WindowHeight - Height - 8) : menu.Y;
+        return string.Create(CultureInfo.InvariantCulture, $"left: {left}px; top: {top}px");
+    }
 
     private async Task OpenFindAsync(bool withReplace)
     {
