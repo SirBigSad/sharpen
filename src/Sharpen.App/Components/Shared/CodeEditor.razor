@@ -11,6 +11,7 @@
     private readonly TaskCompletionSource _created = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly LatestRequest _completionRequests = new();
     private readonly LatestRequest _hintRequests = new();
+    private readonly LatestRequest _infoRequests = new();
     private bool _ready;
 
     /// <summary>The starting text. Later changes come from the user; use <see cref="SetTextAsync"/> to replace it.</summary>
@@ -41,6 +42,12 @@
     [Parameter] public Func<string, int, CancellationToken, Task<ParameterHelp?>>? ParameterHints { get; set; }
 
     /// <summary>
+    /// Says what the name at an offset in the text is, for the info key and for hovering with a mouse. Leave unset to
+    /// turn it off. Called on the UI thread, like <see cref="Completions"/>.
+    /// </summary>
+    [Parameter] public Func<string, int, CancellationToken, Task<NameInfo?>>? DescribeName { get; set; }
+
+    /// <summary>
     /// Completes once the editor is in the page. Until then, calls that change it are ignored, so a parent that
     /// sets the editor up straight after its own first render should wait for this.
     /// </summary>
@@ -56,6 +63,7 @@
                 readOnly = ReadOnly,
                 completions = Completions is not null,
                 hints = ParameterHints is not null,
+                infos = DescribeName is not null,
                 language = Language,
                 definitions = OnDefinitionRequested.HasDelegate,
             });
@@ -73,14 +81,21 @@
     [JSInvokable]
     public Task<SuggestionList?> RequestCompletions(string text, int caret) =>
         Completions is { } completions
-            ? AssistAsync(_completionRequests, token => completions(text, caret, token), ToSuggestions)
+            ? AssistAsync(_completionRequests, async token => ToSuggestions(await completions(text, caret, token)))
             : Task.FromResult<SuggestionList?>(null);
 
+    // Parameter help and name info go to editor.js as they are, serialised as camelCase.
     [JSInvokable]
-    public Task<HintList?> RequestHints(string text, int caret) =>
+    public Task<ParameterHelp?> RequestHints(string text, int caret) =>
         ParameterHints is { } hints
-            ? AssistAsync(_hintRequests, token => hints(text, caret, token), ToHints)
-            : Task.FromResult<HintList?>(null);
+            ? AssistAsync(_hintRequests, token => hints(text, caret, token))
+            : Task.FromResult<ParameterHelp?>(null);
+
+    [JSInvokable]
+    public Task<NameInfo?> RequestInfo(string text, int offset) =>
+        DescribeName is { } describe
+            ? AssistAsync(_infoRequests, token => describe(text, offset, token))
+            : Task.FromResult<NameInfo?>(null);
 
     private static SuggestionList? ToSuggestions(CompletionList list) =>
         list.Items.Count == 0
@@ -90,23 +105,16 @@
                 list.Length,
                 [.. list.Items.Select(i => new Suggestion(i.Label, i.Kind.ToString().ToLowerInvariant(), i.Detail, i.IsMethod))]);
 
-    private static HintList? ToHints(ParameterHelp? help) =>
-        help is null
-            ? null
-            : new HintList([.. help.Signatures.Select(s => new Hint(s.Prefix, s.Parameters, s.Suffix))], help.ActiveSignature, help.ActiveParameter);
-
-    // Suggestions and hints are a convenience: a newer request replaces an older one, and a failure must never interrupt typing.
-    private static async Task<TShape?> AssistAsync<TResult, TShape>(
-        LatestRequest requests,
-        Func<CancellationToken, Task<TResult>> work,
-        Func<TResult, TShape?> shape)
-        where TShape : class
+    // Suggestions, hints and name info are a convenience: a newer request replaces an older one, and a failure must never
+    // interrupt typing.
+    private static async Task<T?> AssistAsync<T>(LatestRequest requests, Func<CancellationToken, Task<T?>> work)
+        where T : class
     {
         var token = requests.Next();
         try
         {
             var result = await work(token);
-            return token.IsCancellationRequested ? null : shape(result);
+            return token.IsCancellationRequested ? null : result;
         }
         catch (OperationCanceledException)
         {
@@ -121,6 +129,9 @@
 
     /// <summary>Accepts the highlighted suggestion if one is showing, otherwise indents.</summary>
     public ValueTask TabAsync() => InvokeIfReadyAsync("Sharpen.editor.tab");
+
+    /// <summary>Shows what the name at the caret is.</summary>
+    public ValueTask ShowInfoAsync() => InvokeIfReadyAsync("Sharpen.editor.showInfo");
 
     public ValueTask UndoAsync() => InvokeIfReadyAsync("Sharpen.editor.undo");
 
@@ -242,6 +253,7 @@
 
         _completionRequests.Dispose();
         _hintRequests.Dispose();
+        _infoRequests.Dispose();
         _self?.Dispose();
     }
 
@@ -249,10 +261,6 @@
     public sealed record SuggestionList(int Start, int Length, IReadOnlyList<Suggestion> Items);
 
     public sealed record Suggestion(string Label, string Kind, string Detail, bool Method);
-
-    public sealed record HintList(IReadOnlyList<Hint> Signatures, int ActiveSignature, int ActiveParameter);
-
-    public sealed record Hint(string Prefix, IReadOnlyList<string> Parameters, string Suffix);
 
     /// <summary>Hands out a token for each new request, cancelling the one before.</summary>
     private sealed class LatestRequest : IDisposable

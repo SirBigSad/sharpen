@@ -4,7 +4,7 @@ using Sharpen.Core.Projects;
 
 namespace Sharpen.Core.Tests;
 
-/// <summary>Go to definition and searching the project: the tools for finding your way round a big game.</summary>
+/// <summary>Go to definition, what a name is, and searching the project: the tools for finding your way round a big game.</summary>
 public class NavigationTests
 {
     private static readonly DefinitionFinder Finder = new(TestSupport.Factory);
@@ -69,6 +69,55 @@ public class NavigationTests
 
         Assert.False(result.Found);
         Assert.StartsWith("Put the cursor on a name", result.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Describes_a_local_variable_and_where_it_is_declared()
+    {
+        var info = Finder.Describe(Sources, "Program.cs", Program.LastIndexOf("gold", StringComparison.Ordinal));
+
+        Assert.Equal(new NameInfo("local variable", "int gold", "Declared in Program.cs, line 3", null), info);
+    }
+
+    [Fact]
+    public void Describes_a_method_with_its_doc_comment_on_one_line()
+    {
+        const string code = """
+            Console.WriteLine(Time.ToSeconds(5));
+
+            static class Time
+            {
+                /// <summary>
+                /// Converts minutes
+                /// to seconds.
+                /// </summary>
+                public static int ToSeconds(int minutes) => minutes * 60;
+            }
+            """;
+
+        var info = Finder.Describe([new SourceFile("Program.cs", code)], "Program.cs", code.IndexOf("ToSeconds", StringComparison.Ordinal) + 2);
+
+        Assert.NotNull(info);
+        Assert.Equal("method", info.Kind);
+        Assert.Contains("ToSeconds(int minutes)", info.Signature, StringComparison.Ordinal);
+        Assert.Equal("Converts minutes to seconds.", info.Summary);
+        Assert.Equal("Declared in Program.cs, line 9", info.Where);
+    }
+
+    [Fact]
+    public void Describes_dotnet_names_as_part_of_dotnet()
+    {
+        var info = Finder.Describe(Sources, "Program.cs", Program.IndexOf("WriteLine", StringComparison.Ordinal));
+
+        Assert.NotNull(info);
+        Assert.Equal(("method", "Part of .NET"), (info.Kind, info.Where));
+        Assert.Contains("WriteLine(int value)", info.Signature, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Describes_nothing_away_from_a_name()
+    {
+        Assert.Null(Finder.Describe(Sources, "Program.cs", Program.IndexOf(';', StringComparison.Ordinal) + 1));
     }
 
     [Fact]

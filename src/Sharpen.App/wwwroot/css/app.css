@@ -244,6 +244,7 @@ body.keyboard-open .tab-bar { display: none; }
 .ce-kind.k-property, .ce-kind.k-field, .ce-kind.k-event, .ce-kind.k-enummember, .ce-kind.k-constant { color: var(--tk-member); }
 .ce-kind.k-class, .ce-kind.k-struct, .ce-kind.k-interface, .ce-kind.k-enum, .ce-kind.k-delegate, .ce-kind.k-typeparameter { color: var(--tk-type); }
 .ce-kind.k-keyword { color: var(--tk-keyword); }
+.ce-kind.k-snippet { color: var(--good-soft); }
 .ce-kind.k-local, .ce-kind.k-parameter { color: var(--text-soft); }
 .ce-label { flex-shrink: 0; white-space: nowrap; }
 .ce-label b { color: var(--accent-soft); font-weight: 700; }
@@ -277,8 +278,19 @@ body.keyboard-open .tab-bar { display: none; }
   font-family: var(--mono); font-size: 1.25rem; color: var(--text-soft); white-space: nowrap; scrollbar-width: none;
 }
 .ce-hint b { color: var(--accent-soft); font-weight: 700; }
+.ce-hint[hidden], .ce-info[hidden] { display: none; }
 .ce-hint-step { flex-shrink: 0; min-width: 2.8rem; height: 2.8rem; border: 0; border-radius: 7px; background: var(--surface-3); color: var(--text); font-size: 1.5rem; cursor: pointer; }
 .ce-hint-count { flex-shrink: 0; font-size: 1.1rem; color: var(--muted); }
+/* What a name is, under the name (editor.js). */
+.ce-info {
+  position: absolute; z-index: 7; width: max-content; max-width: min(42rem, calc(100% - 8px)); padding: 8px 12px;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  font-family: var(--sans); font-size: 1.3rem; line-height: 1.4; color: var(--text-soft);
+}
+.ce-info-kind, .ce-info-where { font-size: 1.15rem; color: var(--muted); }
+.ce-info-signature { display: block; margin: 2px 0; font-size: 1.3rem; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ce-info-summary { margin: 6px 0 0; }
+.ce-info-where { margin-top: 6px; }
 .ce-bracket { position: absolute; border-radius: 3px; background: rgba(154, 160, 174, 0.16); box-shadow: inset 0 0 0 1px rgba(154, 160, 174, 0.55); }
 
 .tk-keyword { color: var(--tk-keyword); }

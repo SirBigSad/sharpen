@@ -7,6 +7,7 @@
         <button type="button" class="key" aria-label="Move right" @onclick="() => Move(1)">→</button>
         <button type="button" class="key" aria-label="Undo" @onclick="UndoAsync"><Icon Name="undo" Size="17" /></button>
         <button type="button" class="key" aria-label="Redo" @onclick="RedoAsync"><Icon Name="redo" Size="17" /></button>
+        <button type="button" class="key" aria-label="What is this name?" @onclick="InfoAsync"><Icon Name="info" Size="17" /></button>
         @foreach (var k in Keys)
         {
             <button type="button" class="key" @onclick="() => Insert(k.Text, k.CaretBack)">@k.Label</button>
@@ -42,6 +43,14 @@
         if (GetEditor() is { } editor)
         {
             await editor.TabAsync();
+        }
+    }
+
+    private async Task InfoAsync()
+    {
+        if (GetEditor() is { } editor)
+        {
+            await editor.ShowInfoAsync();
         }
     }
 

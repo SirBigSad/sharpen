@@ -19,7 +19,7 @@
     {
         <div class="exercise-body">
             <Markdown Text="@Prompt" />
-            <CodeEditor @ref="_editor" Text="@_code" TextChanged="OnCodeChanged" Completions="Assist.CompleteSingleFileAsync" ParameterHints="Assist.HintSingleFileAsync" Class="exercise-editor" />
+            <CodeEditor @ref="_editor" Text="@_code" TextChanged="OnCodeChanged" Completions="Assist.CompleteSingleFileAsync" ParameterHints="Assist.HintSingleFileAsync" DescribeName="Assist.DescribeSingleFileAsync" Class="exercise-editor" />
             <CodeKeyBar GetEditor="() => _editor" />
 
             <div class="exercise-actions">

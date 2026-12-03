@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Sharpen.Core.Compilation;
@@ -16,9 +17,15 @@ public sealed record DefinitionResult(string? FileName, int Line, int Column, in
 }
 
 /// <summary>
-/// Go to definition: works out what the name at the caret refers to, using Roslyn's semantic model, and where it's
-/// declared. Names that belong to .NET itself, such as Console.WriteLine, have no code in the project, so the
-/// result says what they are instead.
+/// What a name is, in plain words: what kind of thing (a local variable, a method), how it's written, where it's
+/// declared or what it belongs to, and its doc comment if it has one.
+/// </summary>
+public sealed record NameInfo(string Kind, string Signature, string Where, string? Summary);
+
+/// <summary>
+/// Go to definition, and what a name is: works out what the name at the caret refers to, using Roslyn's semantic
+/// model, and where it's declared. Names that belong to .NET itself, such as Console.WriteLine, have no code in the
+/// project, so the result says what they are instead.
 /// </summary>
 public sealed class DefinitionFinder(CompilationFactory factory)
 {
@@ -55,6 +62,82 @@ public sealed class DefinitionFinder(CompilationFactory factory)
 
         var span = location.GetLineSpan();
         return DefinitionResult.At(span.Path, span.StartLinePosition.Line + 1, span.StartLinePosition.Character + 1, location.SourceSpan.Length);
+    }
+
+    /// <summary>What the name at the position is, or null if there's no name there.</summary>
+    public NameInfo? Describe(
+        IReadOnlyList<SourceFile> sources,
+        string fileName,
+        int position,
+        ResolvedPackages? packages = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(sources);
+
+        var compilation = factory.Create(sources, packages, cancellationToken, out var userTrees);
+        if (userTrees.FirstOrDefault(t => t.FilePath == fileName) is not { } tree)
+        {
+            return null;
+        }
+
+        var model = compilation.GetSemanticModel(tree);
+        var token = NameAt(tree.GetRoot(cancellationToken), position);
+        if (SymbolAt(model, token, cancellationToken) is not { } symbol)
+        {
+            return null;
+        }
+
+        var definition = symbol.OriginalDefinition;
+        var location = definition.Locations.FirstOrDefault(l => l.IsInSource && !SupportSource.IsSupportFile(l.SourceTree?.FilePath));
+        var where = location is null
+            ? $"Part of {Owner(definition, packages)}"
+            : $"Declared in {location.GetLineSpan().Path}, line {location.GetLineSpan().StartLinePosition.Line + 1}";
+        return new NameInfo(KindOf(symbol), symbol.ToMinimalDisplayString(model, token.SpanStart), where, Summary(definition));
+    }
+
+    private static string KindOf(ISymbol symbol) => symbol switch
+    {
+        ILocalSymbol { IsConst: true } => "constant",
+        ILocalSymbol => "local variable",
+        IParameterSymbol => "parameter",
+        IFieldSymbol { IsConst: true } => "constant",
+        IFieldSymbol { ContainingType.TypeKind: TypeKind.Enum } => "enum value",
+        IFieldSymbol => "field",
+        IPropertySymbol => "property",
+        IEventSymbol => "event",
+        IMethodSymbol { MethodKind: MethodKind.Constructor } => "constructor",
+        IMethodSymbol { MethodKind: MethodKind.LocalFunction } => "local function",
+        IMethodSymbol { IsExtensionMethod: true } or IMethodSymbol { ReducedFrom: not null } => "extension method",
+        IMethodSymbol => "method",
+        INamedTypeSymbol { IsRecord: true } => "record",
+        INamedTypeSymbol { TypeKind: TypeKind.Interface } => "interface",
+        INamedTypeSymbol { TypeKind: TypeKind.Struct } => "struct",
+        INamedTypeSymbol { TypeKind: TypeKind.Enum } => "enum",
+        INamedTypeSymbol { TypeKind: TypeKind.Delegate } => "delegate",
+        INamedTypeSymbol => "class",
+        ITypeParameterSymbol => "type parameter",
+        INamespaceSymbol => "namespace",
+        _ => "name",
+    };
+
+    // The <summary> of a /// doc comment, as one line of plain text.
+    private static string? Summary(ISymbol symbol)
+    {
+        if (symbol.GetDocumentationCommentXml() is not { Length: > 0 } xml)
+        {
+            return null;
+        }
+
+        try
+        {
+            var summary = XElement.Parse(xml).Element("summary");
+            var text = summary is null ? null : string.Join(' ', summary.Value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            return string.IsNullOrEmpty(text) ? null : text;
+        }
+        catch (System.Xml.XmlException)
+        {
+            return null;
+        }
     }
 
     /// <summary>What a name with no code in the project belongs to: Sharpen's own support code, a package, or .NET.</summary>

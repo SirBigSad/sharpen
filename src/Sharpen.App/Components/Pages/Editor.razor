@@ -149,7 +149,7 @@ else if (FormFactor.IsDesktop)
             <section class="ide-main">
                 @FileTabs
                 <CodeEditor @ref="_editor" Text="@(_active?.Text ?? string.Empty)" Language="@EditorLanguage.For(_active?.Name ?? string.Empty)"
-                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" ParameterHints="HintAsync" OnDefinitionRequested="GoToDefinitionAsync" Class="main-editor" />
+                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" ParameterHints="HintAsync" DescribeName="DescribeAsync" OnDefinitionRequested="GoToDefinitionAsync" Class="main-editor" />
 
                 <section class="ide-panel @(_panelOpen ? null : "collapsed")" @ref="_panelElement" aria-label="Output and problems">
                     <div class="panel-resizer" @ref="_panelResizer" title="Drag to resize" aria-hidden="true"></div>
@@ -243,7 +243,7 @@ else
     <text>@FileTabs</text>
 
     <CodeEditor @ref="_editor" Text="@(_active?.Text ?? string.Empty)" Language="@EditorLanguage.For(_active?.Name ?? string.Empty)"
-                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" ParameterHints="HintAsync" OnDefinitionRequested="GoToDefinitionAsync" Class="main-editor" />
+                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" ParameterHints="HintAsync" DescribeName="DescribeAsync" OnDefinitionRequested="GoToDefinitionAsync" Class="main-editor" />
 
     <div class="status-strip">
         <span class="@(_notice is null ? null : "status-notice")">@(_notice ?? _saveStatus)</span>
@@ -658,6 +658,11 @@ else
         _project is not null && _active is not null
             ? Assist.HintAsync(SourcesWith(_project, _active, text), [.. _project.Packages], _active.Name, caret, cancellationToken)
             : Task.FromResult<ParameterHelp?>(null);
+
+    private Task<NameInfo?> DescribeAsync(string text, int offset, CancellationToken cancellationToken) =>
+        _project is not null && _active is not null
+            ? Assist.DescribeAsync(SourcesWith(_project, _active, text), [.. _project.Packages], _active.Name, offset, cancellationToken)
+            : Task.FromResult<NameInfo?>(null);
 
     // A snapshot taken on the UI thread, with the open file's latest text: the background work must never touch the live project.
     private static List<SourceFile> SourcesWith(CodeProject project, CodeFile active, string text) =>

@@ -33,6 +33,7 @@
   const NOTIFY_DELAY = 400;
   const COMPLETE_DELAY = 120;
   const HINT_DELAY = 150;
+  const INFO_DELAY = 500;
   const INDENT = '    ';
   const BRACKETS = { '(': ')', '[': ']', '{': '}' };
   const OPENERS = { ')': '(', ']': '[', '}': '{' };
@@ -42,8 +43,26 @@
   const KIND_GLYPHS = {
     local: 'L', parameter: 'A', field: 'F', property: 'P', method: 'M', event: 'E', enummember: 'V',
     constant: 'C', class: 'C', struct: 'S', interface: 'I', enum: 'E', delegate: 'D', typeparameter: 'T',
-    namespace: 'N', keyword: 'K'
+    namespace: 'N', keyword: 'K', snippet: '#'
   };
+
+  // Snippets show among the suggestions: pick "for" and a whole for loop appears, with the caret where the first
+  // thing goes. $0 marks that place; NAME becomes the name of the class the caret is in.
+  const SNIPPETS = [
+    { label: 'cw', detail: 'Console.WriteLine(…);', body: 'Console.WriteLine($0);' },
+    { label: 'if', detail: 'if block', body: 'if ($0)\n{\n    \n}' },
+    { label: 'else', detail: 'else block', body: 'else\n{\n    $0\n}' },
+    { label: 'for', detail: 'for loop', body: 'for (var i = 0; i < $0; i++)\n{\n    \n}' },
+    { label: 'foreach', detail: 'foreach loop', body: 'foreach (var item in $0)\n{\n    \n}' },
+    { label: 'while', detail: 'while loop', body: 'while ($0)\n{\n    \n}' },
+    { label: 'switch', detail: 'switch with cases', body: 'switch ($0)\n{\n    case :\n        break;\n    default:\n        break;\n}' },
+    { label: 'try', detail: 'try and catch', body: 'try\n{\n    $0\n}\ncatch (Exception exception)\n{\n    Console.WriteLine(exception.Message);\n}' },
+    { label: 'class', detail: 'class', body: 'class $0\n{\n    \n}' },
+    { label: 'ctor', detail: 'constructor', body: 'public NAME($0)\n{\n    \n}' },
+    { label: 'prop', detail: 'property', body: 'public int $0 { get; set; }' },
+    { label: 'fact', detail: 'test', body: '[Fact]\npublic void $0()\n{\n    \n}' },
+    { label: 'mono', detail: 'Sharpen Engine script', body: 'class $0 : MonoBehaviour\n{\n    void Start()\n    {\n    }\n\n    void Update()\n    {\n    }\n}' }
+  ].map(function (s) { return { label: s.label, kind: 'snippet', detail: s.detail, body: s.body, snippet: true }; });
   const editors = new Set();
 
   function escapeHtml(text) {
@@ -126,6 +145,7 @@
       '<span class="ce-measure" aria-hidden="true">00000000000000000000</span>' +
       '<div class="ce-complete" role="listbox" aria-label="Suggestions" hidden></div>' +
       '<div class="ce-hint" role="status" hidden></div>' +
+      '<div class="ce-info" role="status" hidden></div>' +
       '</div></div>';
 
     const state = {
@@ -149,6 +169,12 @@
       hintHelp: null,
       hintTimer: 0,
       hintSeq: 0,
+      info: host.querySelector('.ce-info'),
+      infos: !!(options && options.infos),
+      // The name the card is about, shown or on its way: { start, end }.
+      infoName: null,
+      infoTimer: 0,
+      infoSeq: 0,
       // 'csharp' (code), 'json' (coloured like code, no suggestions) or 'text' (plain).
       language: (options && options.language) || 'csharp',
       completion: null,
@@ -170,6 +196,7 @@
     textarea.readOnly = !!(options && options.readOnly);
 
     state.onInput = function () {
+      hideInfo(state);
       render(state);
       caretChanged(state);
       const typed = state.textarea.value[state.textarea.selectionStart - 1];
@@ -187,6 +214,7 @@
       }
     };
     state.onScroll = function () {
+      hideInfo(state);
       syncScroll(state);
       positionPopup(state);
       positionHint(state);
@@ -194,6 +222,7 @@
     state.onBeforeInput = function (event) { handleBeforeInput(state, event); };
     state.onKeyDown = function (event) { handleKeyDown(state, event); };
     state.onCaretMoved = function () {
+      hideInfo(state);
       filterPopup(state, false);
       caretChanged(state);
       if (isHintOpen(state)) scheduleHint(state);
@@ -215,6 +244,22 @@
       const step = event.target.closest('.ce-hint-step');
       if (step) showOtherSignature(state, parseInt(step.dataset.step, 10));
     };
+    // Resting the mouse on a name shows what it is.
+    state.onPointerMove = function (event) {
+      if (event.pointerType !== 'mouse' || event.buttons || !canDescribe(state)) return;
+      const offset = offsetAtPoint(state, event.clientX, event.clientY);
+      const name = offset < 0 ? null : nameAt(state, offset);
+      if (name && state.infoName && name.start === state.infoName.start) return;
+      hideInfo(state);
+      if (!name) return;
+      state.infoName = name;
+      state.infoTimer = setTimeout(function () { requestInfo(state, name, false); }, INFO_DELAY);
+    };
+    state.onPointerLeave = function (event) {
+      if (event.pointerType !== 'mouse' || state.info.contains(event.relatedTarget)) return;
+      if (event.relatedTarget !== state.textarea) hideInfo(state);
+    };
+    state.onInfoClick = function () { hideInfo(state); };
 
     textarea.addEventListener('input', state.onInput);
     textarea.addEventListener('scroll', state.onScroll);
@@ -226,6 +271,8 @@
     textarea.addEventListener('click', state.onDefinitionClick);
     textarea.addEventListener('compositionstart', state.onCompositionStart);
     textarea.addEventListener('compositionend', state.onCompositionEnd);
+    textarea.addEventListener('pointermove', state.onPointerMove);
+    textarea.addEventListener('pointerleave', state.onPointerLeave);
     // Keep the keyboard open while a suggestion is tapped.
     state.popup.addEventListener('pointerdown', state.onPopupPointerDown);
     state.popup.addEventListener('mousedown', state.onPopupPointerDown);
@@ -233,10 +280,21 @@
     state.hint.addEventListener('pointerdown', state.onPopupPointerDown);
     state.hint.addEventListener('mousedown', state.onPopupPointerDown);
     state.hint.addEventListener('click', state.onHintClick);
+    state.info.addEventListener('pointerdown', state.onPopupPointerDown);
+    state.info.addEventListener('mousedown', state.onPopupPointerDown);
+    state.info.addEventListener('click', state.onInfoClick);
+    state.info.addEventListener('pointerleave', state.onPointerLeave);
     render(state);
   }
 
   function handleKeyDown(state, event) {
+    if (isInfoOpen(state)) {
+      hideInfo(state);
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        return;
+      }
+    }
     if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key === '/') {
       event.preventDefault();
       if (!state.textarea.readOnly) editLines(state, toggleComment);
@@ -621,6 +679,134 @@
     }
   }
 
+  // ----- What a name is -----
+  // A card under a name says what kind of thing it is, how it's written, where it's declared and its doc comment.
+  // It comes from resting the mouse on the name, or from the info key for the name at the caret.
+
+  function isInfoOpen(state) {
+    return !state.info.hidden;
+  }
+
+  function canDescribe(state) {
+    return state.infos && !!state.dotnet && state.language === 'csharp';
+  }
+
+  // The name with a character at the offset, as { start, end }, or null for anything else: a number, a string, a comment.
+  function nameAt(state, offset) {
+    const value = state.textarea.value;
+    if (!IDENT_CHAR.test(value[offset] || '') || quietMask(state)[offset]) return null;
+    const word = wordAt(value, offset);
+    return /[0-9]/.test(value[word.start]) ? null : { start: word.start, end: word.end };
+  }
+
+  // The offset of the character under a point on the screen, or -1 when there's none.
+  function offsetAtPoint(state, clientX, clientY) {
+    const textarea = state.textarea;
+    const m = metrics(state);
+    const box = textarea.getBoundingClientRect();
+    const lineIndex = Math.floor((clientY - box.top + textarea.scrollTop - m.padTop) / m.line);
+    const column = (clientX - box.left + textarea.scrollLeft - m.padLeft) / m.charWidth;
+    const lines = textarea.value.split('\n');
+    if (lineIndex < 0 || lineIndex >= lines.length || column < 0) return -1;
+    let start = 0;
+    for (let i = 0; i < lineIndex; i++) start += lines[i].length + 1;
+    const line = lines[lineIndex];
+    let visual = 0;
+    for (let i = 0; i < line.length; i++) {
+      visual += columnsOf(line[i], visual);
+      if (column < visual) return start + i;
+    }
+    return -1;
+  }
+
+  // For the info key: the name the caret is in or just after.
+  function showInfoAtCaret(state) {
+    if (!canDescribe(state)) return;
+    const textarea = state.textarea;
+    const caret = textarea.selectionStart;
+    const name = nameAt(state, caret) || nameAt(state, caret - 1);
+    hidePopup(state);
+    hideInfo(state);
+    if (name) {
+      state.infoName = name;
+      requestInfo(state, name, true);
+    } else {
+      renderInfo(state, '<p class="ce-info-summary">Put the cursor on a name to see what it is.</p>', caret);
+    }
+  }
+
+  function requestInfo(state, name, asked) {
+    const seq = ++state.infoSeq;
+    const value = state.textarea.value;
+    state.dotnet.invokeMethodAsync('RequestInfo', value, name.start)
+      .then(function (card) {
+        if (seq !== state.infoSeq || !state.dotnet) return;
+        if (card) {
+          renderInfo(state, cardHtml(card), name.start);
+        } else if (asked) {
+          renderInfo(state, '<p class="ce-info-summary">' + unknownName(value.slice(name.start, name.end)) + '</p>', name.start);
+        } else {
+          hideInfo(state);
+        }
+      })
+      .catch(function () { });
+  }
+
+  function cardHtml(card) {
+    return '<div class="ce-info-kind">' + escapeHtml(card.kind) + '</div>' +
+      '<code class="ce-info-signature">' + highlight(card.signature) + '</code>' +
+      (card.summary ? '<p class="ce-info-summary">' + escapeHtml(card.summary) + '</p>' : '') +
+      '<div class="ce-info-where">' + escapeHtml(card.where) + '</div>';
+  }
+
+  function unknownName(word) {
+    const name = '<code>' + escapeHtml(word) + '</code>';
+    return KEYWORDS.has(word)
+      ? name + ' is a C# keyword: a word with a fixed meaning in the language.'
+      : 'C# doesn\'t know what ' + name + ' is yet. Check the spelling, or that it\'s declared.';
+  }
+
+  function renderInfo(state, html, offset) {
+    state.info.innerHTML = html;
+    state.info.hidden = false;
+    positionInfo(state, offset);
+  }
+
+  // Under the name's line and lined up with it; above the line when there's no room below.
+  function positionInfo(state, offset) {
+    const textarea = state.textarea;
+    const value = textarea.value;
+    const m = metrics(state);
+    const lineStart = value.lastIndexOf('\n', offset - 1) + 1;
+    const x = m.padLeft + visualColumn(value.slice(lineStart, offset)) * m.charWidth - textarea.scrollLeft;
+    const lineTop = m.padTop + lineOf(value, offset) * m.line - textarea.scrollTop;
+    const info = state.info;
+    const left = Math.max(4, Math.min(x, state.body.clientWidth - info.offsetWidth - 4));
+    let top = lineTop + m.line + 4;
+    if (top + info.offsetHeight > state.body.clientHeight - 4 && lineTop - info.offsetHeight - 4 >= 0) {
+      top = lineTop - info.offsetHeight - 4;
+    }
+    info.style.left = left + 'px';
+    info.style.top = top + 'px';
+  }
+
+  function hideInfo(state) {
+    clearTimeout(state.infoTimer);
+    state.infoSeq++;
+    state.infoName = null;
+    if (!state.info.hidden) {
+      state.info.hidden = true;
+      state.info.innerHTML = '';
+    }
+  }
+
+  // Suggestions, parameter hints and the name card: everything that floats over the text.
+  function hideOverlays(state) {
+    hidePopup(state);
+    hideHint(state);
+    hideInfo(state);
+  }
+
   function render(state) {
     const value = state.textarea.value;
     state.code.innerHTML = (state.language === 'text' ? escapeHtml(value) : highlight(value)) + '\n ';
@@ -714,10 +900,13 @@
 
   function visualColumn(lineText) {
     let column = 0;
-    for (let i = 0; i < lineText.length; i++) {
-      column += lineText[i] === '\t' ? 4 - (column % 4) : 1;
-    }
+    for (let i = 0; i < lineText.length; i++) column += columnsOf(lineText[i], column);
     return column;
+  }
+
+  // How many columns a character takes up at a column: a tab reaches the next multiple of 4.
+  function columnsOf(character, column) {
+    return character === '\t' ? 4 - (column % 4) : 1;
   }
 
   // ----- Find and replace -----
@@ -965,11 +1154,13 @@
     state.dotnet.invokeMethodAsync('RequestCompletions', textarea.value, textarea.selectionStart)
       .then(function (result) {
         if (seq !== state.completeSeq || !state.dotnet) return;
-        if (!result || !result.items || result.items.length === 0) {
+        const items = ((result && result.items) || []).concat(wantsSnippets(state) ? SNIPPETS : []);
+        if (items.length === 0) {
           hidePopup(state);
           return;
         }
-        state.completion = { start: result.start, items: result.items, shown: [], selected: 0 };
+        const start = result ? result.start : wordAt(textarea.value, textarea.selectionStart).start;
+        state.completion = { start: start, items: items, shown: [], selected: 0 };
         filterPopup(state, true);
       })
       .catch(function () { });
@@ -990,7 +1181,7 @@
     }
     const prefix = word.prefix.toLowerCase();
     const shown = c.items.filter(function (item) { return item.label.toLowerCase().startsWith(prefix); });
-    if (shown.length === 0 || (shown.length === 1 && shown[0].label === word.prefix)) {
+    if (shown.length === 0 || (shown.length === 1 && shown[0].label === word.prefix && !shown[0].snippet)) {
       hidePopup(state);
       return;
     }
@@ -1069,6 +1260,10 @@
     textarea.focus();
     const value = textarea.value;
     const word = wordAt(value, textarea.selectionStart);
+    if (item.snippet) {
+      expandSnippet(state, item, word);
+      return true;
+    }
     const addParens = !!item.method && value[word.end] !== '(';
     textarea.setSelectionRange(word.start, word.end);
     state.suppressComplete = true;
@@ -1080,13 +1275,38 @@
     return true;
   }
 
+  // Snippets are offered where a statement or member could start: not after a dot, and not in a string or comment.
+  function wantsSnippets(state) {
+    const textarea = state.textarea;
+    const value = textarea.value;
+    const word = wordAt(value, textarea.selectionStart);
+    return word.prefix.length > 0 && value[word.start - 1] !== '.' && !quietMask(state)[word.start];
+  }
+
+  function expandSnippet(state, snippet, word) {
+    const textarea = state.textarea;
+    const value = textarea.value;
+    const indent = (value.slice(lineStart(value, word.start), word.start).match(/^[ \t]*/) || [''])[0];
+    const body = snippet.body.replace('NAME', enclosingClassName(value, word.start)).split('\n').join('\n' + indent);
+    const caret = word.start + body.indexOf('$0');
+    textarea.setSelectionRange(word.start, word.end);
+    state.suppressComplete = true;
+    insertText(textarea, body.replace('$0', ''));
+    textarea.setSelectionRange(caret, caret);
+    caretChanged(state);
+  }
+
+  function enclosingClassName(value, before) {
+    const declarations = value.slice(0, before).match(/\b(?:class|struct|record)\s+[A-Za-z_]\w*/g);
+    return declarations ? declarations[declarations.length - 1].split(/\s+/).pop() : 'MyClass';
+  }
+
   const editor = {
     create: create,
 
     setText: function (host, text) {
       const state = get(host);
-      hidePopup(state);
-      hideHint(state);
+      hideOverlays(state);
       state.textarea.value = text || '';
       state.textarea.setSelectionRange(0, 0);
       state.textarea.scrollTop = 0;
@@ -1119,8 +1339,7 @@
       const state = get(host);
       const textarea = state.textarea;
       if (textarea.readOnly || !edits || edits.length === 0) return;
-      hidePopup(state);
-      hideHint(state);
+      hideOverlays(state);
       edits.forEach(function (edit) {
         textarea.setSelectionRange(edit.start, edit.start + edit.length);
         insertText(textarea, edit.text);
@@ -1224,12 +1443,15 @@
       history(get(host), 'redo');
     },
 
+    showInfo: function (host) {
+      showInfoAtCaret(get(host));
+    },
+
     destroy: function (host) {
       const state = host && host.__sharpenEditor;
       if (!state) return;
       notify(state);
-      hidePopup(state);
-      hideHint(state);
+      hideOverlays(state);
       editors.delete(state);
       const textarea = state.textarea;
       textarea.removeEventListener('input', state.onInput);
@@ -1242,12 +1464,18 @@
       textarea.removeEventListener('click', state.onDefinitionClick);
       textarea.removeEventListener('compositionstart', state.onCompositionStart);
       textarea.removeEventListener('compositionend', state.onCompositionEnd);
+      textarea.removeEventListener('pointermove', state.onPointerMove);
+      textarea.removeEventListener('pointerleave', state.onPointerLeave);
       state.popup.removeEventListener('pointerdown', state.onPopupPointerDown);
       state.popup.removeEventListener('mousedown', state.onPopupPointerDown);
       state.popup.removeEventListener('click', state.onPopupClick);
       state.hint.removeEventListener('pointerdown', state.onPopupPointerDown);
       state.hint.removeEventListener('mousedown', state.onPopupPointerDown);
       state.hint.removeEventListener('click', state.onHintClick);
+      state.info.removeEventListener('pointerdown', state.onPopupPointerDown);
+      state.info.removeEventListener('mousedown', state.onPopupPointerDown);
+      state.info.removeEventListener('click', state.onInfoClick);
+      state.info.removeEventListener('pointerleave', state.onPointerLeave);
       state.dotnet = null;
       state.caretLabel = null;
       delete host.__sharpenEditor;

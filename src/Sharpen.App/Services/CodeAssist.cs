@@ -5,7 +5,7 @@ using Sharpen.Core.Packages;
 namespace Sharpen.App.Services;
 
 /// <summary>
-/// Suggestions, parameter hints, quick fixes, Go to definition and live error checking for the editors. They run on a background thread,
+/// Suggestions, parameter hints, quick fixes, what a name is, Go to definition and live error checking for the editors. They run on a background thread,
 /// because even a fast analysis would make typing stutter if it ran on the UI thread. A project's packages are
 /// included once they've been restored; until then the code is checked without them.
 /// </summary>
@@ -50,6 +50,18 @@ public sealed class CodeAssist(
         CodeDiagnostic diagnostic,
         CancellationToken cancellationToken = default) =>
         Task.Run(() => fixes.For(sources, diagnostic, restorer.Restored(packages), cancellationToken), cancellationToken);
+
+    public Task<NameInfo?> DescribeAsync(
+        IReadOnlyList<SourceFile> sources,
+        IReadOnlyList<PackageReference> packages,
+        string fileName,
+        int position,
+        CancellationToken cancellationToken) =>
+        Task.Run(() => definitions.Describe(sources, fileName, position, restorer.Restored(packages), cancellationToken), cancellationToken);
+
+    /// <summary>What a name is, in an editor that holds a whole program in one file.</summary>
+    public Task<NameInfo?> DescribeSingleFileAsync(string text, int position, CancellationToken cancellationToken) =>
+        DescribeAsync([new SourceFile(SingleFileName, text)], [], SingleFileName, position, cancellationToken);
 
     public Task<DefinitionResult> FindDefinitionAsync(
         IReadOnlyList<SourceFile> sources,
