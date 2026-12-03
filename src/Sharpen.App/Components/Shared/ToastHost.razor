@@ -1,0 +1,46 @@
+@* Where every screen's pop-up messages appear: at the top on a phone, clear of the keyboard and the code keys; at the bottom on a PC. *@
+@implements IDisposable
+@inject Toasts Toasts
+
+<div class="toast-region" aria-live="polite">
+    @if (Toasts.Current is { } toast)
+    {
+        <div class="toast toast-@toast.Kind.ToString().ToLowerInvariant()" role="status" @key="toast.Id">
+            @if (toast.Kind == ToastKind.Working)
+            {
+                <span class="spinner" aria-hidden="true"></span>
+            }
+            else if (IconFor(toast.Kind) is { } icon)
+            {
+                <Icon Name="@icon" Size="17" />
+            }
+            <span class="toast-text">@toast.Message</span>
+            @if (toast.ActionLabel is { } label)
+            {
+                <button type="button" class="toast-action" @onclick="() => Toasts.RunActionAsync(toast)">@label</button>
+            }
+            @if (toast.Kind != ToastKind.Working)
+            {
+                <button type="button" class="toast-close" aria-label="Dismiss" @onclick="() => Toasts.Dismiss(toast.Id)">
+                    <Icon Name="close" Size="15" />
+                </button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized() => Toasts.Changed += OnChanged;
+
+    private static string? IconFor(ToastKind kind) => kind switch
+    {
+        ToastKind.Done => "check",
+        ToastKind.Problem => "alert",
+        ToastKind.Tip => "bulb",
+        _ => null,
+    };
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Toasts.Changed -= OnChanged;
+}

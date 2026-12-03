@@ -608,6 +608,23 @@ body.keyboard-open .lesson-body { padding-bottom: 80px; }
 .field:focus { border-color: var(--accent); }
 .field:focus-visible { box-shadow: 0 0 0 1px var(--accent); }
 
+/* Pop-up messages (ToastHost): near the top on a phone, under the header and clear of the keyboard and the code keys. */
+.toast-region { position: fixed; left: 0; right: 0; top: calc(var(--viewport-top, 0px) + env(safe-area-inset-top, 0px) + 62px); z-index: 30; display: flex; justify-content: center; padding: 0 12px; pointer-events: none; }
+.toast {
+  pointer-events: auto; display: flex; align-items: center; gap: 10px; max-width: 560px; min-height: 44px; padding: 6px 6px 6px 14px;
+  background: var(--surface-3); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-pop);
+  font-size: 1.4rem; color: var(--text); animation: pop-in 0.16s var(--ease-out);
+}
+.toast > .icon { flex-shrink: 0; }
+.toast-done > .icon { color: var(--good); }
+.toast-problem > .icon { color: var(--bad); }
+.toast-tip > .icon { color: var(--warn); }
+.toast-text { flex: 1; min-width: 0; padding: 4px 0; }
+.toast-action { flex-shrink: 0; min-height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--accent-bg); color: var(--accent-soft); font-weight: 600; cursor: pointer; }
+.toast-close { flex-shrink: 0; width: 34px; height: 34px; border: 0; border-radius: 8px; background: none; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.spinner { flex-shrink: 0; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 2px solid var(--accent-line); border-top-color: var(--accent); animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
 /* A press shows straight away, before the app has done anything with it. */
 .btn, .icon-btn, .key, .sheet-item, .chip, .list-row, .tab-bar a { transition: transform 0.08s ease-out, opacity 0.08s ease-out, background-color 0.12s; }
 .btn:active:not(:disabled), .key:active, .chip:active { transform: scale(0.97); }
@@ -684,7 +701,6 @@ body.keyboard-open .lesson-body { padding-bottom: 80px; }
 .hit-line { min-width: 26px; text-align: right; font-family: var(--mono); font-size: 1.1rem; color: var(--faint); }
 .hit-text { min-width: 0; font-family: var(--mono); font-size: 1.2rem; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
 .hit mark { background: var(--highlight); color: var(--text); border-radius: 2px; }
-.status-notice { color: var(--warn-soft); }
 
 /* Settings */
 .stepper { display: flex; align-items: center; gap: 8px; }

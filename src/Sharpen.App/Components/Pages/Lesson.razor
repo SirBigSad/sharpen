@@ -1,5 +1,6 @@
 @page "/lesson/{LessonId}"
 @layout FocusLayout
+@inject Tips Tips
 @inject CurriculumCatalog Catalog
 @inject ILessonLibrary Library
 @inject ProgressService Progress
@@ -211,6 +212,7 @@ else
         _alreadyComplete = await Progress.IsLessonCompleteAsync(LessonId);
         _note = await Progress.NoteForAsync(LessonId);
         _notesOpen = false;
+        Tips.ShowFirstUnseen(Tip.LessonNotes);
         _step = _content is null ? LessonStep.Concept : await Progress.StepForAsync(LessonId);
         _scrollToTop = true;
     }

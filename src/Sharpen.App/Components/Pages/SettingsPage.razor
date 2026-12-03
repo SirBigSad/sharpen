@@ -7,6 +7,7 @@
 @inject IJSRuntime JS
 @inject SyncCoordinator Sync
 @inject TimeProvider Clock
+@inject Tips Tips
 @inject ReminderPlanner Reminders
 @implements IDisposable
 
@@ -44,6 +45,10 @@
                 <span>Feel a light tap on the code keys and breakpoints</span>
             </label>
         }
+        <div class="row-between">
+            <span class="muted small">Tips about features that are easy to miss come once each.</span>
+            <button type="button" class="btn btn-secondary btn-small" @onclick="ShowTipsAgain">Show tips again</button>
+        </div>
     </section>
 
     <section class="card" aria-labelledby="editor-heading">
@@ -308,6 +313,12 @@ else if (_confirm == Confirm.Restore)
         Settings.EditorFontSize = _codeSize + delta;
         _codeSize = Settings.EditorFontSize;
         await Settings.ApplyAsync(JS);
+    }
+
+    private void ShowTipsAgain()
+    {
+        Tips.ShowAgain();
+        ShowMessage("Tips will show again as you come across each feature.", isError: false);
     }
 
     private void ChangeVibration(ChangeEventArgs e)

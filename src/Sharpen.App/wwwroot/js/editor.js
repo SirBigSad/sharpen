@@ -1401,14 +1401,21 @@
     return result;
   }
 
-  // Replaces the text as one change Undo takes back. Only the spacing differs, so the caret stays by the same code:
-  // after as many non-space characters as it had before it.
-  function replaceKeepingCaret(state, text) {
-    const textarea = state.textarea;
-    const old = textarea.value;
-    const caret = textarea.selectionStart;
+  // Tidied text differs only in spacing, so the caret stays by the same code: after as many non-space characters as
+  // it had before it.
+  function tidyText(state, text) {
+    const old = state.textarea.value;
+    const caret = state.textarea.selectionStart;
     const code = codeBefore(old, caret);
     const afterCode = caret > 0 && !/\s/.test(old[caret - 1]);
+    replaceText(state, text);
+    placeCaret(state, offsetOfCode(text, code, afterCode));
+  }
+
+  // Replaces the text as one change Undo takes back, by typing over only the part that differs.
+  function replaceText(state, text) {
+    const textarea = state.textarea;
+    const old = textarea.value;
     let start = 0;
     while (start < old.length && start < text.length && old[start] === text[start]) start++;
     let end = 0;
@@ -1416,9 +1423,11 @@
     hideOverlays(state);
     textarea.setSelectionRange(start, old.length - end);
     insertText(textarea, text.slice(start, text.length - end));
-    const moved = offsetOfCode(text, code, afterCode);
-    textarea.setSelectionRange(moved, moved);
-    reveal(state, moved);
+  }
+
+  function placeCaret(state, offset) {
+    state.textarea.setSelectionRange(offset, offset);
+    reveal(state, offset);
     caretChanged(state);
   }
 
@@ -1480,23 +1489,20 @@
       caretChanged(state);
     },
 
-    // Edits given last in the text first, each { start, length, text }. The caret ends after the first edit in the text,
-    // or with keepCaret, stays in its place in the text around it.
+    // Edits given last in the text first, each { start, length, text }, made as one change Undo takes back. The caret
+    // ends after the first edit in the text, or with keepCaret, stays in its place in the text around it.
     applyEdits: function (host, edits, keepCaret) {
       const state = get(host);
       const textarea = state.textarea;
       if (textarea.readOnly || !edits || edits.length === 0) return;
-      hideOverlays(state);
-      const before = textarea.selectionStart;
+      const caret = textarea.selectionStart;
+      let text = textarea.value;
       edits.forEach(function (edit) {
-        textarea.setSelectionRange(edit.start, edit.start + edit.length);
-        insertText(textarea, edit.text);
+        text = text.slice(0, edit.start) + edit.text + text.slice(edit.start + edit.length);
       });
       const first = edits[edits.length - 1];
-      const caret = keepCaret ? offsetAfterEdits(before, edits) : first.start + first.text.length;
-      textarea.setSelectionRange(caret, caret);
-      reveal(state, caret);
-      caretChanged(state);
+      replaceText(state, text);
+      placeCaret(state, keepCaret ? offsetAfterEdits(caret, edits) : first.start + first.text.length);
     },
 
     moveCaret: function (host, delta) {
@@ -1611,18 +1617,28 @@
       showStop(get(host), line);
     },
 
-    // Asks for the code laid out tidily, and makes the change if nothing was typed while it was worked out.
+    // Asks for the code laid out tidily, and makes the change if nothing was typed while it was worked out. Resolves
+    // to true once tidied, false when it was tidy already, and null when it couldn't be.
     tidy: function (host) {
       const state = get(host);
-      if (!state.tidy || !state.dotnet || state.textarea.readOnly || state.language === 'text') return;
+      if (!state.tidy || !state.dotnet || state.textarea.readOnly || state.language === 'text') return Promise.resolve(null);
       const before = state.textarea.value;
-      state.dotnet.invokeMethodAsync('RequestTidy', before)
+      return state.dotnet.invokeMethodAsync('RequestTidy', before)
         .then(function (tidied) {
-          if (typeof tidied === 'string' && tidied !== before && state.dotnet && state.textarea.value === before) {
-            replaceKeepingCaret(state, tidied);
-          }
+          if (typeof tidied !== 'string' || !state.dotnet || state.textarea.value !== before) return null;
+          if (tidied === before) return false;
+          tidyText(state, tidied);
+          return true;
         })
-        .catch(function () { });
+        .catch(function () { return null; });
+    },
+
+    // All new text, as one change Undo takes back. The caret keeps its offset, as far as the text goes.
+    replaceText: function (host, text) {
+      const state = get(host);
+      const caret = Math.min(state.textarea.selectionStart, text.length);
+      replaceText(state, text);
+      placeCaret(state, caret);
     },
 
     destroy: function (host) {

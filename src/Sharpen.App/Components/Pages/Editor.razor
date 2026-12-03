@@ -10,6 +10,8 @@
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 @inject BreakpointStore Breakpoints
+@inject Toasts Toasts
+@inject Tips Tips
 
 @if (_project is null)
 {
@@ -248,7 +250,7 @@ else if (FormFactor.IsDesktop)
         </div>
 
         <footer class="status-bar">
-            <span class="@(_notice is null ? null : "status-notice")">@(_notice ?? _saveStatus)</span>
+            <span>@_saveStatus</span>
             <button type="button" class="status-problems @ProblemTone" title="Show problems" @onclick="() => ShowPanel(Panel.Problems)">@StatusText</button>
             <span class="status-spacer"></span>
             <span @ref="_caretLabel"></span>
@@ -279,7 +281,7 @@ else
                             OnBreakpointsChanged="SaveBreakpoints" Class="@EditorClass" />
 
     <div class="status-strip">
-        <span class="@(_notice is null ? null : "status-notice")">@(_notice ?? _saveStatus)</span>
+        <span>@_saveStatus</span>
         <button type="button" class="status-problems @ProblemTone" disabled="@(Problems.Count == 0)"
                 @onclick="() => _sheet = Sheet.Problems" aria-label="Show problems">
             @StatusText
@@ -469,10 +471,12 @@ else
 
     private enum ExplorerView { Files, Search, Packages }
 
+    /// <summary>A file as it was before a change and as the change left it, so the change can be undone.</summary>
+    private sealed record FileChange(CodeFile File, string Before, string After);
+
     /// <summary>A rename on its way: the name at the caret, and the code it was found in.</summary>
     private sealed record RenameRequest(CodeFile File, string Text, int Position, string Name);
 
-    private static readonly TimeSpan NoticeDuration = TimeSpan.FromSeconds(5);
 
     /// <summary>How long typing has to pause before the code is checked again.</summary>
     private const int AnalysisDelayMilliseconds = 350;
@@ -489,8 +493,8 @@ else
     private DataTable? _table;
     private DebugStop? _shownStop;
     private string? _tableProblem;
-    private string? _notice;
-    private int _noticeVersion;
+    private bool _renaming;
+    private bool _hierarchyTipChecked;
     private Sheet _sheet;
     private RenderThrottle? _runThrottle;
     private RenameRequest? _rename;
@@ -716,6 +720,7 @@ else
         if (editorIsNew)
         {
             await ShowDebuggingAsync(_active);
+            ShowTipsFor(_active);
         }
 
         if (_pendingGoToLine && Line is { } line)
@@ -856,10 +861,10 @@ else
             ? Task.FromResult<IReadOnlyList<QuickFix>>([])
             : Assist.FixesAsync(_project.ToSources(), [.. _project.Packages], problem);
 
-    private Task ApplyFixAsync(QuickFix fix)
+    private async Task ApplyFixAsync(QuickFix fix)
     {
         _sheet = Sheet.None;
-        return ApplyEditsAsync(fix.Edits, keepCaret: false);
+        OfferUndo(fix.Title, await ApplyEditsAsync(fix.Edits, keepCaret: false));
     }
 
     /// <summary>Whether this project's last run is a Sharpen Engine game, with game objects to show.</summary>
@@ -914,10 +919,10 @@ else
 
         await FlushAsync();
         var position = await _editor.GetCaretAsync();
-        var target = await Assist.FindRenameAsync(_project.ToSources(), [.. _project.Packages], _active.Name, position);
+        var target = await Toasts.WhileAsync("Finding the name…", Assist.FindRenameAsync(_project.ToSources(), [.. _project.Packages], _active.Name, position));
         if (target.Problem is { } problem)
         {
-            ShowNotice(problem);
+            Toasts.Show(problem);
             return;
         }
 
@@ -940,47 +945,57 @@ else
 
     private async Task RenameEverywhereAsync(string newName)
     {
-        if (_project is null || _rename is not { } request)
+        if (_project is null || _rename is not { } request || _renaming)
         {
             return;
         }
 
-        _renameError = null;
-        await FlushAsync();
-        if (request.File != _active || request.File.Text != request.Text)
+        _renaming = true;
+        try
         {
+            _renameError = null;
+            await FlushAsync();
+            if (request.File != _active || request.File.Text != request.Text)
+            {
+                _sheet = Sheet.None;
+                Toasts.Show("The code changed while renaming. Try again.", ToastKind.Problem);
+                return;
+            }
+
+            var result = await Toasts.WhileAsync(
+                "Checking every file…",
+                Assist.RenameAsync(_project.ToSources(), [.. _project.Packages], request.File.Name, request.Position, newName));
+            if (result.Problem is { } problem)
+            {
+                _renameError = problem;
+                return;
+            }
+
             _sheet = Sheet.None;
-            ShowNotice("The code changed while renaming. Try again.");
-            return;
+            if (result.Edits.Count > 0)
+            {
+                var changes = await ApplyEditsAsync(result.Edits, keepCaret: true);
+                OfferUndo($"Renamed {request.Name} to {newName.Trim()} in {Display.Plural(result.Edits.Count, "place")}.", changes);
+            }
         }
-
-        var result = await Assist.RenameAsync(_project.ToSources(), [.. _project.Packages], request.File.Name, request.Position, newName);
-        if (result.Problem is { } problem)
+        finally
         {
-            _renameError = problem;
-            return;
-        }
-
-        _sheet = Sheet.None;
-        await ApplyEditsAsync(result.Edits, keepCaret: true);
-        if (result.Edits.Count > 0)
-        {
-            ShowNotice($"Renamed {request.Name} to {newName.Trim()} in {Display.Plural(result.Edits.Count, "place")}.");
+            _renaming = false;
         }
     }
 
     /// <summary>
-    /// Makes edits across the project. The open file is edited in the editor, so Undo takes them back and the change
-    /// saves as typing does; other files are changed and saved here.
+    /// Makes edits across the project. The open file is edited in the editor, as one change Undo takes back, and it
+    /// saves as typing does; other files are changed and saved here. Returns each file as it was and as it is now.
     /// </summary>
-    private async Task ApplyEditsAsync(IEnumerable<TextEdit> edits, bool keepCaret)
+    private async Task<IReadOnlyList<FileChange>> ApplyEditsAsync(IEnumerable<TextEdit> edits, bool keepCaret)
     {
         if (_project is null)
         {
-            return;
+            return [];
         }
 
-        var changedElsewhere = false;
+        var changes = new List<FileChange>();
         foreach (var fileEdits in edits.GroupBy(e => e.FileName))
         {
             if (_project.FindFile(fileEdits.Key) is not { } file)
@@ -988,18 +1003,57 @@ else
                 continue;
             }
 
+            var before = file.Text;
+            var after = TextEdit.Apply(before, fileEdits);
+            changes.Add(new FileChange(file, before, after));
             if (file == _active && _editor is not null)
             {
                 await _editor.ApplyEditsAsync(fileEdits, keepCaret);
             }
             else
             {
-                file.Text = TextEdit.Apply(file.Text, fileEdits);
-                changedElsewhere = true;
+                file.Text = after;
             }
         }
 
-        if (changedElsewhere)
+        await SaveChangedFilesAsync(changes);
+        return changes;
+    }
+
+    // Says what was done, with Undo, which puts back every file the change touched.
+    private void OfferUndo(string done, IReadOnlyList<FileChange> changes) =>
+        Toasts.Show(done, ToastKind.Done, "Undo", () => InvokeAsync(() => UndoChangesAsync(changes)));
+
+    // A file changed again since is left as it is, so Undo never loses newer work.
+    private async Task UndoChangesAsync(IReadOnlyList<FileChange> changes)
+    {
+        await FlushAsync();
+        var undone = new List<FileChange>();
+        foreach (var change in changes.Where(c => c.File.Text == c.After))
+        {
+            if (change.File == _active && _editor is not null)
+            {
+                await _editor.ReplaceTextAsync(change.Before);
+            }
+            else
+            {
+                change.File.Text = change.Before;
+            }
+
+            undone.Add(change);
+        }
+
+        await SaveChangedFilesAsync(undone);
+        if (undone.Count < changes.Count)
+        {
+            Toasts.Show("Some files have changed since, so they were left as they are.");
+        }
+    }
+
+    // The open file saves as typing does; the others are saved here.
+    private async Task SaveChangedFilesAsync(IReadOnlyList<FileChange> changes)
+    {
+        if (_project is not null && changes.Any(c => c.File != _active))
         {
             ScheduleAnalysis();
             await Projects.SaveAsync(_project);
@@ -1058,6 +1112,7 @@ else
         await _editor.SetLanguageAsync(EditorLanguage.For(file.Name));
         await _editor.SetMarkersAsync(ProblemsIn(file.Name));
         await ShowDebuggingAsync(file);
+        ShowTipsFor(file);
     }
 
     private Task RunAsync() => StartAsync(tests: false);
@@ -1109,7 +1164,26 @@ else
         }
 
         await FollowStopAsync();
+        if (!_hierarchyTipChecked && HasHierarchy)
+        {
+            _hierarchyTipChecked = true;
+            Tips.ShowFirstUnseen(Tip.Hierarchy);
+        }
+
         StateHasChanged();
+    }
+
+    // The first time something here would help, a tip says so.
+    private void ShowTipsFor(CodeFile file)
+    {
+        if (DataTable.CanOpen(file.Name))
+        {
+            Tips.ShowFirstUnseen(Tip.DataTable);
+        }
+        else if (EditorLanguage.For(file.Name) == EditorLanguage.CSharp)
+        {
+            Tips.ShowFirstUnseen(FormFactor.IsDesktop ? [Tip.Breakpoints] : [Tip.Breakpoints, Tip.NameInfo]);
+        }
     }
 
     /// <summary>Where the debugger has stopped in this project, or null while it runs or isn't debugging.</summary>
@@ -1255,7 +1329,9 @@ else
         }
 
         await FlushAsync();
-        var result = await Assist.FindDefinitionAsync(_project.ToSources(), [.. _project.Packages], _active.Name, position);
+        var result = await Toasts.WhileAsync(
+            "Finding where it's declared…",
+            Assist.FindDefinitionAsync(_project.ToSources(), [.. _project.Packages], _active.Name, position));
         if (result.FileName is { } fileName && _project.FindFile(fileName) is { } file)
         {
             await SwitchToAsync(file);
@@ -1263,7 +1339,7 @@ else
         }
         else
         {
-            ShowNotice(result.Message ?? "Couldn't find where that's declared.");
+            Toasts.Show(result.Message ?? "Couldn't find where that's declared.");
         }
     }
 
@@ -1279,22 +1355,6 @@ else
         {
             await _editor.GoToLineAsync(line);
         }
-    }
-
-    /// <summary>A short message in the status bar for a few seconds, such as why Go to definition can't go anywhere.</summary>
-    private void ShowNotice(string message)
-    {
-        _notice = message;
-        var version = ++_noticeVersion;
-        _ = InvokeAsync(async () =>
-        {
-            await Task.Delay(NoticeDuration);
-            if (version == _noticeVersion)
-            {
-                _notice = null;
-                StateHasChanged();
-            }
-        });
     }
 
     /// <summary>Saving happens as you type; Ctrl+S just doesn't wait for the pause.</summary>
@@ -1447,7 +1507,7 @@ else
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             _sheet = Sheet.None;
-            ShowNotice($"Export failed: {exception.Message}");
+            Toasts.Show($"Export failed: {exception.Message}", ToastKind.Problem);
         }
     }
 

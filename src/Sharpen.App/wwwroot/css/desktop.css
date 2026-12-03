@@ -271,3 +271,7 @@ body.resizing { cursor: row-resize; user-select: none; }
 .desktop .hierarchy { flex-direction: row; align-items: flex-start; }
 .desktop .hierarchy-tree { flex: 0 0 280px; }
 .desktop .inspector { flex: 1; min-width: 0; }
+
+/* Pop-up messages sit at the bottom, above the status bar, as in an IDE. */
+.desktop .toast-region { top: auto; bottom: 40px; }
+.desktop .toast { font-size: 1.3rem; }

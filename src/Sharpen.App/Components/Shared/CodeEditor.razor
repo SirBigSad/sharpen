@@ -1,6 +1,7 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 @inject Haptics Haptics
+@inject Toasts Toasts
 
 @* The editor's text, colours and keys are handled in wwwroot/js/editor.js for instant typing;
    this component is the C# side of that bridge. *@
@@ -163,8 +164,29 @@
     /// <summary>Shows what the name at the caret is.</summary>
     public ValueTask ShowInfoAsync() => InvokeIfReadyAsync("Sharpen.editor.showInfo");
 
-    /// <summary>Lays the code out tidily, as one change Undo takes back.</summary>
-    public ValueTask TidyAsync() => InvokeIfReadyAsync("Sharpen.editor.tidy");
+    /// <summary>Lays the code out tidily, as one change Undo takes back, and says how it went.</summary>
+    public async ValueTask TidyAsync()
+    {
+        if (!_ready || Tidy is null)
+        {
+            return;
+        }
+
+        // True once tidied, false when it was tidy already, and null when it couldn't be, such as for invalid JSON.
+        var tidied = await Toasts.WhileAsync("Tidying…", JS.InvokeAsync<bool?>("Sharpen.editor.tidy", _host).AsTask());
+        if (tidied == true)
+        {
+            Toasts.Show("Tidied.", ToastKind.Done, "Undo", () => UndoAsync().AsTask());
+        }
+        else if (tidied == false)
+        {
+            Toasts.Show("Already tidy.");
+        }
+    }
+
+    /// <summary>Replaces all the text, as one change Undo takes back.</summary>
+    public ValueTask ReplaceTextAsync(string text) =>
+        _ready ? JS.InvokeVoidAsync("Sharpen.editor.replaceText", _host, text) : ValueTask.CompletedTask;
 
     public ValueTask UndoAsync() => InvokeIfReadyAsync("Sharpen.editor.undo");
 
