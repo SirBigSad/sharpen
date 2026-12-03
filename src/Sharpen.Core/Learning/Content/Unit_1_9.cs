@@ -13,6 +13,10 @@ internal static class Unit_1_9
         Overloading(),
         OptionalAndNamedArguments(),
         ExpressionBodiedMethods(),
+        LocalFunctions(),
+        ScopeAndLifetime(),
+        RefOutAndIn(),
+        ParamsAndParamsCollections(),
     ];
 
     private static LessonContent WhyMethodsExist() => new()
@@ -4559,6 +4563,2468 @@ internal static class Unit_1_9
             new RecapCard("1.9.8.c2", "When should you use =>?", "When the whole method is one short expression that reads at a glance. Use a block body for several steps, loops or guard clauses."),
             new RecapCard("1.9.8.c3", "Can void methods be expression-bodied?", "Yes, when the expression could stand alone as a statement, such as a call: void Shout(string s) => Console.WriteLine(s);"),
             new RecapCard("1.9.8.c4", "What makes many methods one-liners?", "The conditional operator ?: and switch expressions, which turn a decision into a single expression."),
+        ],
+    };
+
+    private static LessonContent LocalFunctions() => new()
+    {
+        LessonId = "1.9.9",
+        Concept = """
+            A **local function** is a method declared inside another method. It belongs to the method around it, its **enclosing method**, and only code inside that method can call it.
+
+            You've been writing local functions since lesson 1.9.1. The methods at the bottom of a top-level file live inside the hidden `<Main>$` method (lesson 1.2.4), so every one of them is a local function. Now you'll put them inside your own methods too:
+
+            ```
+            static class Shop
+            {
+                public static void ShowStock()
+                {
+                    Line();
+                    Console.WriteLine("Bram's Forge");
+                    Line();
+
+                    void Line() => Console.WriteLine("~~~~~~~~~~~~");
+                }
+            }
+            ```
+
+            `Line` is a helper that only `ShowStock` needs, so it lives inside `ShowStock`. Nothing else in the program can call it, and the class's list of methods stays short.
+
+            Think of a blacksmith's tongs. They hang beside her forge, not in the town square, because she's the only one who uses them. Nobody walking through the square ever has to wonder what they're for.
+
+            **Capturing.** A local function can use the variables and parameters of its enclosing method. This is called **capturing** them:
+
+            ```
+            void Fight(string hero, int health)
+            {
+                TakeHit(12);
+                TakeHit(30);
+
+                void TakeHit(int damage)
+                {
+                    health -= damage;
+                    Console.WriteLine($"{hero} takes {damage}. Health: {health}");
+                }
+            }
+            ```
+
+            `TakeHit` reads `hero` and changes `health`, and both belong to `Fight`. It uses the real variables, not copies, so the change to `health` is still there after `TakeHit` returns.
+
+            That answers the puzzle from lesson 1.9.3. A method at the bottom of a top-level file can use the program's variables because those variables are locals of `<Main>$`, and the method is a local function inside it.
+
+            **Static local functions.** Put `static` in front of a local function and it can't capture anything: every value it uses must come in through its parameters. Using an outer variable is **CS8421: A static local function cannot contain a reference to 'health'**. When a function doesn't need its surroundings, mark it `static`. Its header then tells the whole story, and the compiler stops it reaching out by accident.
+
+            **The rules:**
+
+            1. A local function can be declared anywhere in its enclosing method's body, and called from above its declaration. Most people put them at the end, after the code that uses them.
+            2. Only code inside the enclosing method can call it. Anywhere else, its name doesn't exist: **CS0103**.
+            3. It can't be `public` or `private`. It's already as private as anything can be.
+            4. Two local functions in the same method can't share a name, so local functions can't be overloaded (**CS0128**, lesson 1.9.6). Local functions in different methods can have the same name without any clash.
+
+            **When to use one.** Use a local function for a helper that only one method needs, especially a small step that the method repeats. Make it `static` unless it really needs the method's variables. If several methods need the helper, it belongs beside them, not inside one of them.
+
+            **Common errors:**
+
+            - **CS0103**: calling a local function from outside its enclosing method.
+            - **CS8421**: a static local function using a variable from outside.
+            - **CS0128**: two local functions with the same name in one method.
+            - Warning **CS8321**: a local function that's never called.
+            """,
+        UnderTheHood = """
+            The runtime has no idea what a local function is. The compiler turns each one into an ordinary private method of the class around it, with a made-up name built from both method names and characters you can't type, so nothing else can call it. A call to it is an ordinary `call` instruction, like a call to any other method.
+
+            **How capturing works.** A captured variable can't stay a plain local of the enclosing method, because two methods need to reach it. So the compiler moves it into a small hidden struct, often called a **closure**. The enclosing method keeps that struct in its own stack frame, and passes it to the local function by reference as an extra, hidden argument. Both methods then read and write the same storage, which is why `health -= damage` inside `TakeHit` changes `Fight`'s `health`. Lesson 1.9.11 shows passing by reference properly.
+
+            Because the struct stays in the enclosing method's frame, capturing in a local function costs no extra memory on the heap. Lambdas (unit 3.6) can capture too, but a lambda can outlive the method that made it, so the variables it captures have to move to the heap instead.
+
+            **Static local functions** get no hidden struct at all. The compiler checks that the body only uses its parameters, its own locals and other static things, and reports CS8421 otherwise. What comes out is exactly the method you'd get if you'd written it with those parameters anywhere else.
+
+            The top-level file works the same way. When a method at the bottom changes `gold`, the compiler has moved `gold` into a hidden struct in `<Main>$`'s frame and handed the method a reference to it.
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "A helper only one method can see",
+                """
+                Shop.ShowStock();
+
+                static class Shop
+                {
+                    public static void ShowStock()
+                    {
+                        Line();
+                        Console.WriteLine("Bram's Forge");
+                        Line();
+                        Console.WriteLine("Iron sword: 12 gold");
+                        Console.WriteLine("Oak shield: 8 gold");
+                        Line();
+
+                        void Line() => Console.WriteLine("~~~~~~~~~~~~");
+                    }
+                }
+                """,
+                """
+                `ShowStock` is a public method of the class `Shop`, and `Line` is a local function inside it.
+
+                - The three `Line();` calls come before the declaration. Like the methods at the bottom of a top-level file, a local function can be called from anywhere in its enclosing method.
+                - `Line` uses none of `ShowStock`'s variables. It needs nothing from outside.
+                - The top-level code can call `Shop.ShowStock()`, but it can't call `Line`.
+
+                Try adding `Shop.Line();` as the first line of the program, and read the error: **CS0117**, 'Shop' does not contain a definition for 'Line'. As far as the class is concerned, `Line` doesn't exist. It lives inside `ShowStock`.
+                """),
+            new WorkedExample(
+                "Capturing the method's variables",
+                """
+                Fight("Ayla", 100);
+
+                void Fight(string hero, int health)
+                {
+                    TakeHit(12);
+                    TakeHit(30);
+                    Console.WriteLine($"{hero} ends the fight on {health}.");
+
+                    void TakeHit(int damage)
+                    {
+                        health -= damage;
+                        Console.WriteLine($"{hero} takes {damage}. Health: {health}");
+                    }
+                }
+                """,
+                """
+                `TakeHit` is a local function inside `Fight`, and `Fight` is itself a local function of the top-level code. Local functions can nest.
+
+                1. `Fight("Ayla", 100)` starts with `hero` as `"Ayla"` and `health` as 100.
+                2. `TakeHit(12)` captures both. It takes 12 from `Fight`'s own `health` and prints `Ayla takes 12. Health: 88`.
+                3. `TakeHit(30)` takes 30 more: `Health: 58`.
+                4. Back in `Fight`, `health` really is 58, so the last line says `Ayla ends the fight on 58.`
+
+                Compare that with lesson 1.9.3, where changing a parameter never reached the caller. A captured variable isn't a copy: `TakeHit` reaches the original. Try putting `static` in front of `void TakeHit` and read the CS8421 error.
+                """),
+            new WorkedExample(
+                "Top-level methods capture too",
+                """
+                int gold = 20;
+                Spend(5);
+                Spend(8);
+                Console.WriteLine($"Gold left: {gold}");
+
+                void Spend(int amount)
+                {
+                    gold -= amount;
+                    Console.WriteLine($"You spend {amount}. Purse: {gold}");
+                }
+                """,
+                """
+                `Spend` is never given `gold`, yet it changes it.
+
+                - `gold` is a local variable of the hidden `<Main>$`, and `Spend` is a local function inside `<Main>$`, so `Spend` captures it.
+                - The first call takes 5, leaving 15. The second takes 8, leaving 7.
+                - The last line reads the same variable, so it prints `Gold left: 7`.
+
+                It's handy, but look at the call `Spend(5);` on its own: nothing there says `gold` will change. For anything bigger than a small helper, lesson 1.9.4's style reads better: pass the value in and hand the new one back, as in `gold = Spend(gold, 5);`.
+                """),
+            new WorkedExample(
+                "Static local functions",
+                """
+                int heroLevel = 5;
+                int heroVigour = 7;
+                int health = MaxHealth(heroLevel, heroVigour);
+                Console.WriteLine($"Health: {health}, potions heal {PotionHeal(health)}");
+
+                static int MaxHealth(int level, int vigour) => 60 + level * 14 + vigour * 10;
+
+                static int PotionHeal(int maxHealth) => maxHealth * 3 / 10;
+                """,
+                """
+                Both methods are `static`, so they can't capture `heroLevel`, `heroVigour` or `health`. Everything they use comes in through their brackets.
+
+                - `MaxHealth(heroLevel, heroVigour)` passes the values in and returns 60 + 70 + 70, which is 200.
+                - `PotionHeal(health)` returns 30% of it: 60.
+
+                Reading just the header `static int PotionHeal(int maxHealth)`, you know everything the method depends on. Try changing its body to `health * 3 / 10`: the compiler stops you with CS8421, because `health` belongs to the top-level code.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                int arrows = 10;
+                Shoot();
+                Shoot();
+                Console.WriteLine(arrows);
+
+                void Shoot() => arrows--;
+                """,
+                "What does this print?",
+                ["8", "10", "9", "An error, because Shoot can't see arrows"],
+                0,
+                "Shoot is a local function of the top-level code, so it captures arrows itself, not a copy. Two calls take it from 10 to 8."),
+            new PredictQuestion(
+                """
+                Greet();
+                Say("Farewell!");
+
+                void Greet()
+                {
+                    Say("Hail!");
+
+                    void Say(string text) => Console.WriteLine(text);
+                }
+                """,
+                "What happens?",
+                ["Error CS0103, because Say belongs to Greet and the top-level code can't see it", "It prints Hail! and then Farewell!", "It prints Hail! only", "It prints Farewell! and then Hail!"],
+                0,
+                "A local function can only be called from inside its enclosing method. Move Say to the bottom of the file and both calls work."),
+            new PredictQuestion(
+                """
+                int bonus = 3;
+                Console.WriteLine(Boost(10));
+
+                static int Boost(int value) => value + bonus;
+                """,
+                "What happens?",
+                ["Error CS8421, because a static local function can't use bonus from outside", "It prints 13", "It prints 10", "Error CS0103, because bonus is declared above Boost"],
+                0,
+                "static means no capturing. Pass bonus in as a second parameter, or remove static."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "1.9.9.e1",
+                Tier = ExerciseTier.Core,
+                Title = "Keep the helper close",
+                Prompt = "Inside `Show`, write a local function `void Option(int number, string text)` that prints a line like `1) Attack`. Then call it three times, so the menu prints `1) Attack`, `2) Defend` and `3) Flee` under the question.",
+                StarterCode = """
+                    Menu.Show();
+
+                    static class Menu
+                    {
+                        public static void Show()
+                        {
+                            Console.WriteLine("What will you do?");
+                            // Call Option three times, then write Option below.
+                        }
+                    }
+                    """,
+                ExpectedOutput = "What will you do?\n1) Attack\n2) Defend\n3) Flee",
+                MustContain = ["void Option(int number, string text)", "Option(3, \"Flee\")"],
+                MustNotContain = ["1) Attack"],
+                Hint = "The local function goes inside Show's braces, after the three calls. Its body is one WriteLine, with the number and the text in an interpolated string.",
+                Solution = """
+                    Menu.Show();
+
+                    static class Menu
+                    {
+                        public static void Show()
+                        {
+                            Console.WriteLine("What will you do?");
+                            Option(1, "Attack");
+                            Option(2, "Defend");
+                            Option(3, "Flee");
+
+                            void Option(int number, string text) => Console.WriteLine($"{number}) {text}");
+                        }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.9.e2",
+                Tier = ExerciseTier.Core,
+                Title = "Spend from the purse",
+                Prompt = "`Buy` sits at the bottom of the file, so it's a local function of the top-level code and can use `gold`. Make it take the price from `gold` with `-=`, then print `You buy the rope. Gold: 26` with the real item and gold.",
+                StarterCode = """
+                    int gold = 30;
+                    Buy("rope", 4);
+                    Buy("lantern", 11);
+                    Console.WriteLine($"Gold left: {gold}");
+
+                    void Buy(string item, int price)
+                    {
+                        // Take the price from gold, then print the line.
+                    }
+                    """,
+                ExpectedOutput = "You buy the rope. Gold: 26\nYou buy the lantern. Gold: 15\nGold left: 15",
+                MustContain = ["gold -= price;"],
+                MustNotContain = ["26", "15"],
+                Hint = "Buy doesn't need gold as a parameter: it can reach the program's own variable. Change gold first, then print it.",
+                Solution = """
+                    int gold = 30;
+                    Buy("rope", 4);
+                    Buy("lantern", 11);
+                    Console.WriteLine($"Gold left: {gold}");
+
+                    void Buy(string item, int price)
+                    {
+                        gold -= price;
+                        Console.WriteLine($"You buy the {item}. Gold: {gold}");
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.9.e3",
+                Tier = ExerciseTier.Core,
+                Title = "Out of reach",
+                Prompt = "The compiler says **CS0103: The name 'Ring' does not exist in the current context**. `Ring` is declared inside `OpenShop`, so only `OpenShop` can call it. The top-level code needs it too, so move `Ring` out to the bottom of the file, where both can reach it. The program should print `Ding!`, `The shop is open.`, `Ding!` and `The shop is closed.`",
+                StarterCode = """
+                    OpenShop();
+                    Ring();
+                    Console.WriteLine("The shop is closed.");
+
+                    void OpenShop()
+                    {
+                        Ring();
+                        Console.WriteLine("The shop is open.");
+
+                        void Ring() => Console.WriteLine("Ding!");
+                    }
+                    """,
+                ExpectedOutput = "Ding!\nThe shop is open.\nDing!\nThe shop is closed.",
+                MustContain = ["void Ring()"],
+                Hint = "Cut the whole Ring line out of OpenShop's braces and paste it below OpenShop's closing brace. OpenShop can still call it there.",
+                Solution = """
+                    OpenShop();
+                    Ring();
+                    Console.WriteLine("The shop is closed.");
+
+                    void OpenShop()
+                    {
+                        Ring();
+                        Console.WriteLine("The shop is open.");
+                    }
+
+                    void Ring() => Console.WriteLine("Ding!");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.9.e4",
+                Tier = ExerciseTier.Core,
+                Title = "Make it static",
+                Prompt = "`Critical` quietly uses `critMultiplier` from the top-level code. Make it a static local function that gets everything through its brackets: add `static`, add a second parameter `int multiplier`, and pass `critMultiplier` in both calls. The output stays `18` and `28`.",
+                StarterCode = """
+                    int critMultiplier = 2;
+                    Console.WriteLine(Critical(9));
+                    Console.WriteLine(Critical(14));
+
+                    int Critical(int damage) => damage * critMultiplier;
+                    """,
+                ExpectedOutput = "18\n28",
+                MustContain = ["static int Critical(int damage, int multiplier)", "Critical(14, critMultiplier)"],
+                Hint = "Once it's static, the compiler won't let it see critMultiplier, so the value has to arrive as an argument. Use the new parameter in the body.",
+                Solution = """
+                    int critMultiplier = 2;
+                    Console.WriteLine(Critical(9, critMultiplier));
+                    Console.WriteLine(Critical(14, critMultiplier));
+
+                    static int Critical(int damage, int multiplier) => damage * multiplier;
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.9.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "Hit until it falls",
+                Prompt = "`Fight` loops until the foe's health reaches 0. Inside `Fight`, write a local function `void Hit(int amount)`. It takes `amount` from `foeHealth`, never going below 0 (use `Math.Max`), then prints `The wolf takes 12. Health: 28` with the real name and numbers. It changes `Fight`'s own `foeHealth`, which is what ends the loop.",
+                StarterCode = """
+                    Fight("wolf", 40, 12);
+
+                    void Fight(string foe, int foeHealth, int damage)
+                    {
+                        int round = 1;
+                        while (foeHealth > 0)
+                        {
+                            Console.Write($"Round {round}: ");
+                            Hit(damage);
+                            round++;
+                        }
+                        Console.WriteLine($"The {foe} falls.");
+
+                        // Write Hit here.
+                    }
+                    """,
+                ExpectedOutput = "Round 1: The wolf takes 12. Health: 28\nRound 2: The wolf takes 12. Health: 16\nRound 3: The wolf takes 12. Health: 4\nRound 4: The wolf takes 12. Health: 0\nThe wolf falls.",
+                MustContain = ["void Hit(int amount)", "Math.Max("],
+                MustNotContain = ["Health: 28"],
+                Hint = "Hit can read and change foeHealth and foe without being given them, because they belong to Fight. Math.Max(foeHealth - amount, 0) never goes below 0.",
+                Solution = """
+                    Fight("wolf", 40, 12);
+
+                    void Fight(string foe, int foeHealth, int damage)
+                    {
+                        int round = 1;
+                        while (foeHealth > 0)
+                        {
+                            Console.Write($"Round {round}: ");
+                            Hit(damage);
+                            round++;
+                        }
+                        Console.WriteLine($"The {foe} falls.");
+
+                        void Hit(int amount)
+                        {
+                            foeHealth = Math.Max(foeHealth - amount, 0);
+                            Console.WriteLine($"The {foe} takes {amount}. Health: {foeHealth}");
+                        }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.9.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "Static where you can",
+                Prompt = "Add `static` to every local function that doesn't use a variable from the top-level code. One of them can't be static: it uses `heroName`, and the compiler would say **CS8421**. Leave that one as it is. The output doesn't change.",
+                StarterCode = """
+                    string heroName = "Ayla";
+                    int health = MaxHealth(5, 7);
+                    Introduce(health);
+                    Console.WriteLine($"Each potion heals {PotionHeal(health)}.");
+
+                    int MaxHealth(int level, int vigour) => 60 + level * 14 + vigour * 10;
+
+                    int PotionHeal(int maxHealth) => maxHealth * 3 / 10;
+
+                    void Introduce(int maxHealth) => Console.WriteLine($"{heroName} has {maxHealth} health.");
+                    """,
+                ExpectedOutput = "Ayla has 200 health.\nEach potion heals 60.",
+                MustContain = ["static int MaxHealth(", "static int PotionHeal("],
+                MustNotContain = ["static void Introduce"],
+                Hint = "Read each body and ask: does it use any name that isn't its own parameter? Only one of them does.",
+                Solution = """
+                    string heroName = "Ayla";
+                    int health = MaxHealth(5, 7);
+                    Introduce(health);
+                    Console.WriteLine($"Each potion heals {PotionHeal(health)}.");
+
+                    static int MaxHealth(int level, int vigour) => 60 + level * 14 + vigour * 10;
+
+                    static int PotionHeal(int maxHealth) => maxHealth * 3 / 10;
+
+                    void Introduce(int maxHealth) => Console.WriteLine($"{heroName} has {maxHealth} health.");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.9.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "Same name, different homes",
+                Prompt = "`ShowShop` and `ShowInn` each print their own divider twice. Inside each method, write a local function called `Line` that prints that method's divider, and use it for both of its dividers. Two local functions can share a name when they live in different methods. The output doesn't change.",
+                StarterCode = """
+                    ShowShop();
+                    ShowInn();
+
+                    void ShowShop()
+                    {
+                        Console.WriteLine("~~~~~~~~~~~~");
+                        Console.WriteLine("Bram's Forge");
+                        Console.WriteLine("~~~~~~~~~~~~");
+                    }
+
+                    void ShowInn()
+                    {
+                        Console.WriteLine("===============");
+                        Console.WriteLine("The Sleepy Boar");
+                        Console.WriteLine("===============");
+                    }
+                    """,
+                ExpectedOutput = "~~~~~~~~~~~~\nBram's Forge\n~~~~~~~~~~~~\n===============\nThe Sleepy Boar\n===============",
+                MustContain = ["void Line()", "Line();"],
+                Hint = "Each method gets its own void Line() at the end of its body. The shop's prints tildes and the inn's prints equals signs.",
+                Solution = """
+                    ShowShop();
+                    ShowInn();
+
+                    void ShowShop()
+                    {
+                        Line();
+                        Console.WriteLine("Bram's Forge");
+                        Line();
+
+                        void Line() => Console.WriteLine("~~~~~~~~~~~~");
+                    }
+
+                    void ShowInn()
+                    {
+                        Line();
+                        Console.WriteLine("The Sleepy Boar");
+                        Line();
+
+                        void Line() => Console.WriteLine("===============");
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.9.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "The duel",
+                Prompt = """
+                    Write `void Duel(string hero, int heroHealth, string foe, int foeHealth)`. Each round:
+
+                    1. Print a state line like `Ayla 30 | Grub 20`.
+                    2. The hero hits the foe for 9. If the foe is at 0, print `Grub falls.` and the duel ends.
+                    3. The foe hits the hero for 6. If the hero is at 0, print `Ayla falls.` and the duel ends.
+
+                    Health never goes below 0. Inside `Duel`, write two local functions: `void StateLine()`, which captures the names and the health, and `static int Hit(int health, int damage)`, which returns the health left after a hit. The calls are written.
+                    """,
+                StarterCode = """
+                    Duel("Ayla", 30, "Grub", 20);
+                    Duel("Cole", 10, "Ogre", 40);
+
+                    // Write Duel here, with StateLine and Hit inside it.
+                    """,
+                ExpectedOutput = "Ayla 30 | Grub 20\nAyla 24 | Grub 11\nAyla 18 | Grub 2\nGrub falls.\nCole 10 | Ogre 40\nCole 4 | Ogre 31\nCole falls.",
+                MustContain = ["void StateLine()", "static int Hit(int health, int damage)"],
+                MustNotContain = ["Ayla 30", "Grub 20"],
+                Hint = "Loop with while (true), and return from Duel when someone falls. StateLine needs no parameters, because it can see Duel's variables. Hit is static, so it only knows what you pass it: return Math.Max(health - damage, 0).",
+                Solution = """
+                    Duel("Ayla", 30, "Grub", 20);
+                    Duel("Cole", 10, "Ogre", 40);
+
+                    void Duel(string hero, int heroHealth, string foe, int foeHealth)
+                    {
+                        while (true)
+                        {
+                            StateLine();
+                            foeHealth = Hit(foeHealth, 9);
+                            if (foeHealth == 0)
+                            {
+                                Console.WriteLine($"{foe} falls.");
+                                return;
+                            }
+                            heroHealth = Hit(heroHealth, 6);
+                            if (heroHealth == 0)
+                            {
+                                Console.WriteLine($"{hero} falls.");
+                                return;
+                            }
+                        }
+
+                        void StateLine() => Console.WriteLine($"{hero} {heroHealth} | {foe} {foeHealth}");
+
+                        static int Hit(int health, int damage) => Math.Max(health - damage, 0);
+                    }
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "1.9.9.d1",
+                Prompt = "Should print `11`. The compiler says **CS8421: A static local function cannot contain a reference to 'wolfArmour'**. Keep `Damage` static.",
+                BrokenCode = """
+                    int wolfArmour = 4;
+                    Console.WriteLine(Damage(15));
+
+                    static int Damage(int attack) => Math.Max(attack - wolfArmour, 1);
+                    """,
+                ExpectedOutput = "11",
+                Hint = "A static local function only knows what comes in through its brackets. Give it a second parameter and pass the armour in.",
+                Solution = """
+                    int wolfArmour = 4;
+                    Console.WriteLine(Damage(15, wolfArmour));
+
+                    static int Damage(int attack, int armour) => Math.Max(attack - armour, 1);
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.9.9.d2",
+                Prompt = "`ShowAfterHit` should only show what a hit would do, so the program should print `After the hit: 30` and then `Health is still 50.` It prints `Health is still 30.` instead.",
+                BrokenCode = """
+                    int health = 50;
+                    ShowAfterHit(health, 20);
+                    Console.WriteLine($"Health is still {health}.");
+
+                    void ShowAfterHit(int current, int damage)
+                    {
+                        health -= damage;
+                        Console.WriteLine($"After the hit: {health}");
+                    }
+                    """,
+                ExpectedOutput = "After the hit: 30\nHealth is still 50.",
+                Hint = "Which variable does the method change: its own parameter, or the program's? Marking the method static would make the compiler point at the problem.",
+                Solution = """
+                    int health = 50;
+                    ShowAfterHit(health, 20);
+                    Console.WriteLine($"Health is still {health}.");
+
+                    static void ShowAfterHit(int current, int damage)
+                    {
+                        current -= damage;
+                        Console.WriteLine($"After the hit: {current}");
+                    }
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "What is a local function?",
+                null,
+                ["A method declared inside another method, which only that method can call", "A method that can only use local variables", "A method that runs by itself when its enclosing method starts", "Any method in a static class"],
+                0,
+                "It belongs to its enclosing method. Anywhere else, its name doesn't exist."),
+            new QuizQuestion(
+                "A local function changes a variable of its enclosing method. What happens to that variable?",
+                null,
+                ["It really changes: the local function uses the variable itself, not a copy", "Nothing: local functions get copies, like parameters", "The change is undone when the local function returns", "It's an error: local functions can't change outer variables"],
+                0,
+                "That's capturing. Parameters are copies, but captured variables are the originals."),
+            new QuizQuestion(
+                "What does `static` do on a local function?",
+                null,
+                ["It stops the function capturing anything, so it can only use its parameters and its own variables", "It makes the function run once, when the program starts", "It lets code outside the enclosing method call it", "It lets the function be overloaded"],
+                0,
+                "Using an outer variable is then CS8421. The header shows everything the function depends on."),
+            new QuizQuestion(
+                "Why can the methods at the bottom of a top-level file use the program's variables?",
+                null,
+                ["They're local functions of the hidden <Main>$, and those variables are its locals", "Top-level variables are global, so every method in every class can see them", "The compiler copies the variables into each method", "They can't: that's always an error"],
+                0,
+                "Methods in a class can't see them, because a class isn't inside <Main>$."),
+            new QuizQuestion(
+                "Where can a local function be declared?",
+                null,
+                ["Anywhere in its enclosing method's body, even below the calls to it", "Only at the very top of the method", "Only above the first call to it", "Only inside a static class"],
+                0,
+                "Most people put local functions at the end of the method, after the code that uses them."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("1.9.9.c1", "What is a local function?", "A method declared inside another method, its enclosing method. Only that method can call it."),
+            new RecapCard("1.9.9.c2", "What does capturing mean?", "A local function using its enclosing method's variables or parameters. It uses the real variables, so its changes stick."),
+            new RecapCard("1.9.9.c3", "What is a static local function?", "A local function marked static. It can't capture anything (CS8421), so everything it uses comes through its parameters."),
+            new RecapCard("1.9.9.c4", "Why can top-level methods use top-level variables?", "They're local functions of the hidden <Main>$, so they can capture its locals. Methods in a class can't."),
+        ],
+    };
+
+    private static LessonContent ScopeAndLifetime() => new()
+    {
+        LessonId = "1.9.10",
+        Concept = """
+            Every variable raises two questions. **Where** in your code can you use its name? And **how long** does it exist while the program runs? The first is the variable's **scope**. The second is its **lifetime**.
+
+            Scope is about the text of your program, and the compiler checks it. Lifetime is about run time: when the variable's storage is made, and when it's gone.
+
+            Think of two inns. "Room 3" at the Sleepy Boar and "room 3" at the Gilded Goose are different rooms, and the name only means something inside its own inn. That's scope. A guest only has a room for the nights they stay. When they leave, the room is cleared, and the next guest starts with an empty one. That's lifetime.
+
+            **Scope: names live in their block.** You met the rule in lesson 1.2.2: a local variable can be used from its declaration to the end of its block. A parameter is in scope for the whole method body. So:
+
+            - A variable declared inside a loop or an `if` is gone after its `}`. Using it later is **CS0103: The name 'result' does not exist in the current context**.
+            - **Each method is its own world.** One method can't use another method's variables, even when one calls the other. Two methods can each have a variable called `damage`, and they're two separate variables.
+
+            **Lifetime: locals last for one call.** A method's parameters and local variables are made fresh every time it's called, and they're gone when it returns. Nothing is remembered from one call to the next:
+
+            ```
+            Swing();
+            Swing();
+
+            void Swing()
+            {
+                int swings = 0;
+                swings++;
+                Console.WriteLine($"Swings: {swings}");
+            }
+            ```
+
+            This prints `Swings: 1` twice, because each call starts a new `swings` at 0. A variable declared inside a loop's body is the same: it starts again on every pass.
+
+            **Values that must last** have to live somewhere that outlasts the call. The clearest place is the caller: keep the value there, pass it in, and hand the new value back (lesson 1.9.4), as in `swings = Swing(swings);`.
+
+            **Top-level variables.** The variables in your top-level code last as long as the program does, because the hidden `<Main>$` runs from start to finish. The methods at the bottom of the file are local functions inside it, so they can use those variables (lesson 1.9.9). Two things follow:
+
+            - A method's own parameter or variable may reuse a name from the top-level code. Inside the method, the name then means the method's own variable, and the outer one is hidden. This is called **shadowing**. It's allowed, but it's easy to confuse yourself, so choose a different name when you can. Inside one method, a nested block still can't reuse a name that's in scope: that's **CS0136** (lesson 1.8.6).
+            - Methods in a class are outside `<Main>$` altogether. Using a top-level variable there is **CS8801: Cannot use local variable or local function 'gold' declared in a top-level statement in this context**. Pass the value in as an argument instead.
+
+            **Use the smallest scope that works.** Declare each variable as close as you can to where it's used, in the smallest block that needs it. The fewer names in view on any line, the fewer things can go wrong. And prefer passing values in and out over reaching for variables outside the method.
+
+            **Common errors:**
+
+            - **CS0103**: a name used outside its scope, after its block has ended or in a different method.
+            - **CS0136**: a nested block inside one method declaring a name that's already in scope.
+            - **CS8801**: a method in a class using a variable from the top-level code.
+            """,
+        UnderTheHood = """
+            Scope is checked entirely by the compiler. When it meets a name, it searches outwards through the enclosing blocks, then the enclosing method, and so on (lesson 1.2.2). If nothing matches, it's CS0103, and the program never runs. Scope costs nothing at run time.
+
+            Lifetime comes from the **stack frame** (lesson 1.9.1). When a method is called, the runtime sets aside a frame with a slot for each parameter and local. When the method returns, the frame is thrown away, and the next call gets a brand-new one. Its slots may even reuse the same memory, but C# never lets you read a local before you've given it a value (**CS0165**), so a new call can never see what an old call left behind.
+
+            Because every call has its own frame, the same method can be part-way through several calls at once, each with its own variables. That's what makes recursion possible, which is unit 1.10.
+
+            **Captured variables** live a little differently. When a local function captures a variable, the compiler moves it into a hidden struct in the enclosing method's frame (lesson 1.9.9), so it lives exactly as long as that frame. Lambdas (unit 3.6) capture too, but a lambda can outlive the method that made it, so its captured variables move to the heap and last as long as the lambda does. That's one way a variable's lifetime can outlast its scope.
+
+            **Objects on the heap**, which you'll meet in unit 2.1, follow a different rule again: they live until nothing refers to them any more, and then the garbage collector takes their memory back.
+
+            **Shadowing changed in C# 8.** Before then, a local function or lambda couldn't reuse a name from the method around it either. C# 8 allowed it for local functions and lambdas, which are separate methods. A nested block inside one method still can't, because both variables would be in scope in the same stretch of code.
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "Locals start fresh",
+                """
+                Swing();
+                Swing();
+                Swing();
+
+                void Swing()
+                {
+                    int swings = 0;
+                    swings++;
+                    Console.WriteLine($"Swings so far: {swings}");
+                }
+                """,
+                """
+                This prints `Swings so far: 1` three times.
+
+                1. The first call makes a new `swings`, sets it to 0, adds 1 and prints 1. When the call returns, `swings` is gone.
+                2. The second call makes another new `swings`, starting at 0 again. It never sees the first call's variable.
+                3. The third call does the same.
+
+                The variable's lifetime is one call. Try moving `int swings = 0;` to the very first line of the program, above the calls. Now `swings` belongs to the top-level code, which lasts the whole run, and `Swing` captures it, so the count goes 1, 2, 3.
+                """),
+            new WorkedExample(
+                "Keep it where it lasts",
+                """
+                int swings = 0;
+                swings = Swing(swings);
+                swings = Swing(swings);
+                swings = Swing(swings);
+                Console.WriteLine($"Total: {swings}");
+
+                int Swing(int count)
+                {
+                    count++;
+                    Console.WriteLine($"Swing number {count}!");
+                    return count;
+                }
+                """,
+                """
+                The count lives in the top-level code, which lasts for the whole run.
+
+                - Each call gets a copy of `swings` in `count`, adds one, prints it and hands it back.
+                - `swings = Swing(swings);` stores the new value, so the next call starts from it.
+                - The output is `Swing number 1!`, `2!` and `3!`, then `Total: 3`.
+
+                `Swing` uses nothing but its parameter, so you could mark it `static`. Everything it needs comes in through its brackets, and everything it changes goes out through its return value.
+                """),
+            new WorkedExample(
+                "Same name, different variables",
+                """
+                int damage = 5;
+                Console.WriteLine($"Top: {damage}");
+                ShowAxe();
+                ShowBow(30);
+                Console.WriteLine($"Top again: {damage}");
+
+                void ShowAxe()
+                {
+                    int damage = 12;
+                    Console.WriteLine($"Axe: {damage}");
+                }
+
+                void ShowBow(int damage)
+                {
+                    Console.WriteLine($"Bow: {damage}");
+                }
+                """,
+                """
+                There are three different variables called `damage` here.
+
+                - The top-level one holds 5.
+                - `ShowAxe` declares its own local `damage`. Inside `ShowAxe`, the name means that one, so it prints 12. The top-level `damage` is hidden, or shadowed.
+                - `ShowBow`'s parameter is called `damage` too, and holds 30.
+
+                Neither method touched the top-level variable, so the last line prints `Top again: 5`. It's legal, but in real code you'd call them `axeDamage` and `bowDamage`. Try deleting `int` from `ShowAxe`'s first line: now it assigns to the top-level `damage`, and the last line prints 12.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                Count();
+                Count();
+
+                void Count()
+                {
+                    int calls = 0;
+                    calls++;
+                    Console.Write(calls);
+                }
+                """,
+                "What does this print?",
+                ["11", "12", "1", "An error, because calls is declared twice"],
+                0,
+                "Each call makes a fresh calls, starting at 0, so each prints 1. Write doesn't end the line, so the two 1s sit side by side."),
+            new PredictQuestion(
+                """
+                int gold = 10;
+                Spend();
+                Console.WriteLine(gold);
+
+                void Spend()
+                {
+                    int gold = 3;
+                    gold -= 1;
+                }
+                """,
+                "What does this print?",
+                ["10", "2", "9", "An error, because gold is declared twice"],
+                0,
+                "Spend declares its own gold, which shadows the top-level one. It changes its own variable, which is gone when it returns."),
+            new PredictQuestion(
+                """
+                for (int round = 1; round <= 3; round++)
+                {
+                    int hits = round * 2;
+                }
+                Console.WriteLine(hits);
+                """,
+                "What happens?",
+                ["Error CS0103, because hits only exists inside the loop's body", "It prints 6", "It prints 2", "It prints 0"],
+                0,
+                "hits is in scope from its declaration to the body's closing brace. To use it after the loop, declare it before the loop."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "1.9.10.e1",
+                Tier = ExerciseTier.Core,
+                Title = "Remember the nights",
+                Prompt = "`nights` is made fresh on every call, so it never gets past 1. Keep the count in the top-level code instead: start with `int nights = 0;` at the top, change the method to `int Rest(int count)`, which adds one, prints, and returns the new count, and call it three times as `nights = Rest(nights);`. It should print `Nights at the inn: 1`, then `2`, then `3`.",
+                StarterCode = """
+                    Rest();
+                    Rest();
+                    Rest();
+
+                    void Rest()
+                    {
+                        int nights = 0;
+                        nights++;
+                        Console.WriteLine($"Nights at the inn: {nights}");
+                    }
+                    """,
+                ExpectedOutput = "Nights at the inn: 1\nNights at the inn: 2\nNights at the inn: 3",
+                MustContain = ["int Rest(int count)", "nights = Rest(nights);"],
+                Hint = "The method works on its parameter, count, and returns it. The top-level code stores what comes back, so the next call starts from there.",
+                Solution = """
+                    int nights = 0;
+                    nights = Rest(nights);
+                    nights = Rest(nights);
+                    nights = Rest(nights);
+
+                    int Rest(int count)
+                    {
+                        count++;
+                        Console.WriteLine($"Nights at the inn: {count}");
+                        return count;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.10.e2",
+                Tier = ExerciseTier.Core,
+                Title = "Hit or miss",
+                Prompt = "The compiler says **CS0103: The name 'result' does not exist in the current context**, because `result` only lives inside the `if` block. Declare it before the `if`, starting as `\"Miss.\"`, and only change it inside the block, so the program prints `Hit!`.",
+                StarterCode = """
+                    int roll = 17;
+                    if (roll >= 15)
+                    {
+                        string result = "Hit!";
+                    }
+                    Console.WriteLine(result);
+                    """,
+                ExpectedOutput = "Hit!",
+                MustContain = ["string result = \"Miss.\";", "result = \"Hit!\";"],
+                Hint = "Declare the variable with its type once, before the block. Inside the block, assign to it without the type.",
+                Solution = """
+                    int roll = 17;
+                    string result = "Miss.";
+                    if (roll >= 15)
+                    {
+                        result = "Hit!";
+                    }
+                    Console.WriteLine(result);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.10.e3",
+                Tier = ExerciseTier.Core,
+                Title = "Another method's variables",
+                Prompt = "`ShowHero` can't see `SetUpHero`'s variables, because each method's locals are its own, so the compiler reports **CS0103**. Delete `SetUpHero`, give `ShowHero` the parameters `string name, int level`, and call it as `ShowHero(\"Ayla\", 4);` so it prints `Ayla is level 4.`",
+                StarterCode = """
+                    SetUpHero();
+                    ShowHero();
+
+                    void SetUpHero()
+                    {
+                        string name = "Ayla";
+                        int level = 4;
+                    }
+
+                    void ShowHero()
+                    {
+                        Console.WriteLine($"{name} is level {level}.");
+                    }
+                    """,
+                ExpectedOutput = "Ayla is level 4.",
+                MustContain = ["void ShowHero(string name, int level)", "ShowHero(\"Ayla\", 4);"],
+                MustNotContain = ["SetUpHero"],
+                Hint = "The values reach ShowHero as arguments. Once they come in through its brackets, the method doesn't need anyone else's variables.",
+                Solution = """
+                    ShowHero("Ayla", 4);
+
+                    void ShowHero(string name, int level)
+                    {
+                        Console.WriteLine($"{name} is level {level}.");
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.10.e4",
+                Tier = ExerciseTier.Core,
+                Title = "Shrink the scope",
+                Prompt = "`damage` is declared at the top, but it's only used inside the loop. Move it into the loop's body, declared on the line that gives it its value: `int damage = round * 4;`. The output stays the same.",
+                StarterCode = """
+                    int damage;
+                    for (int round = 1; round <= 3; round++)
+                    {
+                        damage = round * 4;
+                        Console.WriteLine($"Round {round}: {damage} damage");
+                    }
+                    """,
+                ExpectedOutput = "Round 1: 4 damage\nRound 2: 8 damage\nRound 3: 12 damage",
+                MustContain = ["int damage = round * 4;"],
+                MustNotContain = ["int damage;"],
+                Hint = "Delete the first line, and put int in front of the assignment inside the loop.",
+                Solution = """
+                    for (int round = 1; round <= 3; round++)
+                    {
+                        int damage = round * 4;
+                        Console.WriteLine($"Round {round}: {damage} damage");
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.10.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "The hidden purse",
+                Prompt = "The program should end with `Purse: 35`, but it prints `Purse: 10`. `Loot` declares its own `gold`, which shadows the program's, so it adds to a variable that's thrown away when it returns. Rewrite it as `int Loot(int purse, int amount)`, which prints the same message and returns the new total, and call it as `gold = Loot(gold, 25);`.",
+                StarterCode = """
+                    int gold = 10;
+                    Loot(25);
+                    Console.WriteLine($"Purse: {gold}");
+
+                    void Loot(int amount)
+                    {
+                        int gold = 0;
+                        gold += amount;
+                        Console.WriteLine($"You loot {amount} gold.");
+                    }
+                    """,
+                ExpectedOutput = "You loot 25 gold.\nPurse: 35",
+                MustContain = ["int Loot(int purse, int amount)", "gold = Loot(gold, 25);"],
+                Hint = "The method doesn't need a gold of its own. It gets the purse as a parameter and returns purse + amount.",
+                Solution = """
+                    int gold = 10;
+                    gold = Loot(gold, 25);
+                    Console.WriteLine($"Purse: {gold}");
+
+                    int Loot(int purse, int amount)
+                    {
+                        Console.WriteLine($"You loot {amount} gold.");
+                        return purse + amount;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.10.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "Fresh on every pass",
+                Prompt = "`total` is declared inside the loop, so it starts again at 0 on every pass, and it doesn't exist after the loop, so the last line won't compile (**CS0103**). Move one line so the program prints a running total: `After fight 1: 5 gold`, `After fight 2: 15 gold`, `After fight 3: 30 gold`, then `Total: 30 gold`.",
+                StarterCode = """
+                    for (int fight = 1; fight <= 3; fight++)
+                    {
+                        int total = 0;
+                        total += fight * 5;
+                        Console.WriteLine($"After fight {fight}: {total} gold");
+                    }
+                    Console.WriteLine($"Total: {total} gold");
+                    """,
+                ExpectedOutput = "After fight 1: 5 gold\nAfter fight 2: 15 gold\nAfter fight 3: 30 gold\nTotal: 30 gold",
+                MustContain = ["int total = 0;", "total += fight * 5;"],
+                Hint = "A variable that must last across passes, and after the loop, has to be declared before the loop.",
+                Solution = """
+                    int total = 0;
+                    for (int fight = 1; fight <= 3; fight++)
+                    {
+                        total += fight * 5;
+                        Console.WriteLine($"After fight {fight}: {total} gold");
+                    }
+                    Console.WriteLine($"Total: {total} gold");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.10.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "Say what you need",
+                Prompt = "`MaxHealth` takes no parameters, so its header hides what it depends on: it quietly reads two top-level variables. Make it `static int MaxHealth(int level, int vigour)` and pass the hero's values in both calls. The output stays `Max health: 200` and `After levelling up: 214`.",
+                StarterCode = """
+                    int heroLevel = 5;
+                    int heroVigour = 7;
+                    Console.WriteLine($"Max health: {MaxHealth()}");
+                    heroLevel = 6;
+                    Console.WriteLine($"After levelling up: {MaxHealth()}");
+
+                    int MaxHealth() => 60 + heroLevel * 14 + heroVigour * 10;
+                    """,
+                ExpectedOutput = "Max health: 200\nAfter levelling up: 214",
+                MustContain = ["static int MaxHealth(int level, int vigour)", "MaxHealth(heroLevel, heroVigour)"],
+                Hint = "Use the parameters in the formula, not the top-level names. Being static, the method couldn't see heroLevel anyway.",
+                Solution = """
+                    int heroLevel = 5;
+                    int heroVigour = 7;
+                    Console.WriteLine($"Max health: {MaxHealth(heroLevel, heroVigour)}");
+                    heroLevel = 6;
+                    Console.WriteLine($"After levelling up: {MaxHealth(heroLevel, heroVigour)}");
+
+                    static int MaxHealth(int level, int vigour) => 60 + level * 14 + vigour * 10;
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.10.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "The longest streak",
+                Prompt = """
+                    Attack rolls are logged as a string of `H` for a hit and `M` for a miss. Write `int LongestStreak(string rolls)`, which returns the longest run of hits in a row. Think about where each variable belongs:
+
+                    - The current streak and the best streak must last for the whole loop, so declare them before it.
+                    - Every call must start again from 0, so they belong inside the method, not in the top-level code.
+
+                    The calls and `Report` are written. The program should print `HHMHHHMH: best streak 3`, `MMMM: best streak 0` and `HHHHH: best streak 5`.
+                    """,
+                StarterCode = """
+                    Report("HHMHHHMH");
+                    Report("MMMM");
+                    Report("HHHHH");
+
+                    void Report(string rolls) => Console.WriteLine($"{rolls}: best streak {LongestStreak(rolls)}");
+
+                    // Write LongestStreak here.
+                    """,
+                ExpectedOutput = "HHMHHHMH: best streak 3\nMMMM: best streak 0\nHHHHH: best streak 5",
+                MustContain = ["int LongestStreak(string rolls)", "foreach ("],
+                MustNotContain = ["best streak 3", "best streak 5"],
+                Hint = "Loop over the characters with foreach. A hit adds one to the current streak and might beat the best. A miss sets the current streak back to 0.",
+                Solution = """
+                    Report("HHMHHHMH");
+                    Report("MMMM");
+                    Report("HHHHH");
+
+                    void Report(string rolls) => Console.WriteLine($"{rolls}: best streak {LongestStreak(rolls)}");
+
+                    int LongestStreak(string rolls)
+                    {
+                        int current = 0;
+                        int best = 0;
+                        foreach (char roll in rolls)
+                        {
+                            if (roll == 'H')
+                            {
+                                current++;
+                                best = Math.Max(best, current);
+                            }
+                            else
+                            {
+                                current = 0;
+                            }
+                        }
+                        return best;
+                    }
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "1.9.10.d1",
+                Prompt = "Should print `Glug. 2 left.`, `Glug. 1 left.` and `Potions left: 1`. It prints `Glug. 2 left.` twice, then `Potions left: 3`.",
+                BrokenCode = """
+                    int potions = 3;
+                    DrinkPotion(potions);
+                    DrinkPotion(potions);
+                    Console.WriteLine($"Potions left: {potions}");
+
+                    void DrinkPotion(int count)
+                    {
+                        count--;
+                        Console.WriteLine($"Glug. {count} left.");
+                    }
+                    """,
+                ExpectedOutput = "Glug. 2 left.\nGlug. 1 left.\nPotions left: 1",
+                Hint = "count is a fresh copy on every call, and it's gone when the method returns. Hand the new count back, and store it in potions.",
+                Solution = """
+                    int potions = 3;
+                    potions = DrinkPotion(potions);
+                    potions = DrinkPotion(potions);
+                    Console.WriteLine($"Potions left: {potions}");
+
+                    int DrinkPotion(int count)
+                    {
+                        count--;
+                        Console.WriteLine($"Glug. {count} left.");
+                        return count;
+                    }
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.9.10.d2",
+                Prompt = "Should print `Make way for Ayla!` The compiler says **CS8801: Cannot use local variable or local function 'heroName' declared in a top-level statement in this context**.",
+                BrokenCode = """
+                    string heroName = "Ayla";
+                    Herald.Announce();
+
+                    static class Herald
+                    {
+                        public static void Announce()
+                        {
+                            Console.WriteLine($"Make way for {heroName}!");
+                        }
+                    }
+                    """,
+                ExpectedOutput = "Make way for Ayla!",
+                Hint = "A class's methods are outside the top-level code's scope. Give Announce a parameter, and pass the name in.",
+                Solution = """
+                    string heroName = "Ayla";
+                    Herald.Announce(heroName);
+
+                    static class Herald
+                    {
+                        public static void Announce(string name)
+                        {
+                            Console.WriteLine($"Make way for {name}!");
+                        }
+                    }
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "What's the difference between scope and lifetime?",
+                null,
+                ["Scope is where in the code a name can be used; lifetime is how long the variable exists while the program runs", "They're two words for the same thing", "Scope is about methods; lifetime is about classes", "Scope is checked at run time; lifetime when compiling"],
+                0,
+                "Scope is a compile-time rule about names. Lifetime is about storage at run time."),
+            new QuizQuestion(
+                "A method declares `int count = 0;` and then adds 1 to it. It's called three times. What does `count` hold just after the `count++` in the third call?",
+                null,
+                ["1", "3", "2", "0"],
+                0,
+                "Each call makes a fresh count that starts at 0. Nothing carries over between calls."),
+            new QuizQuestion(
+                "Why can't a method in a static class use a variable from the top-level statements?",
+                null,
+                ["The variable is a local of the hidden <Main>$, and the class is outside its scope (CS8801)", "Top-level variables are deleted before classes run", "Static classes can't use any variables", "It can, as long as the variable is declared first"],
+                0,
+                "Pass the value in as an argument instead."),
+            new QuizQuestion(
+                "Where should you usually declare a variable?",
+                null,
+                ["In the smallest scope that works, close to where it's first used", "At the top of the program, so every method can use it", "In a class, always", "Wherever it's shortest to type"],
+                0,
+                "The fewer names in view, the fewer mistakes. Values a method needs are better passed in."),
+            new QuizQuestion(
+                "A method's parameter has the same name as a variable in the top-level code. Inside the method, which one does the name mean?",
+                null,
+                ["The parameter: it shadows the outer variable", "The top-level variable", "Both: they're the same variable", "Neither: it's error CS0136"],
+                0,
+                "Shadowing is legal for a method's parameters and locals, but a different name is clearer."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("1.9.10.c1", "Scope vs lifetime?", "Scope is where in the code a name can be used, checked by the compiler. Lifetime is how long the variable exists while the program runs."),
+            new RecapCard("1.9.10.c2", "Do a method's locals survive between calls?", "No. Parameters and locals are made fresh on every call and are gone when it returns."),
+            new RecapCard("1.9.10.c3", "How do you keep a value between calls?", "Keep it in the caller, pass it in, and hand the new value back: swings = Swing(swings);"),
+            new RecapCard("1.9.10.c4", "What is CS8801?", "A method in a class using a variable from the top-level code. The class is outside <Main>$, so pass the value in instead."),
+        ],
+    };
+
+    private static LessonContent RefOutAndIn() => new()
+    {
+        LessonId = "1.9.11",
+        Concept = """
+            Normally an argument is passed **by value**: the method gets a copy (lesson 1.9.3). Change the copy, and the caller's variable never notices. Three keywords pass an argument **by reference** instead, and then the parameter is another name for the caller's own variable.
+
+            Think of your character sheet. Passing by value is handing someone a photocopy: whatever they scribble on it, your sheet is untouched. With `ref`, you hand over the sheet itself and a pencil. With `out`, you hand over a blank sheet and ask them to fill it in. With `in`, they can read your sheet, but only through glass.
+
+            **ref: read and change the caller's variable.**
+
+            ```
+            int health = 40;
+            Heal(ref health, 25);
+            Console.WriteLine(health);   // 65
+
+            static void Heal(ref int current, int amount)
+            {
+                current += amount;
+            }
+            ```
+
+            `ref` goes in two places: in the parameter list, and in front of the argument. Writing it in the call is deliberate: anyone reading `Heal(ref health, 25)` can see that `health` might change. A `ref` argument must already have a value before the call.
+
+            **out: the method fills it in.** An `out` parameter hands back an extra value. The caller's variable doesn't need a value first, and you can declare it right in the call, as you did with `int.TryParse` in lesson 1.5.3:
+
+            ```
+            if (TryBuy(30, 12, out int change))
+            {
+                Console.WriteLine($"Change: {change}");
+            }
+            ```
+
+            The method **must** give every `out` parameter a value before it returns, on every path, and it can't read one before then. If you don't need an out value, pass a **discard**, `out _`, and the value is thrown away.
+
+            **in: by reference, but read-only.** An `in` parameter is passed by reference, but the method can't change it, and writing `in` in the call is optional. It exists for big values that are slow to copy, such as large structs (unit 2.9). For an `int` it gains nothing, so you'll rarely need it yet, but you'll meet it in other people's code.
+
+            **The rules:**
+
+            1. `ref` and `out` must be written in the call as well. Leaving one off is **CS1620: Argument 1 must be passed with the 'ref' keyword**. Adding one that the parameter doesn't have is **CS1615**.
+            2. A `ref` or `out` argument must be a variable, something with a place in memory. `Heal(ref 40, 25)` is **CS1510: A ref or out value must be an assignable variable**.
+            3. A `ref` argument needs a value before the call (**CS0165** otherwise). An `out` argument doesn't.
+            4. A method that doesn't assign an `out` parameter on every path is **CS0177: The out parameter 'remaining' must be assigned to before control leaves the current method**.
+            5. Assigning to an `in` parameter is **CS8331**: it's a readonly variable.
+
+            **When to use which.** Most methods should take values in and return a value: that's the easiest code to read. Use `out` for the **Try pattern**: a method that returns `true` or `false` for success and hands its result back through `out`, like `int.TryParse`. Use `ref` when a method's whole job is to update the caller's variables in place, such as swapping two of them. When you need to hand back several values, tuples (unit 1.14) are usually clearer than a row of `out` parameters.
+            """,
+        UnderTheHood = """
+            A `ref`, `out` or `in` parameter doesn't hold a value. It holds the **address** of the caller's variable, called a **managed reference**. In the IL, an `int` passed by reference has the type `int32&`, where `&` means "a reference to". Every read or write of the parameter goes through that address, so it reaches the caller's variable directly.
+
+            **out is ref with extra rules.** In the IL, `out` and `ref` parameters are the same kind of thing, and `out` just carries a mark in the metadata. The difference lives in the C# compiler, which checks that the method assigns an `out` parameter on every path, and doesn't make the caller assign it first. That's also why two overloads can't differ only by `ref` and `out`: underneath, they'd look the same.
+
+            **in is ref with a read-only promise.** The parameter is marked read-only, and the compiler refuses any write to it. Because the method can't change it, the caller doesn't have to supply a variable: pass a literal like `8`, and the compiler stores it in a hidden temporary variable and passes a reference to that.
+
+            **Why only variables?** A reference must point at storage that exists. A literal like `40`, or a calculation like `a + b`, has no storage of its own, so `ref` and `out` refuse them (CS1510). You'll meet properties in unit 2.2: they look like variables but are really methods, so they can't be passed as `ref` or `out` either (**CS0206**).
+
+            **Is it faster?** Passing a reference costs about the same as passing a small value, but every use of the parameter then has to follow the reference to the real variable. For an `int`, a plain copy is as cheap as it gets. References only pay off for large values, which is what `in` is for.
+
+            Local functions (lesson 1.9.9) also reach the caller's variables, by capturing them, and the compiler does that with a reference too. The difference is that `ref` is written in the method's header, so the call shows it.
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "ref changes the caller's variable",
+                """
+                int health = 40;
+                Console.WriteLine($"Before: {health}");
+                Heal(ref health, 25);
+                Console.WriteLine($"After: {health}");
+
+                static void Heal(ref int current, int amount)
+                {
+                    current += amount;
+                }
+                """,
+                """
+                `Heal` is `static`, so it can't capture `health` (lesson 1.9.9). The only way it can reach `health` is through the reference it's given.
+
+                1. `ref health` passes a reference to `health`, not its value.
+                2. Inside `Heal`, `current` is another name for `health`. `current += amount` adds 25 to `health` itself.
+                3. Back at the top, `health` is 65, so the program prints `Before: 40` and `After: 65`.
+
+                Try deleting `ref` from both places. Now `Heal` changes its own copy, and the program prints 40 twice.
+                """),
+            new WorkedExample(
+                "out hands back a second value",
+                """
+                if (TryBuy(30, 12, out int change))
+                {
+                    Console.WriteLine($"Bought! Change: {change}");
+                }
+
+                if (!TryBuy(5, 12, out int purse))
+                {
+                    Console.WriteLine($"Not enough gold. You still have {purse}.");
+                }
+
+                static bool TryBuy(int gold, int price, out int remaining)
+                {
+                    if (gold < price)
+                    {
+                        remaining = gold;
+                        return false;
+                    }
+                    remaining = gold - price;
+                    return true;
+                }
+                """,
+                """
+                `TryBuy` follows the Try pattern: it returns whether the purchase worked, and hands the gold left over back through `out`.
+
+                1. `out int change` declares `change` right in the call. `TryBuy` must fill it in. 30 is enough for 12, so `remaining` becomes 18 and it returns `true`: `Bought! Change: 18`.
+                2. 5 isn't enough, so `remaining` becomes 5 and it returns `false`. The `!` flips that, and the second message prints.
+
+                Both paths assign `remaining` before returning. Try deleting `remaining = gold;` and read the CS0177 error.
+                """),
+            new WorkedExample(
+                "Swapping with ref",
+                """
+                string mainHand = "sword";
+                string offHand = "torch";
+                Swap(ref mainHand, ref offHand);
+                Console.WriteLine($"Main hand: {mainHand}, off hand: {offHand}");
+
+                static void Swap(ref string first, ref string second)
+                {
+                    string held = first;
+                    first = second;
+                    second = held;
+                }
+                """,
+                """
+                Swapping is the classic job for `ref`: the method must change two of the caller's variables.
+
+                - `held` keeps the sword safe, because the next line overwrites `first`.
+                - `first = second` puts the torch in the main hand.
+                - `second = held` puts the sword in the off hand.
+
+                It prints `Main hand: torch, off hand: sword`. A method can only return one value, so without `ref` there'd be no simple way to change both variables. Try it without `held`, and see what goes wrong.
+                """),
+            new WorkedExample(
+                "in: by reference, read-only",
+                """
+                int coat = 6;
+                Console.WriteLine(Absorb(20, in coat));
+                Console.WriteLine(Absorb(9, coat));
+                Console.WriteLine(Absorb(4, 3));
+
+                static int Absorb(int damage, in int armour) => Math.Max(damage - armour, 1);
+                """,
+                """
+                `armour` is an `in` parameter, so three kinds of call all work:
+
+                - `Absorb(20, in coat)` passes a reference to `coat`, and says so. It prints 14.
+                - `Absorb(9, coat)` leaves `in` out, which is allowed. It prints 3.
+                - `Absorb(4, 3)` passes a literal. The compiler stores 3 in a hidden variable and passes a reference to that. It prints 1.
+
+                Inside, `Absorb` can read `armour` but never change it. Try adding `armour = 0;` before the calculation, as a block body, and read the CS8331 error. For an `int`, `in` gains nothing: this is just so you recognise it.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                int gold = 10;
+                AddTen(gold);
+                AddTenRef(ref gold);
+                Console.WriteLine(gold);
+
+                static void AddTen(int purse) => purse += 10;
+
+                static void AddTenRef(ref int purse) => purse += 10;
+                """,
+                "What does this print?",
+                ["20", "30", "10", "An error, because AddTen doesn't use ref"],
+                0,
+                "AddTen changes a copy. Only AddTenRef reaches gold, so it goes from 10 to 20 once."),
+            new PredictQuestion(
+                """
+                static void Roll(out int result)
+                {
+                    Console.WriteLine("Rolling...");
+                }
+                """,
+                "Does this method compile?",
+                ["No: CS0177, because result is never given a value", "Yes: result is 0 by default", "Yes, but calling it is an error", "No: out parameters must come first"],
+                0,
+                "A method must assign every out parameter on every path before it returns."),
+            new PredictQuestion(
+                """
+                bool ok = int.TryParse("abc", out int arrows);
+                Console.WriteLine($"{ok} {arrows}");
+                """,
+                "What does this print?",
+                ["False 0", "False abc", "An error, because arrows has no value", "True 0"],
+                0,
+                "TryParse must fill in its out parameter even when parsing fails, so it sets arrows to 0 and returns false."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "1.9.11.e1",
+                Tier = ExerciseTier.Core,
+                Title = "By reference",
+                Prompt = "`TakeHit` changes a copy, so `health` stays at 50. Make `current` a `ref` parameter, and pass `ref health` in both calls, so the program prints `Health: 29`.",
+                StarterCode = """
+                    int health = 50;
+                    TakeHit(health, 12);
+                    TakeHit(health, 9);
+                    Console.WriteLine($"Health: {health}");
+
+                    static void TakeHit(int current, int damage)
+                    {
+                        current -= damage;
+                    }
+                    """,
+                ExpectedOutput = "Health: 29",
+                MustContain = ["ref int current", "TakeHit(ref health, 12);", "TakeHit(ref health, 9);"],
+                Hint = "ref goes in two places: in front of the parameter's type, and in front of each argument.",
+                Solution = """
+                    int health = 50;
+                    TakeHit(ref health, 12);
+                    TakeHit(ref health, 9);
+                    Console.WriteLine($"Health: {health}");
+
+                    static void TakeHit(ref int current, int damage)
+                    {
+                        current -= damage;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.11.e2",
+                Tier = ExerciseTier.Core,
+                Title = "Fill it in",
+                Prompt = "Write `static void SplitLoot(int total, int heroes, out int share, out int spare)`. It sets `share` to `total / heroes` and `spare` to `total % heroes`. The call is written, and should print `Each hero gets 16. 2 left over.`",
+                StarterCode = """
+                    SplitLoot(50, 3, out int each, out int leftover);
+                    Console.WriteLine($"Each hero gets {each}. {leftover} left over.");
+
+                    // Write SplitLoot here.
+                    """,
+                ExpectedOutput = "Each hero gets 16. 2 left over.",
+                MustContain = ["void SplitLoot(int total, int heroes, out int share, out int spare)"],
+                MustNotContain = ["16"],
+                Hint = "A void method can still hand values back: assign each out parameter once.",
+                Solution = """
+                    SplitLoot(50, 3, out int each, out int leftover);
+                    Console.WriteLine($"Each hero gets {each}. {leftover} left over.");
+
+                    static void SplitLoot(int total, int heroes, out int share, out int spare)
+                    {
+                        share = total / heroes;
+                        spare = total % heroes;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.11.e3",
+                Tier = ExerciseTier.Core,
+                Title = "The missing keyword",
+                Prompt = "The compiler says **CS1620: Argument 1 must be passed with the 'ref' keyword**. Fix the call so the program prints `Mana: 18`.",
+                StarterCode = """
+                    int mana = 30;
+                    Spend(mana, 12);
+                    Console.WriteLine($"Mana: {mana}");
+
+                    static void Spend(ref int pool, int cost)
+                    {
+                        pool -= cost;
+                    }
+                    """,
+                ExpectedOutput = "Mana: 18",
+                MustContain = ["Spend(ref mana, 12);"],
+                Hint = "The method's header already says ref. The call has to say it too.",
+                Solution = """
+                    int mana = 30;
+                    Spend(ref mana, 12);
+                    Console.WriteLine($"Mana: {mana}");
+
+                    static void Spend(ref int pool, int cost)
+                    {
+                        pool -= cost;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.11.e4",
+                Tier = ExerciseTier.Core,
+                Title = "Throw it away",
+                Prompt = "`Check` only needs to know whether the text is a number, so the parsed value in `unused` is never used. Replace `out int unused` with a discard, `out _`. When the check types `12` and then `ten`, the program prints `12 is a number.` and `ten isn't a number.`",
+                StarterCode = """
+                    string first = Console.ReadLine() ?? "";
+                    string second = Console.ReadLine() ?? "";
+                    Check(first);
+                    Check(second);
+
+                    static void Check(string text)
+                    {
+                        bool isNumber = int.TryParse(text, out int unused);
+                        string verdict = isNumber ? "is a number" : "isn't a number";
+                        Console.WriteLine($"{text} {verdict}.");
+                    }
+                    """,
+                Input = ["12", "ten"],
+                ExpectedOutput = "12 is a number.\nten isn't a number.",
+                MustContain = ["out _"],
+                MustNotContain = ["unused"],
+                Hint = "A discard is just an underscore after out, with no type and no name.",
+                Solution = """
+                    string first = Console.ReadLine() ?? "";
+                    string second = Console.ReadLine() ?? "";
+                    Check(first);
+                    Check(second);
+
+                    static void Check(string text)
+                    {
+                        bool isNumber = int.TryParse(text, out _);
+                        string verdict = isNumber ? "is a number" : "isn't a number";
+                        Console.WriteLine($"{text} {verdict}.");
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.11.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "A Try method of your own",
+                Prompt = "Reaching level 2 takes 165 XP. Write `static bool TryLevelUp(int xp, int needed, out int leftover)`. When `xp` is at least `needed`, it sets `leftover` to the XP carried over and returns `true`. Otherwise it sets `leftover` to `xp` and returns `false`. The program should print `Level up! 35 XP carried over.` and then `Not yet: 120 of 165 XP.`",
+                StarterCode = """
+                    if (TryLevelUp(200, 165, out int carried))
+                    {
+                        Console.WriteLine($"Level up! {carried} XP carried over.");
+                    }
+                    if (!TryLevelUp(120, 165, out int saved))
+                    {
+                        Console.WriteLine($"Not yet: {saved} of 165 XP.");
+                    }
+
+                    // Write TryLevelUp here.
+                    """,
+                ExpectedOutput = "Level up! 35 XP carried over.\nNot yet: 120 of 165 XP.",
+                MustContain = ["bool TryLevelUp(int xp, int needed, out int leftover)"],
+                MustNotContain = ["35"],
+                Hint = "Handle the not-enough case first as a guard: assign leftover, then return false. After it, assign leftover = xp - needed and return true.",
+                Solution = """
+                    if (TryLevelUp(200, 165, out int carried))
+                    {
+                        Console.WriteLine($"Level up! {carried} XP carried over.");
+                    }
+                    if (!TryLevelUp(120, 165, out int saved))
+                    {
+                        Console.WriteLine($"Not yet: {saved} of 165 XP.");
+                    }
+
+                    static bool TryLevelUp(int xp, int needed, out int leftover)
+                    {
+                        if (xp < needed)
+                        {
+                            leftover = xp;
+                            return false;
+                        }
+                        leftover = xp - needed;
+                        return true;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.11.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "Put the range in order",
+                Prompt = "Some damage ranges were entered backwards. Write `static void OrderRange(ref int min, ref int max)`: if `min` is bigger than `max`, it swaps them, and otherwise it leaves them alone. The program should print `Axe: 9-17` and `Bow: 6-14`.",
+                StarterCode = """
+                    int axeMin = 17;
+                    int axeMax = 9;
+                    OrderRange(ref axeMin, ref axeMax);
+                    Console.WriteLine($"Axe: {axeMin}-{axeMax}");
+
+                    int bowMin = 6;
+                    int bowMax = 14;
+                    OrderRange(ref bowMin, ref bowMax);
+                    Console.WriteLine($"Bow: {bowMin}-{bowMax}");
+
+                    // Write OrderRange here.
+                    """,
+                ExpectedOutput = "Axe: 9-17\nBow: 6-14",
+                MustContain = ["void OrderRange(ref int min, ref int max)"],
+                Hint = "Inside an if, swap the two with a third variable to hold one of them, as in the Swap example.",
+                Solution = """
+                    int axeMin = 17;
+                    int axeMax = 9;
+                    OrderRange(ref axeMin, ref axeMax);
+                    Console.WriteLine($"Axe: {axeMin}-{axeMax}");
+
+                    int bowMin = 6;
+                    int bowMax = 14;
+                    OrderRange(ref bowMin, ref bowMax);
+                    Console.WriteLine($"Bow: {bowMin}-{bowMax}");
+
+                    static void OrderRange(ref int min, ref int max)
+                    {
+                        if (min > max)
+                        {
+                            int held = min;
+                            min = max;
+                            max = held;
+                        }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.11.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "Read-only",
+                Prompt = "The compiler says **CS8331**: you can't assign to `armour`, because it's a readonly variable. An `in` parameter can be read but never changed. Keep `in`, and work out the amount the armour blocks in a new local variable, `int blocked = ...`, instead. The program should print `12` and `1`.",
+                StarterCode = """
+                    int coat = 8;
+                    Console.WriteLine(Absorb(20, coat));
+                    Console.WriteLine(Absorb(5, coat));
+
+                    static int Absorb(int damage, in int armour)
+                    {
+                        armour = Math.Min(armour, damage - 1);
+                        return damage - armour;
+                    }
+                    """,
+                ExpectedOutput = "12\n1",
+                MustContain = ["in int armour", "int blocked ="],
+                Hint = "Reading armour is fine. Store Math.Min(armour, damage - 1) in blocked, and subtract that.",
+                Solution = """
+                    int coat = 8;
+                    Console.WriteLine(Absorb(20, coat));
+                    Console.WriteLine(Absorb(5, coat));
+
+                    static int Absorb(int damage, in int armour)
+                    {
+                        int blocked = Math.Min(armour, damage - 1);
+                        return damage - blocked;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.11.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "Drink if you can",
+                Prompt = """
+                    Write `static bool TryDrink(ref int current, int max, ref int flasks, out int healed)`. A potion heals 30% of `max` (`max * 3 / 10`), but never above `max`.
+
+                    - If there are no flasks left, or `current` is already `max`, it drinks nothing: `healed` is 0 and it returns `false`.
+                    - Otherwise it raises `current`, uses up one flask, sets `healed` to the health actually gained, and returns `true`.
+
+                    The rest of the program is written. It should print:
+
+                    ```
+                    Can't drink. Health 100, potions 2.
+                    Healed 20. Health 100, potions 1.
+                    Healed 30. Health 85, potions 0.
+                    Can't drink. Health 45, potions 0.
+                    ```
+                    """,
+                StarterCode = """
+                    int health = 100;
+                    int potions = 2;
+                    Drink();
+                    health -= 20;
+                    Drink();
+                    health -= 45;
+                    Drink();
+                    health -= 40;
+                    Drink();
+
+                    void Drink()
+                    {
+                        if (TryDrink(ref health, 100, ref potions, out int healed))
+                        {
+                            Console.WriteLine($"Healed {healed}. Health {health}, potions {potions}.");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"Can't drink. Health {health}, potions {potions}.");
+                        }
+                    }
+
+                    // Write TryDrink here.
+                    """,
+                ExpectedOutput = "Can't drink. Health 100, potions 2.\nHealed 20. Health 100, potions 1.\nHealed 30. Health 85, potions 0.\nCan't drink. Health 45, potions 0.",
+                MustContain = ["bool TryDrink(ref int current, int max, ref int flasks, out int healed)"],
+                MustNotContain = ["Healed 20", "Health 85"],
+                Hint = "Set healed to 0 first, so every path has assigned it. Guard the two can't-drink cases with one if. Then work out the new health with Math.Min, and healed is the new health minus the old.",
+                Solution = """
+                    int health = 100;
+                    int potions = 2;
+                    Drink();
+                    health -= 20;
+                    Drink();
+                    health -= 45;
+                    Drink();
+                    health -= 40;
+                    Drink();
+
+                    void Drink()
+                    {
+                        if (TryDrink(ref health, 100, ref potions, out int healed))
+                        {
+                            Console.WriteLine($"Healed {healed}. Health {health}, potions {potions}.");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"Can't drink. Health {health}, potions {potions}.");
+                        }
+                    }
+
+                    static bool TryDrink(ref int current, int max, ref int flasks, out int healed)
+                    {
+                        healed = 0;
+                        if (flasks == 0 || current == max)
+                        {
+                            return false;
+                        }
+                        int newHealth = Math.Min(current + max * 3 / 10, max);
+                        healed = newHealth - current;
+                        current = newHealth;
+                        flasks--;
+                        return true;
+                    }
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "1.9.11.d1",
+                Prompt = "Should print `A trap! You take 15.` and then `The corridor is safe.` The compiler says **CS0177: The out parameter 'trapDamage' must be assigned to before control leaves the current method**.",
+                BrokenCode = """
+                    if (TryFindTrap(4, out int damage))
+                    {
+                        Console.WriteLine($"A trap! You take {damage}.");
+                    }
+                    if (!TryFindTrap(2, out _))
+                    {
+                        Console.WriteLine("The corridor is safe.");
+                    }
+
+                    static bool TryFindTrap(int room, out int trapDamage)
+                    {
+                        if (room == 4)
+                        {
+                            trapDamage = 15;
+                            return true;
+                        }
+                        return false;
+                    }
+                    """,
+                ExpectedOutput = "A trap! You take 15.\nThe corridor is safe.",
+                Hint = "One path returns without giving trapDamage a value. When there's no trap, the damage is 0.",
+                Solution = """
+                    if (TryFindTrap(4, out int damage))
+                    {
+                        Console.WriteLine($"A trap! You take {damage}.");
+                    }
+                    if (!TryFindTrap(2, out _))
+                    {
+                        Console.WriteLine("The corridor is safe.");
+                    }
+
+                    static bool TryFindTrap(int room, out int trapDamage)
+                    {
+                        if (room == 4)
+                        {
+                            trapDamage = 15;
+                            return true;
+                        }
+                        trapDamage = 0;
+                        return false;
+                    }
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.9.11.d2",
+                Prompt = "Should print `Main hand: torch, off hand: sword`. It prints `Main hand: torch, off hand: torch`.",
+                BrokenCode = """
+                    string mainHand = "sword";
+                    string offHand = "torch";
+                    Swap(ref mainHand, ref offHand);
+                    Console.WriteLine($"Main hand: {mainHand}, off hand: {offHand}");
+
+                    static void Swap(ref string first, ref string second)
+                    {
+                        first = second;
+                        second = first;
+                    }
+                    """,
+                ExpectedOutput = "Main hand: torch, off hand: sword",
+                Hint = "After the first assignment, the sword is gone: first already holds the torch. Keep the sword in a third variable before you overwrite it.",
+                Solution = """
+                    string mainHand = "sword";
+                    string offHand = "torch";
+                    Swap(ref mainHand, ref offHand);
+                    Console.WriteLine($"Main hand: {mainHand}, off hand: {offHand}");
+
+                    static void Swap(ref string first, ref string second)
+                    {
+                        string held = first;
+                        first = second;
+                        second = held;
+                    }
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "What does `ref` on a parameter mean?",
+                null,
+                ["The parameter is another name for the caller's variable, so changes reach it", "The parameter is a copy that can't be changed", "The method must return the parameter", "The parameter is optional"],
+                0,
+                "The method gets a reference to the variable, not a copy of its value."),
+            new QuizQuestion(
+                "What's the difference between `ref` and `out`?",
+                null,
+                ["A ref argument must have a value before the call; an out parameter must be given one by the method before it returns", "There's no difference", "ref is for strings and out is for numbers", "out arguments can be literals, ref arguments can't"],
+                0,
+                "ref is for read and change. out is for hand back."),
+            new QuizQuestion(
+                "What does `in` on a parameter do?",
+                null,
+                ["Passes it by reference, but the method can't change it", "Makes the method read it from the keyboard", "Lets the method change the caller's variable", "Makes the parameter optional"],
+                0,
+                "It's for large values that are slow to copy. Assigning to it is CS8331."),
+            new QuizQuestion(
+                "For `static void Heal(ref int health, int amount)`, which call compiles?",
+                null,
+                ["Heal(ref hp, 10)", "Heal(hp, 10)", "Heal(ref 50, 10)", "Heal(out hp, 10)"],
+                0,
+                "ref is needed in the call too (CS1620 without it), a literal has no place in memory to refer to (CS1510), and out isn't ref."),
+            new QuizQuestion(
+                "When is `out` the right choice?",
+                null,
+                ["For a Try method that returns whether it worked and hands its result back", "Whenever a method returns a value", "Whenever a method takes a number", "Never: it's an old feature"],
+                0,
+                "Like int.TryParse. For several values, tuples (unit 1.14) are often clearer."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("1.9.11.c1", "What does ref do?", "Passes the caller's variable by reference: the method can read and change it. Write ref in the header and in the call, and give the variable a value first."),
+            new RecapCard("1.9.11.c2", "What does out do?", "Hands a value back through a parameter. The method must assign it on every path (CS0177); the caller can declare it in the call: out int x."),
+            new RecapCard("1.9.11.c3", "What does in do?", "Passes by reference but read-only. The method can't assign to it (CS8331), and writing in in the call is optional."),
+            new RecapCard("1.9.11.c4", "What is the Try pattern?", "A method that returns true or false for success and hands its result back through out, like int.TryParse(text, out int value)."),
+        ],
+    };
+
+    private static LessonContent ParamsAndParamsCollections() => new()
+    {
+        LessonId = "1.9.12",
+        Concept = """
+            Some methods take any number of arguments. `string.Format("{0} hits the {1} for {2}.", hero, foe, damage)` takes a pattern and then as many values as it needs (lesson 1.6.5). The keyword that makes this possible is **params**:
+
+            ```
+            Console.WriteLine(Total(4, 6));
+            Console.WriteLine(Total(5, 1, 6, 2));
+            Console.WriteLine(Total());
+
+            int Total(params int[] rolls)
+            {
+                int sum = 0;
+                foreach (int roll in rolls)
+                {
+                    sum += roll;
+                }
+                return sum;
+            }
+            ```
+
+            This prints 10, 14 and 0. `params int[] rolls` means "any number of ints, gathered up in `rolls`". For each call, the compiler collects the arguments into an **array**: a row of values, like the `string[]` you peeked at in lesson 1.8.4 (unit 1.11 covers arrays properly). Inside the method, you work with that array:
+
+            - `foreach (int roll in rolls)` visits each value in order.
+            - `rolls.Length` is how many there are.
+            - `rolls[0]` is the first, just as `name[0]` is a string's first char.
+
+            Think of a herald at a feast. He doesn't need one speech for a single guest and another for ten: he takes whoever is in the line, however long it is, and announces them in order. If nobody comes, the line is simply empty.
+
+            **The rules:**
+
+            1. **The params parameter goes last** (**CS0231** otherwise), and a method can only have one. Ordinary parameters come first: `void Announce(string hall, params string[] guests)`.
+            2. **No arguments means an empty array**, with a `Length` of 0. It's never `null`, so a loop over it just doesn't run. But `rolls[0]` on an empty array crashes with an **IndexOutOfRangeException**, so check `Length` before reading a value by its position.
+            3. **You can pass an array yourself.** `Total(lastFight)`, where `lastFight` is already an `int[]`, passes that array as it is.
+            4. **An overload without params wins a tie.** If a call fits an overload without expanding params, that one is chosen. So `Hello(string name)` handles a single name, and `Hello(params string[] names)` handles the rest.
+            5. **params needs a collection type.** `params int count` is **CS0225**: a params parameter must have a collection type.
+
+            **Params collections.** Until C# 13, a params parameter had to be an array. Since C# 13 it can be other collection types too, such as `params ReadOnlySpan<int>`, `params List<int>` or `params IEnumerable<int>`. The calls look exactly the same. Read `ReadOnlySpan<int>` as "a read-only run of ints": you can loop over it, read its `Length` and read `rolls[0]`, just as with the array, but you can't change it. A span can be built without making a new array, so calls are cheaper. .NET 9 added `params ReadOnlySpan` versions of many library methods, including `string.Join`, `string.Format` and `Console.WriteLine`, and when both kinds fit a call, the compiler picks the span. The angle brackets are generics (unit 2.14), lists are unit 3.1, and spans get a full lesson in unit 13.3.
+
+            **Don't overuse it.** params suits methods that naturally take "a few of something": totals, names, log messages. If callers usually have their values in a collection already, take the collection as an ordinary parameter.
+
+            **Common errors:**
+
+            - **CS0231**: a params parameter that isn't last.
+            - **CS0225**: params on something that isn't a collection.
+            - **IndexOutOfRangeException**: reading `rolls[0]` when the call passed nothing.
+            """,
+        UnderTheHood = """
+            params is mostly the compiler's work. A call like `Total(5, 1, 6, 2)` is compiled as if you'd written `Total(new int[] { 5, 1, 6, 2 })`, so a new array is made on every call. This is called the call's **expanded form**. When you pass an array yourself, the call uses its **normal form**, and no new array is made.
+
+            A call with no arguments doesn't make a new array either. The compiler passes `Array.Empty<int>()`, a single empty array that's shared by every call like it.
+
+            The method itself is an ordinary method that takes an array. What makes it special is a mark in its metadata, the attribute `ParamArrayAttribute`, which tells compilers that callers may list the values one by one. A params collection gets a different mark, `ParamCollectionAttribute`. That's how params works across .NET languages, and for methods in libraries that were compiled long ago.
+
+            **Why spans are cheaper.** An array lives on the heap, and every call that makes one leaves it for the garbage collector to clean up later. For a `params ReadOnlySpan<int>`, the compiler can keep the values in a hidden fixed-size buffer in the caller's own stack frame, and pass a span that points at it. Nothing is made on the heap at all. That's why .NET 9 added span versions of methods that are called millions of times, and why the same code can get faster just by being compiled again against .NET 9.
+
+            **How overloads are chosen.** The compiler prefers an overload it can call in normal form over one that needs the expanded form. Between params overloads that both fit in expanded form, it prefers a span to an array.
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "Any number of rolls",
+                """
+                Console.WriteLine(Total(4, 6));
+                Console.WriteLine(Total(5, 1, 6, 2));
+                Console.WriteLine(Total());
+
+                int Total(params int[] rolls)
+                {
+                    int sum = 0;
+                    foreach (int roll in rolls)
+                    {
+                        sum += roll;
+                    }
+                    return sum;
+                }
+                """,
+                """
+                One method, three different numbers of arguments.
+
+                1. `Total(4, 6)`: the compiler gathers 4 and 6 into an array, and the loop adds them: 10.
+                2. `Total(5, 1, 6, 2)`: four values in the array, adding up to 14.
+                3. `Total()`: `rolls` is an empty array. The loop runs zero times, and `sum` stays 0.
+
+                Try adding `Console.WriteLine(rolls.Length);` as the first line of the method, and predict the three extra lines before you run it.
+                """),
+            new WorkedExample(
+                "Ordinary parameters first",
+                """
+                Announce("the Great Hall", "Ayla", "Bram", "Cole");
+                Announce("the stables");
+
+                void Announce(string hall, params string[] guests)
+                {
+                    if (guests.Length == 0)
+                    {
+                        Console.WriteLine($"Nobody waits in {hall}.");
+                        return;
+                    }
+                    Console.WriteLine($"{guests.Length} guests wait in {hall}:");
+                    foreach (string guest in guests)
+                    {
+                        Console.WriteLine($"- {guest}");
+                    }
+                }
+                """,
+                """
+                `hall` is an ordinary parameter, so it's required and comes first. Everything after it is gathered into `guests`.
+
+                - The first call puts `"the Great Hall"` in `hall` and three names in `guests`, so it prints `3 guests wait in the Great Hall:` and one line per guest.
+                - The second call passes only the hall. `guests` is empty, so the guard clause prints `Nobody waits in the stables.` and returns.
+
+                Try swapping the parameters to `params string[] guests, string hall` and read the CS0231 error.
+                """),
+            new WorkedExample(
+                "Passing an array yourself",
+                """
+                int[] lastFight = [12, 7, 15];
+                Console.WriteLine(Total(lastFight));
+                Console.WriteLine(Total(3, 3, 3));
+
+                int Total(params int[] rolls)
+                {
+                    int sum = 0;
+                    foreach (int roll in rolls)
+                    {
+                        sum += roll;
+                    }
+                    return sum;
+                }
+                """,
+                """
+                `lastFight` is already an array of ints, so `Total(lastFight)` passes it as it is: no new array, and the total is 34.
+
+                `Total(3, 3, 3)` lists the values one by one, so the compiler builds an array for them: 9.
+
+                Both calls reach the same method. params only changes what callers are allowed to write.
+                """),
+            new WorkedExample(
+                "A params span",
+                """
+                Console.WriteLine(Roster("Ayla", "Bram", "Cole"));
+                Console.WriteLine(Roster());
+                Console.WriteLine(string.Join(", ", "Dara", "Eli"));
+
+                string Roster(params ReadOnlySpan<string> names)
+                {
+                    if (names.Length == 0)
+                    {
+                        return "The party is empty.";
+                    }
+                    string line = $"Party of {names.Length}:";
+                    foreach (string name in names)
+                    {
+                        line += $" {name}";
+                    }
+                    return line;
+                }
+                """,
+                """
+                `Roster` takes a `params ReadOnlySpan<string>` instead of an array. Inside, it reads just the same: `Length`, then a `foreach` over the names.
+
+                - `Roster("Ayla", "Bram", "Cole")` prints `Party of 3: Ayla Bram Cole`, and the compiler didn't have to make an array on the heap to do it.
+                - `Roster()` gets an empty span, so it prints `The party is empty.`
+                - `string.Join` is a library method with a params overload. It joins `Dara` and `Eli` with `", "` between them: `Dara, Eli`.
+
+                Try adding `names[0] = "Bob";` inside `Roster`. A read-only span can't be changed, so the compiler refuses.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                Console.WriteLine(Count());
+                Console.WriteLine(Count("pelt", "fang", "claw"));
+
+                int Count(params string[] items) => items.Length;
+                """,
+                "What does this print?",
+                ["0, then 3", "An error, because Count() passes nothing", "1, then 3", "Nothing, then 3"],
+                0,
+                "With no arguments, items is an empty array, never null, so its Length is 0."),
+            new PredictQuestion(
+                """
+                Say.Hello("Ayla");
+                Say.Hello("Ayla", "Bram");
+
+                static class Say
+                {
+                    public static void Hello(string name) => Console.WriteLine("just one");
+
+                    public static void Hello(params string[] names) => Console.WriteLine($"{names.Length} names");
+                }
+                """,
+                "What does this print?",
+                ["just one, then 2 names", "1 names, then 2 names", "Error CS0121, because the first call is ambiguous", "just one, then just one"],
+                0,
+                "Both overloads fit the first call, but the one without params doesn't need its arguments gathered up, so it wins."),
+            new PredictQuestion(
+                """
+                void Order(params string[] items, int gold)
+                {
+                    Console.WriteLine($"{items.Length} items for {gold} gold");
+                }
+                """,
+                "Does this method compile?",
+                ["No: CS0231, because the params parameter must come last", "Yes", "Yes, but gold is always 0", "No: a method can't mix params with other parameters"],
+                0,
+                "Ordinary parameters first, then params: void Order(int gold, params string[] items)."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "1.9.12.e1",
+                Tier = ExerciseTier.Core,
+                Title = "Any number of rolls",
+                Prompt = "Write `int Total(params int[] rolls)`, which adds up however many rolls it's given with a `foreach` loop. A call with no rolls gives 0. The program should print `10`, `12` and `0`.",
+                StarterCode = """
+                    Console.WriteLine(Total(4, 6));
+                    Console.WriteLine(Total(3, 3, 3, 3));
+                    Console.WriteLine(Total());
+
+                    // Write Total here.
+                    """,
+                ExpectedOutput = "10\n12\n0",
+                MustContain = ["params int[] rolls", "foreach ("],
+                Hint = "Start a sum at 0, add each roll to it in the loop, and return it. An empty array needs no special case.",
+                Solution = """
+                    Console.WriteLine(Total(4, 6));
+                    Console.WriteLine(Total(3, 3, 3, 3));
+                    Console.WriteLine(Total());
+
+                    int Total(params int[] rolls)
+                    {
+                        int sum = 0;
+                        foreach (int roll in rolls)
+                        {
+                            sum += roll;
+                        }
+                        return sum;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.12.e2",
+                Tier = ExerciseTier.Core,
+                Title = "Muster the party",
+                Prompt = "`Muster` is written. Call it once, with `\"Ayla\"`, `\"Bram\"` and `\"Cole\"` as three separate arguments, so it prints three `reports for duty.` lines and then `3 heroes ready.`",
+                StarterCode = """
+                    // Call Muster once here.
+
+                    void Muster(params string[] heroes)
+                    {
+                        foreach (string hero in heroes)
+                        {
+                            Console.WriteLine($"{hero} reports for duty.");
+                        }
+                        Console.WriteLine($"{heroes.Length} heroes ready.");
+                    }
+                    """,
+                ExpectedOutput = "Ayla reports for duty.\nBram reports for duty.\nCole reports for duty.\n3 heroes ready.",
+                MustContain = ["Muster(\"Ayla\", \"Bram\", \"Cole\");"],
+                Hint = "With params, you list the values with commas, as if the method had three parameters.",
+                Solution = """
+                    Muster("Ayla", "Bram", "Cole");
+
+                    void Muster(params string[] heroes)
+                    {
+                        foreach (string hero in heroes)
+                        {
+                            Console.WriteLine($"{hero} reports for duty.");
+                        }
+                        Console.WriteLine($"{heroes.Length} heroes ready.");
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.12.e3",
+                Tier = ExerciseTier.Core,
+                Title = "params goes last",
+                Prompt = "The compiler says **CS0231**: a params parameter must be the last parameter in the list. Put `place` first in the method, and pass the place first in the call, so it prints `At the gate: Ayla` and `At the gate: Bram`.",
+                StarterCode = """
+                    Announce("Ayla", "Bram", "the gate");
+
+                    void Announce(params string[] guests, string place)
+                    {
+                        foreach (string guest in guests)
+                        {
+                            Console.WriteLine($"At {place}: {guest}");
+                        }
+                    }
+                    """,
+                ExpectedOutput = "At the gate: Ayla\nAt the gate: Bram",
+                MustContain = ["string place, params string[] guests", "Announce(\"the gate\", \"Ayla\", \"Bram\");"],
+                Hint = "Ordinary parameters first, params last. The call's arguments follow the same order.",
+                Solution = """
+                    Announce("the gate", "Ayla", "Bram");
+
+                    void Announce(string place, params string[] guests)
+                    {
+                        foreach (string guest in guests)
+                        {
+                            Console.WriteLine($"At {place}: {guest}");
+                        }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.12.e4",
+                Tier = ExerciseTier.Core,
+                Title = "Count the drops",
+                Prompt = "Write `void Drops(string foe, params string[] items)`, which prints `The wolf drops 2 items.` with the real foe and the number of items, using `items.Length`. The calls are written.",
+                StarterCode = """
+                    Drops("wolf", "pelt", "fang");
+                    Drops("rat");
+                    Drops("ogre", "club", "coins", "tooth");
+
+                    // Write Drops here.
+                    """,
+                ExpectedOutput = "The wolf drops 2 items.\nThe rat drops 0 items.\nThe ogre drops 3 items.",
+                MustContain = ["string foe, params string[] items", ".Length"],
+                MustNotContain = ["drops 2", "drops 3"],
+                Hint = "The first argument always lands in foe. Everything after it is gathered into items.",
+                Solution = """
+                    Drops("wolf", "pelt", "fang");
+                    Drops("rat");
+                    Drops("ogre", "club", "coins", "tooth");
+
+                    void Drops(string foe, params string[] items)
+                    {
+                        Console.WriteLine($"The {foe} drops {items.Length} items.");
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.12.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "The best roll",
+                Prompt = "Write `int Best(params int[] rolls)`, which returns the highest roll, or 0 when there are none. Start `best` at 0 and raise it with `Math.Max` in a `foreach` loop: starting at `rolls[0]` would crash when there are no rolls. The program should print `17`, `5` and `0`.",
+                StarterCode = """
+                    Console.WriteLine(Best(4, 17, 9));
+                    Console.WriteLine(Best(5));
+                    Console.WriteLine(Best());
+
+                    // Write Best here.
+                    """,
+                ExpectedOutput = "17\n5\n0",
+                MustContain = ["params int[] rolls", "Math.Max("],
+                MustNotContain = ["rolls[0]"],
+                Hint = "Every roll is at least 1, so 0 is a safe starting point. Each pass of the loop keeps the bigger of best and the roll.",
+                Solution = """
+                    Console.WriteLine(Best(4, 17, 9));
+                    Console.WriteLine(Best(5));
+                    Console.WriteLine(Best());
+
+                    int Best(params int[] rolls)
+                    {
+                        int best = 0;
+                        foreach (int roll in rolls)
+                        {
+                            best = Math.Max(best, roll);
+                        }
+                        return best;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.12.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "A params span",
+                Prompt = "Change `Total` to take `params ReadOnlySpan<int> rolls` instead of an array, so calls don't need a new array on the heap. Nothing else needs to change: the loop works on a span too. The output stays `10`, `14` and `0`.",
+                StarterCode = """
+                    Console.WriteLine(Total(4, 6));
+                    Console.WriteLine(Total(5, 1, 6, 2));
+                    Console.WriteLine(Total());
+
+                    int Total(params int[] rolls)
+                    {
+                        int sum = 0;
+                        foreach (int roll in rolls)
+                        {
+                            sum += roll;
+                        }
+                        return sum;
+                    }
+                    """,
+                ExpectedOutput = "10\n14\n0",
+                MustContain = ["params ReadOnlySpan<int> rolls"],
+                Hint = "Only the parameter's type changes: ReadOnlySpan, then int in angle brackets.",
+                Solution = """
+                    Console.WriteLine(Total(4, 6));
+                    Console.WriteLine(Total(5, 1, 6, 2));
+                    Console.WriteLine(Total());
+
+                    int Total(params ReadOnlySpan<int> rolls)
+                    {
+                        int sum = 0;
+                        foreach (int roll in rolls)
+                        {
+                            sum += roll;
+                        }
+                        return sum;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.12.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "One swing, many targets",
+                Prompt = "Write `void Attack(string hero, int power, params string[] targets)`. It prints `Ayla hits the wolf for 12.` for each target, with the real names and power. With no targets, it prints `Bram swings at nothing.` instead. The calls are written.",
+                StarterCode = """
+                    Attack("Ayla", 12, "wolf", "rat");
+                    Attack("Bram", 20);
+
+                    // Write Attack here.
+                    """,
+                ExpectedOutput = "Ayla hits the wolf for 12.\nAyla hits the rat for 12.\nBram swings at nothing.",
+                MustContain = ["string hero, int power, params string[] targets"],
+                MustNotContain = ["hits the wolf"],
+                Hint = "Check targets.Length first, as a guard clause. Otherwise, loop over the targets.",
+                Solution = """
+                    Attack("Ayla", 12, "wolf", "rat");
+                    Attack("Bram", 20);
+
+                    void Attack(string hero, int power, params string[] targets)
+                    {
+                        if (targets.Length == 0)
+                        {
+                            Console.WriteLine($"{hero} swings at nothing.");
+                            return;
+                        }
+                        foreach (string target in targets)
+                        {
+                            Console.WriteLine($"{hero} hits the {target} for {power}.");
+                        }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.9.12.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "Share the loot",
+                Prompt = """
+                    Write `void ShareLoot(int gold, params string[] heroes)`. Each hero gets an equal share, `gold / heroes.Length`, and the first hero, the party's leader, also takes whatever is left over. Print one line per hero, like `Ayla: 34 gold`.
+
+                    With no heroes, print `Nobody to share with. 50 gold stays in the chest.` with the real amount instead. Be careful: dividing by a `Length` of 0 would crash. The program should print:
+
+                    ```
+                    Ayla: 34 gold
+                    Bram: 33 gold
+                    Cole: 33 gold
+                    Dara: 15 gold
+                    Nobody to share with. 50 gold stays in the chest.
+                    ```
+                    """,
+                StarterCode = """
+                    ShareLoot(100, "Ayla", "Bram", "Cole");
+                    ShareLoot(15, "Dara");
+                    ShareLoot(50);
+
+                    // Write ShareLoot here.
+                    """,
+                ExpectedOutput = "Ayla: 34 gold\nBram: 33 gold\nCole: 33 gold\nDara: 15 gold\nNobody to share with. 50 gold stays in the chest.",
+                MustContain = ["void ShareLoot(int gold, params string[] heroes)", ".Length"],
+                MustNotContain = ["34", "33"],
+                Hint = "Guard the empty case first and return. Then a for loop with an index lets you treat heroes[0] differently from the rest: the leader's amount is the share plus gold % heroes.Length.",
+                Solution = """
+                    ShareLoot(100, "Ayla", "Bram", "Cole");
+                    ShareLoot(15, "Dara");
+                    ShareLoot(50);
+
+                    void ShareLoot(int gold, params string[] heroes)
+                    {
+                        if (heroes.Length == 0)
+                        {
+                            Console.WriteLine($"Nobody to share with. {gold} gold stays in the chest.");
+                            return;
+                        }
+                        int share = gold / heroes.Length;
+                        int leftover = gold % heroes.Length;
+                        for (int i = 0; i < heroes.Length; i++)
+                        {
+                            int amount = i == 0 ? share + leftover : share;
+                            Console.WriteLine($"{heroes[i]}: {amount} gold");
+                        }
+                    }
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "1.9.12.d1",
+                Prompt = "Should print `Ayla leads the way.` and then `Nobody leads the way.` It prints the first line, then crashes with **IndexOutOfRangeException: Index was outside the bounds of the array.**",
+                BrokenCode = """
+                    Console.WriteLine(Leader("Ayla", "Bram"));
+                    Console.WriteLine(Leader());
+
+                    string Leader(params string[] party)
+                    {
+                        return $"{party[0]} leads the way.";
+                    }
+                    """,
+                ExpectedOutput = "Ayla leads the way.\nNobody leads the way.",
+                Hint = "With no arguments, party is an empty array, so it has no element 0. Check its Length first.",
+                Solution = """
+                    Console.WriteLine(Leader("Ayla", "Bram"));
+                    Console.WriteLine(Leader());
+
+                    string Leader(params string[] party)
+                    {
+                        if (party.Length == 0)
+                        {
+                            return "Nobody leads the way.";
+                        }
+                        return $"{party[0]} leads the way.";
+                    }
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.9.12.d2",
+                Prompt = "Should print `12`. The compiler reports **CS0225** on the params parameter, which must have a collection type, along with other errors.",
+                BrokenCode = """
+                    Console.WriteLine(Total(4, 6, 2));
+
+                    int Total(params int rolls)
+                    {
+                        int sum = 0;
+                        foreach (int roll in rolls)
+                        {
+                            sum += roll;
+                        }
+                        return sum;
+                    }
+                    """,
+                ExpectedOutput = "12",
+                Hint = "params gathers several values, so the parameter has to be a collection of ints, not a single int.",
+                Solution = """
+                    Console.WriteLine(Total(4, 6, 2));
+
+                    int Total(params int[] rolls)
+                    {
+                        int sum = 0;
+                        foreach (int roll in rolls)
+                        {
+                            sum += roll;
+                        }
+                        return sum;
+                    }
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "What does `params int[] rolls` let callers do?",
+                null,
+                ["Pass any number of ints, separated by commas, which arrive in the array rolls", "Pass exactly one array and nothing else", "Leave rolls out, so it's null", "Pass ints or strings, in any mix"],
+                0,
+                "The compiler gathers the arguments into an array for each call."),
+            new QuizQuestion(
+                "What is `rolls` when the method is called with no arguments?",
+                null,
+                ["An empty array, with a Length of 0", "null", "An array holding a single 0", "Nothing: it's an error to call it with no arguments"],
+                0,
+                "A loop over it doesn't run, but rolls[0] would crash."),
+            new QuizQuestion(
+                "Which header compiles?",
+                null,
+                ["void Log(string tag, params string[] lines)", "void Log(params string[] lines, string tag)", "void Log(params string[] lines, params int[] codes)", "void Log(params string line)"],
+                0,
+                "params must be last (CS0231), there can only be one, and it needs a collection type (CS0225)."),
+            new QuizQuestion(
+                "Since C# 13, what can a params parameter be?",
+                null,
+                ["A collection type, such as an array, ReadOnlySpan<T> or List<T>", "Only an array", "Only int[] or string[]", "Any type at all, including int"],
+                0,
+                "Before C# 13, params had to be an array. Params collections widened it to other collection types."),
+            new QuizQuestion(
+                "Why can `params ReadOnlySpan<int>` be cheaper than `params int[]`?",
+                null,
+                ["The compiler can pass the values without making a new array on the heap", "Spans can only hold a few values", "Spans skip the loop", "It isn't: both make a new array on every call"],
+                0,
+                "The values can sit in the caller's stack frame, so the garbage collector has nothing to clean up."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("1.9.12.c1", "What does params do?", "Lets callers pass any number of arguments, separated by commas. They arrive in one collection, such as params int[] rolls."),
+            new RecapCard("1.9.12.c2", "What does a params array hold when there are no arguments?", "An empty array with a Length of 0, never null. Check Length before reading rolls[0]."),
+            new RecapCard("1.9.12.c3", "The rules for params?", "It must be the last parameter (CS0231), a method can only have one, and it must be a collection type (CS0225)."),
+            new RecapCard("1.9.12.c4", "What are params collections?", "Since C# 13, params can be other collection types, such as ReadOnlySpan<T> or List<T>. A params span can avoid making an array on the heap."),
         ],
     };
 }
