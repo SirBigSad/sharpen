@@ -118,11 +118,12 @@ public class ParameterHintTests
     [Fact]
     public void Follows_the_argument_being_typed_with_your_own_methods_and_defaults()
     {
+        // The closing bracket is there already, as it is once the editor has added it.
         const string Code = """
-            Hit(5, tr
+            Hit(5, );
             void Hit(int damage, bool critical = false) { }
             """;
-        var help = Hints.Find([new SourceFile("Program.cs", Code)], "Program.cs", Code.IndexOf("tr", StringComparison.Ordinal) + 2)!;
+        var help = Hints.Find([new SourceFile("Program.cs", Code)], "Program.cs", Code.IndexOf(", ", StringComparison.Ordinal) + 2)!;
 
         Assert.Equal(1, help.ActiveParameter);
         Assert.Equal(new[] { "int damage", "bool critical = false" }, Shown(help).Parameters);
@@ -141,6 +142,79 @@ public class ParameterHintTests
     {
         Assert.Null(HintAtEnd("Console.WriteLine(\"Hi\");"));
         Assert.Null(HintAtEnd("var x = 1"));
+    }
+}
+
+public class QuickFixTests
+{
+    private static readonly QuickFixes Fixes = new(TestSupport.Factory);
+
+    private static QuickFix Fix(string code, string errorId, string title)
+    {
+        var sources = new[] { new SourceFile("Program.cs", code) };
+        var problem = TestSupport.Compiler.Analyze(sources).First(d => d.Id == errorId);
+        var fixes = Fixes.For(sources, problem);
+        return fixes.FirstOrDefault(f => f.Title == title)
+            ?? throw new Xunit.Sdk.XunitException($"No \"{title}\" among: {string.Join(" | ", fixes.Select(f => f.Title))}");
+    }
+
+    private static string Fixed(string code, string errorId, string title)
+    {
+        var result = Fix(code, errorId, title).Edits
+            .OrderByDescending(e => e.Start)
+            .Aggregate(code, (text, edit) => text[..edit.Start] + edit.NewText + text[(edit.Start + edit.Length)..]);
+        Assert.DoesNotContain(TestSupport.Compiler.Analyze([new SourceFile("Program.cs", result)]), d => d.Severity == IssueSeverity.Error);
+        return result;
+    }
+
+    [Fact]
+    public void Adds_the_missing_using()
+    {
+        Assert.Equal(
+            "using System.Text;\nvar builder = new StringBuilder();\nConsole.WriteLine(builder);",
+            Fixed("var builder = new StringBuilder();\nConsole.WriteLine(builder);", "CS0246", "Add using System.Text;"));
+        Assert.StartsWith("using Sharpen.Engine;\n", Fixed("var hero = new GameObject(\"Hero\");", "CS0246", "Add using Sharpen.Engine;"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Fixes_misspelt_names()
+    {
+        Assert.Equal("Console.WriteLine(\"Hi\");", Fixed("Console.WriteLin(\"Hi\");", "CS0117", "Change to WriteLine"));
+        Assert.Equal("var health = 10;\nConsole.WriteLine(health);", Fixed("var health = 10;\nConsole.WriteLine(helth);", "CS0103", "Change to health"));
+    }
+
+    [Fact]
+    public void Creates_a_method_that_is_called_but_not_written()
+    {
+        Assert.Equal(
+            """
+            var hp = 10;
+            Heal(hp, 5);
+            Console.WriteLine(hp);
+
+            void Heal(int hp, int value2)
+            {
+                throw new NotImplementedException();
+            }
+            """.ReplaceLineEndings("\n"),
+            Fixed("var hp = 10;\nHeal(hp, 5);\nConsole.WriteLine(hp);", "CS0103", "Create method Heal"));
+
+        Assert.Equal(
+            """
+            var hero = new Hero();
+            hero.Heal(5);
+
+            class Hero
+            {
+                public int Hp { get; set; }
+
+                public void Heal(int value)
+                {
+                    throw new NotImplementedException();
+                }
+            }
+            """.ReplaceLineEndings("\n"),
+            Fixed("var hero = new Hero();\nhero.Heal(5);\n\nclass Hero\n{\n    public int Hp { get; set; }\n}", "CS1061", "Create method Heal"));
     }
 }
 

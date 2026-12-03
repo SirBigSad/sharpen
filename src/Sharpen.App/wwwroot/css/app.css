@@ -402,6 +402,8 @@ span.ui-tip { text-decoration: underline dotted; text-decoration-thickness: 1px;
 .problem-message { font-size: 1.4rem; color: var(--muted); }
 .problem-explain { border-top: 1px solid var(--surface-3); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 1.45rem; }
 .problem-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.problem-fixes { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn-fix { background: var(--accent-tint); border: 1px solid var(--accent-line); color: var(--accent-soft); font-family: var(--mono); }
 
 /* ---------- Learn ---------- */
 /* Progress, then the map. The desktop puts them side by side. */

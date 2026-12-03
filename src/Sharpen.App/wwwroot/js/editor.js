@@ -1113,6 +1113,24 @@
       caretChanged(state);
     },
 
+    // Edits given last in the text first, each { start, length, text }. The caret ends after the first edit in the text.
+    applyEdits: function (host, edits) {
+      const state = get(host);
+      const textarea = state.textarea;
+      if (textarea.readOnly || !edits || edits.length === 0) return;
+      hidePopup(state);
+      hideHint(state);
+      edits.forEach(function (edit) {
+        textarea.setSelectionRange(edit.start, edit.start + edit.length);
+        insertText(textarea, edit.text);
+      });
+      const first = edits[edits.length - 1];
+      const caret = first.start + first.text.length;
+      textarea.setSelectionRange(caret, caret);
+      reveal(state, caret);
+      caretChanged(state);
+    },
+
     moveCaret: function (host, delta) {
       const state = get(host);
       const textarea = state.textarea;

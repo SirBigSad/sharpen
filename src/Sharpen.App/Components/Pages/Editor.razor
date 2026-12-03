@@ -207,7 +207,7 @@ else if (FormFactor.IsDesktop)
                             {
                                 foreach (var problem in Problems)
                                 {
-                                    <ProblemCard Diagnostic="problem" OnGoToLine="GoToProblemAsync" />
+                                    <ProblemCard Diagnostic="problem" OnGoToLine="GoToProblemAsync" FindFixes="FindFixesAsync" OnFix="ApplyFixAsync" />
                                 }
                             }
                         </div>
@@ -316,7 +316,7 @@ else
             <div class="sheet-scroll stack">
                 @foreach (var problem in Problems)
                 {
-                    <ProblemCard Diagnostic="problem" OnGoToLine="GoToProblemAsync" />
+                    <ProblemCard Diagnostic="problem" OnGoToLine="GoToProblemAsync" FindFixes="FindFixesAsync" OnFix="ApplyFixAsync" />
                 }
             </div>
             <div class="sheet-actions">
@@ -713,6 +713,51 @@ else
         {
             // Live checking is a convenience; Run still reports every error.
             System.Diagnostics.Debug.WriteLine($"Live checking failed: {exception}");
+        }
+    }
+
+    private Task<IReadOnlyList<QuickFix>> FindFixesAsync(CodeDiagnostic problem) =>
+        _project is null
+            ? Task.FromResult<IReadOnlyList<QuickFix>>([])
+            : Assist.FixesAsync(_project.ToSources(), [.. _project.Packages], problem);
+
+    /// <summary>
+    /// Makes a quick fix's edits. The open file is edited in the editor, so Undo takes the fix back and the change saves
+    /// as typing does; other files are changed and saved here.
+    /// </summary>
+    private async Task ApplyFixAsync(QuickFix fix)
+    {
+        if (_project is null)
+        {
+            return;
+        }
+
+        _sheet = Sheet.None;
+        var changedElsewhere = false;
+        foreach (var edits in fix.Edits.GroupBy(e => e.FileName))
+        {
+            if (_project.FindFile(edits.Key) is not { } file)
+            {
+                continue;
+            }
+
+            var lastFirst = edits.OrderByDescending(e => e.Start).ToList();
+            if (file == _active && _editor is not null)
+            {
+                await _editor.ApplyEditsAsync(lastFirst);
+            }
+            else
+            {
+                file.Text = lastFirst.Aggregate(file.Text, (text, edit) => text[..edit.Start] + edit.NewText + text[(edit.Start + edit.Length)..]);
+                changedElsewhere = true;
+            }
+        }
+
+        if (changedElsewhere)
+        {
+            ScheduleAnalysis();
+            await Projects.SaveAsync(_project);
+            Sync.SyncSoon();
         }
     }
 

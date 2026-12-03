@@ -33,11 +33,25 @@
                 <a class="btn btn-secondary" href="@($"lesson/{lessonId}")">Learn why</a>
             }
         </div>
+        @if (_fixes.Count > 0)
+        {
+            <div class="problem-fixes" role="group" aria-label="Quick fixes">
+                @foreach (var fix in _fixes)
+                {
+                    <button type="button" class="btn btn-small btn-fix" @onclick="() => OnFix.InvokeAsync(fix)">
+                        <Icon Name="bulb" Size="14" />
+                        @fix.Title
+                    </button>
+                }
+            </div>
+        }
     }
 </article>
 
 @code {
     private ErrorExplanation? _explanation;
+    private IReadOnlyList<QuickFix> _fixes = [];
+    private CodeDiagnostic? _fixesFor;
 
     [Parameter, EditorRequired] public CodeDiagnostic Diagnostic { get; set; } = default!;
 
@@ -45,5 +59,33 @@
 
     [Parameter] public EventCallback<CodeDiagnostic> OnGoToLine { get; set; }
 
-    protected override void OnParametersSet() => _explanation = Explainer.Explain(Diagnostic.Id);
+    /// <summary>Finds quick fixes for the problem. Leave unset for a card with none.</summary>
+    [Parameter] public Func<CodeDiagnostic, Task<IReadOnlyList<QuickFix>>>? FindFixes { get; set; }
+
+    [Parameter] public EventCallback<QuickFix> OnFix { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _explanation = Explainer.Explain(Diagnostic.Id);
+        if (FindFixes is null || Compact || Diagnostic == _fixesFor)
+        {
+            return;
+        }
+
+        _fixesFor = Diagnostic;
+        _fixes = [];
+        try
+        {
+            var found = await FindFixes(Diagnostic);
+            if (Diagnostic == _fixesFor)
+            {
+                _fixes = found;
+            }
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            // Quick fixes are a convenience: the card is still useful without them.
+            System.Diagnostics.Debug.WriteLine($"Quick fixes failed: {exception}");
+        }
+    }
 }
