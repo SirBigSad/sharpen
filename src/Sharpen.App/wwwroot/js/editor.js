@@ -139,7 +139,6 @@
       find: null,
       definitions: !!(options && options.definitions),
       code: host.querySelector('.ce-highlight code'),
-      highlightPre: host.querySelector('.ce-highlight'),
       gutter: host.querySelector('.ce-gutter-inner'),
       body: host.querySelector('.ce-body'),
       measure: host.querySelector('.ce-measure'),
@@ -642,11 +641,13 @@
 
   function syncScroll(state) {
     const textarea = state.textarea;
-    state.highlightPre.scrollTop = textarea.scrollTop;
-    state.highlightPre.scrollLeft = textarea.scrollLeft;
+    // The layers under the text move rather than scroll: the text box's scroll bars make it scroll further than they
+    // could, which hid the end of a long line under the bar.
+    const shift = 'translate(' + (-textarea.scrollLeft) + 'px,' + (-textarea.scrollTop) + 'px)';
+    state.code.style.transform = shift;
     state.gutter.style.transform = 'translateY(' + (-textarea.scrollTop) + 'px)';
-    state.matches.style.transform = 'translate(' + (-textarea.scrollLeft) + 'px,' + (-textarea.scrollTop) + 'px)';
-    state.brackets.style.transform = state.matches.style.transform;
+    state.matches.style.transform = shift;
+    state.brackets.style.transform = shift;
   }
 
   // Scrolls so the text at an offset is in view, about a third of the way down.
