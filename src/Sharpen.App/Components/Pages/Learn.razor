@@ -16,6 +16,7 @@
             <span class="count accent">@_dueCount</span>
         }
     </button>
+    <button type="button" role="tab" aria-selected="@(_tab == Tab.Notes ? "true" : "false")" class="@(_tab == Tab.Notes ? "active" : "")" @onclick="() => _tab = Tab.Notes">Notes</button>
     <button type="button" role="tab" aria-selected="@(_tab == Tab.Projects ? "true" : "false")" class="@(_tab == Tab.Projects ? "active" : "")" @onclick="() => _tab = Tab.Projects">Projects</button>
 </div>
 
@@ -174,6 +175,37 @@ else if (_tab == Tab.Review)
         <ReviewDeck />
     </main>
 }
+else if (_tab == Tab.Notes)
+{
+    <main class="page-scroll stack">
+        @if (_saved.Count == 0)
+        {
+            <p class="muted center">Nothing here yet. In a lesson, the bookmark keeps it here, and the notes button beside it is for writing your own notes.</p>
+        }
+        else
+        {
+            <div class="list">
+                @foreach (var saved in _saved)
+                {
+                    <a class="list-row" href="@($"lesson/{saved.Location.Lesson.Id}")">
+                        <span class="list-main">
+                            <span class="list-title">@saved.Location.Lesson.Title</span>
+                            <span class="list-sub">Unit @saved.Location.Unit.Id · Lesson @saved.Location.LessonNumber</span>
+                            @if (saved.Note.Text.Length > 0)
+                            {
+                                <span class="note-preview">@saved.Note.Text</span>
+                            }
+                        </span>
+                        @if (saved.Note.Bookmarked)
+                        {
+                            <Icon Name="bookmark" Size="18" Class="filled accent-text" />
+                        }
+                    </a>
+                }
+            </div>
+        }
+    </main>
+}
 else
 {
     <main class="page-scroll stack learn-projects">
@@ -215,7 +247,7 @@ else
 }
 
 @code {
-    private enum Tab { Path, Review, Projects }
+    private enum Tab { Path, Review, Notes, Projects }
 
     private const int SearchLimit = 60;
 
@@ -228,6 +260,7 @@ else
     private IReadOnlySet<string>? _completed;
     private LessonLocation? _next;
     private int _dueCount;
+    private IReadOnlyList<SavedLesson> _saved = [];
     private readonly HashSet<int> _expandedParts = [];
     private readonly HashSet<string> _expandedUnits = new(StringComparer.Ordinal);
 
@@ -237,6 +270,7 @@ else
         _completed = await Progress.CompletedLessonsAsync();
         _next = await Progress.NextLessonAsync();
         _dueCount = (await Progress.DueCardsAsync()).Count;
+        _saved = await Progress.SavedLessonsAsync();
 
         if (_next is not null)
         {

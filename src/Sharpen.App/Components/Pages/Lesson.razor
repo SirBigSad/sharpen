@@ -21,6 +21,7 @@ else if (_content is null)
     <header class="lesson-header">
         <a class="icon-btn" href="learn" aria-label="Close lesson"><Icon Name="close" Size="20" StrokeWidth="2.2" /></a>
         <span class="lesson-crumb">Unit @_location.Unit.Id · Lesson @_location.LessonNumber of @_location.Unit.Lessons.Count</span>
+        @LessonTools
     </header>
     <main class="page-scroll lesson-body narrow stack">
         <div class="eyebrow">@_location.Unit.Title.ToUpperInvariant()</div>
@@ -62,6 +63,7 @@ else
             }
         </div>
         <span class="muted small">@((int)_step + 1)/@StepCount</span>
+        @LessonTools
     </header>
 
     <main class="page-scroll lesson-body narrow stack" @ref="_body">
@@ -174,8 +176,17 @@ else
     </footer>
 }
 
+@if (_location is not null)
+{
+    <NoteSheet Visible="_notesOpen" Lesson="@($"Lesson {_location.Unit.Id}.{_location.LessonNumber}: {_location.Lesson.Title}")" Text="@(_note?.Text ?? string.Empty)"
+               OnSave="SaveNoteAsync" OnCancel="() => _notesOpen = false" />
+}
+
 @code {
     private static readonly int StepCount = Enum.GetValues<LessonStep>().Length;
+
+    private LessonNote? _note;
+    private bool _notesOpen;
 
     private LessonLocation? _location;
     private LessonContent? _content;
@@ -198,6 +209,8 @@ else
         _finished = false;
         _exampleResults.Clear();
         _alreadyComplete = await Progress.IsLessonCompleteAsync(LessonId);
+        _note = await Progress.NoteForAsync(LessonId);
+        _notesOpen = false;
         _step = _content is null ? LessonStep.Concept : await Progress.StepForAsync(LessonId);
         _scrollToTop = true;
     }
@@ -209,6 +222,35 @@ else
             _scrollToTop = false;
             await JS.InvokeVoidAsync("Sharpen.ui.scrollTop", _body);
         }
+    }
+
+    private bool IsBookmarked => _note?.Bookmarked == true;
+
+    private bool HasNotes => _note is { Text.Length: > 0 };
+
+    // The bookmark and notes buttons, in the header whether or not the lesson is written yet.
+    private RenderFragment LessonTools => @<span class="lesson-tools">
+        <button type="button" class="icon-btn @(IsBookmarked ? "on" : null)" aria-pressed="@(IsBookmarked ? "true" : "false")"
+                aria-label="Bookmark this lesson" title="Bookmark" @onclick="ToggleBookmarkAsync">
+            <Icon Name="bookmark" Size="20" Class="@(IsBookmarked ? "filled" : null)" />
+        </button>
+        <button type="button" class="icon-btn @(HasNotes ? "on" : null)" aria-label="Your notes on this lesson" title="Notes"
+                @onclick="() => _notesOpen = true">
+            <Icon Name="note" Size="20" />
+        </button>
+    </span>;
+
+    private async Task ToggleBookmarkAsync()
+    {
+        await Progress.SetBookmarkAsync(LessonId, !IsBookmarked);
+        _note = await Progress.NoteForAsync(LessonId);
+    }
+
+    private async Task SaveNoteAsync(string text)
+    {
+        _notesOpen = false;
+        await Progress.SaveNoteAsync(LessonId, text);
+        _note = await Progress.NoteForAsync(LessonId);
     }
 
     private async Task NextAsync() => await GoToAsync(_step + 1);

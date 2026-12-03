@@ -46,6 +46,12 @@ public static class ProgressMerger
             practice[day] = Math.Max(count, practice.GetValueOrDefault(day));
         }
 
+        var notes = new Dictionary<string, LessonNote>(StringComparer.Ordinal);
+        foreach (var (lessonId, note) in a.Notes.Concat(b.Notes))
+        {
+            notes[lessonId] = notes.TryGetValue(lessonId, out var other) && IsLater(other, note) ? other : note;
+        }
+
         return Canonical(new ProgressData
         {
             CompletedLessons = completed,
@@ -53,6 +59,7 @@ public static class ProgressMerger
             LessonSteps = steps,
             ReviewCards = cards,
             PracticeByDay = practice,
+            Notes = notes,
             ResetAt = a.ResetAt,
         });
     }
@@ -68,6 +75,7 @@ public static class ProgressMerger
             LessonSteps = data.LessonSteps.OrderBy(p => p.Key, StringComparer.Ordinal).ToDictionary(StringComparer.Ordinal),
             ReviewCards = data.ReviewCards.OrderBy(p => p.Key, StringComparer.Ordinal).ToDictionary(StringComparer.Ordinal),
             PracticeByDay = data.PracticeByDay.OrderBy(p => p.Key, StringComparer.Ordinal).ToDictionary(StringComparer.Ordinal),
+            Notes = data.Notes.OrderBy(p => p.Key, StringComparer.Ordinal).ToDictionary(StringComparer.Ordinal),
             ResetAt = data.ResetAt,
         };
     }
@@ -75,6 +83,12 @@ public static class ProgressMerger
     public static bool AreEqual(ProgressData a, ProgressData b) => ToJson(Canonical(a)) == ToJson(Canonical(b));
 
     public static string ToJson(ProgressData data) => JsonSerializer.Serialize(data, SharpenJsonContext.Default.ProgressData);
+
+    /// <summary>The note changed later; at the very same moment, a fixed order picks one so both devices agree.</summary>
+    private static bool IsLater(LessonNote a, LessonNote b) =>
+        a.ChangedAt != b.ChangedAt
+            ? a.ChangedAt > b.ChangedAt
+            : a.Bookmarked != b.Bookmarked ? a.Bookmarked : string.CompareOrdinal(a.Text, b.Text) > 0;
 
     /// <summary>The card that has been reviewed further along: later due date, then more repetitions.</summary>
     private static bool IsFurther(ReviewCardState a, ReviewCardState b) =>

@@ -11,7 +11,7 @@ public class PracticeTests
     private readonly ProgressService _progress;
 
     public PracticeTests() =>
-        _progress = new ProgressService(new MemoryStore(), new CurriculumCatalog(), new LessonLibrary(), _clock);
+        _progress = new ProgressService(new MemoryProgressStore(), new CurriculumCatalog(), new LessonLibrary(), _clock);
 
     [Fact]
     public async Task A_streak_counts_days_in_a_row_and_lasts_until_a_whole_day_is_missed()
@@ -78,18 +78,5 @@ public class PracticeTests
         public override DateTimeOffset GetUtcNow() => Now;
 
         public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
-    }
-
-    private sealed class MemoryStore : IProgressStore
-    {
-        private ProgressData _data = new();
-
-        public Task<ProgressData> LoadAsync(CancellationToken cancellationToken = default) => Task.FromResult(_data);
-
-        public Task SaveAsync(ProgressData progress, CancellationToken cancellationToken = default)
-        {
-            _data = progress;
-            return Task.CompletedTask;
-        }
     }
 }

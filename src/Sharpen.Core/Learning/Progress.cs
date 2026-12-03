@@ -22,6 +22,9 @@ public sealed class ProgressData
     /// </summary>
     public Dictionary<string, int> PracticeByDay { get; init; } = new(StringComparer.Ordinal);
 
+    /// <summary>The learner's own notes and bookmarks, by lesson id. One cleared stays, so clearing it syncs too.</summary>
+    public Dictionary<string, LessonNote> Notes { get; init; } = new(StringComparer.Ordinal);
+
     /// <summary>When the learner last started the course over. Progress from before it never comes back through sync.</summary>
     public DateTimeOffset? ResetAt { get; init; }
 }
@@ -31,6 +34,18 @@ public sealed class ProgressData
 /// review cards due by the end of today and of tomorrow.
 /// </summary>
 public sealed record DailyPractice(int Done, int Streak, int DueToday, int DueTomorrow);
+
+/// <summary>
+/// The learner's own note on a lesson, and whether they bookmarked it. When two devices differ, the later change
+/// wins.
+/// </summary>
+public sealed record LessonNote(string Text, bool Bookmarked, DateTimeOffset ChangedAt)
+{
+    public bool IsEmpty => Text.Length == 0 && !Bookmarked;
+}
+
+/// <summary>A lesson the learner bookmarked or wrote a note on.</summary>
+public sealed record SavedLesson(LessonLocation Location, LessonNote Note);
 
 public interface IProgressStore
 {
@@ -147,6 +162,41 @@ public sealed class ProgressService(IProgressStore store, CurriculumCatalog cata
             }
         });
 
+    public async Task<LessonNote?> NoteForAsync(string lessonId) =>
+        (await DataAsync().ConfigureAwait(false)).Notes.GetValueOrDefault(lessonId);
+
+    /// <summary>Saves the learner's note on a lesson, keeping its bookmark. An empty note clears it.</summary>
+    public Task SaveNoteAsync(string lessonId, string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return ChangeNoteAsync(lessonId, note => note with { Text = text.TrimEnd() });
+    }
+
+    public Task SetBookmarkAsync(string lessonId, bool bookmarked) =>
+        ChangeNoteAsync(lessonId, note => note with { Bookmarked = bookmarked });
+
+    /// <summary>Every lesson with a note or a bookmark, in course order.</summary>
+    public async Task<IReadOnlyList<SavedLesson>> SavedLessonsAsync()
+    {
+        var data = await DataAsync().ConfigureAwait(false);
+        await _lock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            return
+            [
+                .. catalog.Lessons
+                    .Select(lesson => data.Notes.GetValueOrDefault(lesson.Id) is { IsEmpty: false } note && catalog.Locate(lesson.Id) is { } location
+                        ? new SavedLesson(location, note)
+                        : null)
+                    .OfType<SavedLesson>(),
+            ];
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
     /// <summary>Today's practice, the streak, and how many review cards are waiting.</summary>
     public async Task<DailyPractice> DailyAsync()
     {
@@ -245,6 +295,13 @@ public sealed class ProgressService(IProgressStore store, CurriculumCatalog cata
     }
 
     private DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
+
+    private Task ChangeNoteAsync(string lessonId, Func<LessonNote, LessonNote> change) =>
+        UpdateAsync(data =>
+        {
+            var note = data.Notes.GetValueOrDefault(lessonId) ?? new LessonNote(string.Empty, false, default);
+            data.Notes[lessonId] = change(note) with { ChangedAt = clock.GetUtcNow() };
+        });
 
     internal static string DayKey(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

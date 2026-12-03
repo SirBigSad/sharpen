@@ -1,0 +1,45 @@
+@* The learner's own notes on a lesson, written in their words. *@
+@if (Visible)
+{
+    <div class="sheet-backdrop" @onclick="CancelAsync"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="note-title">
+        <h2 id="note-title" class="sheet-title">Your notes</h2>
+        <p class="muted">@Lesson. Notes stay with your progress and sync to your other devices. Find them all under Learn, Notes.</p>
+        <textarea class="field field-lines" rows="8" aria-labelledby="note-title" @bind="_text" @bind:event="oninput"
+                  placeholder="What clicked, what to remember, what to come back to…"></textarea>
+        <div class="sheet-actions">
+            <button type="button" class="btn btn-secondary" @onclick="CancelAsync">Cancel</button>
+            <button type="button" class="btn btn-primary" @onclick="SaveAsync">Save</button>
+        </div>
+    </div>
+}
+
+@code {
+    private string _text = string.Empty;
+    private bool _wasVisible;
+
+    [Parameter] public bool Visible { get; set; }
+
+    /// <summary>Which lesson the notes are on, as the learner sees it.</summary>
+    [Parameter] public string Lesson { get; set; } = string.Empty;
+
+    [Parameter] public string Text { get; set; } = string.Empty;
+
+    [Parameter] public EventCallback<string> OnSave { get; set; }
+
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (Visible && !_wasVisible)
+        {
+            _text = Text;
+        }
+
+        _wasVisible = Visible;
+    }
+
+    private Task SaveAsync() => OnSave.InvokeAsync(_text);
+
+    private Task CancelAsync() => OnCancel.InvokeAsync();
+}
