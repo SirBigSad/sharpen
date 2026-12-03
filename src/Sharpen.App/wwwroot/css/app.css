@@ -271,6 +271,14 @@ body.keyboard-open .tab-bar { display: none; }
 .ce-matches-inner { position: absolute; inset: 0; }
 .ce-mark { position: absolute; border-radius: 3px; background: rgba(251, 191, 36, 0.2); }
 .ce-mark.current { background: rgba(251, 191, 36, 0.42); box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.8); }
+.ce-hint {
+  position: absolute; z-index: 6; display: flex; align-items: center; gap: 6px; padding: 5px 10px; overflow-x: auto;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  font-family: var(--mono); font-size: 1.25rem; color: var(--text-soft); white-space: nowrap; scrollbar-width: none;
+}
+.ce-hint b { color: var(--accent-soft); font-weight: 700; }
+.ce-hint-step { flex-shrink: 0; min-width: 2.8rem; height: 2.8rem; border: 0; border-radius: 7px; background: var(--surface-3); color: var(--text); font-size: 1.5rem; cursor: pointer; }
+.ce-hint-count { flex-shrink: 0; font-size: 1.1rem; color: var(--muted); }
 .ce-bracket { position: absolute; border-radius: 3px; background: rgba(154, 160, 174, 0.16); box-shadow: inset 0 0 0 1px rgba(154, 160, 174, 0.55); }
 
 .tk-keyword { color: var(--tk-keyword); }

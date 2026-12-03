@@ -96,6 +96,54 @@ public class CompletionTests
     }
 }
 
+public class ParameterHintTests
+{
+    private static readonly ParameterHints Hints = new(TestSupport.Factory);
+
+    private static ParameterHelp? HintAtEnd(string code) => Hints.Find([new SourceFile("Program.cs", code)], "Program.cs", code.Length);
+
+    private static CallSignature Shown(ParameterHelp help) => help.Signatures[help.ActiveSignature];
+
+    [Fact]
+    public void Shows_every_way_to_call_a_method_from_its_open_bracket()
+    {
+        var help = HintAtEnd("Console.WriteLine(")!;
+
+        Assert.True(help.Signatures.Count > 5);
+        Assert.All(help.Signatures, s => Assert.Equal("void Console.WriteLine(", s.Prefix));
+        Assert.Contains(help.Signatures, s => s.Parameters.Count == 1 && s.Parameters[0].EndsWith(" value", StringComparison.Ordinal));
+        Assert.Equal(0, help.ActiveParameter);
+    }
+
+    [Fact]
+    public void Follows_the_argument_being_typed_with_your_own_methods_and_defaults()
+    {
+        const string Code = """
+            Hit(5, tr
+            void Hit(int damage, bool critical = false) { }
+            """;
+        var help = Hints.Find([new SourceFile("Program.cs", Code)], "Program.cs", Code.IndexOf("tr", StringComparison.Ordinal) + 2)!;
+
+        Assert.Equal(1, help.ActiveParameter);
+        Assert.Equal(new[] { "int damage", "bool critical = false" }, Shown(help).Parameters);
+        Assert.Equal("void Hit(", Shown(help).Prefix);
+    }
+
+    [Fact]
+    public void Uses_the_innermost_call_and_constructors()
+    {
+        Assert.Contains(HintAtEnd("Console.WriteLine(Math.Abs(")!.Signatures, s => s.Prefix == "int Math.Abs(");
+        Assert.Contains(HintAtEnd("var names = new List<string>(")!.Signatures, s => s.Prefix == "List<string>(" && s.Parameters.Count == 0);
+    }
+
+    [Fact]
+    public void Is_quiet_outside_a_calls_brackets()
+    {
+        Assert.Null(HintAtEnd("Console.WriteLine(\"Hi\");"));
+        Assert.Null(HintAtEnd("var x = 1"));
+    }
+}
+
 public class AnalyzeTests
 {
     [Fact]

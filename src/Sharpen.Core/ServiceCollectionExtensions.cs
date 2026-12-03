@@ -26,6 +26,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<CompilationFactory>();
         services.AddSingleton<ICSharpCompiler, CSharpCompiler>();
         services.AddSingleton<CompletionEngine>();
+        services.AddSingleton<ParameterHints>();
         services.AddSingleton<DefinitionFinder>();
         services.AddSingleton<GameExporter>();
         services.AddSingleton<IProgramRunner, ProgramRunner>();

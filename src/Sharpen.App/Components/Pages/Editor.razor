@@ -149,7 +149,7 @@ else if (FormFactor.IsDesktop)
             <section class="ide-main">
                 @FileTabs
                 <CodeEditor @ref="_editor" Text="@(_active?.Text ?? string.Empty)" Language="@EditorLanguage.For(_active?.Name ?? string.Empty)"
-                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" OnDefinitionRequested="GoToDefinitionAsync" Class="main-editor" />
+                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" ParameterHints="HintAsync" OnDefinitionRequested="GoToDefinitionAsync" Class="main-editor" />
 
                 <section class="ide-panel @(_panelOpen ? null : "collapsed")" @ref="_panelElement" aria-label="Output and problems">
                     <div class="panel-resizer" @ref="_panelResizer" title="Drag to resize" aria-hidden="true"></div>
@@ -243,7 +243,7 @@ else
     <text>@FileTabs</text>
 
     <CodeEditor @ref="_editor" Text="@(_active?.Text ?? string.Empty)" Language="@EditorLanguage.For(_active?.Name ?? string.Empty)"
-                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" OnDefinitionRequested="GoToDefinitionAsync" Class="main-editor" />
+                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" ParameterHints="HintAsync" OnDefinitionRequested="GoToDefinitionAsync" Class="main-editor" />
 
     <div class="status-strip">
         <span class="@(_notice is null ? null : "status-notice")">@(_notice ?? _saveStatus)</span>
@@ -649,21 +649,22 @@ else
         Sync.SyncSoon();
     }
 
-    private Task<CompletionList> CompleteAsync(string text, int caret, CancellationToken cancellationToken)
-    {
-        if (_project is null || _active is null)
-        {
-            return Task.FromResult(CompletionList.Empty);
-        }
+    private Task<CompletionList> CompleteAsync(string text, int caret, CancellationToken cancellationToken) =>
+        _project is not null && _active is not null
+            ? Assist.CompleteAsync(SourcesWith(_project, _active, text), [.. _project.Packages], _active.Name, caret, cancellationToken)
+            : Task.FromResult(CompletionList.Empty);
 
-        // Snapshot on the UI thread: the background work must never touch the live project.
-        var active = _active;
-        var sources = _project.Files
+    private Task<ParameterHelp?> HintAsync(string text, int caret, CancellationToken cancellationToken) =>
+        _project is not null && _active is not null
+            ? Assist.HintAsync(SourcesWith(_project, _active, text), [.. _project.Packages], _active.Name, caret, cancellationToken)
+            : Task.FromResult<ParameterHelp?>(null);
+
+    // A snapshot taken on the UI thread, with the open file's latest text: the background work must never touch the live project.
+    private static List<SourceFile> SourcesWith(CodeProject project, CodeFile active, string text) =>
+        project.Files
             .Where(f => f.Name.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
             .Select(f => new SourceFile(f.Name, f == active ? text : f.Text))
             .ToList();
-        return Assist.CompleteAsync(sources, [.. _project.Packages], active.Name, caret, cancellationToken);
-    }
 
     /// <summary>Re-checks the whole project after a pause in typing. A newer request cancels an older one.</summary>
     private void ScheduleAnalysis(int delayMilliseconds = AnalysisDelayMilliseconds)

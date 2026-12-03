@@ -5,11 +5,16 @@ using Sharpen.Core.Packages;
 namespace Sharpen.App.Services;
 
 /// <summary>
-/// Suggestions, Go to definition and live error checking for the editors. They run on a background thread,
+/// Suggestions, parameter hints, Go to definition and live error checking for the editors. They run on a background thread,
 /// because even a fast analysis would make typing stutter if it ran on the UI thread. A project's packages are
 /// included once they've been restored; until then the code is checked without them.
 /// </summary>
-public sealed class CodeAssist(CompletionEngine completion, ICSharpCompiler compiler, DefinitionFinder definitions, PackageRestorer restorer)
+public sealed class CodeAssist(
+    CompletionEngine completion,
+    ParameterHints hints,
+    ICSharpCompiler compiler,
+    DefinitionFinder definitions,
+    PackageRestorer restorer)
 {
     /// <summary>The name single-file editors (exercises and drills) give their code.</summary>
     public const string SingleFileName = "Program.cs";
@@ -25,6 +30,18 @@ public sealed class CodeAssist(CompletionEngine completion, ICSharpCompiler comp
     /// <summary>Suggestions for an editor that holds a whole program in one file.</summary>
     public Task<CompletionList> CompleteSingleFileAsync(string text, int caret, CancellationToken cancellationToken) =>
         CompleteAsync([new SourceFile(SingleFileName, text)], [], SingleFileName, caret, cancellationToken);
+
+    public Task<ParameterHelp?> HintAsync(
+        IReadOnlyList<SourceFile> sources,
+        IReadOnlyList<PackageReference> packages,
+        string fileName,
+        int caret,
+        CancellationToken cancellationToken) =>
+        Task.Run(() => hints.Find(sources, fileName, caret, restorer.Restored(packages), cancellationToken), cancellationToken);
+
+    /// <summary>Parameter hints for an editor that holds a whole program in one file.</summary>
+    public Task<ParameterHelp?> HintSingleFileAsync(string text, int caret, CancellationToken cancellationToken) =>
+        HintAsync([new SourceFile(SingleFileName, text)], [], SingleFileName, caret, cancellationToken);
 
     public Task<DefinitionResult> FindDefinitionAsync(
         IReadOnlyList<SourceFile> sources,

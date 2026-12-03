@@ -32,6 +32,7 @@
 
   const NOTIFY_DELAY = 400;
   const COMPLETE_DELAY = 120;
+  const HINT_DELAY = 150;
   const INDENT = '    ';
   const BRACKETS = { '(': ')', '[': ']', '{': '}' };
   const OPENERS = { ')': '(', ']': '[', '}': '{' };
@@ -124,6 +125,7 @@
       '<textarea class="ce-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Code"></textarea>' +
       '<span class="ce-measure" aria-hidden="true">00000000000000000000</span>' +
       '<div class="ce-complete" role="listbox" aria-label="Suggestions" hidden></div>' +
+      '<div class="ce-hint" role="status" hidden></div>' +
       '</div></div>';
 
     const state = {
@@ -143,6 +145,11 @@
       measure: host.querySelector('.ce-measure'),
       popup: host.querySelector('.ce-complete'),
       completions: !!(options && options.completions),
+      hint: host.querySelector('.ce-hint'),
+      hints: !!(options && options.hints),
+      hintHelp: null,
+      hintTimer: 0,
+      hintSeq: 0,
       // 'csharp' (code), 'json' (coloured like code, no suggestions) or 'text' (plain).
       language: (options && options.language) || 'csharp',
       completion: null,
@@ -166,6 +173,8 @@
     state.onInput = function () {
       render(state);
       caretChanged(state);
+      const typed = state.textarea.value[state.textarea.selectionStart - 1];
+      if (isHintOpen(state) || typed === '(' || typed === ',') scheduleHint(state);
       if (isFindOpen(state)) refreshFind(state);
       scheduleNotify(state);
       if (state.suppressComplete) {
@@ -181,12 +190,14 @@
     state.onScroll = function () {
       syncScroll(state);
       positionPopup(state);
+      positionHint(state);
     };
     state.onBeforeInput = function (event) { handleBeforeInput(state, event); };
     state.onKeyDown = function (event) { handleKeyDown(state, event); };
     state.onCaretMoved = function () {
       filterPopup(state, false);
       caretChanged(state);
+      if (isHintOpen(state)) scheduleHint(state);
     };
     // Ctrl+click on a name goes to where it's declared, as in an IDE.
     state.onDefinitionClick = function (event) {
@@ -200,6 +211,10 @@
     state.onPopupClick = function (event) {
       const item = event.target.closest('.ce-item');
       if (item) accept(state, parseInt(item.dataset.index, 10));
+    };
+    state.onHintClick = function (event) {
+      const step = event.target.closest('.ce-hint-step');
+      if (step) showOtherSignature(state, parseInt(step.dataset.step, 10));
     };
 
     textarea.addEventListener('input', state.onInput);
@@ -216,6 +231,9 @@
     state.popup.addEventListener('pointerdown', state.onPopupPointerDown);
     state.popup.addEventListener('mousedown', state.onPopupPointerDown);
     state.popup.addEventListener('click', state.onPopupClick);
+    state.hint.addEventListener('pointerdown', state.onPopupPointerDown);
+    state.hint.addEventListener('mousedown', state.onPopupPointerDown);
+    state.hint.addEventListener('click', state.onHintClick);
     render(state);
   }
 
@@ -238,6 +256,11 @@
     if (open && event.key === 'Escape') {
       event.preventDefault();
       hidePopup(state);
+      return;
+    }
+    if (event.key === 'Escape' && isHintOpen(state)) {
+      event.preventDefault();
+      hideHint(state);
       return;
     }
     if (event.key === 'Escape' && isFindOpen(state)) {
@@ -492,12 +515,111 @@
   function bracketMark(state, offset) {
     const m = metrics(state);
     const value = state.textarea.value;
-    const start = lineStart(value, offset);
+    const column = visualColumn(value.slice(lineStart(value, offset), offset));
+    return '<span class="ce-bracket" style="left:' + (m.padLeft + column * m.charWidth) + 'px;top:' + (m.padTop + lineOf(value, offset) * m.line) +
+      'px;width:' + m.charWidth + 'px;height:' + m.line + 'px"></span>';
+  }
+
+  // The 0-based line an offset is on.
+  function lineOf(value, offset) {
     let line = 0;
     for (let i = value.indexOf('\n'); i !== -1 && i < offset; i = value.indexOf('\n', i + 1)) line++;
-    const column = visualColumn(value.slice(start, offset));
-    return '<span class="ce-bracket" style="left:' + (m.padLeft + column * m.charWidth) + 'px;top:' + (m.padTop + line * m.line) +
-      'px;width:' + m.charWidth + 'px;height:' + m.line + 'px"></span>';
+    return line;
+  }
+
+  // ----- Parameter hints -----
+  // Inside a call's brackets, a strip above the line shows what goes in them, with the parameter being typed in bold.
+  // With several ways to call it, arrows step through them.
+
+  function isHintOpen(state) {
+    return !state.hint.hidden && !!state.hintHelp;
+  }
+
+  function scheduleHint(state) {
+    if (!state.hints || !state.dotnet) return;
+    clearTimeout(state.hintTimer);
+    state.hintTimer = setTimeout(function () { requestHint(state); }, HINT_DELAY);
+  }
+
+  function requestHint(state) {
+    const textarea = state.textarea;
+    const seq = ++state.hintSeq;
+    if (textarea.selectionStart !== textarea.selectionEnd) {
+      hideHint(state);
+      return;
+    }
+    state.dotnet.invokeMethodAsync('RequestHints', textarea.value, textarea.selectionStart)
+      .then(function (result) {
+        if (seq !== state.hintSeq || !state.dotnet) return;
+        if (!result || !result.signatures || result.signatures.length === 0) {
+          hideHint(state);
+          return;
+        }
+        // A way of calling it the learner picked with the arrows stays picked while they type the same call.
+        const previous = state.hintHelp;
+        const kept = previous && previous.picked && previous.signatures.length === result.signatures.length
+          && previous.signatures[0].prefix === result.signatures[0].prefix;
+        state.hintHelp = {
+          signatures: result.signatures,
+          parameter: result.activeParameter,
+          shown: kept ? previous.shown : result.activeSignature,
+          picked: kept
+        };
+        renderHint(state);
+      })
+      .catch(function () { });
+  }
+
+  function showOtherSignature(state, step) {
+    const help = state.hintHelp;
+    if (!help) return;
+    help.shown = (help.shown + step + help.signatures.length) % help.signatures.length;
+    help.picked = true;
+    renderHint(state);
+  }
+
+  function renderHint(state) {
+    const help = state.hintHelp;
+    const signature = help.signatures[help.shown];
+    const parameters = signature.parameters;
+    // Every argument past the last parameter goes into a params one.
+    const last = parameters.length - 1;
+    const active = help.parameter > last && last >= 0 && parameters[last].startsWith('params ') ? last : help.parameter;
+    let html = '';
+    if (help.signatures.length > 1) {
+      html += '<button type="button" class="ce-hint-step" data-step="-1" aria-label="Previous way to call it">‹</button>' +
+        '<span class="ce-hint-count">' + (help.shown + 1) + '/' + help.signatures.length + '</span>' +
+        '<button type="button" class="ce-hint-step" data-step="1" aria-label="Next way to call it">›</button>';
+    }
+    html += '<span class="ce-hint-text">' + escapeHtml(signature.prefix) +
+      parameters.map(function (p, i) { return i === active ? '<b>' + escapeHtml(p) + '</b>' : escapeHtml(p); }).join(', ') +
+      escapeHtml(signature.suffix) + '</span>';
+    state.hint.innerHTML = html;
+    state.hint.hidden = false;
+    positionHint(state);
+  }
+
+  // Above the caret's line, so it never covers the suggestions below it; below only when there's no room above.
+  function positionHint(state) {
+    if (!isHintOpen(state)) return;
+    const textarea = state.textarea;
+    const m = metrics(state);
+    const lineTop = m.padTop + lineOf(textarea.value, textarea.selectionStart) * m.line - textarea.scrollTop;
+    const hint = state.hint;
+    hint.style.maxWidth = (state.body.clientWidth - 8) + 'px';
+    const above = lineTop - hint.offsetHeight - 4;
+    hint.style.left = '4px';
+    hint.style.top = (above >= 0 ? above : lineTop + m.line + 4) + 'px';
+  }
+
+  function hideHint(state) {
+    clearTimeout(state.hintTimer);
+    state.hintSeq++;
+    state.hintHelp = null;
+    if (!state.hint.hidden) {
+      state.hint.hidden = true;
+      state.hint.innerHTML = '';
+    }
   }
 
   function render(state) {
@@ -963,6 +1085,7 @@
     setText: function (host, text) {
       const state = get(host);
       hidePopup(state);
+      hideHint(state);
       state.textarea.value = text || '';
       state.textarea.setSelectionRange(0, 0);
       state.textarea.scrollTop = 0;
@@ -1087,6 +1210,7 @@
       if (!state) return;
       notify(state);
       hidePopup(state);
+      hideHint(state);
       editors.delete(state);
       const textarea = state.textarea;
       textarea.removeEventListener('input', state.onInput);
@@ -1102,6 +1226,9 @@
       state.popup.removeEventListener('pointerdown', state.onPopupPointerDown);
       state.popup.removeEventListener('mousedown', state.onPopupPointerDown);
       state.popup.removeEventListener('click', state.onPopupClick);
+      state.hint.removeEventListener('pointerdown', state.onPopupPointerDown);
+      state.hint.removeEventListener('mousedown', state.onPopupPointerDown);
+      state.hint.removeEventListener('click', state.onHintClick);
       state.dotnet = null;
       state.caretLabel = null;
       delete host.__sharpenEditor;
@@ -1168,6 +1295,7 @@
         state.markersChanged = true;
         render(state);
         positionPopup(state);
+        positionHint(state);
         caretChanged(state);
         if (isFindOpen(state)) refreshFind(state);
       });

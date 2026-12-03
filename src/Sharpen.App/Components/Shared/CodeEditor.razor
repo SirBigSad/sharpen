@@ -9,7 +9,8 @@
     private ElementReference _host;
     private DotNetObjectReference<CodeEditor>? _self;
     private readonly TaskCompletionSource _created = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private CancellationTokenSource? _completionCancel;
+    private readonly LatestRequest _completionRequests = new();
+    private readonly LatestRequest _hintRequests = new();
     private bool _ready;
 
     /// <summary>The starting text. Later changes come from the user; use <see cref="SetTextAsync"/> to replace it.</summary>
@@ -34,6 +35,12 @@
     [Parameter] public Func<string, int, CancellationToken, Task<CompletionList>>? Completions { get; set; }
 
     /// <summary>
+    /// Supplies parameter hints for the text and caret when the caret is in a call's brackets. Leave unset to turn them
+    /// off. Called on the UI thread, like <see cref="Completions"/>.
+    /// </summary>
+    [Parameter] public Func<string, int, CancellationToken, Task<ParameterHelp?>>? ParameterHints { get; set; }
+
+    /// <summary>
     /// Completes once the editor is in the page. Until then, calls that change it are ignored, so a parent that
     /// sets the editor up straight after its own first render should wait for this.
     /// </summary>
@@ -44,7 +51,14 @@
         if (firstRender)
         {
             _self = DotNetObjectReference.Create(this);
-            await JS.InvokeVoidAsync("Sharpen.editor.create", _host, _self, Text, new { readOnly = ReadOnly, completions = Completions is not null, language = Language, definitions = OnDefinitionRequested.HasDelegate });
+            await JS.InvokeVoidAsync("Sharpen.editor.create", _host, _self, Text, new
+            {
+                readOnly = ReadOnly,
+                completions = Completions is not null,
+                hints = ParameterHints is not null,
+                language = Language,
+                definitions = OnDefinitionRequested.HasDelegate,
+            });
             _ready = true;
             _created.TrySetResult();
         }
@@ -57,25 +71,42 @@
     public Task RequestDefinition(int caret) => OnDefinitionRequested.InvokeAsync(caret);
 
     [JSInvokable]
-    public async Task<SuggestionList?> RequestCompletions(string text, int caret)
-    {
-        _completionCancel?.Cancel();
-        _completionCancel?.Dispose();
-        if (Completions is null)
-        {
-            return null;
-        }
+    public Task<SuggestionList?> RequestCompletions(string text, int caret) =>
+        Completions is { } completions
+            ? AssistAsync(_completionRequests, token => completions(text, caret, token), ToSuggestions)
+            : Task.FromResult<SuggestionList?>(null);
 
-        var cancel = _completionCancel = new CancellationTokenSource();
+    [JSInvokable]
+    public Task<HintList?> RequestHints(string text, int caret) =>
+        ParameterHints is { } hints
+            ? AssistAsync(_hintRequests, token => hints(text, caret, token), ToHints)
+            : Task.FromResult<HintList?>(null);
+
+    private static SuggestionList? ToSuggestions(CompletionList list) =>
+        list.Items.Count == 0
+            ? null
+            : new SuggestionList(
+                list.Start,
+                list.Length,
+                [.. list.Items.Select(i => new Suggestion(i.Label, i.Kind.ToString().ToLowerInvariant(), i.Detail, i.IsMethod))]);
+
+    private static HintList? ToHints(ParameterHelp? help) =>
+        help is null
+            ? null
+            : new HintList([.. help.Signatures.Select(s => new Hint(s.Prefix, s.Parameters, s.Suffix))], help.ActiveSignature, help.ActiveParameter);
+
+    // Suggestions and hints are a convenience: a newer request replaces an older one, and a failure must never interrupt typing.
+    private static async Task<TShape?> AssistAsync<TResult, TShape>(
+        LatestRequest requests,
+        Func<CancellationToken, Task<TResult>> work,
+        Func<TResult, TShape?> shape)
+        where TShape : class
+    {
+        var token = requests.Next();
         try
         {
-            var list = await Completions(text, caret, cancel.Token);
-            return cancel.IsCancellationRequested || list.Items.Count == 0
-                ? null
-                : new SuggestionList(
-                    list.Start,
-                    list.Length,
-                    [.. list.Items.Select(i => new Suggestion(i.Label, i.Kind.ToString().ToLowerInvariant(), i.Detail, i.IsMethod))]);
+            var result = await work(token);
+            return token.IsCancellationRequested ? null : shape(result);
         }
         catch (OperationCanceledException)
         {
@@ -83,8 +114,7 @@
         }
         catch (Exception exception)
         {
-            // Suggestions are a convenience: a failure must never interrupt typing.
-            System.Diagnostics.Debug.WriteLine($"Suggestions failed: {exception}");
+            System.Diagnostics.Debug.WriteLine($"Code assistance failed: {exception}");
             return null;
         }
     }
@@ -201,8 +231,8 @@
         {
         }
 
-        _completionCancel?.Cancel();
-        _completionCancel?.Dispose();
+        _completionRequests.Dispose();
+        _hintRequests.Dispose();
         _self?.Dispose();
     }
 
@@ -210,4 +240,27 @@
     public sealed record SuggestionList(int Start, int Length, IReadOnlyList<Suggestion> Items);
 
     public sealed record Suggestion(string Label, string Kind, string Detail, bool Method);
+
+    public sealed record HintList(IReadOnlyList<Hint> Signatures, int ActiveSignature, int ActiveParameter);
+
+    public sealed record Hint(string Prefix, IReadOnlyList<string> Parameters, string Suffix);
+
+    /// <summary>Hands out a token for each new request, cancelling the one before.</summary>
+    private sealed class LatestRequest : IDisposable
+    {
+        private CancellationTokenSource? _current;
+
+        public CancellationToken Next()
+        {
+            Dispose();
+            _current = new CancellationTokenSource();
+            return _current.Token;
+        }
+
+        public void Dispose()
+        {
+            _current?.Cancel();
+            _current?.Dispose();
+        }
+    }
 }
