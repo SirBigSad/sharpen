@@ -83,6 +83,9 @@ An exercise passes when the program compiles, runs within 10 seconds, prints exa
 
 - Top-level statements, C# latest, nullable enabled, .NET 10 base library. Classes can follow
   top-level statements in the same file, and an explicit `Main` works when there are none.
+- Methods written among top-level statements are local functions (lesson 1.2.4): they can be called above
+  their declaration, but they can't be overloaded (CS0128). Unit 1.9 writes methods at the bottom of the file
+  and puts overloads in a static class after the statements; do the same until classes arrive in unit 2.1.
 - Implicit usings: `System`, `System.Collections.Generic`, `System.IO`, `System.Linq`,
   `System.Net.Http`, `System.Threading` and `System.Threading.Tasks`. Anything else needs a
   `using`, which is worth teaching when it comes up.
