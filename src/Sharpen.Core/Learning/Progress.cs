@@ -18,12 +18,24 @@ public sealed class ProgressData
 
     /// <summary>
     /// How much practice each day had, by local date (yyyy-MM-dd): exercises passed for the first time, and review
-    /// cards rated. It's what the daily goal and the streak count.
+    /// cards rated. It's what the daily goal and the streak count. Never null: progress saved before it existed has
+    /// none in its file, and the JSON reader gives a missing dictionary as null.
     /// </summary>
-    public Dictionary<string, int> PracticeByDay { get; init; } = new(StringComparer.Ordinal);
+    public Dictionary<string, int> PracticeByDay
+    {
+        get;
+        init => field = value ?? new(StringComparer.Ordinal);
+    } = new(StringComparer.Ordinal);
 
-    /// <summary>The learner's own notes and bookmarks, by lesson id. One cleared stays, so clearing it syncs too.</summary>
-    public Dictionary<string, LessonNote> Notes { get; init; } = new(StringComparer.Ordinal);
+    /// <summary>
+    /// The learner's own notes and bookmarks, by lesson id. One cleared stays, so clearing it syncs too. Never null,
+    /// like <see cref="PracticeByDay"/>.
+    /// </summary>
+    public Dictionary<string, LessonNote> Notes
+    {
+        get;
+        init => field = value ?? new(StringComparer.Ordinal);
+    } = new(StringComparer.Ordinal);
 
     /// <summary>When the learner last started the course over. Progress from before it never comes back through sync.</summary>
     public DateTimeOffset? ResetAt { get; init; }

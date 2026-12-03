@@ -144,4 +144,28 @@ public sealed class ProjectTests : IDisposable
         Assert.Equal("1.1.2", (await second.NextLessonAsync())?.Lesson.Id);
         Assert.Empty(await second.DueCardsAsync());
     }
+
+    [Fact]
+    public async Task Progress_saved_before_practice_history_and_notes_still_loads()
+    {
+        var path = Path.Combine(_directory, "progress.json");
+        await File.WriteAllTextAsync(path, """
+            {
+              "completedLessons": ["1.1.1"],
+              "passedExercises": ["1.1.1.e1"],
+              "lessonSteps": {},
+              "reviewCards": {}
+            }
+            """);
+        var progress = new ProgressService(new JsonProgressStore(path), new CurriculumCatalog(), new LessonLibrary(), TimeProvider.System);
+
+        Assert.Equal(0, (await progress.DailyAsync()).Done);
+        Assert.Empty(await progress.SavedLessonsAsync());
+
+        await progress.MarkExercisePassedAsync("1.1.2.e1");
+        await progress.SaveNoteAsync("1.1.1", "Remember this.");
+
+        Assert.Equal(1, (await progress.DailyAsync()).Done);
+        Assert.Single(await progress.SavedLessonsAsync());
+    }
 }
