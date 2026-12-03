@@ -36,6 +36,22 @@ public sealed class CodeProject
         init => field = value ?? [];
     } = [];
 
+    /// <summary>
+    /// Saved input: answers typed into <c>Console.ReadLine()</c> each time the program runs, while
+    /// <see cref="UseSavedInput"/> is on, so testing it doesn't mean typing them again. Never null, like
+    /// <see cref="Packages"/>.
+    /// </summary>
+    public List<string> SavedInput
+    {
+        get;
+        set => field = value ?? [];
+    } = [];
+
+    public bool UseSavedInput { get; set; }
+
+    /// <summary>The lines a run types in for the program: the saved input while it's on, otherwise none.</summary>
+    public IReadOnlyList<string> InputForRun() => UseSavedInput ? SavedInput : [];
+
     public CodeFile? FindFile(string name) =>
         Files.FirstOrDefault(f => string.Equals(f.Name, name, StringComparison.Ordinal));
 

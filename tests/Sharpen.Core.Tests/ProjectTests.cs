@@ -17,7 +17,7 @@ public sealed class ProjectTests : IDisposable
     }
 
     [Fact]
-    public async Task Projects_saved_before_packages_existed_load_with_none()
+    public async Task Projects_saved_before_packages_and_saved_input_existed_load_with_none()
     {
         var store = new JsonProjectStore(_directory);
         var project = ProjectTemplates.Create(ProjectTemplates.TextAdventure, "Emberfall");
@@ -25,12 +25,31 @@ public sealed class ProjectTests : IDisposable
         var file = Directory.GetFiles(_directory, "*.json").Single(f => Path.GetFileNameWithoutExtension(f) == project.Id);
         var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file))!.AsObject();
         Assert.True(json.Remove("packages"));
+        Assert.True(json.Remove("savedInput"));
         File.WriteAllText(file, json.ToJsonString());
 
         var loaded = await store.LoadAsync(project.Id);
 
         Assert.NotNull(loaded);
         Assert.Empty(loaded.Packages);
+        Assert.Empty(loaded.SavedInput);
+    }
+
+    [Fact]
+    public async Task Saved_input_round_trips_and_is_typed_in_only_while_on()
+    {
+        var store = new JsonProjectStore(_directory);
+        var project = ProjectTemplates.Create(ProjectTemplates.TextAdventure, "Emberfall");
+        project.SavedInput = ["north", "", "take sword"];
+        await store.SaveAsync(project);
+
+        var loaded = await store.LoadAsync(project.Id);
+
+        Assert.NotNull(loaded);
+        Assert.Equal(["north", "", "take sword"], loaded.SavedInput);
+        Assert.Empty(loaded.InputForRun());
+        loaded.UseSavedInput = true;
+        Assert.Equal(3, loaded.InputForRun().Count);
     }
 
     [Fact]

@@ -1,0 +1,77 @@
+@* Saved input: answers typed into Console.ReadLine() each time a project's program runs, so testing it doesn't mean typing them again. *@
+@if (Visible)
+{
+    <div class="sheet-backdrop" @onclick="CancelAsync"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="saved-input-title">
+        <h2 id="saved-input-title" class="sheet-title">Saved input</h2>
+        <p class="muted">Each line answers one <code>Console.ReadLine()</code>, in order, every time you run. After the last one, the program waits for you as usual.</p>
+        <label class="field-label" for="saved-input-lines">One answer per line</label>
+        <textarea id="saved-input-lines" class="field field-lines" rows="6" @bind="_text" @bind:event="oninput"
+                  autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        @if (LastRun.Count > 0)
+        {
+            <button type="button" class="btn btn-secondary" @onclick="UseLastRun">
+                Use the @Display.Plural(LastRun.Count, "line") from your last run
+            </button>
+        }
+        <label class="check">
+            <input type="checkbox" @bind="_use" />
+            <span>Type these in when I run</span>
+        </label>
+        <div class="sheet-actions">
+            <button type="button" class="btn btn-secondary" @onclick="CancelAsync">Cancel</button>
+            <button type="button" class="btn btn-primary" @onclick="SaveAsync">Save</button>
+        </div>
+    </div>
+}
+
+@code {
+    private string _text = string.Empty;
+    private bool _use;
+    private bool _wasVisible;
+
+    [Parameter] public bool Visible { get; set; }
+
+    [Parameter] public IReadOnlyList<string> Lines { get; set; } = [];
+
+    [Parameter] public bool Use { get; set; }
+
+    /// <summary>The lines the program read in its last run, typed or saved, to keep for next time.</summary>
+    [Parameter] public IReadOnlyList<string> LastRun { get; set; } = [];
+
+    /// <summary>The lines to save, and whether to type them in.</summary>
+    [Parameter] public EventCallback<(IReadOnlyList<string> Lines, bool Use)> OnSave { get; set; }
+
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (Visible && !_wasVisible)
+        {
+            _text = string.Join('\n', Lines);
+            _use = Use;
+        }
+
+        _wasVisible = Visible;
+    }
+
+    private void UseLastRun()
+    {
+        _text = string.Join('\n', LastRun);
+        _use = true;
+    }
+
+    // A last line break is the end of the last answer, not an empty answer after it.
+    private Task SaveAsync()
+    {
+        var lines = _text.Replace("\r", string.Empty, StringComparison.Ordinal).Split('\n').ToList();
+        if (lines[^1].Length == 0)
+        {
+            lines.RemoveAt(lines.Count - 1);
+        }
+
+        return OnSave.InvokeAsync((lines, _use && lines.Count > 0));
+    }
+
+    private Task CancelAsync() => OnCancel.InvokeAsync();
+}

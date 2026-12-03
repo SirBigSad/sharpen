@@ -84,6 +84,8 @@ else if (FormFactor.IsDesktop)
                                     <button type="button" role="menuitem" class="menu-item" @onclick="() => ExportAsync(GameStyle.Console)">Export as a console game…</button>
                                     <div class="menu-divider" role="separator"></div>
                                 }
+                                <button type="button" role="menuitem" class="menu-item" @onclick="() => _sheet = Sheet.SavedInput">Saved input…</button>
+                                <div class="menu-divider" role="separator"></div>
                                 <button type="button" role="menuitem" class="menu-item" @onclick="OpenSavedFilesFolder">Open saved files folder</button>
                                 <button type="button" role="menuitem" class="menu-item" @onclick="() => _sheet = Sheet.ClearSavedFiles">Delete saved files…</button>
                                 <div class="menu-divider" role="separator"></div>
@@ -176,6 +178,10 @@ else if (FormFactor.IsDesktop)
                             <span class="dot dot-@LastRun.Tone" aria-hidden="true"></span>
                             @LastRun.Text
                         </span>
+                        <button type="button" class="btn btn-ghost btn-small @(_project.UseSavedInput ? "saved-input-on" : null)"
+                                title="Answers typed into Console.ReadLine() each time you run" @onclick="() => _sheet = Sheet.SavedInput">
+                            @(_project.UseSavedInput ? "Saved input: on" : "Saved input")
+                        </button>
                         @if (_panelOpen && _panel == Panel.Output && Runs.HasRunFor(_project.Id))
                         {
                             <CopyButton GetText="() => Runs.OutputText" Class="btn btn-ghost btn-small" />
@@ -262,6 +268,7 @@ else
             <h2 class="sheet-title">@_active?.Name</h2>
             <div class="sheet-list">
                 <button type="button" class="sheet-item" @onclick="TestAsync">Run tests</button>
+                <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.SavedInput">@(_project.UseSavedInput ? "Saved input: on" : "Saved input")</button>
                 <button type="button" class="sheet-item" @onclick="() => OpenFindAsync(withReplace: true)">Find and replace</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.Search">Search the project</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.Packages">Packages</button>
@@ -402,6 +409,8 @@ else
                Validate="ValidateFileName" OnConfirm="AddFileAsync" OnCancel="CloseSheet" />
     <NameSheet Visible="_sheet == Sheet.RenameFile" Title="Rename file" Label="File name" InitialValue="@(_active?.Name ?? string.Empty)"
                Validate="ValidateFileName" OnConfirm="RenameFileAsync" OnCancel="CloseSheet" />
+    <SavedInputSheet Visible="_sheet == Sheet.SavedInput" Lines="_project.SavedInput" Use="_project.UseSavedInput" LastRun="LinesFromLastRun"
+                     OnSave="SaveInputAsync" OnCancel="CloseSheet" />
     <NameSheet Visible="_sheet == Sheet.RenameSymbol" Title="@($"Rename {_rename?.Name}")" Label="New name" InitialValue="@(_rename?.Name ?? string.Empty)"
                Description="It changes everywhere it's used, in every file." ConfirmText="Rename"
                Validate="Renamer.ProblemWithName" Error="@_renameError" OnConfirm="RenameEverywhereAsync" OnCancel="CloseSheet" />
@@ -412,7 +421,7 @@ else
 }
 
 @code {
-    private enum Sheet { None, Actions, NewFile, RenameFile, DeleteFile, RenameProject, DeleteProject, ClearSavedFiles, Problems, Search, GoToLine, Export, Packages, RenameSymbol }
+    private enum Sheet { None, Actions, NewFile, RenameFile, DeleteFile, RenameProject, DeleteProject, ClearSavedFiles, Problems, Search, GoToLine, Export, Packages, RenameSymbol, SavedInput }
 
     private enum Panel { Output, Problems, Tests }
 
@@ -742,6 +751,24 @@ else
     {
         _sheet = Sheet.None;
         return ApplyEditsAsync(fix.Edits, keepCaret: false);
+    }
+
+    /// <summary>The lines the program read in this project's last run, to save as its input.</summary>
+    private IReadOnlyList<string> LinesFromLastRun =>
+        _project is not null && Runs.HasRunFor(_project.Id) && !Runs.IsTestRun && Runs.Session is { } session ? session.LinesRead : [];
+
+    private async Task SaveInputAsync((IReadOnlyList<string> Lines, bool Use) input)
+    {
+        _sheet = Sheet.None;
+        if (_project is null)
+        {
+            return;
+        }
+
+        _project.SavedInput = [.. input.Lines];
+        _project.UseSavedInput = input.Use;
+        await Projects.SaveAsync(_project);
+        Sync.SyncSoon();
     }
 
     private bool IsCodeFile => _active is not null && EditorLanguage.For(_active.Name) == EditorLanguage.CSharp;

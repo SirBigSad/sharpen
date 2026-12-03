@@ -43,6 +43,20 @@ public class RunnerTests
     }
 
     [Fact]
+    public async Task Saved_input_is_typed_in_first_then_the_program_waits_for_more()
+    {
+        var image = TestSupport.CompileOrFail("var a = Console.ReadLine();\nvar b = Console.ReadLine();\nConsole.WriteLine(a + b);");
+        var session = new ProgramRunner().Start(image, new RunOptions { Input = ["12"] });
+
+        await WaitUntilAsync(() => session.IsWaitingForInput && session.LinesRead.Count == 1);
+        session.SendInput("34");
+        await TestSupport.WaitAsync(session);
+
+        Assert.Equal("1234", session.StandardOutput.Trim());
+        Assert.Equal(["12", "34"], session.LinesRead);
+    }
+
+    [Fact]
     public async Task Reading_past_preset_input_returns_null_when_not_interactive()
     {
         var image = TestSupport.CompileOrFail("var line = Console.ReadLine();\nConsole.WriteLine(line is null ? \"end\" : line);");

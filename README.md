@@ -39,6 +39,7 @@ Sharpen then syncs when it opens, when you switch back to it or away from it, ev
 - Projects with several files and folders, saved automatically.
 - **Run** compiles with Roslyn, the real C# compiler, inside the app. No internet needed.
 - A console that shows output and accepts typed input, plus a Stop button that ends even infinite loops.
+- Saved input: answers typed into `Console.ReadLine()` for you each time you run, so testing a game doesn't mean typing the same answers again. Save what you typed last run in one tap.
 - Everything a console game needs, with the standard `System.Console` API: colours, `Clear()`, drawing anywhere with `SetCursorPosition`, single key presses with `ReadKey()` and `KeyAvailable` (on a phone, a key pad appears), `Title` and `Beep()`.
 - Games the Unity way: `using Sharpen.Engine;` gives text games Unity's game objects and components, MonoBehaviour scripts with Awake, Start and Update, coroutines, Invoke, prefabs, ScriptableObjects, scenes, Time, Input, Debug, Mathf, vectors and Random, all with Unity's names, so the habits carry straight over to Unity.
 - Pages: `using Sharpen.UI;` gives a program real pages, such as a character sheet, an inventory and a map, with titles, text, health bars, buttons, text boxes, tables, panels, logs and a status strip on every page. Words can have their own colours and tips, like a beast's name in yellow that explains what it is when you hover over it on a PC or tap it on a phone.

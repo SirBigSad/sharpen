@@ -95,6 +95,7 @@ public sealed class RunCoordinator(ICSharpCompiler compiler, IProgramRunner runn
 
         var options = new RunOptions
         {
+            Input = runTests ? [] : project.InputForRun(),
             WorkingDirectory = folders.For(project.Id),
             Files = project.DataFiles(),
             WindowSize = windowSize,

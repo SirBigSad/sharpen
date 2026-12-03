@@ -40,6 +40,7 @@ public sealed class RunSession
     private readonly object _gate = new();
     private readonly List<OutputChunk> _chunks = [];
     private readonly List<TestResult> _testResults = [];
+    private readonly List<string> _linesRead = [];
     private readonly StringBuilder _standardOutput = new();
     private readonly ConsoleScreen _screen = new();
     private readonly BlockingCollection<string> _input = new(new ConcurrentQueue<string>());
@@ -182,6 +183,12 @@ public sealed class RunSession
         get { lock (_gate) { return _screen.Background; } }
     }
 
+    /// <summary>Every line the program has read with <c>Console.ReadLine()</c>, in order, preset and typed alike.</summary>
+    public IReadOnlyList<string> LinesRead
+    {
+        get { lock (_gate) { return [.. _linesRead]; } }
+    }
+
     /// <summary>Queues a line for the program's next <c>Console.ReadLine()</c>.</summary>
     public void SendInput(string line)
     {
@@ -319,6 +326,11 @@ public sealed class RunSession
         {
             if (_input.TryTake(out var line, Timeout.Infinite, _stop.Token))
             {
+                lock (_gate)
+                {
+                    _linesRead.Add(line);
+                }
+
                 Append(line + Environment.NewLine, OutputKind.Input);
                 return line;
             }

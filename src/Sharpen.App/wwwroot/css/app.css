@@ -528,6 +528,10 @@ body.keyboard-open .lesson-body { padding-bottom: 80px; }
 .field { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--bar); color: var(--text); font-size: 1.5rem; outline: none; }
 .field:focus { border-color: var(--accent); }
 .field-error { color: var(--bad-soft); font-size: 1.3rem; }
+.field-lines { min-height: 0; padding: 10px 14px; resize: vertical; font-family: var(--mono); font-size: 1.4rem; line-height: 1.5; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 1.5rem; cursor: pointer; }
+.check input { width: 2rem; height: 2rem; accent-color: var(--accent); }
+.saved-input-on { color: var(--accent-soft); }
 
 /* Editor status strip: the problem count doubles as the button that lists them. */
 .status-problems { border: 0; background: none; padding: 0 2px; min-height: 28px; font: inherit; color: var(--muted); cursor: pointer; }
