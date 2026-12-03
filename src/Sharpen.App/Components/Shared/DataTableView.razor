@@ -1,0 +1,93 @@
+@* A data file as a table: each record a row and each field a column. Every change is written straight back to the file. *@
+<div class="data-table-view @Class">
+    <div class="data-table-scroll">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col" class="row-head"><span class="visually-hidden">Row</span></th>
+                    @foreach (var column in Table.Columns)
+                    {
+                        <th scope="col">@column</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @for (var r = 0; r < Table.RowCount; r++)
+                {
+                    var row = r;
+                    <tr>
+                        <th scope="row" class="row-head">
+                            <span>@(row + 1)</span>
+                            <button type="button" class="icon-btn tiny" aria-label="Delete row @(row + 1)" @onclick="() => RemoveRowAsync(row)">
+                                <Icon Name="trash" Size="14" />
+                            </button>
+                        </th>
+                        @for (var c = 0; c < Table.Columns.Count; c++)
+                        {
+                            var column = c;
+                            var cell = Table[row, column];
+                            <td>
+                                <input class="data-cell kind-@cell.Kind.ToString().ToLowerInvariant() @(_bad == (row, column) ? "bad" : null)"
+                                       value="@cell.Value" placeholder="@(cell.Kind == CellKind.Null ? "null" : null)"
+                                       aria-label="@($"{Table.Columns[column]}, row {row + 1}")" autocomplete="off" autocapitalize="off" spellcheck="false"
+                                       @onchange="e => SetAsync(row, column, e)" />
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (_problem is not null)
+    {
+        <p class="field-error" role="alert">@_problem</p>
+    }
+    <div class="data-table-actions">
+        <button type="button" class="btn btn-secondary btn-small" @onclick="AddRowAsync">
+            <Icon Name="plus" Size="15" StrokeWidth="2.2" />
+            Add a row
+        </button>
+        <span class="muted small">@Display.Plural(Table.RowCount, "row") · new fields go in the text view</span>
+    </div>
+</div>
+
+@code {
+    private string? _problem;
+    private (int Row, int Column)? _bad;
+
+    [Parameter, EditorRequired] public DataTable Table { get; set; } = null!;
+
+    /// <summary>The file's new text after each change.</summary>
+    [Parameter] public EventCallback<string> OnChanged { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+
+    private async Task SetAsync(int row, int column, ChangeEventArgs e)
+    {
+        _problem = Table.Set(row, column, e.Value as string ?? string.Empty);
+        _bad = _problem is null ? null : (row, column);
+        if (_problem is null)
+        {
+            await OnChanged.InvokeAsync(Table.Write());
+        }
+    }
+
+    private Task AddRowAsync()
+    {
+        Table.AddRow();
+        return ChangedAsync();
+    }
+
+    private Task RemoveRowAsync(int row)
+    {
+        Table.RemoveRow(row);
+        return ChangedAsync();
+    }
+
+    private Task ChangedAsync()
+    {
+        _problem = null;
+        _bad = null;
+        return OnChanged.InvokeAsync(Table.Write());
+    }
+}

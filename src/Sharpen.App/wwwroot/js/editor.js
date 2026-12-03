@@ -1513,7 +1513,7 @@
     // Asks for the code laid out tidily, and makes the change if nothing was typed while it was worked out.
     tidy: function (host) {
       const state = get(host);
-      if (!state.tidy || !state.dotnet || state.textarea.readOnly || state.language !== 'csharp') return;
+      if (!state.tidy || !state.dotnet || state.textarea.readOnly || state.language === 'text') return;
       const before = state.textarea.value;
       state.dotnet.invokeMethodAsync('RequestTidy', before)
         .then(function (tidied) {

@@ -150,8 +150,9 @@ else if (FormFactor.IsDesktop)
 
             <section class="ide-main">
                 @FileTabs
+                @DataView
                 <CodeEditor @ref="_editor" Text="@(_active?.Text ?? string.Empty)" Language="@EditorLanguage.For(_active?.Name ?? string.Empty)"
-                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" ParameterHints="HintAsync" DescribeName="DescribeAsync" Tidy="Assist.TidyAsync" OnDefinitionRequested="GoToDefinitionAsync" Class="main-editor" />
+                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" ParameterHints="HintAsync" DescribeName="DescribeAsync" Tidy="TidyFileAsync" OnDefinitionRequested="GoToDefinitionAsync" Class="@EditorClass" />
 
                 <section class="ide-panel @(_panelOpen ? null : "collapsed")" @ref="_panelElement" aria-label="Output and problems">
                     <div class="panel-resizer" @ref="_panelResizer" title="Drag to resize" aria-hidden="true"></div>
@@ -247,9 +248,10 @@ else
     </header>
 
     <text>@FileTabs</text>
+    <text>@DataView</text>
 
     <CodeEditor @ref="_editor" Text="@(_active?.Text ?? string.Empty)" Language="@EditorLanguage.For(_active?.Name ?? string.Empty)"
-                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" ParameterHints="HintAsync" DescribeName="DescribeAsync" Tidy="Assist.TidyAsync" OnDefinitionRequested="GoToDefinitionAsync" Class="main-editor" />
+                            TextChanged="OnTextChangedAsync" Completions="CompleteAsync" ParameterHints="HintAsync" DescribeName="DescribeAsync" Tidy="TidyFileAsync" OnDefinitionRequested="GoToDefinitionAsync" Class="@EditorClass" />
 
     <div class="status-strip">
         <span class="@(_notice is null ? null : "status-notice")">@(_notice ?? _saveStatus)</span>
@@ -259,7 +261,10 @@ else
         </button>
     </div>
 
-    <CodeKeyBar GetEditor="() => _editor" />
+    @if (_table is null)
+    {
+        <CodeKeyBar GetEditor="() => _editor" />
+    }
 
     if (_sheet == Sheet.Actions)
     {
@@ -274,7 +279,7 @@ else
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.Packages">Packages</button>
                 <button type="button" class="sheet-item" @onclick="GoToDefinitionAtCaretAsync">Go to definition</button>
                 <button type="button" class="sheet-item" @onclick="StartRenameAsync">Rename everywhere</button>
-                <button type="button" class="sheet-item" disabled="@(!IsCodeFile)" @onclick="TidyAsync">Tidy my code</button>
+                <button type="button" class="sheet-item" disabled="@(!CanTidy)" @onclick="TidyAsync">Tidy my code</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.GoToLine">Go to line</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.NewFile">New file</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.RenameFile">Rename file</button>
@@ -444,6 +449,8 @@ else
     private bool _editorReady;
     private bool _pendingGoToLine;
     private string _saveStatus = "Saved";
+    private DataTable? _table;
+    private string? _tableProblem;
     private string? _notice;
     private int _noticeVersion;
     private Sheet _sheet;
@@ -540,6 +547,54 @@ else
             <Icon Name="plus" Size="16" StrokeWidth="2.2" />
         </button>
     </div>;
+
+    // A JSON or CSV data file can be edited as a table instead of as text.
+    private RenderFragment DataView => @<text>
+        @if (_active is not null && DataTable.CanOpen(_active.Name))
+        {
+            <div class="data-view-bar" role="group" aria-label="Show this file as">
+                <button type="button" class="chip @(_table is null ? "selected" : null)" aria-pressed="@(_table is null ? "true" : "false")" @onclick="ShowTextAsync">Text</button>
+                <button type="button" class="chip @(_table is not null ? "selected" : null)" aria-pressed="@(_table is not null ? "true" : "false")" @onclick="ShowTableAsync">Table</button>
+                @if (_tableProblem is not null)
+                {
+                    <span class="muted small">@_tableProblem</span>
+                }
+            </div>
+        }
+        @if (_table is not null)
+        {
+            <DataTableView Table="_table" OnChanged="OnTextChangedAsync" Class="main-editor" />
+        }
+    </text>;
+
+    /// <summary>The editor stays in the page under the table view, so switching back is instant.</summary>
+    private string EditorClass => _table is null ? "main-editor" : "main-editor hidden";
+
+    private async Task ShowTableAsync()
+    {
+        if (_active is null || _table is not null)
+        {
+            return;
+        }
+
+        await FlushAsync();
+        _table = DataTable.Open(_active.Name, _active.Text, out _tableProblem);
+    }
+
+    private async Task ShowTextAsync()
+    {
+        _tableProblem = null;
+        if (_table is null)
+        {
+            return;
+        }
+
+        _table = null;
+        if (_editor is not null && _active is not null)
+        {
+            await _editor.SetTextAsync(_active.Text);
+        }
+    }
 
     private IEnumerable<CodeDiagnostic> ProblemsIn(string fileName) =>
         _live is null ? Runs.DiagnosticsFor(_project!.Id, fileName) : _live.Where(d => d.FileName == fileName);
@@ -703,10 +758,15 @@ else
         _analysisCancel?.Cancel();
         _analysisCancel?.Dispose();
         var cancel = _analysisCancel = new CancellationTokenSource();
-        _ = AnalyzeAsync(_project.ToSources(), [.. _project.Packages], delayMilliseconds, cancel.Token);
+        _ = AnalyzeAsync(_project.ToSources(), _project.DataFiles(), [.. _project.Packages], delayMilliseconds, cancel.Token);
     }
 
-    private async Task AnalyzeAsync(IReadOnlyList<SourceFile> sources, IReadOnlyList<PackageReference> packages, int delayMilliseconds, CancellationToken cancellationToken)
+    private async Task AnalyzeAsync(
+        IReadOnlyList<SourceFile> sources,
+        IReadOnlyDictionary<string, string> dataFiles,
+        IReadOnlyList<PackageReference> packages,
+        int delayMilliseconds,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -715,7 +775,8 @@ else
                 await Task.Delay(delayMilliseconds, cancellationToken);
             }
 
-            var diagnostics = await Assist.AnalyzeAsync(sources, packages, cancellationToken);
+            var code = await Assist.AnalyzeAsync(sources, packages, cancellationToken);
+            IReadOnlyList<CodeDiagnostic> diagnostics = [.. code, .. JsonFiles.Check(dataFiles)];
             await InvokeAsync(async () =>
             {
                 if (cancellationToken.IsCancellationRequested)
@@ -771,16 +832,23 @@ else
         Sync.SyncSoon();
     }
 
-    private bool IsCodeFile => _active is not null && EditorLanguage.For(_active.Name) == EditorLanguage.CSharp;
+    private bool CanTidy =>
+        _active is not null && _table is null && EditorLanguage.For(_active.Name) is EditorLanguage.CSharp or EditorLanguage.Json;
 
     private async Task TidyAsync()
     {
         _sheet = Sheet.None;
-        if (_editor is not null && IsCodeFile)
+        if (_editor is not null && CanTidy)
         {
             await _editor.TidyAsync();
         }
     }
+
+    // JSON is tidied straight away; C# with Roslyn, in the background.
+    private Task<string> TidyFileAsync(string text, CancellationToken cancellationToken) =>
+        _active is not null && JsonFiles.IsJson(_active.Name)
+            ? Task.FromResult(JsonFiles.Tidy(text) ?? text)
+            : Assist.TidyAsync(text, cancellationToken);
 
     /// <summary>Asks for a new name for the name at the caret, or says why it can't be renamed.</summary>
     private async Task StartRenameAsync()
@@ -882,15 +950,17 @@ else
             await SwitchToAsync(file);
         }
 
+        await ShowTextAsync();
         if (_editor is not null)
         {
             await _editor.GoToLineAsync(problem.Line);
         }
     }
 
+    // Saves what's in the editor now. In the table view the table saves each change itself, and the editor under it is out of date.
     private async Task FlushAsync()
     {
-        if (_editor is not null && _active is not null && _project is not null)
+        if (_editor is not null && _active is not null && _project is not null && _table is null)
         {
             _active.Text = await _editor.GetTextAsync();
             await Projects.SaveAsync(_project);
@@ -912,6 +982,8 @@ else
     private async Task OpenAsync(CodeFile file)
     {
         _active = file;
+        _table = null;
+        _tableProblem = null;
         if (_editor is null)
         {
             return;
