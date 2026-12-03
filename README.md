@@ -49,7 +49,7 @@ Sharpen then syncs when it opens, when you switch back to it or away from it, ev
 - Every compiler error and crash explained in plain English, with a fix and a link to the lesson that teaches it.
 - Copy a program's output, and see its exit code.
 - Sync with GitHub between your phone and PC.
-- Settings: editor text size, a one-file backup of every project and all progress (save it to Drive, restore it on a new phone), and a course reset.
+- Settings: text size for the whole app, the editor's code size, a one-file backup of every project and all progress (save it to Drive, restore it on a new phone), and a course reset.
 
 **Learn**
 - The full course map: 14 Parts, 140 units, 1,132 lessons, a 21-stage capstone that builds Emberfall (a big single-player text RPG) and 9 electives, about 4,370 hours. The systems follow the design bible summarised in [docs/EMBERFALL_DESIGN.md](docs/EMBERFALL_DESIGN.md). See [docs/curriculum.md](docs/curriculum.md).

@@ -2,7 +2,7 @@
    Everything here hangs off .desktop, which only the Windows build puts on the app shell (see FormFactor). */
 
 /* ---------- Shell ---------- */
-.app-shell.desktop { flex-direction: row; font-size: 14px; }
+.app-shell.desktop { flex-direction: row; font-size: 1.4rem; }
 .desktop .app-page {
   /* Pages keep their content in a centred column; reading pages (lessons, settings) use a narrower one. */
   --content-width: 1160px;
@@ -27,14 +27,14 @@
 }
 .desktop .side-brand {
   height: 44px; margin-bottom: 14px; padding: 0 8px; display: flex; align-items: center; gap: 10px;
-  color: var(--text); font-size: 16px; font-weight: 650; letter-spacing: -0.2px;
+  color: var(--text); font-size: 1.6rem; font-weight: 650; letter-spacing: -0.2px;
 }
-.desktop .side-brand .brand-mark { width: 28px; height: 28px; border-radius: 8px; font-size: 12.5px; }
+.desktop .side-brand .brand-mark { width: 28px; height: 28px; border-radius: 8px; font-size: 1.25rem; }
 .desktop .side-links { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .desktop .side-foot { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 1px solid var(--divider); }
 .desktop .side-link, .desktop .side-sync {
   position: relative; height: 36px; padding: 0 10px; display: flex; align-items: center; gap: 12px;
-  border-radius: 8px; color: var(--muted); font-size: 13.5px; font-weight: 500; white-space: nowrap;
+  border-radius: 8px; color: var(--muted); font-size: 1.35rem; font-weight: 500; white-space: nowrap;
 }
 .desktop .side-link:hover, .desktop .side-sync:hover { background: var(--surface-2); color: var(--text); }
 .desktop .side-link.active { background: var(--surface-2); color: var(--text); font-weight: 600; }
@@ -42,7 +42,7 @@
 .desktop .side-link.active::before {
   content: ""; position: absolute; left: -10px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent);
 }
-.desktop .side-sync { height: 32px; font-size: 12.5px; }
+.desktop .side-sync { height: 32px; font-size: 1.25rem; }
 .desktop .side-sync .dot { margin-inline: 5.5px; }
 
 /* A narrow window keeps just the icons. */
@@ -56,10 +56,10 @@
 }
 
 /* ---------- Controls: smaller, and they answer the mouse ---------- */
-.desktop .btn { min-height: 36px; padding: 0 14px; border-radius: 8px; font-size: 13.5px; transition: background-color 0.12s, border-color 0.12s, color 0.12s; }
+.desktop .btn { min-height: 36px; padding: 0 14px; border-radius: 8px; font-size: 1.35rem; transition: background-color 0.12s, border-color 0.12s, color 0.12s; }
 .desktop .btn-tall { min-height: 44px; }
-.desktop .btn-small { min-height: 28px; padding: 0 10px; border-radius: 6px; font-size: 12.5px; }
-.desktop .btn-compact { min-height: 30px; padding: 0 12px; border-radius: 7px; font-size: 13px; }
+.desktop .btn-small { min-height: 28px; padding: 0 10px; border-radius: 6px; font-size: 1.25rem; }
+.desktop .btn-compact { min-height: 30px; padding: 0 12px; border-radius: 7px; font-size: 1.3rem; }
 .desktop .btn-square { width: 36px; min-height: 36px; padding: 0; }
 .desktop .btn-primary:hover:not(:disabled) { background: var(--accent-soft); }
 .desktop .btn-secondary:hover:not(:disabled) { background: var(--surface-2); border-color: #363B49; }
@@ -70,18 +70,18 @@
 .desktop .icon-btn.small { width: 30px; height: 30px; }
 .desktop .icon-btn.tiny { width: 26px; height: 26px; border-radius: 6px; }
 .desktop .icon-btn:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
-.desktop .pill, .desktop .pill-link { min-height: 30px; padding: 0 12px; border-radius: 8px; font-size: 13px; }
+.desktop .pill, .desktop .pill-link { min-height: 30px; padding: 0 12px; border-radius: 8px; font-size: 1.3rem; }
 .desktop .pill-link:hover { background: #342B52; }
-.desktop .field { min-height: 38px; border-radius: 8px; font-size: 14px; }
+.desktop .field { min-height: 38px; border-radius: 8px; font-size: 1.4rem; }
 .desktop .chip { min-height: 32px; cursor: pointer; }
 .desktop .chip:hover:not(.selected) { color: var(--text); border-color: #363B49; }
-.desktop .segmented button { height: 30px; font-size: 12.5px; }
+.desktop .segmented button { height: 30px; font-size: 1.25rem; }
 .desktop .segmented button:hover:not(.active) { color: var(--text); }
 .desktop .search-box { max-width: 560px; min-height: 40px; border-radius: 10px; }
-.desktop .search-input { height: 38px; font-size: 14px; }
+.desktop .search-input { height: 38px; font-size: 1.4rem; }
 .desktop kbd {
   display: inline-block; min-width: 24px; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--border);
-  border-bottom-width: 2px; background: var(--surface-2); font-family: var(--mono); font-size: 12px; color: var(--text); text-align: center;
+  border-bottom-width: 2px; background: var(--surface-2); font-family: var(--mono); font-size: 1.2rem; color: var(--text); text-align: center;
 }
 
 /* Anything you can click lights up under the pointer. */
@@ -94,9 +94,9 @@
 /* ---------- Pages ---------- */
 .desktop .page-header { height: 76px; padding: 0 var(--inline); gap: 12px; }
 .desktop .page-header.compact { height: 64px; background: transparent; }
-.desktop .page-header.compact .header-title { font-size: 19px; font-weight: 650; }
+.desktop .page-header.compact .header-title { font-size: 1.9rem; font-weight: 650; }
 .desktop .page-header.compact > .icon-btn:first-child { margin-left: -8px; }
-.desktop .page-title { font-size: 24px; }
+.desktop .page-title { font-size: 2.4rem; }
 .desktop .header-actions { margin-left: auto; display: flex; gap: 8px; }
 .desktop .page-scroll { padding: 4px var(--inline) 40px; }
 .desktop .page-segmented { max-width: 420px; margin: 0 0 16px var(--inline); }
@@ -162,7 +162,7 @@
 }
 .desktop .menu-item {
   height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: none; text-align: left;
-  font-size: 13px; color: var(--text); cursor: pointer;
+  font-size: 1.3rem; color: var(--text); cursor: pointer;
 }
 .desktop .menu-item:hover { background: var(--surface-3); }
 .desktop .menu-item.danger { color: var(--bad-soft); }
@@ -174,10 +174,10 @@
   height: 46px; flex-shrink: 0; padding: 0 10px 0 16px; display: flex; align-items: center; gap: 12px;
   background: var(--bar); border-bottom: 1px solid var(--divider);
 }
-.desktop .crumbs { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.desktop .crumbs { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 1.3rem; color: var(--muted); white-space: nowrap; }
 .desktop .crumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
 .desktop a.crumb:hover { color: var(--text); }
-.desktop .crumb.current { color: var(--text); font-weight: 600; font-family: var(--mono); font-size: 12.5px; }
+.desktop .crumb.current { color: var(--text); font-weight: 600; font-family: var(--mono); font-size: 1.25rem; }
 .desktop .crumb-sep { flex-shrink: 0; color: var(--faint); }
 
 .desktop .ide-body { flex: 1; min-height: 0; display: flex; }
@@ -187,23 +187,23 @@
 .desktop .explorer-views .icon-btn.active { color: var(--accent-soft); background: var(--surface-2); }
 .desktop .explorer-search { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 12px; }
 .desktop .explorer-search .search-box { min-height: 34px; padding: 0 2px 0 10px; border-radius: 8px; }
-.desktop .explorer-search .search-input { height: 32px; font-size: 13px; }
+.desktop .explorer-search .search-input { height: 32px; font-size: 1.3rem; }
 .desktop .hit:hover { background: var(--surface-2); color: var(--text-soft); }
-.desktop .explorer-title { flex: 1; font-size: 11px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); }
+.desktop .explorer-title { flex: 1; font-size: 1.1rem; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); }
 .desktop .explorer-tree { flex: 1; min-height: 0; overflow-y: auto; padding: 0 6px 12px; }
-.desktop .tree-folder { height: 28px; padding: 0 8px; display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.desktop .tree-folder { height: 28px; padding: 0 8px; display: flex; align-items: center; gap: 6px; font-size: 1.25rem; color: var(--muted); }
 .desktop .tree-item { display: flex; align-items: center; padding-right: 2px; border-radius: 6px; }
 .desktop .tree-item:hover { background: var(--surface-2); }
 .desktop .tree-item.active { background: var(--accent-tint); }
 .desktop .tree-name {
   flex: 1; min-width: 0; height: 30px; padding: 0 8px; display: flex; align-items: center; gap: 8px;
-  border: 0; background: none; color: var(--text-soft); font-size: 13px; text-align: left; cursor: pointer;
+  border: 0; background: none; color: var(--text-soft); font-size: 1.3rem; text-align: left; cursor: pointer;
 }
 .desktop .tree-item.nested .tree-name { padding-left: 26px; }
 .desktop .tree-item.active .tree-name { color: var(--text); font-weight: 500; }
-.desktop .file-glyph { flex-shrink: 0; padding: 1px 3px; border-radius: 4px; background: var(--accent-bg); color: var(--accent-soft); font-family: var(--mono); font-size: 9.5px; font-weight: 700; }
+.desktop .file-glyph { flex-shrink: 0; padding: 1px 3px; border-radius: 4px; background: var(--accent-bg); color: var(--accent-soft); font-family: var(--mono); font-size: 0.95rem; font-weight: 700; }
 .desktop .tree-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.desktop .tree-count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
+.desktop .tree-count { min-width: 1.8rem; height: 1.8rem; padding: 0 5px; border-radius: 0.9rem; display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; font-weight: 600; }
 .desktop .tree-count.bad { background: var(--bad-bg); color: var(--bad-soft); }
 .desktop .tree-count.warn { background: var(--warn-bg); color: var(--warn-soft); }
 .desktop .tree-action { visibility: hidden; }
@@ -227,15 +227,15 @@ body.resizing { cursor: row-resize; user-select: none; }
 .desktop .panel-tabs { height: 100%; display: flex; gap: 2px; }
 .desktop .panel-tab {
   height: 100%; padding: 0 10px; display: flex; align-items: center; gap: 6px; border: 0; border-bottom: 2px solid transparent;
-  background: none; color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; cursor: pointer;
+  background: none; color: var(--muted); font-size: 1.15rem; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; cursor: pointer;
 }
 .desktop .panel-tab:hover { color: var(--text); }
 .desktop .panel-tab.active { color: var(--text); border-bottom-color: var(--accent); }
 .desktop .count.bad { background: var(--bad-bg); color: var(--bad-soft); }
-.desktop .panel-status { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 8px; overflow: hidden; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.desktop .panel-status { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 8px; overflow: hidden; font-size: 1.2rem; color: var(--muted); white-space: nowrap; }
 .desktop .panel-body { flex: 1; min-height: 0; }
 .desktop .panel-body.run-output { padding: 2px 12px 12px; gap: 8px; }
-.desktop .panel-body .console { min-height: 0; border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+.desktop .panel-body .console { min-height: 0; border-radius: 8px; padding: 10px 12px; font-size: 1.3rem; }
 .desktop .panel-body .ui-page { min-height: 0; border-radius: 8px; }
 .desktop .console-empty { display: flex; align-items: center; justify-content: center; text-align: center; font-family: var(--sans); }
 .desktop .panel-body .crash { flex-shrink: 0; }
@@ -250,7 +250,7 @@ body.resizing { cursor: row-resize; user-select: none; }
 
 .desktop .status-bar {
   height: 26px; flex-shrink: 0; padding: 0 12px; display: flex; align-items: center; gap: 18px;
-  background: var(--bar); border-top: 1px solid var(--divider); font-size: 12px; color: var(--muted); white-space: nowrap;
+  background: var(--bar); border-top: 1px solid var(--divider); font-size: 1.2rem; color: var(--muted); white-space: nowrap;
 }
 .desktop .status-spacer { flex: 1; }
 .desktop .status-bar .status-problems { min-height: 20px; padding: 0 6px; margin-left: -6px; border-radius: 4px; }

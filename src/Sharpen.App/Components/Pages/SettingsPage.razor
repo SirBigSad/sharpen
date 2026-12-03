@@ -25,14 +25,27 @@
         </div>
     }
 
+    <section class="card" aria-labelledby="display-heading">
+        <h2 id="display-heading" class="card-title">Display</h2>
+        <div class="row-between">
+            <span>Text size</span>
+            <div class="stepper" role="group" aria-label="Text size">
+                <button type="button" class="key" aria-label="Smaller" disabled="@(_textSize <= AppSettings.MinTextSize)" @onclick="() => ChangeTextSizeAsync(-AppSettings.TextSizeStep)">A−</button>
+                <span class="stepper-value" aria-live="polite">@_textSize%</span>
+                <button type="button" class="key" aria-label="Bigger" disabled="@(_textSize >= AppSettings.MaxTextSize)" @onclick="() => ChangeTextSizeAsync(AppSettings.TextSizeStep)">A+</button>
+            </div>
+        </div>
+        <p class="muted small">Makes all the text in Sharpen bigger or smaller, code included.</p>
+    </section>
+
     <section class="card" aria-labelledby="editor-heading">
         <h2 id="editor-heading" class="card-title">Editor</h2>
         <div class="row-between">
-            <span>Text size</span>
-            <div class="stepper" role="group" aria-label="Editor text size">
-                <button type="button" class="key" aria-label="Smaller" disabled="@(_fontSize <= AppSettings.MinEditorFontSize)" @onclick="() => ChangeFontSizeAsync(-1)">A−</button>
-                <span class="stepper-value" aria-live="polite">@_fontSize</span>
-                <button type="button" class="key" aria-label="Bigger" disabled="@(_fontSize >= AppSettings.MaxEditorFontSize)" @onclick="() => ChangeFontSizeAsync(1)">A+</button>
+            <span>Code size</span>
+            <div class="stepper" role="group" aria-label="Code size">
+                <button type="button" class="key" aria-label="Smaller" disabled="@(_codeSize <= AppSettings.MinEditorFontSize)" @onclick="() => ChangeCodeSizeAsync(-1)">A−</button>
+                <span class="stepper-value" aria-live="polite">@_codeSize</span>
+                <button type="button" class="key" aria-label="Bigger" disabled="@(_codeSize >= AppSettings.MaxEditorFontSize)" @onclick="() => ChangeCodeSizeAsync(1)">A+</button>
             </div>
         </div>
         <pre class="editor-preview" aria-label="Preview" @ref="_previewHost"><code data-lang="csharp">Console.WriteLine("Hello, Sharpen!");</code></pre>
@@ -195,7 +208,8 @@ else if (_confirm == Confirm.Restore)
     private string? _syncError;
     private bool _connecting;
 
-    private int _fontSize;
+    private int _textSize;
+    private int _codeSize;
     private int _completedCount;
     private bool _busy;
     private string? _message;
@@ -214,7 +228,8 @@ else if (_confirm == Confirm.Restore)
     protected override async Task OnInitializedAsync()
     {
         Sync.Changed += OnSyncChanged;
-        _fontSize = Settings.EditorFontSize;
+        _textSize = Settings.TextSize;
+        _codeSize = Settings.EditorFontSize;
         _completedCount = await Progress.CompletedLessonCountAsync();
     }
 
@@ -228,10 +243,17 @@ else if (_confirm == Confirm.Restore)
         }
     }
 
-    private async Task ChangeFontSizeAsync(int delta)
+    private async Task ChangeTextSizeAsync(int delta)
     {
-        Settings.EditorFontSize = _fontSize + delta;
-        _fontSize = Settings.EditorFontSize;
+        Settings.TextSize = _textSize + delta;
+        _textSize = Settings.TextSize;
+        await Settings.ApplyAsync(JS);
+    }
+
+    private async Task ChangeCodeSizeAsync(int delta)
+    {
+        Settings.EditorFontSize = _codeSize + delta;
+        _codeSize = Settings.EditorFontSize;
         await Settings.ApplyAsync(JS);
     }
 

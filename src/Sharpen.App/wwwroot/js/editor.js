@@ -965,6 +965,23 @@
     }
   };
 
+  // The text size lives in the app's settings; a copy is kept here so the very first frame, drawn before the app
+  // has started, is already the right size.
+  const TEXT_PERCENT_KEY = 'sharpen.textPercent';
+
+  function applyTextScale(textPercent) {
+    const scale = Math.max(0.5, Math.min(2, (Number(textPercent) || 100) / 100));
+    document.documentElement.style.setProperty('--text-scale', String(scale));
+    return scale;
+  }
+
+  try {
+    const saved = localStorage.getItem(TEXT_PERCENT_KEY);
+    if (saved) applyTextScale(saved);
+  } catch (e) {
+    // No storage: the app applies the setting itself as soon as it starts.
+  }
+
   const ui = {
     highlightIn: function (element) {
       if (!element) return;
@@ -990,11 +1007,19 @@
       if (element) element.scrollTop = 0;
     },
 
-    setEditorFontSize: function (size) {
-      const px = Math.max(10, Math.min(24, Number(size) || 13));
+    // textPercent scales all the app's text (see the rem note at the top of app.css); the editor's own size is
+    // scaled by it too, then rounded to whole pixels so every line of code sits on the same pixel grid.
+    setTextSizes: function (textPercent, editorSize) {
+      const scale = applyTextScale(textPercent);
+      const px = Math.round((Number(editorSize) || 13) * scale);
       const root = document.documentElement.style;
       root.setProperty('--editor-font', px + 'px');
       root.setProperty('--editor-line', Math.round(px * 1.54) + 'px');
+      try {
+        localStorage.setItem(TEXT_PERCENT_KEY, String(textPercent));
+      } catch (e) {
+        // Without storage the first frame after a restart is drawn at the normal size, then corrected.
+      }
       editors.forEach(function (state) {
         state.fontKey = null;
         state.markersChanged = true;
@@ -1014,14 +1039,16 @@
     const probe = document.createElement('span');
     probe.textContent = '0000000000';
     probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;';
-    if (!output) probe.style.font = '12.5px ' + getComputedStyle(document.documentElement).getPropertyValue('--mono');
+    // Without a console on screen, measure with the console's own font: 1.25rem on 2rem lines (see .console in app.css).
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 10;
+    if (!output) probe.style.font = '1.25rem ' + getComputedStyle(document.documentElement).getPropertyValue('--mono');
     (output || document.body).appendChild(probe);
-    const charWidth = probe.getBoundingClientRect().width / 10 || 7.5;
+    const charWidth = probe.getBoundingClientRect().width / 10 || 0.75 * rem;
     probe.remove();
 
     let width = window.innerWidth - 64;
     let height = window.innerHeight - 290;
-    let lineHeight = 20;
+    let lineHeight = 2 * rem;
     if (output) {
       const style = getComputedStyle(output);
       width = output.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);

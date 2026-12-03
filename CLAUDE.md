@@ -30,6 +30,7 @@ or multiplayer game development. Owner: SirBigSad.
     those checks passing.
 - `src/Sharpen.App`: .NET MAUI Blazor Hybrid app for Android and Windows. Razor components in `Components/`,
   the code editor in `wwwroot/js/editor.js` (plain JS, no frameworks), styles in `wwwroot/css/app.css`.
+  Text sizes are in rem (1rem is 10px at the normal size), never px, so the Text size setting scales them.
   The Windows build has its own layout (`FormFactor.IsDesktop`): a side bar, an IDE-style editor with the
   output beside the code, dialogs and keyboard shortcuts. Its styles are in `wwwroot/css/desktop.css`, all
   under `.desktop`; Windows-only native code is in `Platforms/Windows/`.
