@@ -1,6 +1,6 @@
 namespace Sharpen.Core.Learning.Content;
 
-/// <summary>Unit 1.10, Recursion: methods that call themselves, base cases, the call stack and keeping it from overflowing.</summary>
+/// <summary>Unit 1.10, Recursion: methods that call themselves, base cases, the call stack, keeping it from overflowing, and when to use a loop instead.</summary>
 internal static class Unit_1_10
 {
     public static IReadOnlyList<LessonContent> Lessons { get; } =
@@ -9,6 +9,8 @@ internal static class Unit_1_10
         BaseCaseAndRecursiveCase(),
         TheCallStack(),
         StackOverflow(),
+        RecursionVsLoops(),
+        ClassicProblems(),
     ];
 
     private static LessonContent ThinkingRecursively() => new()
@@ -2483,6 +2485,1480 @@ internal static class Unit_1_10
             new RecapCard("1.10.4.c2", "How does a base case get missed?", "There isn't one, a step jumps over it, a step goes the wrong way, a step changes nothing (n--), or a method calls itself by mistake."),
             new RecapCard("1.10.4.c3", "How do you guard recursion?", "Base cases with <= or >=, a real step towards them on every call, and a depth limit when you can't be sure."),
             new RecapCard("1.10.4.c4", "When should you avoid recursion?", "When its depth grows with an input that can be large. Use a loop instead (lesson 1.10.5)."),
+        ],
+    };
+
+    private static LessonContent RecursionVsLoops() => new()
+    {
+        LessonId = "1.10.5",
+        Concept = """
+            Lesson 1.10.1 promised that anything a loop can do, recursion can do, and the other way round. So which should you use? This lesson puts them side by side, shows you how to turn one into the other, and gives you a rule for choosing.
+
+            Here's the total of 1 to `n`, both ways:
+
+            ```
+            int SumTo(int n) => n <= 0 ? 0 : n + SumTo(n - 1);
+
+            int SumToLoop(int n)
+            {
+                int total = 0;
+                while (n > 0)
+                {
+                    total += n;
+                    n--;
+                }
+                return total;
+            }
+            ```
+
+            Both give 10 for 4. The recursive one reads like the definition. The loop keeps a running total in one variable and needs no extra frames at all.
+
+            Think of counting the gold in a long row of chests. You can walk along the row keeping one tally in your head: that's a loop. Or you can count the first chest and ask a helper to count the rest, who does the same, and so on: that's recursion, and it needs one helper waiting for every chest. For a row, the tally is simpler. But if chests can hold smaller chests, which hold smaller chests still, a single tally gets awkward: you'd have to remember which chests you've opened and where you were in each one. Helpers handle that naturally. Each deals with one chest and hands its inner chests to new helpers.
+
+            **Turning recursion into a loop.** When a method calls itself once, it converts in three steps. Compare the two versions of `SumTo` above:
+
+            1. **An accumulator starts with the base case's answer.** An **accumulator** is a variable that builds up the answer. The total of no numbers is 0, so `total` starts at 0.
+            2. **The loop runs until the base case.** The recursion stopped at `n <= 0`, so the loop runs while `n > 0`.
+            3. **Each pass does the combine step and makes the input smaller.** `total += n` is the recursion's `n + ...`, and `n--` is its `n - 1`.
+
+            A parameter is the method's own copy (lesson 1.9.3), so counting `n` down inside the loop doesn't affect the caller.
+
+            **Carrying the answer down.** Recursion can use an accumulator too, by passing the answer so far as a parameter:
+
+            ```
+            int SumTo(int n, int total) => n <= 0 ? total : SumTo(n - 1, total + n);
+            ```
+
+            Call it as `SumTo(4, 0)`. Each call adds its own `n` before calling, so the base case already holds the finished answer, and nothing happens on the way back up. When the recursive call is the very last thing a method does, it's a **tail call**, and the method is a loop in disguise: its parameters are the loop's variables. C# doesn't promise to turn it into a loop for you (lesson 1.10.4), so when you see this shape in C#, a loop is usually the better choice.
+
+            **Which to choose?**
+
+            - **Use a loop for work in a straight line:** counting, summing, walking along a string, repeating until something happens. Recursion would go one level deeper for every step, and a big input could overflow the stack. A loop doesn't get deeper.
+            - **Use recursion when the problem branches or nests:** routes that split east and south, folders inside folders, quests with sub-quests that have sub-quests. The depth is only as deep as the nesting, which is usually small, and a loop would need you to keep your own list of where you've been.
+
+            A rule of thumb: one smaller problem at each step, use a loop. Several smaller problems, or data nested inside itself, use recursion.
+
+            **What about speed?** A loop just updates its variables. A recursive call also sets up a frame and returns from it. For small inputs, the difference is far too small to notice, so choose whichever is clearer. For big inputs, the loop wins, and it can't overflow the stack.
+
+            **Common errors:**
+
+            - **CS0165**: use of unassigned local variable. You declared the accumulator, `int total;`, without giving it a starting value.
+            - An accumulator that starts at the wrong value, so every answer is wrong by the same amount. It's the loop version of a base case with the wrong answer (lesson 1.10.2).
+            - A loop that stops one step too early or too late. The recursion's base case tells you exactly where to stop.
+            """,
+        UnderTheHood = """
+            **What each compiles to.** A loop compiles to a test and a jump backwards in the IL: the same method keeps running, in the same frame, and its variables often live in the processor's registers the whole time. A recursive call compiles to a `call` instruction, which saves a return address, sets up a new frame, and later returns and removes it. That's a small amount of work, but it happens on every step.
+
+            **Inlining.** The JIT compiler often copies a small method's body straight into its caller, which is called **inlining**. It removes the cost of the call entirely, and it's one reason small methods are cheap. A method can't be copied into itself over and over, though, so recursive calls generally stay real calls.
+
+            **Tail calls in .NET.** The IL has a `tail.` prefix that tells the runtime a call can reuse the current frame. F# uses it; the C# compiler doesn't emit it. The JIT can still turn some tail calls into jumps in optimised code, but nothing guarantees it, so in C# a tail-recursive method a million calls deep can still overflow.
+
+            **Turning branching recursion into a loop.** A method that calls itself twice, like `Routes`, can't be converted with a single accumulator, because there's more than one piece of unfinished work at a time. The loop has to keep its own list of work still to do, called a **stack** of its own, and that's exactly what the call stack was doing for you. .NET's `Stack<T>` (lesson 3.3.2) lives on the heap, which can grow far bigger than a thread's call stack, so professional code that walks trees of unknown depth, such as a huge folder tree or a deeply nested save file, often does it that way. Lesson 14.3.8 writes depth-first search both ways.
+
+            **Measure before you worry.** For everyday sizes, clarity matters far more than the cost of a call. When speed really matters, measure it (unit 13.4) rather than guessing.
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "The same total, two ways",
+                """
+                Console.WriteLine(SumTo(4));
+                Console.WriteLine(SumToLoop(4));
+
+                int SumTo(int n) => n <= 0 ? 0 : n + SumTo(n - 1);
+
+                int SumToLoop(int n)
+                {
+                    int total = 0;
+                    while (n > 0)
+                    {
+                        total += n;
+                        n--;
+                    }
+                    return total;
+                }
+                """,
+                """
+                Both lines print 10. Match up the parts:
+
+                - **Base case's answer:** the recursion returns 0 for `n <= 0`, and the loop's `total` starts at 0.
+                - **When to stop:** the recursion stops at `n <= 0`, and the loop runs while `n > 0`, which is the opposite.
+                - **Combine:** the recursion adds `n` to the smaller answer, and the loop adds `n` to `total`.
+                - **Make it smaller:** the recursion passes `n - 1`, and the loop does `n--`.
+
+                The recursion adds the numbers on the way back up, as 0 + 1 + 2 + 3 + 4. The loop adds them on the way down, as 4 + 3 + 2 + 1. For addition the order doesn't matter. Try `SumToLoop(100)`: 5050.
+                """),
+            new WorkedExample(
+                "Carrying the answer down",
+                """
+                Console.WriteLine(Loot(4, 0));
+                Console.WriteLine(LootLoop(4));
+
+                int Loot(int chests, int gold)
+                {
+                    if (chests <= 0)
+                    {
+                        return gold;
+                    }
+                    return Loot(chests - 1, gold + chests * 10);
+                }
+
+                int LootLoop(int chests)
+                {
+                    int gold = 0;
+                    while (chests > 0)
+                    {
+                        gold += chests * 10;
+                        chests--;
+                    }
+                    return gold;
+                }
+                """,
+                """
+                Chest number 4 holds 40 gold, chest 3 holds 30, and so on. `Loot` carries the gold found so far in its second parameter:
+
+                1. `Loot(4, 0)` opens chest 4 and calls `Loot(3, 40)`.
+                2. `Loot(3, 40)` calls `Loot(2, 70)`, which calls `Loot(1, 90)`, which calls `Loot(0, 100)`.
+                3. `Loot(0, 100)` is the base case. It returns 100, and every call above it hands that straight back.
+
+                The recursive call is the last thing `Loot` does, so it's a tail call, and the loop beside it is the same method in a different shape: `chests` and `gold` are the loop's variables. Both lines print 100.
+                """),
+            new WorkedExample(
+                "A loop for the long road, recursion for the branching one",
+                """
+                Console.WriteLine($"Sum to a million: {SumTo(1_000_000):N0}");
+                Console.WriteLine($"Routes through a 3 by 3 dungeon: {Routes(3, 3)}");
+
+                long SumTo(int n)
+                {
+                    long total = 0;
+                    for (int i = 1; i <= n; i++)
+                    {
+                        total += i;
+                    }
+                    return total;
+                }
+
+                int Routes(int east, int south)
+                {
+                    if (east == 0 || south == 0)
+                    {
+                        return 1;
+                    }
+                    return Routes(east - 1, south) + Routes(east, south - 1);
+                }
+                """,
+                """
+                Each problem gets the tool that fits it.
+
+                - **Summing to a million** is a straight line. Recursion would need a million and one frames on the stack at once, and could overflow. The loop needs one frame, and its `long` total holds the answer, `500,000,500,000`.
+                - **Counting routes** branches: every room's routes are the routes from two smaller problems. The recursion is four lines and is only 6 frames deep. A loop version would need a table of answers or its own list of unfinished work.
+
+                It prints `Sum to a million: 500,000,500,000` and `Routes through a 3 by 3 dungeon: 20`.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                int damage = 40;
+                int total = 0;
+                while (damage > 0)
+                {
+                    total += damage;
+                    damage /= 2;
+                }
+                Console.WriteLine(total);
+                """,
+                "This loop does the same job as EchoDamage from lesson 1.10.1. What does it print?",
+                ["78", "40", "77", "80"],
+                0,
+                "40 + 20 + 10 + 5 + 2 + 1. Then damage is 0, the base case, so the loop stops."),
+            new PredictQuestion(
+                """
+                Console.WriteLine(Sum(3, 10));
+
+                int Sum(int n, int total) => n <= 0 ? total : Sum(n - 1, total + n);
+                """,
+                "What does this print?",
+                ["16", "6", "10", "13"],
+                0,
+                "The accumulator starts at 10, and the calls add 3, 2 and 1 to it: Sum(2, 13), Sum(1, 15), Sum(0, 16)."),
+            new PredictQuestion(
+                """
+                int total = 1;
+                for (int n = 4; n > 0; n--)
+                {
+                    total += n;
+                }
+                Console.WriteLine(total);
+                """,
+                "This is meant to work out SumTo(4). What does it print?",
+                ["11", "10", "24", "1"],
+                0,
+                "The accumulator started at 1, not at the base case's answer, 0. So the total is one too big."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "1.10.5.e1",
+                Tier = ExerciseTier.Core,
+                Title = "Count down with a loop",
+                Prompt = "Here's `Countdown` written with recursion. Rewrite its body with a `while` loop and no recursive call, so `Countdown(5)` still prints 5, 4, 3, 2 and 1 on separate lines, then `The gate opens!`",
+                StarterCode = """
+                    Countdown(5);
+
+                    void Countdown(int n)
+                    {
+                        if (n <= 0)
+                        {
+                            Console.WriteLine("The gate opens!");
+                            return;
+                        }
+                        Console.WriteLine(n);
+                        Countdown(n - 1);
+                    }
+                    """,
+                ExpectedOutput = "5\n4\n3\n2\n1\nThe gate opens!",
+                MustContain = ["while ("],
+                MustNotContain = ["Countdown(n - 1)"],
+                Hint = "The base case, n <= 0, is where the loop stops, so loop while n > 0. Inside, print n and make it smaller. The message comes after the loop.",
+                Solution = """
+                    Countdown(5);
+
+                    void Countdown(int n)
+                    {
+                        while (n > 0)
+                        {
+                            Console.WriteLine(n);
+                            n--;
+                        }
+                        Console.WriteLine("The gate opens!");
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.10.5.e2",
+                Tier = ExerciseTier.Core,
+                Title = "Sum with a for loop",
+                Prompt = "Rewrite `SumTo` with a `for` loop instead of recursion. Start an accumulator at the base case's answer, 0, and add each number from 1 to `n`. The program should print `10` and `5050`.",
+                StarterCode = """
+                    Console.WriteLine(SumTo(4));
+                    Console.WriteLine(SumTo(100));
+
+                    int SumTo(int n) => n <= 0 ? 0 : n + SumTo(n - 1);
+                    """,
+                ExpectedOutput = "10\n5050",
+                MustContain = ["for ("],
+                MustNotContain = ["SumTo(n - 1)", "5050"],
+                Hint = "The method needs a body with braces now: int total = 0;, then a for loop from 1 up to and including n, then return total;",
+                Solution = """
+                    Console.WriteLine(SumTo(4));
+                    Console.WriteLine(SumTo(100));
+
+                    int SumTo(int n)
+                    {
+                        int total = 0;
+                        for (int i = 1; i <= n; i++)
+                        {
+                            total += i;
+                        }
+                        return total;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.10.5.e3",
+                Tier = ExerciseTier.Core,
+                Title = "A rune's power, looped",
+                Prompt = "`Power` adds up a rune's digits with recursion, as in lesson 1.10.1. Rewrite it with a `while` loop: while `rune` is above 0, add its last digit, `rune % 10`, to a total, then drop that digit with `rune /= 10`. The program should print the same three lines.",
+                StarterCode = """
+                    Console.WriteLine($"Rune 7 has power {Power(7)}");
+                    Console.WriteLine($"Rune 1234 has power {Power(1234)}");
+                    Console.WriteLine($"Rune 9081 has power {Power(9081)}");
+
+                    int Power(int rune) => rune < 10 ? rune : rune % 10 + Power(rune / 10);
+                    """,
+                ExpectedOutput = "Rune 7 has power 7\nRune 1234 has power 10\nRune 9081 has power 18",
+                MustContain = ["while (", "rune /= 10"],
+                MustNotContain = ["Power(rune / 10)"],
+                Hint = "Start a total at 0. Each pass adds one digit and removes it, so rune shrinks to 0 and the loop ends.",
+                Solution = """
+                    Console.WriteLine($"Rune 7 has power {Power(7)}");
+                    Console.WriteLine($"Rune 1234 has power {Power(1234)}");
+                    Console.WriteLine($"Rune 9081 has power {Power(9081)}");
+
+                    int Power(int rune)
+                    {
+                        int total = 0;
+                        while (rune > 0)
+                        {
+                            total += rune % 10;
+                            rune /= 10;
+                        }
+                        return total;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.10.5.e4",
+                Tier = ExerciseTier.Core,
+                Title = "Carry the XP down",
+                Prompt = "Each floor of a tower has a guard worth `floor * 15` XP. Write `int Xp(int floor, int earned)` recursively, with `earned` as the accumulator. When `floor` is 0 or less, return `earned`. Otherwise, return the XP for one floor fewer, with this floor's XP added to `earned`. No loops. The program should print `Clearing 4 floors: 150 XP` and `Clearing 3 floors: 90 XP`.",
+                StarterCode = """
+                    Console.WriteLine($"Clearing 4 floors: {Xp(4, 0)} XP");
+                    Console.WriteLine($"Clearing 3 floors: {Xp(3, 0)} XP");
+
+                    // Write Xp here.
+                    """,
+                ExpectedOutput = "Clearing 4 floors: 150 XP\nClearing 3 floors: 90 XP",
+                MustContain = ["Xp(floor - 1, earned + floor * 15)"],
+                MustNotContain = ["for (", "while ("],
+                Hint = "The base case returns the accumulator, which already holds the finished answer. The recursive call is the last thing the method does.",
+                Solution = """
+                    Console.WriteLine($"Clearing 4 floors: {Xp(4, 0)} XP");
+                    Console.WriteLine($"Clearing 3 floors: {Xp(3, 0)} XP");
+
+                    int Xp(int floor, int earned) => floor <= 0 ? earned : Xp(floor - 1, earned + floor * 15);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.10.5.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "Backwards with a loop",
+                Prompt = "`Reverse` turns a word back to front with recursion. Rewrite it as `string Reverse(string word)` with a `for` loop that counts down from the last index to 0, adding each letter to a result that starts as `\"\"`. Change `Show` to call `Reverse(word)`. The output stays the same.",
+                StarterCode = """
+                    Show("Ember");
+                    Show("Hollowmere");
+                    Show("a");
+
+                    void Show(string word) => Console.WriteLine($"{word} backwards is {Reverse(word, word.Length - 1)}");
+
+                    string Reverse(string word, int index) => index < 0 ? "" : word[index] + Reverse(word, index - 1);
+                    """,
+                ExpectedOutput = "Ember backwards is rebmE\nHollowmere backwards is eremwolloH\na backwards is a",
+                MustContain = ["for (", "string Reverse(string word)"],
+                MustNotContain = ["Reverse(word, index - 1)"],
+                Hint = "Start i at word.Length - 1 and loop while i >= 0, with i--. result += word[i] adds a char to the end of a string.",
+                Solution = """
+                    Show("Ember");
+                    Show("Hollowmere");
+                    Show("a");
+
+                    void Show(string word) => Console.WriteLine($"{word} backwards is {Reverse(word)}");
+
+                    string Reverse(string word)
+                    {
+                        string result = "";
+                        for (int i = word.Length - 1; i >= 0; i--)
+                        {
+                            result += word[i];
+                        }
+                        return result;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.10.5.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "A million porters",
+                Prompt = "A guild pays its porters by number: porter 1 gets 1 copper, porter 2 gets 2, and so on. Write `long Wages(int porters)` with a `for` loop: recursion a million calls deep could overflow the stack. Use a `long` total, because the answer is too big for an `int`. The program should print `10 porters: 55 copper` and `1,000,000 porters: 500,000,500,000 copper`.",
+                StarterCode = """
+                    Console.WriteLine($"10 porters: {Wages(10):N0} copper");
+                    Console.WriteLine($"1,000,000 porters: {Wages(1_000_000):N0} copper");
+
+                    // Write Wages here, with a loop.
+                    """,
+                ExpectedOutput = "10 porters: 55 copper\n1,000,000 porters: 500,000,500,000 copper",
+                MustContain = ["for ("],
+                MustNotContain = ["Wages(porters - 1)", "500,000,500"],
+                Hint = "long total = 0;, then a for loop from 1 up to and including porters that adds each porter's number. An int total would overflow long before the end.",
+                Solution = """
+                    Console.WriteLine($"10 porters: {Wages(10):N0} copper");
+                    Console.WriteLine($"1,000,000 porters: {Wages(1_000_000):N0} copper");
+
+                    long Wages(int porters)
+                    {
+                        long total = 0;
+                        for (int porter = 1; porter <= porters; porter++)
+                        {
+                            total += porter;
+                        }
+                        return total;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.10.5.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "From loop to recursion",
+                Prompt = "This loop counts the nights until a dragon's hoard, doubling every night, reaches a target. Rewrite `Nights` as recursion with an accumulator: `int Nights(int hoard, int target, int nights)`. When `hoard` has reached `target`, return `nights`. Otherwise, return the nights for a hoard twice as big, one night later. Pass 0 nights in the two calls at the top. No loops.",
+                StarterCode = """
+                    Console.WriteLine($"10 gold reaches 80 in {Nights(10, 80)} nights");
+                    Console.WriteLine($"10 gold reaches 1000 in {Nights(10, 1000)} nights");
+
+                    int Nights(int hoard, int target)
+                    {
+                        int nights = 0;
+                        while (hoard < target)
+                        {
+                            hoard *= 2;
+                            nights++;
+                        }
+                        return nights;
+                    }
+                    """,
+                ExpectedOutput = "10 gold reaches 80 in 3 nights\n10 gold reaches 1000 in 7 nights",
+                MustContain = ["Nights(hoard * 2, target, nights + 1)"],
+                MustNotContain = ["while (", "for ("],
+                Hint = "The loop's condition, hoard < target, is the opposite of the base case: hoard >= target. Each pass of the loop becomes one call, with the changed values as its arguments.",
+                Solution = """
+                    Console.WriteLine($"10 gold reaches 80 in {Nights(10, 80, 0)} nights");
+                    Console.WriteLine($"10 gold reaches 1000 in {Nights(10, 1000, 0)} nights");
+
+                    int Nights(int hoard, int target, int nights) =>
+                        hoard >= target ? nights : Nights(hoard * 2, target, nights + 1);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.10.5.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "Digits left to right",
+                Prompt = """
+                    `SpellOut` prints a rune's digits from left to right, with a space after each. The recursive `Digits` does it naturally: it prints the digits before the last one first, then the last one, on the way back up. Work on the way back up is the hard kind to turn into a loop, because a loop only goes forwards.
+
+                    Rewrite `SpellOut` with loops and delete `Digits`:
+
+                    1. Find the place value of the first digit: start `place` at 1, and multiply it by 10 while `place * 10 <= rune`.
+                    2. Then, while `place` is above 0, write the digit `rune / place % 10` and a space, and divide `place` by 10.
+
+                    The program should print `4 0 7 1`, `9` and `3 0 0` on separate lines.
+                    """,
+                StarterCode = """
+                    SpellOut(4071);
+                    SpellOut(9);
+                    SpellOut(300);
+
+                    void SpellOut(int rune)
+                    {
+                        Digits(rune);
+                        Console.WriteLine();
+                    }
+
+                    void Digits(int rune)
+                    {
+                        if (rune >= 10)
+                        {
+                            Digits(rune / 10);
+                        }
+                        Console.Write($"{rune % 10} ");
+                    }
+                    """,
+                ExpectedOutput = "4 0 7 1\n9\n3 0 0",
+                MustContain = ["while ("],
+                MustNotContain = ["Digits(rune / 10)"],
+                Hint = "For 4071, the first loop takes place to 1000. Then 4071 / 1000 % 10 is 4, 4071 / 100 % 10 is 0, and so on down to place 1. The recursion kept its place on the stack; the loop keeps it in a variable.",
+                Solution = """
+                    SpellOut(4071);
+                    SpellOut(9);
+                    SpellOut(300);
+
+                    void SpellOut(int rune)
+                    {
+                        int place = 1;
+                        while (place * 10 <= rune)
+                        {
+                            place *= 10;
+                        }
+                        while (place > 0)
+                        {
+                            Console.Write($"{rune / place % 10} ");
+                            place /= 10;
+                        }
+                        Console.WriteLine();
+                    }
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "1.10.5.d1",
+                Prompt = "This loop replaced a recursive `SumTo`. Should print `10` and then `0`. It prints `11` and then `1`.",
+                BrokenCode = """
+                    Console.WriteLine(SumTo(4));
+                    Console.WriteLine(SumTo(0));
+
+                    int SumTo(int n)
+                    {
+                        int total = 1;
+                        while (n > 0)
+                        {
+                            total += n;
+                            n--;
+                        }
+                        return total;
+                    }
+                    """,
+                ExpectedOutput = "10\n0",
+                Hint = "Every answer is one too big, so look at where the answer starts. The accumulator starts as the base case's answer: what's the total of no numbers at all?",
+                Solution = """
+                    Console.WriteLine(SumTo(4));
+                    Console.WriteLine(SumTo(0));
+
+                    int SumTo(int n)
+                    {
+                        int total = 0;
+                        while (n > 0)
+                        {
+                            total += n;
+                            n--;
+                        }
+                        return total;
+                    }
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.10.5.d2",
+                Prompt = "Should count down `3`, `2` and `1`, then print `Charge!`. It prints `3` and `2`, then `Charge!`.",
+                BrokenCode = """
+                    Countdown(3);
+
+                    void Countdown(int n)
+                    {
+                        while (n > 1)
+                        {
+                            Console.WriteLine(n);
+                            n--;
+                        }
+                        Console.WriteLine("Charge!");
+                    }
+                    """,
+                ExpectedOutput = "3\n2\n1\nCharge!",
+                Hint = "The recursive version's base case was n <= 0. The loop should keep going for every n that isn't a base case.",
+                Solution = """
+                    Countdown(3);
+
+                    void Countdown(int n)
+                    {
+                        while (n > 0)
+                        {
+                            Console.WriteLine(n);
+                            n--;
+                        }
+                        Console.WriteLine("Charge!");
+                    }
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.10.5.d3",
+                Prompt = "Should print `10`. The compiler says **CS0165**: Use of unassigned local variable 'total'.",
+                BrokenCode = """
+                    Console.WriteLine(Wages(4));
+
+                    int Wages(int porters)
+                    {
+                        int total;
+                        for (int porter = 1; porter <= porters; porter++)
+                        {
+                            total += porter;
+                        }
+                        return total;
+                    }
+                    """,
+                ExpectedOutput = "10",
+                Hint = "total += porter reads total before adding to it, so total needs a value first. Start it at the base case's answer.",
+                Solution = """
+                    Console.WriteLine(Wages(4));
+
+                    int Wages(int porters)
+                    {
+                        int total = 0;
+                        for (int porter = 1; porter <= porters; porter++)
+                        {
+                            total += porter;
+                        }
+                        return total;
+                    }
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "Which job suits a loop better than recursion?",
+                null,
+                ["Adding up the numbers from 1 to a million", "Counting every file in folders inside folders", "Counting routes that branch east and south at every room", "Following a quest whose sub-quests have sub-quests"],
+                0,
+                "It's a straight line of steps. Recursion would need a frame for every number; a loop needs one frame."),
+            new QuizQuestion(
+                "When you turn a recursive method into a loop, what should the accumulator start as?",
+                null,
+                ["The base case's answer", "1, always", "The input, n", "Nothing: it doesn't need a starting value"],
+                0,
+                "The base case's answer is what you'd get with no steps at all, so it's where the total starts. Without a value it's CS0165."),
+            new QuizQuestion(
+                "What does an accumulator parameter do in a recursive method?",
+                null,
+                ["It carries the answer so far down to the next call, so the base case returns the finished answer", "It counts how deep the recursion is", "It stores every frame on the stack", "It makes the method run on the way back up"],
+                0,
+                "SumTo(n - 1, total + n) passes the growing total down. Nothing is left to do on the way back up."),
+            new QuizQuestion(
+                "Why might SumTo(1_000_000) work as a loop but crash as recursion?",
+                null,
+                ["The recursion needs about a million frames on the stack at once; the loop runs in one frame", "Loops can use bigger numbers than methods", "The recursive version returns the wrong answer", "Recursion can't add numbers above 1,000"],
+                0,
+                "Depth is what uses up the stack, and a loop has no depth."),
+            new QuizQuestion(
+                "When is recursion usually the clearer choice?",
+                null,
+                ["When the problem branches, or the data is nested inside itself", "Whenever a method would need a loop", "When the input is very large", "When speed matters most"],
+                0,
+                "Folders inside folders and routes that split are natural recursion. A loop would need its own list of unfinished work."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("1.10.5.c1", "How do you turn recursion into a loop?", "Start an accumulator at the base case's answer, loop until the base case, and on each pass do the combine step and make the input smaller."),
+            new RecapCard("1.10.5.c2", "Loop or recursion?", "A loop for work in a straight line, like counting and summing. Recursion when the problem branches or the data nests, like folders inside folders."),
+            new RecapCard("1.10.5.c3", "What is an accumulator parameter?", "A parameter that carries the answer so far down the calls, so the base case returns the finished answer and nothing happens on the way back up."),
+            new RecapCard("1.10.5.c4", "Does C# turn tail calls into loops?", "It doesn't promise to. When the recursive call is the last thing a method does, write the loop yourself."),
+        ],
+    };
+
+    private static LessonContent ClassicProblems() => new()
+    {
+        LessonId = "1.10.6",
+        Concept = """
+            Three problems turn up in almost every introduction to recursion, because each one teaches something different. **Factorial** is the simplest recursion there is. **Fibonacci** shows how branching recursion can explode. **Folder trees** show where recursion is the natural tool, and a loop isn't.
+
+            **Factorial.** The **factorial** of `n`, written `n!`, multiplies every whole number from 1 to `n`: `4!` is 4 × 3 × 2 × 1, which is 24. It counts the ways to put things in order: four heroes can file through a narrow pass in 24 different orders. It has a recursive definition: `0!` is 1, and `n!` is `n` times `(n - 1)!`. That translates straight into C#:
+
+            ```
+            long Factorial(int n) => n <= 1 ? 1 : n * Factorial(n - 1);
+            ```
+
+            Factorials grow astonishingly fast. `12!` is 479,001,600, which fits in an `int`, but `13!` is over 6 billion, which doesn't. That's why `Factorial` returns a `long`, which holds everything up to `20!`. `21!` overflows even a `long`, and without `checked` the answer silently wraps round to nonsense (lesson 1.5.5).
+
+            **Fibonacci.** Each number in the **Fibonacci sequence** is the sum of the two before it: 0, 1, 1, 2, 3, 5, 8, 13, 21... Leonardo of Pisa, known as Fibonacci, used it in 1202 to count breeding rabbits. Its definition has two base cases and two recursive calls:
+
+            ```
+            long Fib(int n) => n <= 1 ? n : Fib(n - 1) + Fib(n - 2);
+            ```
+
+            It's correct, and it's a disaster. `Fib(5)` calls `Fib(4)` and `Fib(3)`, but `Fib(4)` calls `Fib(3)` again, and each of those calls `Fib(2)`... The same answers are worked out over and over. `Fib(30)` makes 2,692,537 calls, and `Fib(50)` would make over 40 billion.
+
+            **Taming it.** Carry the last two numbers along as parameters, as lesson 1.10.5 carried an accumulator:
+
+            ```
+            long Fib(int n, long current, long next) => n <= 0 ? current : Fib(n - 1, next, current + next);
+            ```
+
+            Call it as `Fib(50, 0, 1)`. Each call shifts the pair one step along the sequence and makes just one more call, so `Fib(50)` takes 51 calls instead of 40 billion. A loop does the same. The other cure is to remember each answer the first time it's worked out, and look it up after that, which is called **memoisation**. It needs somewhere to keep the answers, such as an array (unit 1.11) or a dictionary (unit 3.2), and lesson 14.3.11 builds it into a technique.
+
+            **Folder trees.** A folder holds files and more folders, which hold files and more folders. Data shaped like this, where each part can hold more parts of the same kind, is called a **tree**: the top folder is its **root**, and the folders branch out below it. Think of a traveller's pack: it holds a rope and a pouch, the pouch holds flint and a purse, and the purse holds coins. To list everything, you empty the pack, and whenever you find a container, you empty that the same way.
+
+            A simple loop can walk through one folder, but it can't know how deep the folders go. Recursion can. To count the files in a folder, count the files directly inside it, then add the count for each folder inside it, worked out the same way:
+
+            ```
+            int CountFiles(string folder)
+            {
+                int count = Directory.GetFiles(folder).Length;
+                foreach (string inner in Directory.GetDirectories(folder))
+                {
+                    count += CountFiles(inner);
+                }
+                return count;
+            }
+            ```
+
+            `Directory.GetFiles` gives the paths of the files directly inside a folder, and `Directory.GetDirectories` the folders, both as a `string[]`, the array of strings you met in lesson 1.8.4. Unit 4.7 covers files and folders properly. Notice there's no `if`: the base case is a folder with no folders inside, where the `foreach` simply runs zero times.
+
+            The same shape works for anything nested: bags inside chests, sub-quests inside quests, menus inside menus. And .NET can do this particular walk for you: `Directory.GetFiles(folder, "*", SearchOption.AllDirectories)` returns the files at every level.
+
+            **Common errors:**
+
+            - Factorials in an `int` past `12!`, or in a `long` past `20!`, overflow with no error, giving a wrong answer.
+            - The two-call Fibonacci for a big `n` runs for minutes or longer. When Sharpen checks an exercise, it stops a program after 10 seconds.
+            - A folder walk that counts the folder's own files but never calls itself for the folders inside, or calls itself and throws the answer away.
+            - Printing a real folder's contents without sorting them first. The file system decides the order, and it can differ from one device to another, so sort the names (lesson 1.11.4) or work out something where order doesn't matter, like a count.
+            """,
+        UnderTheHood = """
+            **How fast is fast?** `20!` is 2,432,902,008,176,640,000, and `long.MaxValue` is 9,223,372,036,854,775,807, so `21!`, at about 51 billion billion, doesn't fit. Wrap the multiplication in `checked` and the overflow throws an `OverflowException` instead of giving a wrong answer (lesson 1.5.5). For factorials of any size, `BigInteger` from `System.Numerics` (lesson 1.2.5) grows to fit, limited only by memory.
+
+            **Counting Fibonacci's calls.** Each call of the two-call `Fib(n)` makes one call for itself plus all the calls of `Fib(n - 1)` and `Fib(n - 2)`. That works out to exactly 2 × `Fib(n + 1)` − 1 calls: the cost grows as fast as the answer itself. Each step up multiplies the work by about 1.618, a number called the golden ratio, so `Fib(40)` takes over a hundred times as long as `Fib(30)`.
+
+            **Slow, but not deep.** For all those calls, `Fib(50)` is never more than 50 frames deep (lesson 1.10.3): each branch finishes before the next starts. It won't overflow the stack. It just takes forever. Too deep and too slow are different problems with different cures.
+
+            **Memoisation in numbers.** With every answer remembered, each `Fib(k)` is worked out once, and every other request for it is a quick look-up, so `Fib(n)` needs only about 2n calls. Trading a little memory for a lot of time like this is one of the most common moves in programming.
+
+            **Paths and separators.** `Directory.GetFiles("Saves")` returns paths that start with the folder you gave it, such as `Saves/slot1.json`. Android and Linux separate folders with `/`, and Windows with `\`, so code that needs just the name uses `Path.GetFileName(path)` rather than cutting the string by hand.
+
+            **Very deep trees.** A folder tree is only as deep as its nesting, which is usually a handful of levels, so recursion is safe. Code that must handle trees of any depth keeps its own list of folders still to visit, as lesson 1.10.5 described, instead of relying on the call stack.
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "Lining up the party",
+                """
+                for (int heroes = 2; heroes <= 5; heroes++)
+                {
+                    Console.WriteLine($"{heroes} heroes can line up in {Factorial(heroes)} ways");
+                }
+                Console.WriteLine($"20! = {Factorial(20):N0}");
+
+                long Factorial(int n) => n <= 1 ? 1 : n * Factorial(n - 1);
+                """,
+                """
+                `Factorial` is the definition written as code. `Factorial(4)` is 4 × `Factorial(3)`, which is 3 × `Factorial(2)`, which is 2 × `Factorial(1)`, the base case, 1. Multiplying on the way back up gives 24.
+
+                The loop prints 2, 6, 24 and 120 ways for 2 to 5 heroes. Then `20!` prints as `2,432,902,008,176,640,000`, which only fits because `Factorial` returns a `long`. `n * Factorial(n - 1)` multiplies an `int` by a `long`, so the result is a `long` too (lesson 1.5.1).
+
+                Try `Factorial(21)`: it overflows, and prints a negative number.
+                """),
+            new WorkedExample(
+                "Fibonacci, slow and fast",
+                """
+                int calls = 0;
+                Console.WriteLine($"Slow: Fib(25) = {SlowFib(25)}, using {calls:N0} calls");
+                Console.WriteLine($"Fast: Fib(25) = {FastFib(25, 0, 1)}");
+                Console.WriteLine($"Fast: Fib(90) = {FastFib(90, 0, 1):N0}");
+
+                long SlowFib(int n)
+                {
+                    calls++;
+                    return n <= 1 ? n : SlowFib(n - 1) + SlowFib(n - 2);
+                }
+
+                long FastFib(int n, long current, long next) => n <= 0 ? current : FastFib(n - 1, next, current + next);
+                """,
+                """
+                `SlowFib` counts its own calls in `calls`, a top-level variable it captures (lesson 1.9.9). It prints `Slow: Fib(25) = 75025, using 242,785 calls`.
+
+                `FastFib` carries a pair of neighbours along the sequence:
+
+                1. `FastFib(25, 0, 1)` holds Fib(0) and Fib(1).
+                2. The next call holds Fib(1) and Fib(2), then Fib(2) and Fib(3), and so on.
+                3. After 25 steps, `current` holds Fib(25), and the base case returns it.
+
+                That's 26 calls instead of 242,785. `FastFib(90, 0, 1)` prints `2,880,067,194,370,816,120` almost instantly. The slow version would need about 9 billion billion calls. Try raising 25 to 30 and watch the count.
+                """),
+            new WorkedExample(
+                "Walking a real folder tree",
+                """
+                Directory.CreateDirectory("Saves/Ayla/Backups");
+                Directory.CreateDirectory("Saves/Bram");
+                File.WriteAllText("Saves/settings.json", "{}");
+                File.WriteAllText("Saves/Ayla/slot1.json", "{}");
+                File.WriteAllText("Saves/Ayla/slot2.json", "{}");
+                File.WriteAllText("Saves/Ayla/Backups/slot1.bak", "{}");
+                File.WriteAllText("Saves/Bram/slot1.json", "{}");
+                File.WriteAllText("Saves/Bram/map.txt", "Ashford to Hollowmere");
+
+                Console.WriteLine($"Files: {CountFiles("Saves")}");
+                Console.WriteLine($"Levels deep: {Depth("Saves")}");
+
+                int CountFiles(string folder)
+                {
+                    int count = Directory.GetFiles(folder).Length;
+                    foreach (string inner in Directory.GetDirectories(folder))
+                    {
+                        count += CountFiles(inner);
+                    }
+                    return count;
+                }
+
+                int Depth(string folder)
+                {
+                    int deepest = 0;
+                    foreach (string inner in Directory.GetDirectories(folder))
+                    {
+                        deepest = Math.Max(deepest, Depth(inner));
+                    }
+                    return deepest + 1;
+                }
+                """,
+                """
+                The first eight lines build a small tree of save files in the program's own folder. `CreateDirectory` makes every folder along the path, so `Saves/Ayla/Backups` makes all three.
+
+                - `CountFiles("Saves")` counts `settings.json`, then asks `CountFiles` for `Saves/Ayla`, which counts its own two files and asks about `Backups`, and so on. It prints `Files: 6`.
+                - `Depth` asks each folder inside for its depth, keeps the deepest, and adds one for itself. `Backups` and `Bram` have no folders inside, so they're 1 deep, `Ayla` is 2, and `Saves` is 3.
+
+                Neither answer depends on the order the folders come back in, which is why they're safe to print. Try adding a folder inside `Backups`.
+                """),
+            new WorkedExample(
+                "A tree written in code",
+                """
+                PrintTree("Saves", "");
+
+                void PrintTree(string folder, string indent)
+                {
+                    Console.WriteLine($"{indent}{folder}/");
+                    foreach (string file in Files(folder))
+                    {
+                        Console.WriteLine($"{indent}  {file}");
+                    }
+                    foreach (string inner in Folders(folder))
+                    {
+                        PrintTree(inner, indent + "  ");
+                    }
+                }
+
+                string[] Folders(string folder) => folder switch
+                {
+                    "Saves" => ["Ayla", "Bram"],
+                    "Ayla" => ["Backups"],
+                    _ => [],
+                };
+
+                string[] Files(string folder) => folder switch
+                {
+                    "Saves" => ["settings.json"],
+                    "Ayla" => ["slot1.json", "slot2.json"],
+                    "Backups" => ["slot1.bak"],
+                    "Bram" => ["slot1.json", "map.txt"],
+                    _ => [],
+                };
+                """,
+                """
+                To print a tree in a fixed order, this program describes the same tree in code. `Folders` and `Files` work like `Directory.GetDirectories` and `GetFiles`: each takes a folder's name and returns a `string[]` of what's directly inside, using a switch expression (lesson 1.7.6). `[]` is an empty array, for anything not listed.
+
+                `PrintTree` prints the folder, then its files, one step further in, then calls itself for each inner folder with `indent + "  "`. Each frame keeps its own `indent` (lesson 1.10.3), so the indentation shows how deep each line is:
+
+                ```
+                Saves/
+                  settings.json
+                  Ayla/
+                    slot1.json
+                    slot2.json
+                    Backups/
+                      slot1.bak
+                  Bram/
+                    slot1.json
+                    map.txt
+                ```
+
+                The exercises use trees written this way. Try giving `Bram` a folder of his own.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                Console.WriteLine(Factorial(5));
+
+                long Factorial(int n) => n <= 1 ? 1 : n * Factorial(n - 1);
+                """,
+                "What does this print?",
+                ["120", "15", "24", "5"],
+                0,
+                "5 × 4 × 3 × 2 × 1. 15 would be adding instead of multiplying, and 24 is 4!."),
+            new PredictQuestion(
+                """
+                Console.WriteLine(Fib(6));
+
+                long Fib(int n) => n <= 1 ? n : Fib(n - 1) + Fib(n - 2);
+                """,
+                "What does this print?",
+                ["8", "5", "13", "6"],
+                0,
+                "The sequence goes 0, 1, 1, 2, 3, 5, 8, so Fib(6) is 8. Fib(0) is the first number, not Fib(1)."),
+            new PredictQuestion(
+                """
+                Console.WriteLine(Count("Pack"));
+
+                int Count(string bag)
+                {
+                    int total = Items(bag);
+                    foreach (string inner in Bags(bag))
+                    {
+                        total += Count(inner);
+                    }
+                    return total;
+                }
+
+                int Items(string bag) => bag == "Pack" ? 2 : 3;
+
+                string[] Bags(string bag) => bag == "Pack" ? ["Pouch", "Purse"] : [];
+                """,
+                "The pack holds 2 items and two bags, and each bag holds 3 items. What does this print?",
+                ["8", "2", "5", "6"],
+                0,
+                "2 items in the pack, plus 3 in each of the two bags. The bags hold no bags, so their loops run zero times."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "1.10.6.e1",
+                Tier = ExerciseTier.Core,
+                Title = "Factorial",
+                Prompt = "Write `long Factorial(int n)` recursively, with no loop. When `n` is 1 or less, the answer is 1. Otherwise it's `n` times the factorial of `n - 1`. The program should print `0! = 1`, `5! = 120` and `10! = 3628800`.",
+                StarterCode = """
+                    Console.WriteLine($"0! = {Factorial(0)}");
+                    Console.WriteLine($"5! = {Factorial(5)}");
+                    Console.WriteLine($"10! = {Factorial(10)}");
+
+                    // Write Factorial here.
+                    """,
+                ExpectedOutput = "0! = 1\n5! = 120\n10! = 3628800",
+                MustContain = ["Factorial(n - 1)"],
+                MustNotContain = ["for (", "while (", "3628800"],
+                Hint = "One line with the conditional operator: the base case's 1, or n * Factorial(n - 1).",
+                Solution = """
+                    Console.WriteLine($"0! = {Factorial(0)}");
+                    Console.WriteLine($"5! = {Factorial(5)}");
+                    Console.WriteLine($"10! = {Factorial(10)}");
+
+                    long Factorial(int n) => n <= 1 ? 1 : n * Factorial(n - 1);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.10.6.e2",
+                Tier = ExerciseTier.Core,
+                Title = "The classic Fibonacci",
+                Prompt = "Write `long Fib(int n)` the classic way, with two recursive calls: when `n` is 1 or less, the answer is `n` itself, and otherwise it's `Fib(n - 1) + Fib(n - 2)`. The loop at the top prints the first eleven numbers: `0 1 1 2 3 5 8 13 21 34 55`.",
+                StarterCode = """
+                    for (int n = 0; n <= 10; n++)
+                    {
+                        Console.Write($"{Fib(n)} ");
+                    }
+                    Console.WriteLine();
+
+                    // Write Fib here.
+                    """,
+                ExpectedOutput = "0 1 1 2 3 5 8 13 21 34 55",
+                MustContain = ["Fib(n - 1) + Fib(n - 2)"],
+                MustNotContain = ["34"],
+                Hint = "Fib(0) is 0 and Fib(1) is 1, so for both base cases the answer is just n.",
+                Solution = """
+                    for (int n = 0; n <= 10; n++)
+                    {
+                        Console.Write($"{Fib(n)} ");
+                    }
+                    Console.WriteLine();
+
+                    long Fib(int n) => n <= 1 ? n : Fib(n - 1) + Fib(n - 2);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.10.6.e3",
+                Tier = ExerciseTier.Core,
+                Title = "Count the save files",
+                Prompt = "The save folders are written in code, as in the last example. Write `int CountFiles(string folder)`: start a count at the number of files directly inside, `Files(folder).Length`, then loop over `Folders(folder)` and add `CountFiles` of each inner folder to the count with `+=`. The program should print `Saves holds 6 files`, `Ayla holds 3 files` and `Bram holds 2 files`.",
+                StarterCode = """
+                    Console.WriteLine($"Saves holds {CountFiles("Saves")} files");
+                    Console.WriteLine($"Ayla holds {CountFiles("Ayla")} files");
+                    Console.WriteLine($"Bram holds {CountFiles("Bram")} files");
+
+                    // Write CountFiles here.
+
+                    string[] Folders(string folder) => folder switch
+                    {
+                        "Saves" => ["Ayla", "Bram"],
+                        "Ayla" => ["Backups"],
+                        _ => [],
+                    };
+
+                    string[] Files(string folder) => folder switch
+                    {
+                        "Saves" => ["settings.json"],
+                        "Ayla" => ["slot1.json", "slot2.json"],
+                        "Backups" => ["slot1.bak"],
+                        "Bram" => ["slot1.json", "map.txt"],
+                        _ => [],
+                    };
+                    """,
+                ExpectedOutput = "Saves holds 6 files\nAyla holds 3 files\nBram holds 2 files",
+                MustContain = ["+= CountFiles("],
+                Hint = "Look back at the CountFiles in this lesson's Concept: swap Directory.GetFiles for Files and Directory.GetDirectories for Folders.",
+                Solution = """
+                    Console.WriteLine($"Saves holds {CountFiles("Saves")} files");
+                    Console.WriteLine($"Ayla holds {CountFiles("Ayla")} files");
+                    Console.WriteLine($"Bram holds {CountFiles("Bram")} files");
+
+                    int CountFiles(string folder)
+                    {
+                        int count = Files(folder).Length;
+                        foreach (string inner in Folders(folder))
+                        {
+                            count += CountFiles(inner);
+                        }
+                        return count;
+                    }
+
+                    string[] Folders(string folder) => folder switch
+                    {
+                        "Saves" => ["Ayla", "Bram"],
+                        "Ayla" => ["Backups"],
+                        _ => [],
+                    };
+
+                    string[] Files(string folder) => folder switch
+                    {
+                        "Saves" => ["settings.json"],
+                        "Ayla" => ["slot1.json", "slot2.json"],
+                        "Backups" => ["slot1.bak"],
+                        "Bram" => ["slot1.json", "map.txt"],
+                        _ => [],
+                    };
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.10.6.e4",
+                Tier = ExerciseTier.Core,
+                Title = "Fibonacci, fast",
+                Prompt = "Write `long Fib(int n, long current, long next)`, which carries a pair of neighbours along the sequence. When `n` is 0 or less, return `current`. Otherwise, take one step: return `Fib` for `n - 1`, with `next` as the new current and `current + next` as the new next. No loops. The program should print `Fib(10) = 55`, `Fib(50) = 12,586,269,025` and `Fib(80) = 23,416,728,348,467,685`.",
+                StarterCode = """
+                    Console.WriteLine($"Fib(10) = {Fib(10, 0, 1)}");
+                    Console.WriteLine($"Fib(50) = {Fib(50, 0, 1):N0}");
+                    Console.WriteLine($"Fib(80) = {Fib(80, 0, 1):N0}");
+
+                    // Write Fib here.
+                    """,
+                ExpectedOutput = "Fib(10) = 55\nFib(50) = 12,586,269,025\nFib(80) = 23,416,728,348,467,685",
+                MustContain = ["Fib(n - 1, next, current + next)"],
+                MustNotContain = ["for (", "while ("],
+                Hint = "It's one line with the conditional operator. Fib(80) makes only 81 calls this way; the two-call version would never finish.",
+                Solution = """
+                    Console.WriteLine($"Fib(10) = {Fib(10, 0, 1)}");
+                    Console.WriteLine($"Fib(50) = {Fib(50, 0, 1):N0}");
+                    Console.WriteLine($"Fib(80) = {Fib(80, 0, 1):N0}");
+
+                    long Fib(int n, long current, long next) => n <= 0 ? current : Fib(n - 1, next, current + next);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.10.6.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "How deep do the saves go?",
+                Prompt = "Write `int Depth(string folder)`. Start `deepest` at 0, and for each inner folder, keep the bigger of `deepest` and that folder's `Depth`, using `Math.Max`. Return `deepest + 1`, counting the folder itself. A folder with nothing inside is 1 deep. The program should print `Depth of Saves: 3`, `Depth of Ayla: 2` and `Depth of Bram: 1`.",
+                StarterCode = """
+                    Console.WriteLine($"Depth of Saves: {Depth("Saves")}");
+                    Console.WriteLine($"Depth of Ayla: {Depth("Ayla")}");
+                    Console.WriteLine($"Depth of Bram: {Depth("Bram")}");
+
+                    // Write Depth here.
+
+                    string[] Folders(string folder) => folder switch
+                    {
+                        "Saves" => ["Ayla", "Bram"],
+                        "Ayla" => ["Backups"],
+                        _ => [],
+                    };
+                    """,
+                ExpectedOutput = "Depth of Saves: 3\nDepth of Ayla: 2\nDepth of Bram: 1",
+                MustContain = ["Math.Max(", "Depth(inner)"],
+                Hint = "Name the loop variable inner. For Bram, the loop runs zero times, so deepest stays 0 and the answer is 1.",
+                Solution = """
+                    Console.WriteLine($"Depth of Saves: {Depth("Saves")}");
+                    Console.WriteLine($"Depth of Ayla: {Depth("Ayla")}");
+                    Console.WriteLine($"Depth of Bram: {Depth("Bram")}");
+
+                    int Depth(string folder)
+                    {
+                        int deepest = 0;
+                        foreach (string inner in Folders(folder))
+                        {
+                            deepest = Math.Max(deepest, Depth(inner));
+                        }
+                        return deepest + 1;
+                    }
+
+                    string[] Folders(string folder) => folder switch
+                    {
+                        "Saves" => ["Ayla", "Bram"],
+                        "Ayla" => ["Backups"],
+                        _ => [],
+                    };
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.10.6.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "Count the calls",
+                Prompt = "Find out how much work the classic `Fib` does. Give it a body with braces: add one to `calls` at the start, then return the same answer as before. `Report` resets `calls` before each run. The program should print `Fib(10) = 55, using 177 calls` and `Fib(20) = 6765, using 21,891 calls`.",
+                StarterCode = """
+                    int calls = 0;
+                    Report(10);
+                    Report(20);
+
+                    void Report(int n)
+                    {
+                        calls = 0;
+                        long answer = Fib(n);
+                        Console.WriteLine($"Fib({n}) = {answer}, using {calls:N0} calls");
+                    }
+
+                    long Fib(int n) => n <= 1 ? n : Fib(n - 1) + Fib(n - 2);
+                    """,
+                ExpectedOutput = "Fib(10) = 55, using 177 calls\nFib(20) = 6765, using 21,891 calls",
+                MustContain = ["calls++"],
+                Hint = "Fib can change calls because it's a top-level variable that Fib captures. Doubling n from 10 to 20 multiplied the work by more than a hundred.",
+                Solution = """
+                    int calls = 0;
+                    Report(10);
+                    Report(20);
+
+                    void Report(int n)
+                    {
+                        calls = 0;
+                        long answer = Fib(n);
+                        Console.WriteLine($"Fib({n}) = {answer}, using {calls:N0} calls");
+                    }
+
+                    long Fib(int n)
+                    {
+                        calls++;
+                        return n <= 1 ? n : Fib(n - 1) + Fib(n - 2);
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.10.6.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "Empty the pack",
+                Prompt = """
+                    A traveller's pack holds items and smaller containers. Write `void Show(string container, string indent)`, which prints:
+
+                    1. The container's name and a colon, after `indent`.
+                    2. Each of its `Items`, after `indent` and two more spaces.
+                    3. Each of its inner `Containers`, shown the same way by calling `Show` with `indent + "  "`.
+
+                    `Show("Pack", "")` should print:
+
+                    ```
+                    Pack:
+                      Rope
+                      Torch
+                      Pouch:
+                        Flint
+                        Purse:
+                          12 gold
+                      Scroll case:
+                        Map
+                        Letter
+                    ```
+                    """,
+                StarterCode = """
+                    Show("Pack", "");
+
+                    // Write Show here.
+
+                    string[] Containers(string container) => container switch
+                    {
+                        "Pack" => ["Pouch", "Scroll case"],
+                        "Pouch" => ["Purse"],
+                        _ => [],
+                    };
+
+                    string[] Items(string container) => container switch
+                    {
+                        "Pack" => ["Rope", "Torch"],
+                        "Pouch" => ["Flint"],
+                        "Purse" => ["12 gold"],
+                        "Scroll case" => ["Map", "Letter"],
+                        _ => [],
+                    };
+                    """,
+                ExpectedOutput = "Pack:\n  Rope\n  Torch\n  Pouch:\n    Flint\n    Purse:\n      12 gold\n  Scroll case:\n    Map\n    Letter",
+                MustContain = ["indent + \"  \""],
+                MustNotContain = ["    Flint"],
+                Hint = "It's the same shape as PrintTree in the last example: one WriteLine for the name, a foreach over the items, and a foreach over the containers that calls Show.",
+                Solution = """
+                    Show("Pack", "");
+
+                    void Show(string container, string indent)
+                    {
+                        Console.WriteLine($"{indent}{container}:");
+                        foreach (string item in Items(container))
+                        {
+                            Console.WriteLine($"{indent}  {item}");
+                        }
+                        foreach (string inner in Containers(container))
+                        {
+                            Show(inner, indent + "  ");
+                        }
+                    }
+
+                    string[] Containers(string container) => container switch
+                    {
+                        "Pack" => ["Pouch", "Scroll case"],
+                        "Pouch" => ["Purse"],
+                        _ => [],
+                    };
+
+                    string[] Items(string container) => container switch
+                    {
+                        "Pack" => ["Rope", "Torch"],
+                        "Pouch" => ["Flint"],
+                        "Purse" => ["12 gold"],
+                        "Scroll case" => ["Map", "Letter"],
+                        _ => [],
+                    };
+                    """,
+            },
+            new Exercise
+            {
+                Id = "1.10.6.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "Find a save file",
+                Prompt = """
+                    Write `string FindFile(string folder, string path, string name)`, which searches `folder` and everything inside it for a file called `name`. `path` is the folder's full path so far, such as `Saves/Ayla`. It returns the file's full path, or `""` if it isn't there:
+
+                    1. If one of the folder's own `Files` is `name`, return the path, a `/` and the file's name.
+                    2. Otherwise, for each inner folder, search it with the path extended by a `/` and the inner folder's name. If that search found something (it isn't `""`), return it.
+                    3. If nothing was found anywhere, return `""`.
+
+                    The program should print:
+
+                    ```
+                    slot1.bak is at Saves/Ayla/Backups/slot1.bak
+                    map.txt is at Saves/Bram/map.txt
+                    dragon.json: not found
+                    ```
+                    """,
+                StarterCode = """
+                    Find("slot1.bak");
+                    Find("map.txt");
+                    Find("dragon.json");
+
+                    void Find(string name)
+                    {
+                        string path = FindFile("Saves", "Saves", name);
+                        Console.WriteLine(path == "" ? $"{name}: not found" : $"{name} is at {path}");
+                    }
+
+                    // Write FindFile here.
+
+                    string[] Folders(string folder) => folder switch
+                    {
+                        "Saves" => ["Ayla", "Bram"],
+                        "Ayla" => ["Backups"],
+                        _ => [],
+                    };
+
+                    string[] Files(string folder) => folder switch
+                    {
+                        "Saves" => ["settings.json"],
+                        "Ayla" => ["slot1.json", "slot2.json"],
+                        "Backups" => ["slot1.bak"],
+                        "Bram" => ["slot1.json", "map.txt"],
+                        _ => [],
+                    };
+                    """,
+                ExpectedOutput = "slot1.bak is at Saves/Ayla/Backups/slot1.bak\nmap.txt is at Saves/Bram/map.txt\ndragon.json: not found",
+                MustContain = ["FindFile(inner, "],
+                MustNotContain = ["Saves/Ayla/Backups"],
+                Hint = "Name the inner loop's variable inner. Store each inner search's answer in a variable and only return it when it isn't \"\". Returning it straight away would give up after the first inner folder, even when the file is in the next one.",
+                Solution = """
+                    Find("slot1.bak");
+                    Find("map.txt");
+                    Find("dragon.json");
+
+                    void Find(string name)
+                    {
+                        string path = FindFile("Saves", "Saves", name);
+                        Console.WriteLine(path == "" ? $"{name}: not found" : $"{name} is at {path}");
+                    }
+
+                    string FindFile(string folder, string path, string name)
+                    {
+                        foreach (string file in Files(folder))
+                        {
+                            if (file == name)
+                            {
+                                return $"{path}/{file}";
+                            }
+                        }
+                        foreach (string inner in Folders(folder))
+                        {
+                            string found = FindFile(inner, $"{path}/{inner}", name);
+                            if (found != "")
+                            {
+                                return found;
+                            }
+                        }
+                        return "";
+                    }
+
+                    string[] Folders(string folder) => folder switch
+                    {
+                        "Saves" => ["Ayla", "Bram"],
+                        "Ayla" => ["Backups"],
+                        _ => [],
+                    };
+
+                    string[] Files(string folder) => folder switch
+                    {
+                        "Saves" => ["settings.json"],
+                        "Ayla" => ["slot1.json", "slot2.json"],
+                        "Backups" => ["slot1.bak"],
+                        "Bram" => ["slot1.json", "map.txt"],
+                        _ => [],
+                    };
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "1.10.6.d1",
+                Prompt = "Should print `12! = 479001600` and `13! = 6227020800`. The first line is right, but the second prints `13! = 1932053504`.",
+                BrokenCode = """
+                    Console.WriteLine($"12! = {Factorial(12)}");
+                    Console.WriteLine($"13! = {Factorial(13)}");
+
+                    int Factorial(int n) => n <= 1 ? 1 : n * Factorial(n - 1);
+                    """,
+                ExpectedOutput = "12! = 479001600\n13! = 6227020800",
+                Hint = "13! is over 6 billion, and an int stops at about 2.1 billion. The multiplication overflowed and wrapped round without an error. Which type holds bigger whole numbers?",
+                Solution = """
+                    Console.WriteLine($"12! = {Factorial(12)}");
+                    Console.WriteLine($"13! = {Factorial(13)}");
+
+                    long Factorial(int n) => n <= 1 ? 1 : n * Factorial(n - 1);
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.10.6.d2",
+                Prompt = "Should print `Files in Saves: 6`. It prints `Files in Saves: 1`.",
+                BrokenCode = """
+                    Console.WriteLine($"Files in Saves: {CountFiles("Saves")}");
+
+                    int CountFiles(string folder)
+                    {
+                        int count = Files(folder).Length;
+                        foreach (string inner in Folders(folder))
+                        {
+                            CountFiles(inner);
+                        }
+                        return count;
+                    }
+
+                    string[] Folders(string folder) => folder switch
+                    {
+                        "Saves" => ["Ayla", "Bram"],
+                        "Ayla" => ["Backups"],
+                        _ => [],
+                    };
+
+                    string[] Files(string folder) => folder switch
+                    {
+                        "Saves" => ["settings.json"],
+                        "Ayla" => ["slot1.json", "slot2.json"],
+                        "Backups" => ["slot1.bak"],
+                        "Bram" => ["slot1.json", "map.txt"],
+                        _ => [],
+                    };
+                    """,
+                ExpectedOutput = "Files in Saves: 6",
+                Hint = "Every inner folder is counted, but what happens to each answer? Only Saves's own file reaches the total.",
+                Solution = """
+                    Console.WriteLine($"Files in Saves: {CountFiles("Saves")}");
+
+                    int CountFiles(string folder)
+                    {
+                        int count = Files(folder).Length;
+                        foreach (string inner in Folders(folder))
+                        {
+                            count += CountFiles(inner);
+                        }
+                        return count;
+                    }
+
+                    string[] Folders(string folder) => folder switch
+                    {
+                        "Saves" => ["Ayla", "Bram"],
+                        "Ayla" => ["Backups"],
+                        _ => [],
+                    };
+
+                    string[] Files(string folder) => folder switch
+                    {
+                        "Saves" => ["settings.json"],
+                        "Ayla" => ["slot1.json", "slot2.json"],
+                        "Backups" => ["slot1.bak"],
+                        "Bram" => ["slot1.json", "map.txt"],
+                        _ => [],
+                    };
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "1.10.6.d3",
+                Prompt = "Should print `55`, which is `Fib(10)`. It prints `10`.",
+                BrokenCode = """
+                    Console.WriteLine(Fib(10, 0, 1));
+
+                    long Fib(int n, long current, long next) => n <= 0 ? current : Fib(n - 1, current + next, next);
+                    """,
+                ExpectedOutput = "55",
+                Hint = "Each step should slide the pair one place along the sequence: the old next becomes the new current. Trace the first two calls with 0 and 1.",
+                Solution = """
+                    Console.WriteLine(Fib(10, 0, 1));
+
+                    long Fib(int n, long current, long next) => n <= 0 ? current : Fib(n - 1, next, current + next);
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "Why does Factorial return a long instead of an int?",
+                null,
+                ["13! is over 6 billion, too big for an int, so int answers go wrong from 13! on", "Recursive methods must return long", "long makes the recursion faster", "int can't be multiplied"],
+                0,
+                "int stops at about 2.1 billion. long holds every factorial up to 20!."),
+            new QuizQuestion(
+                "Why is the two-call recursive Fibonacci so slow?",
+                null,
+                ["Each call makes two more, so the same answers are worked out again and again", "Its stack gets so deep it overflows", "Adding long numbers is slow", "It has two base cases"],
+                0,
+                "Fib(30) makes over 2.6 million calls, but is never more than 30 frames deep."),
+            new QuizQuestion(
+                "How does carrying the last two numbers along fix Fibonacci?",
+                null,
+                ["Each call makes only one more call, so Fib(n) takes about n calls", "It stores every answer in an array", "It makes the calls run in parallel", "It skips the base cases"],
+                0,
+                "Fib(n - 1, next, current + next) moves the pair one step along the sequence each time."),
+            new QuizQuestion(
+                "When counting the files in a folder tree, what is the base case?",
+                null,
+                ["A folder with no folders inside, where the loop over inner folders runs zero times", "The root folder", "A folder with exactly one file", "There isn't one, so it overflows"],
+                0,
+                "No if is needed: an empty loop makes no recursive calls."),
+            new QuizQuestion(
+                "Why sort the names before printing what's in a real folder?",
+                null,
+                ["The file system decides the order, and it can differ between devices", "Directory.GetFiles always returns them backwards", "Unsorted names can't be printed", "Sorting makes the recursion end"],
+                0,
+                "Counts and totals don't depend on the order, but a printed list does."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("1.10.6.c1", "What is n!?", "n × (n − 1) × ... × 1, with 0! = 1. It grows so fast that 13! doesn't fit in an int and 21! doesn't fit in a long."),
+            new RecapCard("1.10.6.c2", "Why is two-call Fibonacci slow, and what fixes it?", "It works out the same answers again and again: Fib(30) makes over 2.6 million calls. Carry the last two numbers along, or use a loop."),
+            new RecapCard("1.10.6.c3", "How do you walk a folder tree?", "Handle the files in this folder, then call the same method for each folder inside. A folder with no folders inside is the base case."),
+            new RecapCard("1.10.6.c4", "What is memoisation?", "Remembering each answer the first time it's worked out, and looking it up after that, instead of working it out again."),
         ],
     };
 }
