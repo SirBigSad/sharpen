@@ -188,12 +188,16 @@
         }
     }
 
-    /// <summary>Makes the edits in the editor, so Undo takes them back. They come last in the text first, so earlier offsets stay right.</summary>
-    public async ValueTask ApplyEditsAsync(IEnumerable<TextEdit> edits)
+    /// <summary>
+    /// Makes edits in the editor, so Undo takes them back. The caret ends after the first edit, or with
+    /// <paramref name="keepCaret"/>, stays in its place in the text around it.
+    /// </summary>
+    public async ValueTask ApplyEditsAsync(IEnumerable<TextEdit> edits, bool keepCaret = false)
     {
         if (_ready)
         {
-            await JS.InvokeVoidAsync("Sharpen.editor.applyEdits", _host, edits.Select(e => new { start = e.Start, length = e.Length, text = e.NewText }).ToArray());
+            var lastFirst = edits.OrderByDescending(e => e.Start).Select(e => new { start = e.Start, length = e.Length, text = e.NewText }).ToArray();
+            await JS.InvokeVoidAsync("Sharpen.editor.applyEdits", _host, lastFirst, keepCaret);
         }
     }
 

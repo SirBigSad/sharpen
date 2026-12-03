@@ -29,6 +29,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ParameterHints>();
         services.AddSingleton<QuickFixes>();
         services.AddSingleton<DefinitionFinder>();
+        services.AddSingleton<Renamer>();
         services.AddSingleton<GameExporter>();
         services.AddSingleton<IProgramRunner, ProgramRunner>();
         services.AddSingleton<ErrorExplainer>();

@@ -6,9 +6,6 @@ using Sharpen.Core.Packages;
 
 namespace Sharpen.Core.Editing;
 
-/// <summary>A change to one file: replace <see cref="Length"/> characters at <see cref="Start"/> with <see cref="NewText"/>.</summary>
-public sealed record TextEdit(string FileName, int Start, int Length, string NewText);
-
 /// <summary>A fix for a compiler error, applied in one tap: a title for its button and the edits it makes.</summary>
 public sealed record QuickFix(string Title, IReadOnlyList<TextEdit> Edits);
 

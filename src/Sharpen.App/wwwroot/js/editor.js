@@ -1301,6 +1301,20 @@
     return declarations ? declarations[declarations.length - 1].split(/\s+/).pop() : 'MyClass';
   }
 
+  // Where an offset ends up after edits, each { start, length, text } in the text before them. Inside an edit, it keeps
+  // its place in the new text as far as it can.
+  function offsetAfterEdits(offset, edits) {
+    let result = offset;
+    edits.forEach(function (edit) {
+      if (edit.start + edit.length <= offset) {
+        result += edit.text.length - edit.length;
+      } else if (edit.start < offset) {
+        result += Math.min(offset - edit.start, edit.text.length) - (offset - edit.start);
+      }
+    });
+    return result;
+  }
+
   const editor = {
     create: create,
 
@@ -1334,18 +1348,20 @@
       caretChanged(state);
     },
 
-    // Edits given last in the text first, each { start, length, text }. The caret ends after the first edit in the text.
-    applyEdits: function (host, edits) {
+    // Edits given last in the text first, each { start, length, text }. The caret ends after the first edit in the text,
+    // or with keepCaret, stays in its place in the text around it.
+    applyEdits: function (host, edits, keepCaret) {
       const state = get(host);
       const textarea = state.textarea;
       if (textarea.readOnly || !edits || edits.length === 0) return;
       hideOverlays(state);
+      const before = textarea.selectionStart;
       edits.forEach(function (edit) {
         textarea.setSelectionRange(edit.start, edit.start + edit.length);
         insertText(textarea, edit.text);
       });
       const first = edits[edits.length - 1];
-      const caret = first.start + first.text.length;
+      const caret = keepCaret ? offsetAfterEdits(before, edits) : first.start + first.text.length;
       textarea.setSelectionRange(caret, caret);
       reveal(state, caret);
       caretChanged(state);

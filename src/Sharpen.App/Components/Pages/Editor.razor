@@ -131,7 +131,7 @@ else if (FormFactor.IsDesktop)
                                                   title="@Display.Plural(problems.Count, "problem")">@problems.Count</span>
                                         }
                                     </button>
-                                    <button type="button" class="icon-btn tiny tree-action" title="Rename (F2)" aria-label="Rename @file.Name"
+                                    <button type="button" class="icon-btn tiny tree-action" title="Rename (Shift+F2)" aria-label="Rename @file.Name"
                                             @onclick="() => StartFileActionAsync(file, Sheet.RenameFile)">
                                         <Icon Name="edit" Size="14" />
                                     </button>
@@ -266,6 +266,7 @@ else
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.Search">Search the project</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.Packages">Packages</button>
                 <button type="button" class="sheet-item" @onclick="GoToDefinitionAtCaretAsync">Go to definition</button>
+                <button type="button" class="sheet-item" @onclick="StartRenameAsync">Rename everywhere</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.GoToLine">Go to line</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.NewFile">New file</button>
                 <button type="button" class="sheet-item" @onclick="() => _sheet = Sheet.RenameFile">Rename file</button>
@@ -400,6 +401,9 @@ else
                Validate="ValidateFileName" OnConfirm="AddFileAsync" OnCancel="CloseSheet" />
     <NameSheet Visible="_sheet == Sheet.RenameFile" Title="Rename file" Label="File name" InitialValue="@(_active?.Name ?? string.Empty)"
                Validate="ValidateFileName" OnConfirm="RenameFileAsync" OnCancel="CloseSheet" />
+    <NameSheet Visible="_sheet == Sheet.RenameSymbol" Title="@($"Rename {_rename?.Name}")" Label="New name" InitialValue="@(_rename?.Name ?? string.Empty)"
+               Description="It changes everywhere it's used, in every file." ConfirmText="Rename"
+               Validate="Renamer.ProblemWithName" Error="@_renameError" OnConfirm="RenameEverywhereAsync" OnCancel="CloseSheet" />
     <NameSheet Visible="_sheet == Sheet.GoToLine" Title="Go to line" Label="Line number" InitialValue=""
                Validate="ValidateLineNumber" ConfirmText="Go" OnConfirm="GoToLineAsync" OnCancel="CloseSheet" />
     <NameSheet Visible="_sheet == Sheet.RenameProject" Title="Rename project" Label="Project name" InitialValue="@_project.Name"
@@ -407,11 +411,14 @@ else
 }
 
 @code {
-    private enum Sheet { None, Actions, NewFile, RenameFile, DeleteFile, RenameProject, DeleteProject, ClearSavedFiles, Problems, Search, GoToLine, Export, Packages }
+    private enum Sheet { None, Actions, NewFile, RenameFile, DeleteFile, RenameProject, DeleteProject, ClearSavedFiles, Problems, Search, GoToLine, Export, Packages, RenameSymbol }
 
     private enum Panel { Output, Problems, Tests }
 
     private enum ExplorerView { Files, Search, Packages }
+
+    /// <summary>A rename on its way: the name at the caret, and the code it was found in.</summary>
+    private sealed record RenameRequest(CodeFile File, string Text, int Position, string Name);
 
     private static readonly TimeSpan NoticeDuration = TimeSpan.FromSeconds(5);
 
@@ -431,6 +438,8 @@ else
     private int _noticeVersion;
     private Sheet _sheet;
     private RenderThrottle? _runThrottle;
+    private RenameRequest? _rename;
+    private string? _renameError;
 
     // Desktop only.
     private Panel _panel;
@@ -621,7 +630,8 @@ else
             ["Ctrl+S"] = EventCallback.Factory.Create(this, SaveNowAsync),
             ["Ctrl+N"] = EventCallback.Factory.Create(this, () => _sheet = Sheet.NewFile),
             ["Ctrl+Shift+T"] = EventCallback.Factory.Create(this, TestAsync),
-            ["F2"] = EventCallback.Factory.Create(this, () => _sheet = Sheet.RenameFile),
+            ["F2"] = EventCallback.Factory.Create(this, StartRenameAsync),
+            ["Shift+F2"] = EventCallback.Factory.Create(this, () => _sheet = Sheet.RenameFile),
             ["Ctrl+J"] = EventCallback.Factory.Create(this, TogglePanel),
             ["Ctrl+F"] = EventCallback.Factory.Create(this, () => OpenFindAsync(withReplace: false)),
             ["Ctrl+H"] = EventCallback.Factory.Create(this, () => OpenFindAsync(withReplace: true)),
@@ -726,34 +736,92 @@ else
             ? Task.FromResult<IReadOnlyList<QuickFix>>([])
             : Assist.FixesAsync(_project.ToSources(), [.. _project.Packages], problem);
 
+    private Task ApplyFixAsync(QuickFix fix)
+    {
+        _sheet = Sheet.None;
+        return ApplyEditsAsync(fix.Edits, keepCaret: false);
+    }
+
+    /// <summary>Asks for a new name for the name at the caret, or says why it can't be renamed.</summary>
+    private async Task StartRenameAsync()
+    {
+        _sheet = Sheet.None;
+        if (_project is null || _active is null || _editor is null)
+        {
+            return;
+        }
+
+        await FlushAsync();
+        var position = await _editor.GetCaretAsync();
+        var target = await Assist.FindRenameAsync(_project.ToSources(), [.. _project.Packages], _active.Name, position);
+        if (target.Problem is { } problem)
+        {
+            ShowNotice(problem);
+            return;
+        }
+
+        _rename = new RenameRequest(_active, _active.Text, position, target.Name);
+        _renameError = null;
+        _sheet = Sheet.RenameSymbol;
+    }
+
+    private async Task RenameEverywhereAsync(string newName)
+    {
+        if (_project is null || _rename is not { } request)
+        {
+            return;
+        }
+
+        _renameError = null;
+        await FlushAsync();
+        if (request.File != _active || request.File.Text != request.Text)
+        {
+            _sheet = Sheet.None;
+            ShowNotice("The code changed while renaming. Try again.");
+            return;
+        }
+
+        var result = await Assist.RenameAsync(_project.ToSources(), [.. _project.Packages], request.File.Name, request.Position, newName);
+        if (result.Problem is { } problem)
+        {
+            _renameError = problem;
+            return;
+        }
+
+        _sheet = Sheet.None;
+        await ApplyEditsAsync(result.Edits, keepCaret: true);
+        if (result.Edits.Count > 0)
+        {
+            ShowNotice($"Renamed {request.Name} to {newName.Trim()} in {Display.Plural(result.Edits.Count, "place")}.");
+        }
+    }
+
     /// <summary>
-    /// Makes a quick fix's edits. The open file is edited in the editor, so Undo takes the fix back and the change saves
-    /// as typing does; other files are changed and saved here.
+    /// Makes edits across the project. The open file is edited in the editor, so Undo takes them back and the change
+    /// saves as typing does; other files are changed and saved here.
     /// </summary>
-    private async Task ApplyFixAsync(QuickFix fix)
+    private async Task ApplyEditsAsync(IEnumerable<TextEdit> edits, bool keepCaret)
     {
         if (_project is null)
         {
             return;
         }
 
-        _sheet = Sheet.None;
         var changedElsewhere = false;
-        foreach (var edits in fix.Edits.GroupBy(e => e.FileName))
+        foreach (var fileEdits in edits.GroupBy(e => e.FileName))
         {
-            if (_project.FindFile(edits.Key) is not { } file)
+            if (_project.FindFile(fileEdits.Key) is not { } file)
             {
                 continue;
             }
 
-            var lastFirst = edits.OrderByDescending(e => e.Start).ToList();
             if (file == _active && _editor is not null)
             {
-                await _editor.ApplyEditsAsync(lastFirst);
+                await _editor.ApplyEditsAsync(fileEdits, keepCaret);
             }
             else
             {
-                file.Text = lastFirst.Aggregate(file.Text, (text, edit) => text[..edit.Start] + edit.NewText + text[(edit.Start + edit.Length)..]);
+                file.Text = TextEdit.Apply(file.Text, fileEdits);
                 changedElsewhere = true;
             }
         }

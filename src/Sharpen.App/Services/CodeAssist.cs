@@ -5,9 +5,9 @@ using Sharpen.Core.Packages;
 namespace Sharpen.App.Services;
 
 /// <summary>
-/// Suggestions, parameter hints, quick fixes, what a name is, Go to definition and live error checking for the editors. They run on a background thread,
-/// because even a fast analysis would make typing stutter if it ran on the UI thread. A project's packages are
-/// included once they've been restored; until then the code is checked without them.
+/// Suggestions, parameter hints, quick fixes, what a name is, Go to definition, Rename and live error checking for the
+/// editors. They run on a background thread, because even a fast analysis would make typing stutter if it ran on the
+/// UI thread. A project's packages are included once they've been restored; until then the code is checked without them.
 /// </summary>
 public sealed class CodeAssist(
     CompletionEngine completion,
@@ -15,6 +15,7 @@ public sealed class CodeAssist(
     QuickFixes fixes,
     ICSharpCompiler compiler,
     DefinitionFinder definitions,
+    Renamer renamer,
     PackageRestorer restorer)
 {
     /// <summary>The name single-file editors (exercises and drills) give their code.</summary>
@@ -70,6 +71,21 @@ public sealed class CodeAssist(
         int position,
         CancellationToken cancellationToken = default) =>
         Task.Run(() => definitions.Find(sources, fileName, position, restorer.Restored(packages), cancellationToken), cancellationToken);
+
+    public Task<RenameTarget> FindRenameAsync(
+        IReadOnlyList<SourceFile> sources,
+        IReadOnlyList<PackageReference> packages,
+        string fileName,
+        int position) =>
+        Task.Run(() => renamer.Find(sources, fileName, position, restorer.Restored(packages)));
+
+    public Task<RenameResult> RenameAsync(
+        IReadOnlyList<SourceFile> sources,
+        IReadOnlyList<PackageReference> packages,
+        string fileName,
+        int position,
+        string newName) =>
+        Task.Run(() => renamer.Rename(sources, fileName, position, newName, restorer.Restored(packages)));
 
     public Task<IReadOnlyList<CodeDiagnostic>> AnalyzeAsync(
         IReadOnlyList<SourceFile> sources,

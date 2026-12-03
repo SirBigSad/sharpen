@@ -11,9 +11,9 @@
         <label class="field-label" for="sheet-input">@Label</label>
         <input id="sheet-input" class="field" @ref="_input" @bind="_value" @bind:event="oninput" @onkeydown="OnKeyDown"
                autocomplete="off" autocapitalize="off" spellcheck="false" />
-        @if (_error is not null)
+        @if ((_error ?? Error) is { } error)
         {
-            <p class="field-error">@_error</p>
+            <p class="field-error">@error</p>
         }
         @ChildContent
         <div class="sheet-actions">
@@ -44,6 +44,9 @@
 
     /// <summary>Returns an error message for an unacceptable name, or null when it's fine.</summary>
     [Parameter] public Func<string, string?>? Validate { get; set; }
+
+    /// <summary>A problem the parent found after <see cref="OnConfirm"/>, such as one that needed the code checked.</summary>
+    [Parameter] public string? Error { get; set; }
 
     [Parameter] public EventCallback<string> OnConfirm { get; set; }
 
