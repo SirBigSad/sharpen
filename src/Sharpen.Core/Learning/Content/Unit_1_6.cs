@@ -626,7 +626,7 @@ internal static class Unit_1_6
                 ExpectedOutput = "Name your hero:\nHail, Edda!",
                 MustContain = ["Console.ReadLine() ??"],
                 MustNotContain = ["Edda"],
-                Hint = "string name = Console.ReadLine() ?? \"\"; Then join \"Hail, \", name and \"!\" with +.",
+                Hint = "Store what ReadLine gives back in a string variable, with ?? \"\" straight after the call. Then join the greeting around it with +.",
                 Solution = """
                     Console.WriteLine("Name your hero:");
                     string name = Console.ReadLine() ?? "";
@@ -671,7 +671,7 @@ internal static class Unit_1_6
                 ExpectedOutput = "How many arrows do you buy?\nQuiver: 35",
                 MustContain = ["int.Parse("],
                 MustNotContain = ["35"],
-                Hint = "int bought = int.Parse(answer); Then add bought, not answer.",
+                Hint = "Parse answer into a new int variable, then add that number instead of the text.",
                 Solution = """
                     Console.WriteLine("How many arrows do you buy?");
                     string answer = Console.ReadLine() ?? "";
@@ -719,7 +719,7 @@ internal static class Unit_1_6
                 ExpectedOutput = "Gold to deposit?\nValid: False\nDeposited: 0",
                 MustContain = ["int.TryParse("],
                 MustNotContain = ["Valid: False", "Deposited: 0"],
-                Hint = "bool isNumber = int.TryParse(answer, out int gold); Then print isNumber and gold with their labels.",
+                Hint = "TryParse gives back a bool you can store and print, and it fills in the number through its out variable.",
                 Solution = """
                     Console.WriteLine("Gold to deposit?");
                     string answer = Console.ReadLine() ?? "";
@@ -763,7 +763,7 @@ internal static class Unit_1_6
                 ExpectedOutput = "Weight of one bundle (kg)?\nHow many bundles?\nTotal weight: 7.5 kg",
                 MustContain = ["double.Parse("],
                 MustNotContain = ["7.5"],
-                Hint = "double bundleWeight = double.Parse(Console.ReadLine() ?? \"\"); The multiplication happens before the joining, because * comes before +.",
+                Hint = "Parse each answer as it arrives: double.Parse for the weight and int.Parse for the count. The multiplication happens before the joining, because * comes before +.",
                 Solution = """
                     Console.WriteLine("Weight of one bundle (kg)?");
                     double bundleWeight = double.Parse(Console.ReadLine() ?? "");
@@ -1147,7 +1147,7 @@ internal static class Unit_1_6
                 ExpectedOutput = "FOR EMBERWATCH!",
                 MustContain = [".ToUpper()}"],
                 MustNotContain = ["FOR EMBERWATCH"],
-                Hint = "A hole can hold a method call: {cry.ToUpper()}.",
+                Hint = "A hole can hold a method call, not just a name. ToUpper gives back the text in capitals.",
                 Solution = """
                     string cry = "For Emberwatch";
                     Console.WriteLine($"{cry.ToUpper()}!");
@@ -1517,7 +1517,7 @@ internal static class Unit_1_6
                 ExpectedOutput = "Average damage: 18.67",
                 MustContain = ["F2"],
                 MustNotContain = ["18.67"],
-                Hint = "A colon after the expression, then the format: {totalDamage / hits:F2}.",
+                Hint = "Inside the braces, put a colon after the expression, then the format for two decimal places.",
                 Solution = """
                     double totalDamage = 56;
                     int hits = 3;
@@ -1558,7 +1558,7 @@ internal static class Unit_1_6
                 ExpectedOutput = "Room 007\nRoom 042",
                 MustContain = [":D3}"],
                 MustNotContain = ["007", "042"],
-                Hint = "{firstRoom:D3} pads the number with zeros to three digits.",
+                Hint = "The D format pads a whole number with zeros at the front. The number after the D is how many digits to show.",
                 Solution = """
                     int firstRoom = 7;
                     int secondRoom = 42;
@@ -1631,7 +1631,7 @@ internal static class Unit_1_6
                     """,
                 ExpectedOutput = "+3 Might\n-2 Finesse\n0 Lore",
                 MustContain = ["+0;-0;0"],
-                Hint = "Put :+0;-0;0 at the end of each hole. The sections are for positive, negative and zero values.",
+                Hint = "The format goes after a colon in each hole. Its three sections are for positive, negative and zero values, and the negative section shows the number without its sign, so the - in the pattern supplies it.",
                 Solution = """
                     int mightChange = 3;
                     int finesseChange = -2;
@@ -2097,7 +2097,7 @@ internal static class Unit_1_6
                 ExpectedOutput = "Item          Qty   Gold\n------------------------\nTorch           4      8\nRope            1     15\nIron sword      1  1,250",
                 MustContain = ["{2,7:N0}"],
                 MustNotContain = ["1,250"],
-                Hint = "The width comes first, then the format: {2,7:N0}. The table is 12 + 5 + 7 = 24 characters wide.",
+                Hint = "In a placeholder, the width comes first and the format goes after a colon. The table is 12 + 5 + 7 = 24 characters wide.",
                 Solution = """
                     const string Header = "{0,-12}{1,5}{2,7}";
                     const string Row = "{0,-12}{1,5}{2,7:N0}";
@@ -2152,7 +2152,7 @@ internal static class Unit_1_6
                 ExpectedOutput = "Quests       4,500\nLoot         3,000\nRepairs       -350\nTotal        7,150",
                 MustContain = ["const string", "{1,8:N0}"],
                 MustNotContain = ["7,150", "7150", "4,500"],
-                Hint = "const string Line = \"{0,-10}{1,8:N0}\"; Then pass each label and amount to Console.WriteLine with it.",
+                Hint = "Declare the pattern once with const string, with a width in each placeholder and N0 on the amount. Work out the total before printing, and pass each label and amount after the pattern.",
                 Solution = """
                     const string Line = "{0,-10}{1,8:N0}";
 
