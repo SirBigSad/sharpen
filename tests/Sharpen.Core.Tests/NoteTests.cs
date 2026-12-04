@@ -29,8 +29,8 @@ public class NoteTests
     [Fact]
     public void The_later_change_wins_when_devices_differ_even_if_it_cleared_the_note()
     {
-        var phone = new ProgressData { Notes = { ["1.1.1"] = new LessonNote("Old", true, Morning) } };
-        var pc = new ProgressData { Notes = { ["1.1.1"] = new LessonNote(string.Empty, false, Morning.AddHours(1)) } };
+        var phone = new ProgressData { CourseEdition = CourseEditions.Current, Notes = { ["1.1.1"] = new LessonNote("Old", true, Morning) } };
+        var pc = new ProgressData { CourseEdition = CourseEditions.Current, Notes = { ["1.1.1"] = new LessonNote(string.Empty, false, Morning.AddHours(1)) } };
 
         Assert.True(ProgressMerger.Merge(phone, pc).Notes["1.1.1"].IsEmpty);
         Assert.True(ProgressMerger.Merge(pc, phone).Notes["1.1.1"].IsEmpty);

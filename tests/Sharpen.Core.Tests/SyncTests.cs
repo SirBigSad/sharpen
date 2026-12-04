@@ -315,8 +315,8 @@ public class ProgressMergerTests
     [Fact]
     public void Merging_is_the_same_in_either_order_and_twice()
     {
-        var a = new ProgressData { CompletedLessons = { "1.1.1" }, LessonSteps = { ["1.1.2"] = LessonStep.Practice }, ReviewCards = { ["c"] = Card(3, 1) } };
-        var b = new ProgressData { PassedExercises = { "1.1.2.e1" }, LessonSteps = { ["1.1.2"] = LessonStep.Examples }, ReviewCards = { ["c"] = Card(9, 2) } };
+        var a = new ProgressData { CourseEdition = CourseEditions.Current, CompletedLessons = { "1.1.1" }, LessonSteps = { ["1.1.2"] = LessonStep.Practice }, ReviewCards = { ["c"] = Card(3, 1) } };
+        var b = new ProgressData { CourseEdition = CourseEditions.Current, PassedExercises = { "1.1.2.e1" }, LessonSteps = { ["1.1.2"] = LessonStep.Examples }, ReviewCards = { ["c"] = Card(9, 2) } };
 
         var ab = ProgressMerger.Merge(a, b);
 
@@ -330,8 +330,8 @@ public class ProgressMergerTests
     [Fact]
     public void A_finished_lesson_forgets_its_saved_step()
     {
-        var a = new ProgressData { CompletedLessons = { "1.1.1" } };
-        var b = new ProgressData { LessonSteps = { ["1.1.1"] = LessonStep.Debug } };
+        var a = new ProgressData { CourseEdition = CourseEditions.Current, CompletedLessons = { "1.1.1" } };
+        var b = new ProgressData { CourseEdition = CourseEditions.Current, LessonSteps = { ["1.1.1"] = LessonStep.Debug } };
 
         Assert.Empty(ProgressMerger.Merge(a, b).LessonSteps);
     }
@@ -339,8 +339,8 @@ public class ProgressMergerTests
     [Fact]
     public void The_newer_fresh_start_wins()
     {
-        var old = new ProgressData { CompletedLessons = { "1.1.1", "1.1.2" } };
-        var fresh = new ProgressData { ResetAt = DateTimeOffset.UtcNow, CompletedLessons = { "1.1.1" } };
+        var old = new ProgressData { CourseEdition = CourseEditions.Current, CompletedLessons = { "1.1.1", "1.1.2" } };
+        var fresh = new ProgressData { CourseEdition = CourseEditions.Current, ResetAt = DateTimeOffset.UtcNow, CompletedLessons = { "1.1.1" } };
 
         var merged = ProgressMerger.Merge(old, fresh);
 
