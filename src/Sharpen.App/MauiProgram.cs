@@ -40,8 +40,10 @@ public static class MauiProgram
         builder.Services.AddSingleton(new GamePlayer(AppContext.BaseDirectory));
 #if ANDROID
         builder.Services.AddSingleton<IReminderScheduler, AndroidReminders>();
+        builder.Services.AddSingleton<IFullScreen, AndroidFullScreen>();
 #else
         builder.Services.AddSingleton<IReminderScheduler, NoReminders>();
+        builder.Services.AddSingleton<IFullScreen, WindowsFullScreen>();
 #endif
         builder.Services.AddSingleton<ReminderPlanner>();
 

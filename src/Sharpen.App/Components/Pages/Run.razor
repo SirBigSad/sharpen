@@ -1,50 +1,69 @@
 @page "/run/{ProjectId}"
+@layout FullScreenLayout
 @implements IDisposable
 @inject RunCoordinator Runs
 @inject IProjectStore Projects
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
+@inject IFullScreen FullScreen
 
-<header class="page-header compact">
-    <a class="icon-btn" href="@($"editor/{ProjectId}")" aria-label="Back to the editor"><Icon Name="back" Size="22" StrokeWidth="2.2" /></a>
-    <div class="header-text">
-        <span class="header-title">@(Runs.IsTestRun ? "Tests" : "Run")</span>
-        <span class="header-sub">@(Runs.ProjectName ?? "Project")</span>
-    </div>
-    @if (IsMine && Runs.Phase == RunPhase.Running)
-    {
-        <button type="button" class="btn btn-stop" @onclick="Runs.Stop"><span class="stop-square" aria-hidden="true"></span>Stop</button>
-    }
-    else
-    {
-        <button type="button" class="icon-btn" aria-label="Run again" disabled="@(IsMine && Runs.IsActive)" @onclick="RunAgainAsync"><Icon Name="refresh" Size="20" /></button>
-    }
-</header>
-
-<div class="run-top">
-    <div class="status-line">
-        <span class="dot dot-@Status.Tone" aria-hidden="true"></span>
-        <span>@Status.Text</span>
-        @if (IsMine && Runs.Session is not null)
+@* A running program, with the screen to itself: one slim bar for going back, how the run is going, its problems,
+   a Sharpen Engine game's Hierarchy, and Stop. Full screen hides even that, and the phone's own bars, leaving the
+   program and two small buttons in the corner. *@
+@if (Immersive)
+{
+    <div class="play-corner" role="toolbar" aria-label="Program">
+        @if (Runs.Phase == RunPhase.Running)
         {
-            <CopyButton GetText="() => Runs.OutputText" Class="btn btn-ghost btn-small btn-copy" />
+            <button type="button" class="play-corner-btn" title="Stop" aria-label="Stop" @onclick="Runs.Stop"><Icon Name="stop" Size="14" /></button>
         }
-    </div>
-    <div class="segmented" role="tablist" aria-label="Run panels">
-        <button type="button" role="tab" aria-selected="@(_view == View.Output ? "true" : "false")" class="@(_view == View.Output ? "active" : "")" @onclick="() => _view = View.Output">@(Runs.IsTestRun ? "Tests" : "Output")</button>
-        <button type="button" role="tab" aria-selected="@(_view == View.Problems ? "true" : "false")" class="@(_view == View.Problems ? "active" : "")" @onclick="() => _view = View.Problems">
-            Problems
-            @if (ProblemCount > 0)
-            {
-                <span class="count">@ProblemCount</span>
-            }
+        else
+        {
+            <button type="button" class="play-corner-btn" title="Run again" aria-label="Run again" disabled="@Runs.IsActive" @onclick="RunAgainAsync"><Icon Name="refresh" Size="16" /></button>
+        }
+        <button type="button" class="play-corner-btn" title="Leave full screen" aria-label="Leave full screen" @onclick="() => SetFullScreen(false)">
+            <Icon Name="shrink" Size="16" />
         </button>
+    </div>
+}
+else
+{
+    <header class="page-header compact run-header">
+        <a class="icon-btn" href="@BackLink" aria-label="Back"><Icon Name="back" Size="22" StrokeWidth="2.2" /></a>
+        <div class="header-text">
+            <span class="header-title">@(Runs.IsTestRun && IsMine ? "Tests" : Runs.ProjectName ?? "Project")</span>
+            <span class="header-sub run-status"><span class="dot dot-@Status.Tone" aria-hidden="true"></span>@Status.Text</span>
+        </div>
+        @if (ProblemCount > 0)
+        {
+            <button type="button" class="chip run-toggle @(_view == View.Problems ? "selected" : null)" aria-pressed="@(_view == View.Problems ? "true" : "false")"
+                    @onclick="() => Toggle(View.Problems)">
+                Problems <span class="count">@ProblemCount</span>
+            </button>
+        }
         @if (HasHierarchy)
         {
-            <button type="button" role="tab" aria-selected="@(_view == View.Hierarchy ? "true" : "false")" class="@(_view == View.Hierarchy ? "active" : "")" @onclick="() => _view = View.Hierarchy">Hierarchy</button>
+            <button type="button" class="chip run-toggle @(_view == View.Hierarchy ? "selected" : null)" aria-pressed="@(_view == View.Hierarchy ? "true" : "false")"
+                    @onclick="() => Toggle(View.Hierarchy)">Hierarchy</button>
         }
-    </div>
-</div>
+        @if (IsMine && Runs.Session is not null && _view == View.Output)
+        {
+            <CopyButton GetText="() => Runs.OutputText" Label="Copy the output" IconOnly="true" Class="icon-btn" />
+        }
+        @if (CanGoFullScreen)
+        {
+            <button type="button" class="icon-btn" title="Full screen" aria-label="Full screen" @onclick="() => SetFullScreen(true)"><Icon Name="expand" Size="19" /></button>
+        }
+        @if (IsMine && Runs.Phase == RunPhase.Running)
+        {
+            <button type="button" class="btn btn-stop" @onclick="Runs.Stop"><span class="stop-square" aria-hidden="true"></span>Stop</button>
+        }
+        else
+        {
+            <button type="button" class="icon-btn" aria-label="Run again" title="Run again" disabled="@(IsMine && Runs.IsActive)" @onclick="RunAgainAsync"><Icon Name="refresh" Size="20" /></button>
+        }
+    </header>
+}
 
 @if (IsMine && Runs.Debugger?.Stopped is { } stop)
 {
@@ -88,17 +107,34 @@ else if (Runs.IsTestRun)
 }
 else
 {
-    <RunConsole ProjectId="@ProjectId" OnShowProblems="() => _view = View.Problems" />
+    <RunConsole ProjectId="@ProjectId" OnShowProblems="() => _view = View.Problems" Plain="Immersive" Class="@(Immersive ? "run-full" : null)" />
 }
 
 @code {
     private enum View { Output, Problems, Hierarchy }
 
+    private const string FullScreenKey = "run.fullScreen";
+
     private View _view;
     private bool _autoSwitched;
+    private bool _fullScreen;
+    private bool _barsHidden;
     private RenderThrottle? _throttle;
 
     [Parameter] public string ProjectId { get; set; } = string.Empty;
+
+    /// <summary>Where back goes: the map maker that started the run, or else the code.</summary>
+    [SupplyParameterFromQuery(Name = "back")] public string? Back { get; set; }
+
+    /// <summary>Starts in full screen, as the desktop's Full screen button asks.</summary>
+    [SupplyParameterFromQuery(Name = "full")] public bool StartFullScreen { get; set; }
+
+    private string BackLink => Back is { } back && back.StartsWith("map/", StringComparison.Ordinal) ? back : $"editor/{ProjectId}";
+
+    /// <summary>Full screen is for a program running or finished, not tests, problems or a stop in the debugger.</summary>
+    private bool CanGoFullScreen => IsMine && !Runs.IsTestRun && _view == View.Output && Runs.Debugger?.Stopped is null;
+
+    private bool Immersive => _fullScreen && CanGoFullScreen;
 
     private bool IsMine => Runs.HasRunFor(ProjectId);
 
@@ -111,9 +147,38 @@ else
 
     protected override void OnInitialized()
     {
+        _fullScreen = StartFullScreen || Preferences.Default.Get(FullScreenKey, false);
         _throttle = new RenderThrottle(() => InvokeAsync(OnRunUpdated));
         Runs.Changed += _throttle.Request;
     }
+
+    /// <summary>Hides the system's bars while the program has the whole screen, and brings them back after.</summary>
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (Immersive == _barsHidden)
+        {
+            return;
+        }
+
+        _barsHidden = Immersive;
+        if (_barsHidden)
+        {
+            FullScreen.Enter();
+        }
+        else
+        {
+            FullScreen.Leave();
+        }
+    }
+
+    private void SetFullScreen(bool on)
+    {
+        _fullScreen = on;
+        Preferences.Default.Set(FullScreenKey, on);
+    }
+
+    /// <summary>Problems and Hierarchy open over the output, and close back to it.</summary>
+    private void Toggle(View view) => _view = _view == view ? View.Output : view;
 
     /// <summary>Shows the problems the first time a build fails, then leaves the choice to the learner.</summary>
     private void OnRunUpdated()
@@ -153,6 +218,11 @@ else
         if (_throttle is not null)
         {
             Runs.Changed -= _throttle.Request;
+        }
+
+        if (_barsHidden)
+        {
+            FullScreen.Leave();
         }
     }
 }

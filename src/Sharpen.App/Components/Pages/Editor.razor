@@ -222,6 +222,10 @@ else if (FormFactor.IsDesktop)
                         @if (_panelOpen && _panel == Panel.Output && Runs.HasRunFor(_project.Id))
                         {
                             <CopyButton GetText="() => Runs.OutputText" Class="btn btn-ghost btn-small" />
+                            <button type="button" class="icon-btn tiny" title="Play full screen" aria-label="Play full screen"
+                                    @onclick='() => Navigation.NavigateTo($"run/{_project.Id}?full=true")'>
+                                <Icon Name="expand" Size="15" />
+                            </button>
                         }
                         <button type="button" class="icon-btn tiny" title="@(_panelOpen ? "Hide the panel (Ctrl+J)" : "Show the panel (Ctrl+J)")"
                                 aria-label="@(_panelOpen ? "Hide the panel" : "Show the panel")" @onclick="TogglePanel">
@@ -306,7 +310,7 @@ else
         </button>
     </div>
 
-    @if (ShowsText)
+    @if (_table is null)
     {
         <CodeKeyBar GetEditor="() => _editor" />
     }
@@ -509,7 +513,6 @@ else
     private bool _pendingGoToLine;
     private string _saveStatus = "Saved";
     private DataTable? _table;
-    private bool _mapOpen;
     private DebugStop? _shownStop;
     private CodeEditor.ContextMenuRequest? _contextMenu;
     private string? _tableProblem;
@@ -610,13 +613,16 @@ else
         </button>
     </div>;
 
-    // A map file opens in the map maker, and a JSON or CSV data file can be edited as a table, instead of as text.
+    // A map file opens full screen in the map maker, and a JSON or CSV data file can be edited as a table, instead of as text.
     private RenderFragment DataView => @<text>
         @if (_active is not null && MapMaker.IsMapFile(_active.Name))
         {
-            <div class="data-view-bar" role="group" aria-label="Show this file as">
-                <button type="button" class="chip @(_mapOpen ? null : "selected")" aria-pressed="@(_mapOpen ? "false" : "true")" @onclick="ShowTextAsync">Text</button>
-                <button type="button" class="chip @(_mapOpen ? "selected" : null)" aria-pressed="@(_mapOpen ? "true" : "false")" @onclick="ShowMapAsync">Map</button>
+            <div class="data-view-bar">
+                <button type="button" class="btn btn-primary btn-small" @onclick="OpenMapMakerAsync">
+                    <Icon Name="map" Size="15" />
+                    Open the map maker
+                </button>
+                <span class="muted small">This file is a map. Paint it full screen there.</span>
             </div>
         }
         else if (_active is not null && DataTable.CanOpen(_active.Name))
@@ -634,17 +640,10 @@ else
         {
             <DataTableView Table="_table" OnChanged="OnTextChangedAsync" Class="main-editor" />
         }
-        else if (_mapOpen && _active is not null)
-        {
-            <MapMakerView @key="_active" Text="@_active.Text" OnChanged="OnTextChangedAsync" Class="main-editor" />
-        }
     </text>;
 
-    /// <summary>Whether the file is shown as text, rather than as a table or a map.</summary>
-    private bool ShowsText => _table is null && !_mapOpen;
-
-    /// <summary>The editor stays in the page under the table and the map, so switching back is instant.</summary>
-    private string EditorClass => ShowsText ? "main-editor" : "main-editor hidden";
+    /// <summary>The editor stays in the page under the table view, so switching back is instant.</summary>
+    private string EditorClass => _table is null ? "main-editor" : "main-editor hidden";
 
     private async Task ShowTableAsync()
     {
@@ -657,27 +656,27 @@ else
         _table = DataTable.Open(_active.Name, _active.Text, out _tableProblem);
     }
 
-    private async Task ShowMapAsync()
+    /// <summary>Saves the code, then opens the map file full screen in the map maker.</summary>
+    private async Task OpenMapMakerAsync()
     {
-        if (_active is null || _mapOpen)
+        if (_project is null || _active is null)
         {
             return;
         }
 
         await FlushAsync();
-        _mapOpen = true;
+        Navigation.NavigateTo($"map/{_project.Id}?file={Uri.EscapeDataString(_active.Name)}");
     }
 
     private async Task ShowTextAsync()
     {
         _tableProblem = null;
-        if (ShowsText)
+        if (_table is null)
         {
             return;
         }
 
         _table = null;
-        _mapOpen = false;
         if (_editor is not null && _active is not null)
         {
             await _editor.SetTextAsync(_active.Text);
@@ -945,7 +944,7 @@ else
     private bool IsCodeFile => _active is not null && EditorLanguage.For(_active.Name) == EditorLanguage.CSharp;
 
     private bool CanTidy =>
-        _active is not null && ShowsText && EditorLanguage.For(_active.Name) is EditorLanguage.CSharp or EditorLanguage.Json;
+        _active is not null && _table is null && EditorLanguage.For(_active.Name) is EditorLanguage.CSharp or EditorLanguage.Json;
 
     private async Task TidyAsync()
     {
@@ -1130,10 +1129,10 @@ else
         }
     }
 
-    // Saves what's in the editor now. The table and the map maker save each change themselves, and the editor under them is out of date.
+    // Saves what's in the editor now. In the table view the table saves each change itself, and the editor under it is out of date.
     private async Task FlushAsync()
     {
-        if (_editor is not null && _active is not null && _project is not null && ShowsText)
+        if (_editor is not null && _active is not null && _project is not null && _table is null)
         {
             _active.Text = await _editor.GetTextAsync();
             await Projects.SaveAsync(_project);
@@ -1157,7 +1156,6 @@ else
         _active = file;
         _table = null;
         _tableProblem = null;
-        _mapOpen = MapMaker.IsMapFile(file.Name);
         if (_project is not null)
         {
             Memory.RememberFile(_project.Id, file.Name);
@@ -1238,9 +1236,10 @@ else
     {
         if (MapMaker.IsMapFile(file.Name))
         {
-            Tips.ShowFirstUnseen(Tip.MapMaker);
+            return;
         }
-        else if (DataTable.CanOpen(file.Name))
+
+        if (DataTable.CanOpen(file.Name))
         {
             Tips.ShowFirstUnseen(Tip.DataTable);
         }
@@ -1537,6 +1536,12 @@ else
         await Projects.SaveAsync(_project);
         _sheet = Sheet.None;
         await OpenAsync(file);
+        if (MapMaker.IsMapFile(name))
+        {
+            await OpenMapMakerAsync();
+            return;
+        }
+
         ScheduleAnalysis(delayMilliseconds: 0);
     }
 

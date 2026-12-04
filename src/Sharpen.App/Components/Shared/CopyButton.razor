@@ -1,10 +1,13 @@
 @* Copies text to the clipboard, and says so for a moment. *@
-<button type="button" class="@Class" @onclick="CopyAsync">
-    @if (ShowIcon)
+<button type="button" class="@Class" title="@(IconOnly ? Label : null)" aria-label="@(IconOnly ? (_copied ? "Copied" : Label) : null)" @onclick="CopyAsync">
+    @if (ShowIcon || IconOnly)
     {
-        <Icon Name="@(_copied ? "check" : "copy")" Size="15" />
+        <Icon Name="@(_copied ? "check" : "copy")" Size="@(IconOnly ? 18 : 15)" />
     }
-    @(_copied ? "Copied" : Label)
+    @if (!IconOnly)
+    {
+        <text>@(_copied ? "Copied" : Label)</text>
+    }
 </button>
 
 @code {
@@ -20,6 +23,9 @@
     [Parameter] public string Class { get; set; } = "btn btn-ghost btn-small";
 
     [Parameter] public bool ShowIcon { get; set; } = true;
+
+    /// <summary>Just the icon, which turns into a tick once copied, for a tight space like a header.</summary>
+    [Parameter] public bool IconOnly { get; set; }
 
     private async Task CopyAsync()
     {

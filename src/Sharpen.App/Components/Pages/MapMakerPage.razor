@@ -1,0 +1,86 @@
+@page "/map/{ProjectId}"
+@layout FullScreenLayout
+@inject IProjectStore Projects
+@inject SyncCoordinator Sync
+@inject RunCoordinator Runs
+@inject Tips Tips
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+@* The map maker, full screen, for one map file in a project. Changes save as they're made, Play runs the game to try
+   them, and back returns to the code. *@
+@if (_file is { } file)
+{
+    <MapMakerView Text="@file.Text" OnChanged="SaveAsync" Class="map-screen">
+        <Leading>
+            <a class="icon-btn small" href="@CodeLink" title="Back to the code" aria-label="Back to the code">
+                <Icon Name="back" Size="20" StrokeWidth="2.2" />
+            </a>
+        </Leading>
+        <Trailing>
+            <button type="button" class="btn btn-primary btn-small map-play" @onclick="PlayAsync">
+                <Icon Name="play" Size="12" />
+                Play
+            </button>
+        </Trailing>
+    </MapMakerView>
+}
+else if (_loaded)
+{
+    <main class="page-scroll center-content">
+        <div class="empty">
+            <p class="muted">That map isn't in the project any more.</p>
+            <a class="btn btn-secondary" href="@CodeLink">Back to the code</a>
+        </div>
+    </main>
+}
+
+@code {
+    private CodeProject? _project;
+    private CodeFile? _file;
+    private bool _loaded;
+
+    [Parameter] public string ProjectId { get; set; } = string.Empty;
+
+    /// <summary>The map file's path in the project, such as Data/world.map.json.</summary>
+    [SupplyParameterFromQuery(Name = "file")] public string? FileName { get; set; }
+
+    /// <summary>The code editor, opened at this map file.</summary>
+    private string CodeLink => FileName is null ? $"editor/{ProjectId}" : $"editor/{ProjectId}?file={Uri.EscapeDataString(FileName)}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _project = await Projects.LoadAsync(ProjectId);
+        _file = FileName is null ? null : _project?.FindFile(FileName);
+        _loaded = true;
+        if (_file is not null)
+        {
+            Tips.ShowFirstUnseen(Tip.MapMaker);
+        }
+    }
+
+    private async Task SaveAsync(string text)
+    {
+        if (_project is null || _file is null)
+        {
+            return;
+        }
+
+        _file.Text = text;
+        await Projects.SaveAsync(_project);
+        Sync.SyncSoon();
+    }
+
+    /// <summary>Runs the game with the map as it is now, coming back here afterwards.</summary>
+    private async Task PlayAsync()
+    {
+        if (_project is null || Runs.Phase == RunPhase.Compiling)
+        {
+            return;
+        }
+
+        var windowSize = await ConsoleWindow.MeasureAsync(JS);
+        _ = Runs.RunAsync(_project, windowSize);
+        Navigation.NavigateTo($"run/{ProjectId}?back={Uri.EscapeDataString(Navigation.ToBaseRelativePath(Navigation.Uri))}");
+    }
+}

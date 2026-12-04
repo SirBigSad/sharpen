@@ -96,8 +96,10 @@ strong, b { font-weight: 600; }
 }
 /* On a tablet the phone layout keeps a comfortable width in the middle of the screen. The desktop app has
    its own layout in desktop.css. */
+/* Without the tab bar, a full-screen screen keeps clear of the phone's gesture bar itself. */
+.app-shell.full-screen:not(.desktop) { padding-bottom: env(safe-area-inset-bottom, 0px); }
 @media (min-width: 1000px) {
-  .app-shell:not(.desktop) { max-width: 960px; margin-inline: auto; border-inline: 1px solid var(--divider); }
+  .app-shell:not(.desktop):not(.full-screen) { max-width: 960px; margin-inline: auto; border-inline: 1px solid var(--divider); }
 }
 .app-page { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .page-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 20px 24px; -webkit-overflow-scrolling: touch; }
@@ -367,8 +369,6 @@ body.keyboard-open .tab-bar { display: none; }
 .tk-preproc { color: var(--muted); }
 
 /* ---------- Run screen ---------- */
-.run-top { padding: 14px 16px 0; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; }
-.status-line { display: flex; align-items: center; gap: 8px; font-size: 1.3rem; color: var(--muted); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); flex-shrink: 0; }
 .dot-busy { background: var(--accent); animation: pulse 1s infinite alternate; }
 .dot-error { background: var(--bad); }
@@ -383,6 +383,18 @@ body.keyboard-open .tab-bar { display: none; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 .run-output { flex: 1; min-height: 0; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+/* The Run screen's one slim bar: back, how the run is going, problems and Hierarchy when there are any, and Stop. */
+.run-header { gap: 4px; }
+.run-status { display: flex; align-items: center; gap: 6px; }
+.run-toggle { flex-shrink: 0; min-height: 32px; padding: 0 10px; font-size: 1.25rem; display: inline-flex; align-items: center; gap: 6px; }
+/* Full screen: the program edge to edge, with Stop and Leave full screen small in the corner. */
+.run-output.run-full { padding: 0; gap: 0; }
+.run-full > .ui-page, .run-full > .console { border: 0; border-radius: 0; }
+.run-full > .ui-page > :first-child { padding-right: 92px; }
+.play-corner { position: fixed; top: calc(var(--viewport-top, 0px) + env(safe-area-inset-top, 0px) + 8px); right: calc(env(safe-area-inset-right, 0px) + 8px); z-index: 20; display: flex; gap: 6px; opacity: 0.6; transition: opacity 0.15s var(--ease-out); }
+.play-corner:hover, .play-corner:focus-within { opacity: 1; }
+.play-corner-btn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.play-corner-btn:disabled { opacity: 0.5; cursor: default; }
 .banner { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; font-size: 1.3rem; text-align: left; cursor: pointer; border: 1px solid; }
 .banner-error { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad-soft); }
 .banner-warning { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-soft); }
@@ -489,6 +501,8 @@ body.keyboard-open .tab-bar { display: none; }
 /* The map maker: the trail and undo along the top, the tools, then the map filling the rest. The map is drawn with
    the shapes above, so it looks just as it will in a game; the mm- parts are the map maker's own. */
 .map-maker { display: flex; flex-direction: column; min-height: 0; background: var(--bg); }
+.map-screen { flex: 1; }
+.map-play { flex-shrink: 0; margin-left: 4px; display: inline-flex; align-items: center; gap: 6px; }
 .map-problem { padding: 20px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
 .map-bar { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; border-bottom: 1px solid var(--divider); background: var(--bar); }
 /* On a narrow screen the steps before the last shorten, so where you are always shows in full. */
@@ -496,6 +510,7 @@ body.keyboard-open .tab-bar { display: none; }
 .map-crumb { flex: 0 1 auto; min-width: 2.4rem; border: 0; background: none; color: var(--muted); font: inherit; font-size: 1.3rem; padding: 8px 2px; cursor: pointer; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .map-crumb + .map-crumb::before { content: "\203A"; color: var(--faint); margin: 0 6px; }
 .map-crumb[aria-current] { flex-shrink: 0; color: var(--accent-soft); font-weight: 600; }
+.map-crumb-edit { margin-left: 5px; vertical-align: -1px; opacity: 0.8; }
 .map-bar-actions { flex-shrink: 0; display: flex; }
 .map-tools { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 8px 10px 4px; overflow-x: auto; scrollbar-width: none; }
 .map-tools .chip { flex-shrink: 0; min-height: 34px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
@@ -524,6 +539,7 @@ line.mm-ghost { stroke-width: 4px; }
 .mm-card { fill: var(--surface-2); stroke: var(--border); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 .mm-card-text text { fill: var(--muted); }
 .mm-name text { fill: var(--text); font-weight: 650; text-anchor: start; }
+.map-fit { position: absolute; right: 12px; bottom: 12px; z-index: 2; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: var(--shadow-card); }
 .mm-empty { position: absolute; left: 0; right: 0; top: 45%; margin: 0; text-align: center; pointer-events: none; }
 .map-selection { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--divider); background: var(--bar); animation: fade-in 0.15s var(--ease-out); }
 .map-selection-name { flex: 1; min-width: 0; font-size: 1.4rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -744,7 +760,6 @@ body.keyboard-open .lesson-body { padding-bottom: 80px; }
 .sheet > .sheet-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 
 /* Run page */
-.status-line .btn-copy { margin-left: auto; }
 
 /* Lesson search */
 .search-box { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 6px 0 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }

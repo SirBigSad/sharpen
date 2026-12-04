@@ -15,14 +15,14 @@
     }
     else
     {
-        if (Runs.LastCompile is { Succeeded: false } failed)
+        if (!Plain && Runs.LastCompile is { Succeeded: false } failed)
         {
             <button type="button" class="banner banner-error" @onclick="OnShowProblems">
                 <Icon Name="alert" Size="17" />
                 <span>@Display.Plural(failed.ErrorCount, "error") stopped the build. See what they mean.</span>
             </button>
         }
-        else if (Runs.LastCompile is { WarningCount: > 0 } warned)
+        else if (!Plain && Runs.LastCompile is { WarningCount: > 0 } warned)
         {
             <button type="button" class="banner banner-warning" @onclick="OnShowProblems">
                 <Icon Name="alert" Size="17" />
@@ -30,7 +30,7 @@
             </button>
         }
 
-        if (session.Ui.Page is not null)
+        if (session.Ui.Page is not null && !Plain)
         {
             <div class="segmented ui-switch" role="tablist" aria-label="Show the program's page or its console">
                 <button type="button" role="tab" aria-selected="@(ShowsPage ? "true" : "false")" class="@(ShowsPage ? "active" : null)" @onclick="() => _consoleFor = null">Page</button>
@@ -138,6 +138,9 @@
     [Parameter] public bool FollowInput { get; set; }
 
     [Parameter] public string EmptyText { get; set; } = "Nothing has run yet.";
+
+    /// <summary>Shows only the program, for full screen: no warnings banner, and no switch between page and console.</summary>
+    [Parameter] public bool Plain { get; set; }
 
     /// <summary>Whether a crash explanation links to the lesson that teaches it. An exported game has no lessons.</summary>
     [Parameter] public bool ShowLessonLinks { get; set; } = true;

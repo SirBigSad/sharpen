@@ -5,8 +5,8 @@
 @inject IJSRuntime JS
 
 @* The frame every screen sits in: the side bar on the desktop, the tab bar on phones. *@
-<div class="app-shell @(FormFactor.IsDesktop ? "desktop" : null)">
-    @if (FormFactor.IsDesktop)
+<div class="app-shell @(FormFactor.IsDesktop ? "desktop" : null) @(ShowSideNav ? null : "full-screen")">
+    @if (FormFactor.IsDesktop && ShowSideNav)
     {
         <SideNav />
     }
@@ -25,8 +25,11 @@
 @code {
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>Whether phones show the tab bar. Lessons hide it so the learner can focus; the desktop side bar always shows.</summary>
+    /// <summary>Whether phones show the tab bar. Lessons hide it so the learner can focus.</summary>
     [Parameter] public bool ShowTabBar { get; set; }
+
+    /// <summary>Whether the desktop shows its side bar. Only full-screen screens, like the map maker, hide it.</summary>
+    [Parameter] public bool ShowSideNav { get; set; } = true;
 
     // Beeps play wherever you are in the app, as they would from a real console.
     protected override void OnInitialized() => Runs.Beeped += OnBeeped;

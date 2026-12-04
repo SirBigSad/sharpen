@@ -17,12 +17,19 @@
     else
     {
         <div class="map-bar">
+            @Leading
             <nav class="map-trail" aria-label="Where you are in the world">
-                <button type="button" class="map-crumb" aria-current="@(Path.Count == 0 ? "location" : null)" @onclick="() => GoUpTo(0)">@_world.Name</button>
-                @for (var i = 0; i < Path.Count; i++)
+                @for (var depth = 0; depth <= Path.Count; depth++)
                 {
-                    var depth = i + 1;
-                    <button type="button" class="map-crumb" aria-current="@(depth == Path.Count ? "location" : null)" @onclick="() => GoUpTo(depth)">@Path[i].Name</button>
+                    var step = depth;
+                    var isCurrent = step == Path.Count;
+                    <button type="button" class="map-crumb" aria-current="@(isCurrent ? "location" : null)" title="@(isCurrent ? SettingsLabel : null)" @onclick="() => OnCrumb(step)">
+                        @(step == 0 ? _world.Name : Path[step - 1].Name)
+                        @if (isCurrent)
+                        {
+                            <Icon Name="edit" Size="12" Class="map-crumb-edit" />
+                        }
+                    </button>
                 }
             </nav>
             <div class="map-bar-actions">
@@ -32,12 +39,7 @@
                 <button type="button" class="icon-btn small" title="Redo" aria-label="Redo" disabled="@(_redo.Count == 0)" @onclick="RedoAsync">
                     <Icon Name="redo" Size="18" />
                 </button>
-                <button type="button" class="icon-btn small" title="Show it all" aria-label="Show it all" @onclick="FitAsync">
-                    <Icon Name="eye" Size="18" />
-                </button>
-                <button type="button" class="icon-btn small" title="@SettingsLabel" aria-label="@SettingsLabel" @onclick="() => _editing = (object?)Here ?? _world">
-                    <Icon Name="settings" Size="18" />
-                </button>
+                @Trailing
             </div>
         </div>
 
@@ -75,6 +77,9 @@
             {
                 <MapPlaceCanvas @ref="_canvas" Place="Here!" Tool="@_tool.Key" Selected="_selected" Gestures="_gestures!" />
             }
+            <button type="button" class="map-fit" title="Show it all" aria-label="Show it all" @onclick="FitAsync">
+                <Icon Name="expand" Size="17" />
+            </button>
         </div>
 
         if (Chosen is { } chosen)
@@ -121,6 +126,12 @@
     [Parameter] public EventCallback<string> OnChanged { get; set; }
 
     [Parameter] public string? Class { get; set; }
+
+    /// <summary>What goes before the trail, such as a way back.</summary>
+    [Parameter] public RenderFragment? Leading { get; set; }
+
+    /// <summary>What goes after the buttons, such as Play.</summary>
+    [Parameter] public RenderFragment? Trailing { get; set; }
 
     /// <summary>The place open on screen, or null at the top, where the world's zones are laid out.</summary>
     private MapPlace? Here => _hereId is null ? null : _world?.FindPlace(_hereId);
@@ -434,7 +445,18 @@
         _tool = MapTool.Select;
     }
 
-    private void GoUpTo(int depth) => GoTo(depth == 0 ? null : Path[depth - 1]);
+    /// <summary>A step of the trail: an earlier one goes back up there; the last, where you are, opens its details.</summary>
+    private void OnCrumb(int depth)
+    {
+        if (depth == Path.Count)
+        {
+            _editing = (object?)Here ?? _world;
+        }
+        else
+        {
+            GoTo(depth == 0 ? null : Path[depth - 1]);
+        }
+    }
 
     private void ShowInside(bool inside)
     {
