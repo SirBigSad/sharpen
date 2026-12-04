@@ -1,0 +1,94 @@
+@inherits MapCanvasBase
+
+@* A place's map in the map maker: a grid of squares, the map drawn exactly as a game draws it, then the parts that
+   can be pressed, with handles on the selected one. Positions are squares moved in by the painter's margin, which
+   leaves room for exits off the edge. mapmaker.js does the pressing, and draws its previews on the layer above. *@
+<div class="mm-canvas">
+    <svg @ref="Svg" class="mm-svg" viewBox="@Fit" data-fit="@Fit" data-margin="@N(Margin)" data-width="@Place.Width" data-height="@Place.Height"
+         data-snap="0.5" data-tool="@Tool" preserveAspectRatio="xMidYMid meet" role="application" aria-label="@($"Map of {Place.Name}")">
+        <g class="mm-grid">
+            @for (var x = 0; x <= Place.Width; x++)
+            {
+                <line x1="@N(x + Margin)" y1="@N(Margin)" x2="@N(x + Margin)" y2="@N(Place.Height + Margin)" />
+            }
+            @for (var y = 0; y <= Place.Height; y++)
+            {
+                <line x1="@N(Margin)" y1="@N(y + Margin)" x2="@N(Place.Width + Margin)" y2="@N(y + Margin)" />
+            }
+        </g>
+        <DrawingShapes Shapes="MapSketch.Of(Place)" />
+        @for (var i = 0; i < Place.Exits.Count; i++)
+        {
+            var exit = Place.Exits[i];
+            var (x, y, width, height) = MapPainter.ExitArea(Place, exit);
+            if (!Place.IsOnWall(exit))
+            {
+                <line class="mm-stranded" x1="@N(exit.X + Margin)" y1="@N(exit.Y + Margin)" x2="@N(GapEnd(exit).X)" y2="@N(GapEnd(exit).Y)" />
+            }
+
+            <rect class="mm-hit" data-hit="@($"exit:{i}")" data-axis="@(exit.Vertical ? "y" : "x")" data-snap="1"
+                  x="@N(x)" y="@N(y)" width="@N(width)" height="@N(height)" />
+        }
+        @for (var i = 0; i < Place.Buildings.Count; i++)
+        {
+            var (x, y, width, height) = MapPainter.AreaOf(Place.Buildings[i]);
+            <rect class="mm-hit" data-hit="@($"building:{i}")" x="@N(x)" y="@N(y)" width="@N(width)" height="@N(height)" />
+        }
+        @for (var i = 0; i < Place.Markers.Count; i++)
+        {
+            var (x, y, width, height) = MapPainter.AreaOf(Place.Markers[i]);
+            <rect class="mm-hit" data-hit="@($"marker:{i}")" x="@N(x)" y="@N(y)" width="@N(width)" height="@N(height)" />
+        }
+        @switch (SelectedPart)
+        {
+            case MapExit exit:
+                var end = GapEnd(exit);
+                var axis = exit.Vertical ? "y" : "x";
+                var gap = exit.Vertical ? $"{N(exit.X + Margin)} {N(exit.Y + Margin)} 0 {exit.Length}" : $"{N(exit.X + Margin)} {N(exit.Y + Margin)} {exit.Length} 0";
+                <line class="mm-selected" x1="@N(exit.X + Margin)" y1="@N(exit.Y + Margin)" x2="@N(end.X)" y2="@N(end.Y)" />
+                <MapHandle Name="start" For="@Selected" Rect="@gap" Axis="@axis" X="@(exit.X + Margin)" Y="@(exit.Y + Margin)" />
+                <MapHandle Name="end" For="@Selected" Rect="@gap" Axis="@axis" X="@end.X" Y="@end.Y" />
+                break;
+            case MapMarker marker:
+                var (mx, my, size, _) = MapPainter.AreaOf(marker);
+                <rect class="mm-selected" x="@N(mx)" y="@N(my)" width="@N(size)" height="@N(size)" rx="@N(size / 2)" />
+                <MapHandle Name="size" For="@Selected" Rect="@Box(mx, my, size, size)" X="@(mx + size)" Y="@(my + size / 2)" />
+                break;
+            case MapBuilding building:
+                var (bx, by, bw, bh) = MapPainter.AreaOf(building);
+                var box = Box(bx, by, bw, bh);
+                <rect class="mm-selected" x="@N(bx)" y="@N(by)" width="@N(bw)" height="@N(bh)" />
+                <MapHandle Name="nw" For="@Selected" Rect="@box" X="@bx" Y="@by" />
+                <MapHandle Name="ne" For="@Selected" Rect="@box" X="@(bx + bw)" Y="@by" />
+                <MapHandle Name="sw" For="@Selected" Rect="@box" X="@bx" Y="@(by + bh)" />
+                <MapHandle Name="se" For="@Selected" Rect="@box" X="@(bx + bw)" Y="@(by + bh)" />
+                break;
+        }
+    </svg>
+    <svg @ref="Overlay" class="mm-overlay" viewBox="@Fit" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+</div>
+
+@code {
+    private const double Margin = MapPainter.Margin;
+
+    [Parameter, EditorRequired] public MapPlace Place { get; set; } = default!;
+
+    [Parameter, EditorRequired] public string Tool { get; set; } = MapTool.Select.Key;
+
+    /// <summary>The selected part, as mapmaker.js names it, such as building:2.</summary>
+    [Parameter] public string? Selected { get; set; }
+
+    protected override string ToolKey => Tool;
+
+    /// <summary>The whole map with its margin.</summary>
+    private string Fit => $"0 0 {N(Place.Width + 2 * Margin)} {N(Place.Height + 2 * Margin)}";
+
+    private object? SelectedPart => MapSelection.PartIn(Place, Selected);
+
+    private static MapPoint GapEnd(MapExit exit) =>
+        exit.Vertical ? new MapPoint(exit.X + Margin, exit.Y + exit.Length + Margin) : new MapPoint(exit.X + exit.Length + Margin, exit.Y + Margin);
+
+    private static string Box(double x, double y, double width, double height) => $"{N(x)} {N(y)} {N(width)} {N(height)}";
+
+    private static string N(double value) => DrawingShapes.Number(value);
+}

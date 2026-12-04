@@ -1,5 +1,6 @@
 using Sharpen.Core.Execution;
 using Sharpen.Core.Maps;
+using Sharpen.Core.Projects;
 using Sharpen.Maps;
 
 namespace Sharpen.Core.Tests;
@@ -248,6 +249,21 @@ public class MapTests
 
             """,
             session.StandardOutput.ReplaceLineEndings("\n"));
+    }
+
+    [Fact]
+    public void The_game_screen_map_is_saved_as_the_map_maker_saves_maps_and_every_way_leads_somewhere()
+    {
+        var text = ProjectTemplates.Create(ProjectTemplates.GameScreen, "Emberfall").FindFile("Data/world.map.json")!.Text;
+        var world = WorldMap.Parse(text);
+
+        Assert.Equal(text, world.ToJson());
+        foreach (var place in world.AllPlaces())
+        {
+            Assert.All(place.Exits, exit => Assert.True(place.IsOnWall(exit), $"{place.Name}'s {exit.Name} exit isn't on a wall."));
+            Assert.All(place.Exits, exit => Assert.NotNull(world.FindPlace(exit.To!)));
+            Assert.All(place.Buildings.Where(b => b.Enter is not null), b => Assert.NotNull(world.FindPlace(b.Enter!)));
+        }
     }
 
     /// <summary>Ashvale: a town square with an inn you can go into, and the north gate beyond it.</summary>

@@ -1,0 +1,33 @@
+@* The name, description and colour of a building or marker in the map maker. *@
+<label class="field-label" for="@($"{_id}-name")">Name</label>
+<input id="@($"{_id}-name")" class="field" value="@Thing.Name" @onchange="e => Change(() => Thing.Name = Typed(e).Trim())" />
+<label class="field-label" for="@($"{_id}-about")">What players read about it</label>
+<textarea id="@($"{_id}-about")" class="field field-lines" rows="3" value="@Thing.Description"
+          @onchange="e => Change(() => Thing.Description = Typed(e))"></textarea>
+<span class="field-label">Colour</span>
+<div class="map-swatches" role="radiogroup" aria-label="Colour">
+    @foreach (var color in Colors)
+    {
+        <button type="button" role="radio" class="map-swatch @DrawingShapes.ColorClass(color)" aria-checked="@(Thing.Color == color ? "true" : "false")"
+                aria-label="@NameOf(color)" title="@NameOf(color)" @onclick="() => Change(() => Thing.Color = color)"></button>
+    }
+</div>
+
+@code {
+    private static readonly ConsoleColor[] Colors = Enum.GetValues<ConsoleColor>().Where(color => color != ConsoleColor.Black).ToArray();
+
+    private readonly string _id = $"map-thing-{Guid.NewGuid():N}";
+
+    [Parameter, EditorRequired] public MapThing Thing { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Func<Action, Task> Change { get; set; } = default!;
+
+    /// <summary>A colour's name in words, such as Dark blue for DarkBlue.</summary>
+    private static string NameOf(ConsoleColor color)
+    {
+        var name = color.ToString();
+        return string.Concat(name.Select((c, i) => i > 0 && char.IsUpper(c) ? " " + char.ToLowerInvariant(c) : c.ToString()));
+    }
+
+    private static string Typed(ChangeEventArgs e) => e.Value?.ToString() ?? string.Empty;
+}

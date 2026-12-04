@@ -1,33 +1,12 @@
 @* A drawing on a program's page: its shapes on a grid of squares, scaled to fit, then the spots that can be pressed
-   on top. Words sit inside a <g>, because Razor reads a bare <text> tag in code as its own marker, not SVG. *@
+   on top. *@
 <figure class="ui-drawing">
-    <svg viewBox="0 0 @Number(Drawing.Width) @Number(Drawing.Height)" role="img" aria-label="@Drawing.Name">
-        @foreach (var shape in Drawing.Shapes)
-        {
-            switch (shape)
-            {
-                case UiRectangle rectangle:
-                    <rect class="@Style(rectangle.Filled) @ColorClass(rectangle.Color)" x="@Number(rectangle.X)" y="@Number(rectangle.Y)"
-                          width="@Number(rectangle.Width)" height="@Number(rectangle.Height)" rx="@Number(Corner(rectangle.Width, rectangle.Height))" />
-                    break;
-                case UiShade shade:
-                    <rect class="ui-shade @ColorClass(shade.Color)" x="@Number(shade.X)" y="@Number(shade.Y)" width="@Number(shade.Width)" height="@Number(shade.Height)" />
-                    break;
-                case UiCircle circle:
-                    <circle class="@Style(circle.Filled) @ColorClass(circle.Color)" cx="@Number(circle.X)" cy="@Number(circle.Y)" r="@Number(circle.Radius)" />
-                    break;
-                case UiLine line:
-                    <line class="ui-edge @ColorClass(line.Color)" x1="@Number(line.FromX)" y1="@Number(line.FromY)" x2="@Number(line.ToX)" y2="@Number(line.ToY)" />
-                    break;
-                case UiLabel label:
-                    <g class="@ColorClass(label.Color)"><text x="@Number(label.X)" y="@Number(label.Y)" font-size="@Number(label.Size)">@label.Text</text></g>
-                    break;
-            }
-        }
+    <svg viewBox="0 0 @DrawingShapes.Number(Drawing.Width) @DrawingShapes.Number(Drawing.Height)" role="img" aria-label="@Drawing.Name">
+        <DrawingShapes Shapes="Drawing.Shapes" />
         @foreach (var spot in Drawing.Spots)
         {
-            <rect class="ui-spot" x="@Number(spot.X)" y="@Number(spot.Y)" width="@Number(spot.Width)" height="@Number(spot.Height)"
-                  rx="@Number(Corner(spot.Width, spot.Height))" role="button" tabindex="@(Live ? 0 : -1)" aria-label="@spot.Button.Label"
+            <rect class="ui-spot" x="@DrawingShapes.Number(spot.X)" y="@DrawingShapes.Number(spot.Y)" width="@DrawingShapes.Number(spot.Width)" height="@DrawingShapes.Number(spot.Height)"
+                  rx="@DrawingShapes.Number(DrawingShapes.Corner(spot.Width, spot.Height))" role="button" tabindex="@(Live ? 0 : -1)" aria-label="@spot.Button.Label"
                   aria-disabled="@(Live ? "false" : "true")" @onclick="() => Press(spot)" @onkeydown="e => OnKey(e, spot)">
                 <title>@spot.Button.Label</title>
             </rect>
@@ -59,14 +38,4 @@
             Press(spot);
         }
     }
-
-    private static string Style(bool filled) => filled ? "ui-fill" : "ui-edge";
-
-    private static string ColorClass(ConsoleColor color) => $"fg-{color.ToString().ToLowerInvariant()}";
-
-    /// <summary>Softly rounded corners, never more than half a square.</summary>
-    private static double Corner(double width, double height) => Math.Min(Math.Min(width, height) * 0.2, 0.5);
-
-    /// <summary>SVG wants a dot before decimals, whatever the phone's language.</summary>
-    private static string Number(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
 }

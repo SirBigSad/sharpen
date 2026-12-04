@@ -238,20 +238,23 @@ public static class ProjectTemplates
                     """,
             },
         ]),
-        new(GameScreen, "Game screen", "Your game's screen as real controls: a minimap, tabs and a console, ready to grow into an RPG.",
+        new(GameScreen, "Game screen", "Your game's screen as real controls: where you are, a minimap from the map maker, tabs and a console.",
         [
             new CodeFile
             {
                 Name = "Program.cs",
                 Text = """
                     using Rpg;
+                    using Sharpen.Maps;
                     using Sharpen.UI;
 
-                    // A game screen: the minimap and tabs on the left, the console on the right.
-                    // Type commands such as look, north, go east, inventory or help, or press an exit or a building on the map.
+                    // A game screen: where you are along the top, the minimap and tabs on the left, the console on the right.
+                    // The world is Data/world.map.json. Open it to change the world in the map maker.
+                    // Type commands such as look, north, go east, enter inn, out or help, or press exits, doors and people on the map.
                     // On a phone, turn it sideways to see the map and the console side by side.
-                    var game = new Game(World.Create());
+                    var game = new Game(WorldMap.Load("Data/world.map.json"), startAt: "town-square");
                     var app = new App("Emberfall");
+                    app.Header(top => top.Location(game.World, game.Location));
                     app.AddPage("game", page => GameScreen.Build(page, app, game));
                     app.Run("game");
 
@@ -261,6 +264,7 @@ public static class ProjectTemplates
             {
                 Name = "GameScreen.cs",
                 Text = """
+                    using Sharpen.Maps;
                     using Sharpen.UI;
 
                     namespace Rpg;
@@ -276,13 +280,13 @@ public static class ProjectTemplates
                             {
                                 row.Column(1, side =>
                                 {
-                                    side.Drawing($"Map of {game.Location.Name}", MiniMap.Size, MiniMap.Size, map => MiniMap.Draw(map, game));
+                                    side.Map(game.Location, game.Position, onExit: game.Go, onPress: game.Press);
                                     side.SideTabs(tabs =>
                                     {
                                         tabs.Add("Inventory", tab => ShowInventory(tab, game.Hero));
                                         tabs.Add("Character", tab => ShowCharacter(tab, game.Hero));
                                         tabs.Add("Stats", tab => ShowStats(tab, game.Hero));
-                                        tabs.Add("Settings", tab => ShowSettings(tab, game));
+                                        tabs.Add("Settings", tab => tab.Button("Clear the console", game.ClearLog));
                                     });
                                 });
                                 row.Column(2, console =>
@@ -318,94 +322,6 @@ public static class ProjectTemplates
                             tab.Bar("Experience", hero.Experience, hero.NextLevel, ConsoleColor.Magenta);
                             tab.Table(["Attribute", "Value"], hero.Attributes.Select(attribute => new[] { attribute.Key, attribute.Value.ToString() }));
                         }
-
-                        private static void ShowSettings(Page tab, Game game)
-                        {
-                            tab.Button(game.ShowsNames ? "Hide building names" : "Show building names", () => game.ShowsNames = !game.ShowsNames);
-                            tab.Button("Clear the console", game.ClearLog);
-                        }
-                    }
-
-                    """,
-            },
-            new CodeFile
-            {
-                Name = "MiniMap.cs",
-                Text = """
-                    using Sharpen.UI;
-
-                    namespace Rpg;
-
-                    /// <summary>
-                    /// Draws the room the player is in on a 24 by 24 grid: walls two squares in from the edge, with a gap and a path for
-                    /// each exit, then the buildings, then the player in the middle. Press an exit to walk through it, or a building to
-                    /// look at it.
-                    /// </summary>
-                    public static class MiniMap
-                    {
-                        public const double Size = 24;
-
-                        private const double Inset = 2;
-                        private const double Centre = Size / 2;
-                        private const double HalfGap = 2;
-                        private const ConsoleColor WallColor = ConsoleColor.DarkGray;
-                        private const ConsoleColor ExitColor = ConsoleColor.Green;
-
-                        public static void Draw(Drawing map, Game game)
-                        {
-                            // Each wall turns "how far along the wall" and "how far out of the room" into a point on the map.
-                            DrawWall(map, game, "north", "N", (along, outward) => (along, Inset - outward));
-                            DrawWall(map, game, "south", "S", (along, outward) => (along, Size - Inset + outward));
-                            DrawWall(map, game, "west", "W", (along, outward) => (Inset - outward, along));
-                            DrawWall(map, game, "east", "E", (along, outward) => (Size - Inset + outward, along));
-
-                            foreach (var building in game.Location.Buildings)
-                            {
-                                map.Rectangle(building.X, building.Y, building.Width, building.Height, building.Color);
-                                if (game.ShowsNames)
-                                {
-                                    map.Text(building.X + building.Width / 2, building.Y + building.Height / 2, building.Name, size: 0.9);
-                                }
-
-                                map.Button(building.X, building.Y, building.Width, building.Height, $"Look at the {building.Name.ToLowerInvariant()}", () => game.Say(building.Description));
-                            }
-
-                            map.Circle(Centre, Centre, 0.9, ConsoleColor.Yellow);
-                        }
-
-                        private static void DrawWall(Drawing map, Game game, string direction, string letter, Func<double, double, (double X, double Y)> at)
-                        {
-                            var start = at(Inset, 0);
-                            var end = at(Size - Inset, 0);
-                            if (!game.Location.Exits.ContainsKey(direction))
-                            {
-                                map.Line(start.X, start.Y, end.X, end.Y, WallColor);
-                                return;
-                            }
-
-                            // The wall stops either side of the gap, and two short lines lead out to the edge of the map.
-                            var gapStart = at(Centre - HalfGap, 0);
-                            var gapEnd = at(Centre + HalfGap, 0);
-                            var pathStart = at(Centre - HalfGap, Inset);
-                            var pathEnd = at(Centre + HalfGap, Inset);
-                            map.Line(start.X, start.Y, gapStart.X, gapStart.Y, WallColor);
-                            map.Line(gapEnd.X, gapEnd.Y, end.X, end.Y, WallColor);
-                            map.Line(gapStart.X, gapStart.Y, pathStart.X, pathStart.Y, WallColor);
-                            map.Line(gapEnd.X, gapEnd.Y, pathEnd.X, pathEnd.Y, WallColor);
-
-                            var label = at(Centre, Inset / 2);
-                            map.Text(label.X, label.Y, letter, ExitColor);
-
-                            // The button reaches a square into the room too, so it's easy to press.
-                            var inside = at(Centre - HalfGap, -1);
-                            map.Button(
-                                Math.Min(inside.X, pathEnd.X),
-                                Math.Min(inside.Y, pathEnd.Y),
-                                Math.Abs(pathEnd.X - inside.X),
-                                Math.Abs(pathEnd.Y - inside.Y),
-                                $"Go {direction}",
-                                () => game.Go(direction));
-                        }
                     }
 
                     """,
@@ -421,15 +337,11 @@ public static class ProjectTemplates
                     /// <summary>Turns what the player types into actions. Add a case to teach the game a new word.</summary>
                     public static class Commands
                     {
-                        private static readonly Dictionary<string, string> Directions = new()
+                        private static readonly Dictionary<string, string> ShortWays = new()
                         {
-                            ["north"] = "north",
                             ["n"] = "north",
-                            ["east"] = "east",
                             ["e"] = "east",
-                            ["south"] = "south",
                             ["s"] = "south",
-                            ["west"] = "west",
                             ["w"] = "west",
                         };
 
@@ -442,20 +354,30 @@ public static class ProjectTemplates
                             }
 
                             game.Say($"> {string.Join(' ', words)}");
-                            var verb = words[0] == "go" && words.Length > 1 ? words[1] : words[0];
-                            if (Directions.TryGetValue(verb, out var direction))
+                            var verb = ShortWays.GetValueOrDefault(words[0], words[0]);
+                            var rest = string.Join(' ', words.Skip(1));
+                            if (game.Location.FindExit(verb) is not null)
                             {
-                                game.Go(direction);
+                                game.Go(verb);
                                 return;
                             }
 
                             switch (verb)
                             {
+                                case "go" or "walk" when rest.Length > 0:
+                                    game.Go(ShortWays.GetValueOrDefault(rest, rest));
+                                    break;
+                                case "go" or "walk":
+                                    game.Say("Go where?");
+                                    break;
+                                case "enter":
+                                    game.Enter(rest);
+                                    break;
                                 case "look" or "l":
                                     game.Look();
                                     break;
-                                case "go":
-                                    game.Say("Go where?");
+                                case "where":
+                                    game.Say($"You're in {game.Location.Name}, in {game.World.ZoneOf(game.Location).Name}.");
                                     break;
                                 case "inventory" or "i":
                                     app.OpenTab("Inventory");
@@ -467,7 +389,7 @@ public static class ProjectTemplates
                                     app.OpenTab("Stats");
                                     break;
                                 case "help":
-                                    game.Say("Try: look, north (or n), go east, inventory (or i), character, stats. Or press an exit or a building on the map.");
+                                    game.Say("Try: look, north (or n), go east, enter inn, out, where, inventory (or i), character, stats. Or press the map.");
                                     break;
                                 default:
                                     game.Say($"You don't know how to '{verb}'.");
@@ -482,26 +404,33 @@ public static class ProjectTemplates
             {
                 Name = "Game.cs",
                 Text = """
+                    using Sharpen.Maps;
+
                     namespace Rpg;
 
-                    /// <summary>The state of play: the hero, where they are, the map's settings and everything the console has said.</summary>
+                    /// <summary>The state of play: the world, where the hero is in it, and everything the console has said.</summary>
                     public sealed class Game
                     {
                         private readonly List<string> _log = new();
 
-                        public Game(Room start)
+                        public Game(WorldMap world, string startAt)
                         {
-                            Location = start;
-                            Say($"You arrive in {start.Name}.");
+                            World = world;
+                            Location = world.Place(startAt);
+                            Position = Location.Middle();
+                            Say($"You arrive in {Location.Name}, in {World.ZoneOf(Location).Name}.");
                             Look();
                         }
 
+                        public WorldMap World { get; }
+
                         public Hero Hero { get; } = new();
 
-                        public Room Location { get; private set; }
+                        /// <summary>The place the hero is in: an area, or a room inside one.</summary>
+                        public MapPlace Location { get; private set; }
 
-                        /// <summary>Whether the minimap writes each building's name on it.</summary>
-                        public bool ShowsNames { get; set; } = true;
+                        /// <summary>Where the hero stands on the map, in squares.</summary>
+                        public MapPoint Position { get; private set; }
 
                         public IReadOnlyList<string> Log => _log;
 
@@ -512,20 +441,94 @@ public static class ProjectTemplates
                         public void Look()
                         {
                             Say(Location.Description);
-                            Say(Location.DescribeExits());
+                            Say(DescribeExits());
                         }
 
-                        public void Go(string direction)
+                        /// <summary>Goes out through the exit with this name, such as north.</summary>
+                        public void Go(string way)
                         {
-                            if (!Location.Exits.TryGetValue(direction, out var next))
+                            if (Location.FindExit(way) is { } exit)
+                            {
+                                Go(exit);
+                            }
+                            else
                             {
                                 Say("You can't go that way.");
+                            }
+                        }
+
+                        public void Go(MapExit exit)
+                        {
+                            if (exit.To is null || World.FindPlace(exit.To) is not { } next)
+                            {
+                                Say("That way doesn't lead anywhere yet.");
                                 return;
                             }
 
+                            MoveTo(next, next.ArrivalFrom(Location, exit.Arrive), $"You go {exit.Name} to {next.Name}.");
+                        }
+
+                        /// <summary>Goes into the building with this name, such as inn.</summary>
+                        public void Enter(string name)
+                        {
+                            if (Location.Buildings.FirstOrDefault(b => string.Equals(b.Name, name, StringComparison.OrdinalIgnoreCase)) is { } building)
+                            {
+                                Enter(building);
+                            }
+                            else
+                            {
+                                Say(name.Length == 0 ? "Enter what?" : $"There's no {name} here.");
+                            }
+                        }
+
+                        /// <summary>What pressing something on the map does: buildings you can enter are entered, and the rest speak.</summary>
+                        public void Press(MapThing thing)
+                        {
+                            if (thing is MapBuilding building)
+                            {
+                                Enter(building);
+                            }
+                            else
+                            {
+                                Say($"{thing.Name}: {thing.Description}");
+                            }
+                        }
+
+                        private void Enter(MapBuilding building)
+                        {
+                            if (building.Enter is null || World.FindPlace(building.Enter) is not { } inside)
+                            {
+                                Say(building.Description);
+                                return;
+                            }
+
+                            MoveTo(inside, inside.ArrivalFrom(Location), $"You go into {inside.Name}.");
+                        }
+
+                        /// <summary>Moves the hero, and says so when they cross into another zone.</summary>
+                        private void MoveTo(MapPlace next, MapPoint arrival, string story)
+                        {
+                            var zone = World.ZoneOf(Location);
                             Location = next;
-                            Say($"You walk {direction} to {next.Name}.");
+                            Position = arrival;
+                            Say(story);
+                            if (World.ZoneOf(next) != zone)
+                            {
+                                Say($"You enter {World.ZoneOf(next).Name}.");
+                            }
+
                             Look();
+                        }
+
+                        private string DescribeExits()
+                        {
+                            var ways = Location.Exits.Where(exit => exit.To is not null).Select(exit => exit.Name).ToList();
+                            return ways.Count switch
+                            {
+                                0 => "There's no way out.",
+                                1 => $"Exits: {ways[0]}.",
+                                _ => $"Exits: {string.Join(", ", ways.Take(ways.Count - 1))} and {ways[^1]}.",
+                            };
                         }
                     }
 
@@ -582,89 +585,531 @@ public static class ProjectTemplates
             },
             new CodeFile
             {
-                Name = "Room.cs",
+                Name = "Data/world.map.json",
                 Text = """
-                    namespace Rpg;
-
-                    /// <summary>A place on the map: what the player reads there, where they can go, and what stands there.</summary>
-                    public sealed class Room(string name, string description)
                     {
-                        public string Name { get; } = name;
-
-                        public string Description { get; } = description;
-
-                        /// <summary>The rooms each way out leads to, by direction: north, east, south or west.</summary>
-                        public Dictionary<string, Room> Exits { get; } = new();
-
-                        public List<Building> Buildings { get; } = new();
-
-                        public string DescribeExits()
+                      "format": "sharpen-map",
+                      "version": 1,
+                      "name": "Emberfall",
+                      "places": [
                         {
-                            var ways = Exits.Keys.ToList();
-                            return ways.Count switch
+                          "id": "ashvale",
+                          "name": "Ashvale",
+                          "kind": "Zone",
+                          "description": "Farmland and a market town, quiet until the wolves came south.",
+                          "x": 0,
+                          "y": 0,
+                          "width": 24,
+                          "height": 24,
+                          "floor": [],
+                          "buildings": [],
+                          "markers": [],
+                          "exits": [],
+                          "places": [
                             {
-                                0 => "There's no way out.",
-                                1 => $"The only way out is {ways[0]}.",
-                                _ => $"Exits: {string.Join(", ", ways.Take(ways.Count - 1))} and {ways[^1]}.",
-                            };
-                        }
-                    }
-
-                    /// <summary>A building on a room's map, placed in squares from the map's top left, and what pressing it shows.</summary>
-                    public sealed record Building(string Name, double X, double Y, double Width, double Height, ConsoleColor Color, string Description);
-
-                    """,
-            },
-            new CodeFile
-            {
-                Name = "World.cs",
-                Text = """
-                    namespace Rpg;
-
-                    /// <summary>Builds the town. Add rooms here, join them with exits, and place buildings on their maps.</summary>
-                    public static class World
-                    {
-                        public static Room Create()
+                              "id": "town-square",
+                              "name": "Town square",
+                              "kind": "Area",
+                              "description": "Lanterns sway over the square. A fountain hums in the middle, and the inn's windows glow.",
+                              "x": 0,
+                              "y": 0,
+                              "width": 24,
+                              "height": 24,
+                              "floor": [
+                                "........................",
+                                "........................",
+                                ".....##############.....",
+                                ".....##############.....",
+                                ".....##############.....",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                ".....##############.....",
+                                ".....##############.....",
+                                ".....##############.....",
+                                "........................",
+                                "........................"
+                              ],
+                              "buildings": [
+                                {
+                                  "name": "Inn",
+                                  "description": "The Sleeping Fox. Warm light and laughter spill out.",
+                                  "color": "DarkBlue",
+                                  "x": 5,
+                                  "y": 5,
+                                  "width": 5,
+                                  "height": 5,
+                                  "enter": "sleeping-fox"
+                                },
+                                {
+                                  "name": "Smithy",
+                                  "description": "The forge still glows. Hammers hang in neat rows.",
+                                  "color": "DarkYellow",
+                                  "x": 14,
+                                  "y": 5,
+                                  "width": 5,
+                                  "height": 5
+                                },
+                                {
+                                  "name": "Temple",
+                                  "description": "Candles burn behind tall, narrow windows.",
+                                  "color": "DarkMagenta",
+                                  "x": 5,
+                                  "y": 14,
+                                  "width": 5,
+                                  "height": 5
+                                },
+                                {
+                                  "name": "Market",
+                                  "description": "The market hall is locked until dawn.",
+                                  "color": "DarkGreen",
+                                  "x": 14,
+                                  "y": 14,
+                                  "width": 5,
+                                  "height": 5
+                                }
+                              ],
+                              "markers": [
+                                {
+                                  "name": "Captain Hale",
+                                  "description": "\"Wolves on the west road again. Thin them out and the town will pay.\"",
+                                  "color": "Yellow",
+                                  "kind": "Quest",
+                                  "x": 7.5,
+                                  "y": 12,
+                                  "size": 1
+                                },
+                                {
+                                  "name": "Mara",
+                                  "description": "\"Fine cloth, finer gossip. Buy one, get the other.\"",
+                                  "color": "Cyan",
+                                  "kind": "Person",
+                                  "x": 16.5,
+                                  "y": 12,
+                                  "size": 1
+                                },
+                                {
+                                  "name": "Fountain",
+                                  "description": "Coins glint at the bottom. Most of them are buttons.",
+                                  "color": "Magenta",
+                                  "kind": "Landmark",
+                                  "x": 12,
+                                  "y": 9,
+                                  "size": 1
+                                }
+                              ],
+                              "exits": [
+                                {
+                                  "name": "north",
+                                  "x": 11,
+                                  "y": 2,
+                                  "length": 2,
+                                  "vertical": false,
+                                  "to": "north-gate",
+                                  "arrive": "south"
+                                },
+                                {
+                                  "name": "east",
+                                  "x": 22,
+                                  "y": 11,
+                                  "length": 2,
+                                  "vertical": true,
+                                  "to": "market-street",
+                                  "arrive": "west"
+                                },
+                                {
+                                  "name": "south",
+                                  "x": 11,
+                                  "y": 22,
+                                  "length": 2,
+                                  "vertical": false,
+                                  "to": "old-well",
+                                  "arrive": "north"
+                                },
+                                {
+                                  "name": "west",
+                                  "x": 2,
+                                  "y": 11,
+                                  "length": 2,
+                                  "vertical": true,
+                                  "to": "forest-edge",
+                                  "arrive": "east"
+                                }
+                              ],
+                              "places": [
+                                {
+                                  "id": "sleeping-fox",
+                                  "name": "The Sleeping Fox",
+                                  "kind": "Room",
+                                  "description": "Low beams, a crackling hearth and the smell of stew. Travellers talk quietly in the corners.",
+                                  "x": 0,
+                                  "y": 0,
+                                  "width": 14,
+                                  "height": 10,
+                                  "floor": [
+                                    "..............",
+                                    ".############.",
+                                    ".############.",
+                                    ".############.",
+                                    ".############.",
+                                    ".############.",
+                                    ".############.",
+                                    ".############.",
+                                    ".############.",
+                                    ".............."
+                                  ],
+                                  "buildings": [
+                                    {
+                                      "name": "Bar",
+                                      "description": "Bram keeps the good cider under the counter.",
+                                      "color": "DarkRed",
+                                      "x": 2,
+                                      "y": 5,
+                                      "width": 5,
+                                      "height": 2
+                                    }
+                                  ],
+                                  "markers": [
+                                    {
+                                      "name": "Bram",
+                                      "description": "\"Room's two silver a night. Stew's free if you've news from the road.\"",
+                                      "color": "Cyan",
+                                      "kind": "Person",
+                                      "x": 9.5,
+                                      "y": 6.5,
+                                      "size": 1
+                                    },
+                                    {
+                                      "name": "Hearth",
+                                      "description": "The fire's warm. Someone has carved a wolf into the mantel.",
+                                      "color": "Magenta",
+                                      "kind": "Landmark",
+                                      "x": 10,
+                                      "y": 2.5,
+                                      "size": 1
+                                    }
+                                  ],
+                                  "exits": [
+                                    {
+                                      "name": "out",
+                                      "x": 6,
+                                      "y": 9,
+                                      "length": 2,
+                                      "vertical": false,
+                                      "to": "town-square"
+                                    }
+                                  ],
+                                  "places": []
+                                }
+                              ]
+                            },
+                            {
+                              "id": "north-gate",
+                              "name": "North gate",
+                              "kind": "Area",
+                              "description": "The gate is barred for the night. A guard dozes by a brazier.",
+                              "x": 0,
+                              "y": -26,
+                              "width": 24,
+                              "height": 24,
+                              "floor": [
+                                "........................",
+                                "........................",
+                                "........................",
+                                "........................",
+                                "....################....",
+                                "....################....",
+                                "....################....",
+                                "....################....",
+                                "....################....",
+                                "....################....",
+                                "....################....",
+                                "....################....",
+                                "....################....",
+                                "....################....",
+                                "....################....",
+                                "....################....",
+                                "....################....",
+                                "....################....",
+                                "....################....",
+                                "....################....",
+                                "....################....",
+                                "....################....",
+                                "........................",
+                                "........................"
+                              ],
+                              "buildings": [
+                                {
+                                  "name": "Guardhouse",
+                                  "description": "A map of the north is pinned to the wall inside.",
+                                  "color": "DarkRed",
+                                  "x": 6,
+                                  "y": 6,
+                                  "width": 12,
+                                  "height": 5
+                                }
+                              ],
+                              "markers": [
+                                {
+                                  "name": "Guard",
+                                  "description": "\"Gate opens at dawn. Not a minute before.\"",
+                                  "color": "Cyan",
+                                  "kind": "Person",
+                                  "x": 12,
+                                  "y": 15,
+                                  "size": 1
+                                }
+                              ],
+                              "exits": [
+                                {
+                                  "name": "south",
+                                  "x": 11,
+                                  "y": 22,
+                                  "length": 2,
+                                  "vertical": false,
+                                  "to": "town-square",
+                                  "arrive": "north"
+                                }
+                              ],
+                              "places": []
+                            },
+                            {
+                              "id": "market-street",
+                              "name": "Market Street",
+                              "kind": "Area",
+                              "description": "Empty stalls line the street. Someone has forgotten a basket of apples.",
+                              "x": 26,
+                              "y": 0,
+                              "width": 24,
+                              "height": 24,
+                              "floor": [
+                                "........................",
+                                "........................",
+                                "........................",
+                                "........................",
+                                "........................",
+                                "........................",
+                                "........................",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "........................",
+                                "........................",
+                                "........................",
+                                "........................",
+                                "........................",
+                                "........................",
+                                "........................"
+                              ],
+                              "buildings": [
+                                {
+                                  "name": "Fruit",
+                                  "description": "A few bruised apples are all that's left.",
+                                  "color": "DarkGreen",
+                                  "x": 4,
+                                  "y": 8,
+                                  "width": 4,
+                                  "height": 3
+                                },
+                                {
+                                  "name": "Cloth",
+                                  "description": "Bolts of blue cloth, tied down against the wind.",
+                                  "color": "DarkCyan",
+                                  "x": 10,
+                                  "y": 8,
+                                  "width": 4,
+                                  "height": 3
+                                },
+                                {
+                                  "name": "Bakery",
+                                  "description": "It smells of tomorrow's bread.",
+                                  "color": "DarkYellow",
+                                  "x": 16,
+                                  "y": 8,
+                                  "width": 4,
+                                  "height": 3
+                                }
+                              ],
+                              "markers": [],
+                              "exits": [
+                                {
+                                  "name": "west",
+                                  "x": 2,
+                                  "y": 11,
+                                  "length": 2,
+                                  "vertical": true,
+                                  "to": "town-square",
+                                  "arrive": "east"
+                                }
+                              ],
+                              "places": []
+                            },
+                            {
+                              "id": "old-well",
+                              "name": "Old well",
+                              "kind": "Area",
+                              "description": "Moss covers the stones of an old well. Its rope is long gone.",
+                              "x": 0,
+                              "y": 26,
+                              "width": 24,
+                              "height": 24,
+                              "floor": [
+                                "........................",
+                                "........................",
+                                ".........######.........",
+                                ".........######.........",
+                                ".........######.........",
+                                ".........######.........",
+                                ".........######.........",
+                                ".........######.........",
+                                ".........######.........",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                ".........######.........",
+                                ".........######.........",
+                                ".........######.........",
+                                ".........######.........",
+                                ".........######.........",
+                                ".........######.........",
+                                ".........######.........",
+                                "........................",
+                                "........................"
+                              ],
+                              "buildings": [],
+                              "markers": [
+                                {
+                                  "name": "Old well",
+                                  "description": "You drop a pebble. It's a long time before the splash.",
+                                  "color": "DarkCyan",
+                                  "kind": "Landmark",
+                                  "x": 12,
+                                  "y": 12,
+                                  "size": 2
+                                }
+                              ],
+                              "exits": [
+                                {
+                                  "name": "north",
+                                  "x": 11,
+                                  "y": 2,
+                                  "length": 2,
+                                  "vertical": false,
+                                  "to": "town-square",
+                                  "arrive": "south"
+                                }
+                              ],
+                              "places": []
+                            }
+                          ]
+                        },
                         {
-                            var square = new Room("the town square", "Lanterns sway over the square. A fountain hums in the middle.");
-                            var gate = new Room("the north gate", "The gate is barred for the night. A guard dozes by a brazier.");
-                            var market = new Room("Market Street", "Empty stalls line the street. Someone has forgotten a basket of apples.");
-                            var well = new Room("the old well", "Moss covers the stones of an old well. Its rope is long gone.");
-                            var road = new Room("the west road", "The road runs west into dark fields. Wolves call in the distance.");
-
-                            Connect(square, "north", gate);
-                            Connect(square, "east", market);
-                            Connect(square, "south", well);
-                            Connect(square, "west", road);
-
-                            square.Buildings.Add(new Building("Inn", 4.5, 4.5, 6, 6, ConsoleColor.DarkBlue, "Warm light and laughter spill from the inn."));
-                            square.Buildings.Add(new Building("Smithy", 13.5, 4.5, 6, 6, ConsoleColor.DarkYellow, "The forge still glows. Hammers hang in neat rows."));
-                            square.Buildings.Add(new Building("Temple", 4.5, 13.5, 6, 6, ConsoleColor.DarkMagenta, "Candles burn behind tall, narrow windows."));
-                            square.Buildings.Add(new Building("Market", 13.5, 13.5, 6, 6, ConsoleColor.DarkGreen, "The market hall is locked until dawn."));
-                            gate.Buildings.Add(new Building("Guardhouse", 5, 4.5, 14, 5, ConsoleColor.DarkRed, "Through the window, a map of the north is pinned to the wall."));
-                            market.Buildings.Add(new Building("Fruit", 4.5, 4.5, 6, 5, ConsoleColor.DarkGreen, "A few bruised apples are all that's left."));
-                            market.Buildings.Add(new Building("Cloth", 13.5, 4.5, 6, 5, ConsoleColor.DarkCyan, "Bolts of blue cloth, tied down against the wind."));
-                            market.Buildings.Add(new Building("Bakery", 4.5, 15, 15, 4.5, ConsoleColor.DarkYellow, "It smells of tomorrow's bread."));
-                            well.Buildings.Add(new Building("Well", 9.5, 4, 5, 5, ConsoleColor.DarkCyan, "You drop a pebble. It's a long time before the splash."));
-                            road.Buildings.Add(new Building("Barn", 13, 4.5, 7, 6, ConsoleColor.DarkRed, "The barn door creaks in the wind. Nobody's inside."));
-
-                            return square;
+                          "id": "wolfwood",
+                          "name": "Wolfwood",
+                          "kind": "Zone",
+                          "description": "Old pine forest west of Ashvale. Nobody goes in after dark.",
+                          "x": 14,
+                          "y": 0,
+                          "width": 24,
+                          "height": 24,
+                          "floor": [],
+                          "buildings": [],
+                          "markers": [],
+                          "exits": [],
+                          "places": [
+                            {
+                              "id": "forest-edge",
+                              "name": "Forest edge",
+                              "kind": "Area",
+                              "description": "Pines crowd the road. Wolves call somewhere in the dark.",
+                              "x": 0,
+                              "y": 0,
+                              "width": 24,
+                              "height": 24,
+                              "floor": [
+                                "........................",
+                                "........................",
+                                "........................",
+                                "......########..........",
+                                "......########..........",
+                                "......########..........",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "..####################..",
+                                "........................",
+                                "........................",
+                                "........................",
+                                "........................",
+                                "........................",
+                                "........................"
+                              ],
+                              "buildings": [],
+                              "markers": [
+                                {
+                                  "name": "Wren",
+                                  "description": "\"Tracks lead north. Three wolves, maybe four. Watch the big one.\"",
+                                  "color": "Yellow",
+                                  "kind": "Quest",
+                                  "x": 8,
+                                  "y": 10,
+                                  "size": 1
+                                },
+                                {
+                                  "name": "Wolf tracks",
+                                  "description": "Fresh tracks in the mud, heading deeper in.",
+                                  "color": "Magenta",
+                                  "kind": "Landmark",
+                                  "x": 6,
+                                  "y": 15,
+                                  "size": 1
+                                }
+                              ],
+                              "exits": [
+                                {
+                                  "name": "east",
+                                  "x": 22,
+                                  "y": 11,
+                                  "length": 2,
+                                  "vertical": true,
+                                  "to": "town-square",
+                                  "arrive": "west"
+                                }
+                              ],
+                              "places": []
+                            }
+                          ]
                         }
-
-                        /// <summary>Joins two rooms both ways, so walking north and then south brings you back.</summary>
-                        private static void Connect(Room from, string direction, Room to)
-                        {
-                            from.Exits[direction] = to;
-                            to.Exits[Opposite(direction)] = from;
-                        }
-
-                        private static string Opposite(string direction) => direction switch
-                        {
-                            "north" => "south",
-                            "south" => "north",
-                            "east" => "west",
-                            _ => "east",
-                        };
+                      ]
                     }
 
                     """,

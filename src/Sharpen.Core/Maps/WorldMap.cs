@@ -71,7 +71,7 @@ public sealed class WorldMap
 
 /// <summary>
 /// A place in the world: a zone, an area, a room, or a room inside a room. It can have its own map, painted square by
-/// square like graph paper, with buildings, people, markers and exits on it, and it can have places inside it.
+/// square like graph paper, with buildings, people, landmarks and exits on it, and it can have places inside it.
 /// Positions on the map count squares from the top left.
 /// </summary>
 public sealed class MapPlace
@@ -108,7 +108,7 @@ public sealed class MapPlace
 
     public List<MapBuilding> Buildings { get; } = new();
 
-    /// <summary>People, quest givers and places of interest.</summary>
+    /// <summary>People, quest givers and landmarks.</summary>
     public List<MapMarker> Markers { get; } = new();
 
     public List<MapExit> Exits { get; } = new();
@@ -376,7 +376,7 @@ public sealed class MapFloor
     }
 }
 
-/// <summary>Something on a map that players can press: a building, a person or a marker.</summary>
+/// <summary>Something on a map that players can press: a building, or a marker for a person, quest or landmark.</summary>
 public abstract class MapThing
 {
     public string Name { get; set; } = string.Empty;
@@ -414,10 +414,10 @@ public enum MarkerKind
     Quest,
 
     /// <summary>A place of interest, such as a well or a shrine.</summary>
-    Place,
+    Landmark,
 }
 
-/// <summary>A person, quest or place of interest: a round mark centred on X, Y, Size squares across.</summary>
+/// <summary>A person, quest or landmark: a round mark centred on X, Y, Size squares across.</summary>
 public sealed class MapMarker : MapThing
 {
     public MarkerKind Kind { get; set; }
@@ -648,7 +648,7 @@ public static class MapPainter
         }
     }
 
-    /// <summary>A person as a dot, a quest as a ring round an !, a place of interest as a ring round a dot, each named underneath.</summary>
+    /// <summary>A person as a dot, a quest as a ring round an !, a landmark as a ring round a dot, each named underneath.</summary>
     private static void PaintMarker(IMapCanvas canvas, MapMarker marker)
     {
         var (x, y) = (marker.X + Margin, marker.Y + Margin);
@@ -659,7 +659,7 @@ public static class MapPainter
                 canvas.Circle(x, y, radius, marker.Color, filled: false);
                 canvas.Text(x, y, "!", marker.Color, marker.Size * 0.75);
                 break;
-            case MarkerKind.Place:
+            case MarkerKind.Landmark:
                 canvas.Circle(x, y, radius, marker.Color, filled: false);
                 canvas.Circle(x, y, radius * 0.35, marker.Color, filled: true);
                 break;
@@ -681,9 +681,11 @@ internal static class MapJson
     private const string Format = "sharpen-map";
     private const int Version = 1;
 
+    // The same text on every computer and phone, so a map syncs and compares cleanly.
     private static readonly JsonWriterOptions WriterOptions = new()
     {
         Indented = true,
+        NewLine = "\n",
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 

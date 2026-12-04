@@ -1,6 +1,6 @@
 # C# Mastery Curriculum: From Zero to Your Own RPG
 
-1,134 lessons in 140 units across 14 Parts, then a 21-stage capstone that builds Emberfall, a big single-player text RPG, and 9 electives: about 4,378 hours with every exercise and project.
+1,135 lessons in 140 units across 14 Parts, then a 21-stage capstone that builds Emberfall, a big single-player text RPG, and 9 electives: about 4,380 hours with every exercise and project.
 
 **The goal.** Learn C# properly, then every major system behind a big RPG, with the depth of a world like World of Warcraft's but made for one player: stats, classes and a combat round you can read, abilities, effects and bosses, items, loot and an economy, professions, quests with receipts, dialogue and story, towns, inns and travel, companions, solo dungeons and raids, the long game, saves and difficulty, pages for every screen, scripting and mods. The systems follow the owner's design bible, summarised in `docs/EMBERFALL_DESIGN.md`. Everything is built as text and pages, so it all runs on your phone, and it all runs offline. Graphics engines need a computer, so they're electives.
 
@@ -136,14 +136,14 @@ Intermediate level. 11 units, 90 lessons, about 270 hours with practice, unit bu
 
 ## Part 7: RPG systems: items, worlds and stories
 
-Intermediate level. 17 units, 141 lessons, about 427 hours with practice, unit builds and the Part project.
+Intermediate level. 17 units, 142 lessons, about 429 hours with practice, unit builds and the Part project.
 
 - **7.1 Items and inventory** (9): Item definitions vs item instances · Stacking · Slots and bags · Weight and capacity · Equipment slots · Durability · Bind rules · Salvage: nothing is worthless · Sorting and searching inventories
 - **7.2 Item design** (9): Rarity tiers · The item budget formula · Spending a budget on stats · Slot weights · Upgrades that feel right · The coverage grid · Generated names that sound written · Flavour text · Set bonuses
 - **7.3 Loot** (10): Loot tables · Loot that makes sense · Rarity rolls · Weighted and nested tables · Random affixes · Quest drops with a pity timer · Bad-luck protection · The first-kill bonus · Duplicates as refunds · Simulating drop rates
 - **7.4 Economy** (9): Currencies · Secondary currencies · Vendors and prices · Price anchors · Faucets and sinks · The gold ledger per level band · Vendor purses · Training, repairs and mounts as sinks · Simulating three play styles
 - **7.5 Crafting and professions** (9): Gathering nodes · Rare nodes and events · Recipes · Recipes as loot and rewards · Experimenting to learn recipes · Skill-ups · Quality tiers · Crafting chains · Profession quests
-- **7.6 Worlds and maps** (10): Rooms and exits · Compass words you can trust · First visits and return visits · Zones and level bands · Continents and regions · Maps as graphs · Tile maps · Doors, keys and locks · A map revealed by exploring · Persistent world state
+- **7.6 Worlds and maps** (11): Rooms and exits · Compass words you can trust · First visits and return visits · Zones and level bands · Continents and regions · Maps as graphs · Tile maps · Maps from the map maker · Doors, keys and locks · A map revealed by exploring · Persistent world state
 - **7.7 Travel and mounts** (7): Travel layers · Roads and road events · Caravans, ferries and flight paths · Waystones and unlocking travel · Going home · Mounts with temperaments · Terrain and travel time
 - **7.8 Time, weather and the calendar** (6): A world clock · Day and night · Weather tables with teeth · Seasons · A calendar of festivals · World events announced by rumour
 - **7.9 Pathfinding** (8): Graphs and grids · Breadth-first search · Dijkstra's algorithm · A* · Heuristics · Smoothing paths · Navigation meshes · Pathfinding for many units
@@ -314,6 +314,6 @@ A big single-player text RPG, built from an empty project to a finished starter 
 
 ## Totals
 
-- Lessons: 1,134 (2,268 h) · Unit builds and mastery tests: 140 units (700 h) · Part projects: 475 h · Capstone: 585 h · Electives: 350 h
-- Total: 4,378 h; without electives: 4,028 h
+- Lessons: 1,135 (2,270 h) · Unit builds and mastery tests: 140 units (700 h) · Part projects: 475 h · Capstone: 585 h · Electives: 350 h
+- Total: 4,380 h; without electives: 4,030 h
 - Targets C# 15 / .NET 11 (released 10 Nov 2026). The app currently runs programs on .NET 10.

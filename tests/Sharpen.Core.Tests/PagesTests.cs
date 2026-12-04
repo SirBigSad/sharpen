@@ -419,47 +419,59 @@ public class PagesTests
     }
 
     [Fact]
-    public async Task The_game_screen_template_walks_by_typed_commands_and_by_pressing_the_map()
+    public async Task The_game_screen_template_walks_its_map_from_zone_to_room_by_commands_and_presses()
     {
         var project = ProjectTemplates.Create(ProjectTemplates.GameScreen, "Emberfall");
         var compiled = TestSupport.Compiler.Compile(project.ToSources());
         Assert.True(compiled.Succeeded, string.Join("\n", compiled.Diagnostics.Select(d => d.Message)));
-        var session = new ProgramRunner().Start(compiled.Image!);
+        var session = new ProgramRunner().Start(compiled.Image!, new RunOptions { Files = project.DataFiles() });
 
-        var first = await PageAsync(session, version: 1);
-        Assert.Equal("Map of the town square", Find<UiDrawing>(first).Name);
+        var page = await PageAsync(session, version: 1);
+        Assert.Equal(new[] { "Emberfall", "Ashvale", "Town square" }, Find<UiBreadcrumbs>(page).Steps);
         Assert.Equal(
-            new[] { "Go north", "Go south", "Go west", "Go east", "Look at the inn", "Look at the smithy", "Look at the temple", "Look at the market" },
-            Find<UiDrawing>(first).Spots.Select(spot => spot.Button.Label));
+            new[] { "Go north", "Go east", "Go south", "Go west", "Inn", "Smithy", "Temple", "Market", "Captain Hale", "Mara", "Fountain" },
+            Find<UiDrawing>(page).Spots.Select(spot => spot.Button.Label));
 
-        session.Ui.Submit(first, Find<UiTextBox>(first), "go north");
-        var second = await PageAsync(session, first.Version + 1);
-        Assert.Equal("Map of the north gate", Find<UiDrawing>(second).Name);
-
-        session.Ui.Press(second, Find<UiDrawing>(second).Spots.Single(spot => spot.Button.Label == "Go south").Button);
-        var third = await PageAsync(session, second.Version + 1);
-        session.Ui.Submit(third, Find<UiTextBox>(third), "stats");
-        var fourth = await PageAsync(session, third.Version + 1);
+        page = await TypeAsync(session, page, "go north");
+        Assert.Equal("Map of North gate", Find<UiDrawing>(page).Name);
+        page = await PressAsync(session, page, "Go south");
+        page = await PressAsync(session, page, "Inn");
+        Assert.Equal(new[] { "Emberfall", "Ashvale", "Town square", "The Sleeping Fox" }, Find<UiBreadcrumbs>(page).Steps);
+        page = await TypeAsync(session, page, "out");
+        page = await TypeAsync(session, page, "w");
+        Assert.Equal(new[] { "Emberfall", "Wolfwood", "Forest edge" }, Find<UiBreadcrumbs>(page).Steps);
+        page = await TypeAsync(session, page, "stats");
         session.Stop();
         await TestSupport.WaitAsync(session);
 
-        Assert.Equal("Stats", Find<UiTabs>(fourth).Tabs.Single(tab => tab.Open).Button.Label);
+        Assert.Equal("Stats", Find<UiTabs>(page).Tabs.Single(tab => tab.Open).Button.Label);
         Assert.Equal(
             new[]
             {
-                "You arrive in the town square.",
-                "Lanterns sway over the square. A fountain hums in the middle.",
+                "> out",
+                "You go out to Town square.",
+                "Lanterns sway over the square. A fountain hums in the middle, and the inn's windows glow.",
                 "Exits: north, east, south and west.",
-                "> go north",
-                "You walk north to the north gate.",
-                "The gate is barred for the night. A guard dozes by a brazier.",
-                "The only way out is south.",
-                "You walk south to the town square.",
-                "Lanterns sway over the square. A fountain hums in the middle.",
-                "Exits: north, east, south and west.",
+                "> w",
+                "You go west to Forest edge.",
+                "You enter Wolfwood.",
+                "Pines crowd the road. Wolves call somewhere in the dark.",
+                "Exits: east.",
                 "> stats",
             },
-            Find<UiLog>(fourth).Lines);
+            Find<UiLog>(page).Lines.TakeLast(10));
+    }
+
+    private static async Task<UiPage> TypeAsync(RunSession session, UiPage page, string command)
+    {
+        session.Ui.Submit(page, Find<UiTextBox>(page), command);
+        return await PageAsync(session, page.Version + 1);
+    }
+
+    private static async Task<UiPage> PressAsync(RunSession session, UiPage page, string label)
+    {
+        session.Ui.Press(page, Find<UiDrawing>(page).Spots.Single(spot => spot.Button.Label == label).Button);
+        return await PageAsync(session, page.Version + 1);
     }
 
     [Fact]

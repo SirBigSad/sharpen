@@ -1,0 +1,186 @@
+@* The details of the world, a place, or the selected building, marker or exit in the map maker. Every change goes
+   straight onto the map, and can be undone. *@
+@if (Visible && Target is not null)
+{
+    <div class="sheet-backdrop" @onclick="OnClose"></div>
+    <div class="sheet map-sheet" role="dialog" aria-modal="true" aria-labelledby="map-sheet-title">
+        <h2 id="map-sheet-title" class="sheet-title">@Title</h2>
+        @switch (Target)
+        {
+            case WorldMap world:
+                <label class="field-label" for="map-world-name">Name</label>
+                <input id="map-world-name" class="field" value="@world.Name" @onchange="e => Change(() => world.Name = Named(e, world.Name))" />
+                <p class="muted small">The world holds everything: zones at the top, the areas inside them, and the rooms inside those.</p>
+                break;
+            case MapPlace place:
+                <label class="field-label" for="map-place-name">Name</label>
+                <input id="map-place-name" class="field" value="@place.Name" @onchange="e => Change(() => place.Name = Named(e, place.Name))" />
+                <div class="map-field-pair">
+                    <div>
+                        <label class="field-label" for="map-place-kind">Kind</label>
+                        <input id="map-place-kind" class="field" list="map-kinds" value="@place.Kind" @onchange="e => Change(() => place.Kind = Named(e, place.Kind))" />
+                        <datalist id="map-kinds"><option value="Zone" /><option value="Area" /><option value="Room" /></datalist>
+                    </div>
+                    <div>
+                        <label class="field-label" for="map-place-id">Id in code</label>
+                        <input id="map-place-id" class="field mono" value="@place.Id" autocapitalize="off" spellcheck="false"
+                               @onchange="e => Change(() => MapMaker.ChangeId(World, place, Named(e, place.Id)))" />
+                    </div>
+                </div>
+                <label class="field-label" for="map-place-about">What players read here</label>
+                <textarea id="map-place-about" class="field field-lines" rows="3" value="@place.Description"
+                          @onchange="e => Change(() => place.Description = Typed(e))"></textarea>
+                <div class="map-field-pair">
+                    <div>
+                        <label class="field-label" for="map-place-width">Squares across</label>
+                        <input id="map-place-width" class="field" type="number" min="1" max="@MapFloor.MaxSize" value="@place.Width"
+                               @onchange="e => Change(() => MapMaker.ResizeMap(place, Whole(e, place.Width), place.Height))" />
+                    </div>
+                    <div>
+                        <label class="field-label" for="map-place-height">Squares down</label>
+                        <input id="map-place-height" class="field" type="number" min="1" max="@MapFloor.MaxSize" value="@place.Height"
+                               @onchange="e => Change(() => MapMaker.ResizeMap(place, place.Width, Whole(e, place.Height)))" />
+                    </div>
+                </div>
+                <div class="map-sheet-row">
+                    <button type="button" class="btn btn-secondary btn-small" @onclick="() => Change(() => place.Floor.Fill(0, 0, place.Width, place.Height))">Fill with floor</button>
+                    <button type="button" class="btn btn-secondary btn-small" @onclick="() => Change(() => place.Floor.Fill(0, 0, place.Width, place.Height, floor: false))">Clear the floor</button>
+                </div>
+                break;
+            case MapBuilding building:
+                <ThingFields Thing="building" Change="Change" />
+                <label class="field-label" for="map-building-inside">Leads inside to</label>
+                <select id="map-building-inside" class="field" value="@(building.Enter ?? string.Empty)"
+                        @onchange="e => Change(() => building.Enter = Chosen(e))">
+                    <option value="">Nowhere: it can't be entered</option>
+                    @foreach (var inside in PlacesInside)
+                    {
+                        <option value="@inside.Id">@inside.Name</option>
+                    }
+                </select>
+                <div class="map-sheet-row">
+                    @if (building.Enter is { } enter && World.FindPlace(enter) is { } room)
+                    {
+                        <button type="button" class="btn btn-secondary btn-small" @onclick="() => OnGoTo.InvokeAsync(room)">Go inside</button>
+                    }
+                    else if (Place is { } outside)
+                    {
+                        <button type="button" class="btn btn-secondary btn-small" @onclick="() => MakeRoomInside(outside, building)">Make a room inside</button>
+                    }
+                </div>
+                break;
+            case MapMarker marker:
+                <ThingFields Thing="marker" Change="Change" />
+                <span class="field-label">Kind</span>
+                <div class="segmented" role="radiogroup" aria-label="Kind">
+                    @foreach (var kind in Enum.GetValues<MarkerKind>())
+                    {
+                        <button type="button" role="radio" aria-checked="@(marker.Kind == kind ? "true" : "false")" class="@(marker.Kind == kind ? "active" : null)"
+                                @onclick="() => Change(() => marker.Kind = kind)">@kind</button>
+                    }
+                </div>
+                break;
+            case MapExit exit:
+                <label class="field-label" for="map-exit-name">Name</label>
+                <input id="map-exit-name" class="field" value="@exit.Name" @onchange="e => Change(() => exit.Name = Named(e, exit.Name))" />
+                <label class="field-label" for="map-exit-to">Leads to</label>
+                <select id="map-exit-to" class="field" value="@(exit.To ?? string.Empty)" @onchange="e => LinkAsync(exit, Chosen(e), arrive: null)">
+                    <option value="">Nowhere yet</option>
+                    @foreach (var other in World.AllPlaces().Where(candidate => candidate != Place))
+                    {
+                        <option value="@other.Id">@PathOf(other)</option>
+                    }
+                </select>
+                if (exit.To is { } to && World.FindPlace(to) is { } target)
+                {
+                    <label class="field-label" for="map-exit-arrive">Arrives at</label>
+                    <select id="map-exit-arrive" class="field" value="@(exit.Arrive ?? string.Empty)" @onchange="e => LinkAsync(exit, to, Chosen(e))">
+                        <option value="">The way back, or the middle</option>
+                        @foreach (var way in target.Exits)
+                        {
+                            <option value="@way.Name">@way.Name</option>
+                        }
+                    </select>
+                    <label class="check">
+                        <input type="checkbox" checked="@_bothWays" @onchange="e => _bothWays = e.Value is true" />
+                        Link the way back too
+                    </label>
+                    <div class="map-sheet-row">
+                        <button type="button" class="btn btn-secondary btn-small" @onclick="() => OnGoTo.InvokeAsync(target)">Go there</button>
+                    </div>
+                }
+                break;
+        }
+        <div class="sheet-actions">
+            @if (Target is not WorldMap)
+            {
+                <button type="button" class="btn btn-secondary map-delete" @onclick="OnDelete">Delete</button>
+            }
+            <button type="button" class="btn btn-primary" @onclick="OnClose">Done</button>
+        </div>
+    </div>
+}
+
+@code {
+    private bool _bothWays = true;
+
+    [Parameter] public bool Visible { get; set; }
+
+    [Parameter, EditorRequired] public WorldMap World { get; set; } = default!;
+
+    /// <summary>The place open in the map maker, which the building, marker or exit is on.</summary>
+    [Parameter] public MapPlace? Place { get; set; }
+
+    /// <summary>What's being edited: the world, a place, or a building, marker or exit on the open place.</summary>
+    [Parameter] public object? Target { get; set; }
+
+    /// <summary>Makes a change to the map, so it's saved and can be undone.</summary>
+    [Parameter, EditorRequired] public Func<Action, Task> Change { get; set; } = default!;
+
+    [Parameter] public EventCallback<MapPlace> OnGoTo { get; set; }
+
+    [Parameter] public EventCallback OnDelete { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>The places inside the open place, which its buildings can lead into.</summary>
+    private IEnumerable<MapPlace> PlacesInside => Place?.Places ?? Enumerable.Empty<MapPlace>();
+
+    private string Title => Target switch
+    {
+        WorldMap => "The world",
+        MapPlace place => $"This {place.Kind.ToLowerInvariant()}",
+        MapBuilding => "Building",
+        MapMarker marker => marker.Kind.ToString(),
+        _ => "Exit",
+    };
+
+    private Task LinkAsync(MapExit exit, string? to, string? arrive)
+    {
+        if (Place is not { } here)
+        {
+            return Task.CompletedTask;
+        }
+
+        var target = to is null ? null : World.FindPlace(to);
+        var arrival = arrive is null
+            ? target?.Exits.FirstOrDefault(way => way.To == here.Id)
+            : target?.FindExit(arrive);
+        return Change(() => MapMaker.Link(here, exit, target, arrival, _bothWays && arrive is not null));
+    }
+
+    private Task MakeRoomInside(MapPlace outside, MapBuilding building) =>
+        Change(() => building.Enter = MapMaker.AddPlace(World, outside, building.Name.Length > 0 ? building.Name : "Inside").Id);
+
+    private string PathOf(MapPlace place) => string.Join(" › ", World.PathTo(place).Select(step => step.Name));
+
+    /// <summary>A name typed in, or the old one if the box was left empty.</summary>
+    private static string Named(ChangeEventArgs e, string old) => Typed(e).Trim() is { Length: > 0 } name ? name : old;
+
+    private static string Typed(ChangeEventArgs e) => e.Value?.ToString() ?? string.Empty;
+
+    /// <summary>The value picked in a list, or null for the empty choice.</summary>
+    private static string? Chosen(ChangeEventArgs e) => Typed(e) is { Length: > 0 } value ? value : null;
+
+    private static int Whole(ChangeEventArgs e, int old) => int.TryParse(Typed(e), out var number) ? number : old;
+}

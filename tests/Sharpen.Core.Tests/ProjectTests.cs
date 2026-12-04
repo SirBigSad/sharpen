@@ -101,7 +101,7 @@ public sealed class ProjectTests : IDisposable
         var compiled = TestSupport.Compiler.Compile(project.ToSources());
         Assert.True(compiled.Succeeded, string.Join("\n", compiled.Diagnostics.Select(d => d.Message)));
 
-        var session = new ProgramRunner().Start(compiled.Image!, new RunOptions { Input = ["Ada"], Interactive = false });
+        var session = new ProgramRunner().Start(compiled.Image!, new RunOptions { Input = ["Ada"], Interactive = false, Files = project.DataFiles() });
 
         Assert.Equal(RunState.Completed, await TestSupport.WaitAsync(session));
     }

@@ -3186,14 +3186,18 @@
             },
             {
               "id": "7.6.8",
-              "title": "Doors, keys and locks"
+              "title": "Maps from the map maker"
             },
             {
               "id": "7.6.9",
-              "title": "A map revealed by exploring"
+              "title": "Doors, keys and locks"
             },
             {
               "id": "7.6.10",
+              "title": "A map revealed by exploring"
+            },
+            {
+              "id": "7.6.11",
               "title": "Persistent world state"
             }
           ]
@@ -5722,13 +5726,13 @@
   ],
   "totals": {
     "units": 140,
-    "lessons": 1134,
-    "lessonHours": 2268.0,
+    "lessons": 1135,
+    "lessonHours": 2270.0,
     "unitBuildHours": 700.0,
     "partProjectHours": 475,
-    "partsHours": 3443.0,
+    "partsHours": 3445.0,
     "capstoneHours": 585,
     "electiveHours": 350,
-    "grandTotalHours": 4378.0
+    "grandTotalHours": 4380.0
   }
 }

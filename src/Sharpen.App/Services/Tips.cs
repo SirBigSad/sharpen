@@ -9,6 +9,7 @@ public enum Tip
     NameInfo,
     RightClick,
     DataTable,
+    MapMaker,
     Hierarchy,
     LessonNotes,
 }
@@ -49,6 +50,7 @@ public sealed class Tips(Toasts toasts)
         Tip.NameInfo => "Put the cursor on a name and tap ⓘ to see what it is and where it's declared.",
         Tip.RightClick => "Right-click in the code for Go to definition, Rename everywhere, Tidy and breakpoints.",
         Tip.DataTable => "This file can be a table: switch to Table to edit it cell by cell.",
+        Tip.MapMaker => "Paint floor square by square, tap a wall to add an exit, and double-tap a door or exit to go through it.",
         Tip.Hierarchy => "Hierarchy shows your game's objects and their fields while it runs.",
         Tip.LessonNotes => "The bookmark and notes buttons at the top keep this lesson handy. Find them all under Learn, Notes.",
         _ => throw new ArgumentOutOfRangeException(nameof(tip), tip, null),

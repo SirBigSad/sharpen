@@ -1,0 +1,38 @@
+@* Shapes drawn in an <svg>, in its units: what a Sharpen UI drawing shows, and what the map maker shows of a map.
+   Words sit inside a <g>, because Razor reads a bare <text> tag in code as its own marker, not SVG. *@
+@foreach (var shape in Shapes)
+{
+    switch (shape)
+    {
+        case UiShade shade:
+            <rect class="ui-shade @ColorClass(shade.Color)" x="@Number(shade.X)" y="@Number(shade.Y)" width="@Number(shade.Width)" height="@Number(shade.Height)" />
+            break;
+        case UiRectangle rectangle:
+            <rect class="@Style(rectangle.Filled) @ColorClass(rectangle.Color)" x="@Number(rectangle.X)" y="@Number(rectangle.Y)"
+                  width="@Number(rectangle.Width)" height="@Number(rectangle.Height)" rx="@Number(Corner(rectangle.Width, rectangle.Height))" />
+            break;
+        case UiCircle circle:
+            <circle class="@Style(circle.Filled) @ColorClass(circle.Color)" cx="@Number(circle.X)" cy="@Number(circle.Y)" r="@Number(circle.Radius)" />
+            break;
+        case UiLine line:
+            <line class="ui-edge @ColorClass(line.Color)" x1="@Number(line.FromX)" y1="@Number(line.FromY)" x2="@Number(line.ToX)" y2="@Number(line.ToY)" />
+            break;
+        case UiLabel label:
+            <g class="@ColorClass(label.Color)"><text x="@Number(label.X)" y="@Number(label.Y)" font-size="@Number(label.Size)">@label.Text</text></g>
+            break;
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<UiShape> Shapes { get; set; } = [];
+
+    /// <summary>Softly rounded corners, never more than half a square.</summary>
+    public static double Corner(double width, double height) => Math.Min(Math.Min(width, height) * 0.2, 0.5);
+
+    /// <summary>SVG wants a dot before decimals, whatever the phone's language.</summary>
+    public static string Number(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+
+    public static string ColorClass(ConsoleColor color) => $"fg-{color.ToString().ToLowerInvariant()}";
+
+    private static string Style(bool filled) => filled ? "ui-fill" : "ui-edge";
+}

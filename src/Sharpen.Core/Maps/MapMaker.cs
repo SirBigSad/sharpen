@@ -233,7 +233,7 @@ public static class MapMaker
         building.Y = Math.Clamp(Snapped(y), 0, place.Height - building.Height);
     }
 
-    /// <summary>A new person, quest or place of interest at a point.</summary>
+    /// <summary>A new person, quest or landmark at a point.</summary>
     public static MapMarker AddMarker(MapPlace place, MarkerKind kind, double x, double y)
     {
         ArgumentNullException.ThrowIfNull(place);

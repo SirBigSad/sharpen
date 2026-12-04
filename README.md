@@ -60,7 +60,7 @@ Sharpen then syncs when it opens, when you switch back to it or away from it, ev
 - Settings: text size for the whole app, the editor's code size, a one-file backup of every project and all progress (save it to Drive, restore it on a new phone), and a course reset.
 
 **Learn**
-- The full course map: 14 Parts, 140 units, 1,134 lessons, a 21-stage capstone that builds Emberfall (a big single-player text RPG) and 9 electives, about 4,380 hours. The systems follow the design bible summarised in [docs/EMBERFALL_DESIGN.md](docs/EMBERFALL_DESIGN.md). See [docs/curriculum.md](docs/curriculum.md).
+- The full course map: 14 Parts, 140 units, 1,135 lessons, a 21-stage capstone that builds Emberfall (a big single-player text RPG) and 9 electives, about 4,380 hours. The systems follow the design bible summarised in [docs/EMBERFALL_DESIGN.md](docs/EMBERFALL_DESIGN.md). See [docs/curriculum.md](docs/curriculum.md).
 - Bookmarks and your own notes on any lesson, all gathered under Learn, Notes, and synced with your progress.
 - A daily goal and a streak on Home: exercises passed and cards reviewed both count. On a phone, a reminder can come at a time you pick, with the cards waiting to be reviewed.
 - Every lesson has eight steps: concept, under the hood, worked examples, predict, practice, debug drill, quick check and recap.

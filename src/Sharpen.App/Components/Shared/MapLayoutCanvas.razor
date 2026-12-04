@@ -1,0 +1,96 @@
+@inherits MapCanvasBase
+
+@* The places inside a world, zone or room, laid out where they sit: each one's map as a game draws it, or a card for
+   one without a map, its name above, and dashed links between exits that join them. Drag a place to move it, and
+   double-tap it to open it. *@
+<div class="mm-canvas">
+    <svg @ref="Svg" class="mm-svg" viewBox="@Fit" data-fit="@Fit" data-margin="0" data-snap="1" data-tool="select"
+         preserveAspectRatio="xMidYMid meet" role="application" aria-label="Places, laid out">
+        @foreach (var (start, end) in Links())
+        {
+            <line class="mm-link" x1="@N(start.X)" y1="@N(start.Y)" x2="@N(end.X)" y2="@N(end.Y)" />
+        }
+        @foreach (var place in Places)
+        {
+            var width = MapMaker.LayoutWidth(place);
+            var height = MapMaker.LayoutHeight(place);
+            if (place.HasMap)
+            {
+                <g transform="translate(@N(place.X - MapPainter.Margin) @N(place.Y - MapPainter.Margin))">
+                    <DrawingShapes Shapes="MapSketch.Of(place)" />
+                </g>
+            }
+            else
+            {
+                <rect class="mm-card" x="@place.X" y="@place.Y" width="@width" height="@height" rx="0.8" />
+                <g class="mm-card-text"><text x="@N(place.X + width / 2.0)" y="@N(place.Y + height / 2.0)" font-size="1">@InsideText(place)</text></g>
+            }
+
+            <g class="mm-name"><text x="@N(place.X + width / 2.0)" y="@N(place.Y - 1.6)" font-size="1.4">@place.Name</text></g>
+            <rect class="mm-hit @(MapSelection.OfPlace(place) == Selected ? "mm-selected" : null)" data-hit="@MapSelection.OfPlace(place)"
+                  x="@place.X" y="@place.Y" width="@width" height="@height" />
+        }
+    </svg>
+    <svg @ref="Overlay" class="mm-overlay" viewBox="@Fit" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+    @if (Places.Count == 0)
+    {
+        <p class="mm-empty muted">Nothing here yet. Add one with the button above.</p>
+    }
+</div>
+
+@code {
+    private const int Room = 3;
+
+    [Parameter, EditorRequired] public IReadOnlyList<MapPlace> Places { get; set; } = [];
+
+    /// <summary>The selected place, such as place:inn.</summary>
+    [Parameter] public string? Selected { get; set; }
+
+    /// <summary>Every place with a little room round it, and more above for the names.</summary>
+    private string Fit
+    {
+        get
+        {
+            if (Places.Count == 0)
+            {
+                return "0 0 40 24";
+            }
+
+            var left = Places.Min(place => place.X) - Room;
+            var top = Places.Min(place => place.Y) - 2 * Room;
+            var right = Places.Max(place => place.X + MapMaker.LayoutWidth(place)) + Room;
+            var bottom = Places.Max(place => place.Y + MapMaker.LayoutHeight(place)) + Room;
+            return $"{left} {top} {right - left} {bottom - top}";
+        }
+    }
+
+    /// <summary>A line for each exit that leads to a place beside it, from the exit to where it arrives.</summary>
+    private IEnumerable<(MapPoint Start, MapPoint End)> Links()
+    {
+        foreach (var place in Places)
+        {
+            foreach (var exit in place.Exits)
+            {
+                if (Places.FirstOrDefault(other => other.Id == exit.To) is not { } target)
+                {
+                    continue;
+                }
+
+                var arrival = (exit.Arrive is null ? null : target.FindExit(exit.Arrive)) ?? target.Exits.FirstOrDefault(back => back.To == place.Id);
+                var to = arrival is null
+                    ? new MapPoint(target.X + MapMaker.LayoutWidth(target) / 2.0, target.Y + MapMaker.LayoutHeight(target) / 2.0)
+                    : new MapPoint(target.X + arrival.Middle.X, target.Y + arrival.Middle.Y);
+                yield return (new MapPoint(place.X + exit.Middle.X, place.Y + exit.Middle.Y), to);
+            }
+        }
+    }
+
+    private static string InsideText(MapPlace place) => place.Places.Count switch
+    {
+        0 => "Empty",
+        1 => "1 place inside",
+        var count => $"{count} places inside",
+    };
+
+    private static string N(double value) => DrawingShapes.Number(value);
+}

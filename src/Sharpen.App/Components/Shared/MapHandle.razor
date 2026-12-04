@@ -1,0 +1,25 @@
+@* A handle on the selected part of a map: a dot to see, inside a bigger circle that's easy to press. mapmaker.js
+   reads which handle it is, what it's for and that part's box when it's dragged. *@
+<g class="mm-handle">
+    <circle class="mm-handle-reach" data-handle="@Name" data-for="@For" data-rect="@Rect" data-axis="@Axis"
+            cx="@DrawingShapes.Number(X)" cy="@DrawingShapes.Number(Y)" r="1" />
+    <circle class="mm-handle-dot" cx="@DrawingShapes.Number(X)" cy="@DrawingShapes.Number(Y)" r="0.35" />
+</g>
+
+@code {
+    /// <summary>nw, ne, sw or se for a corner, size for a marker, start or end for an exit.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+
+    /// <summary>The part it resizes, such as building:2.</summary>
+    [Parameter, EditorRequired] public string For { get; set; } = string.Empty;
+
+    /// <summary>The part's box before the drag: x, y, width and height.</summary>
+    [Parameter, EditorRequired] public string Rect { get; set; } = string.Empty;
+
+    /// <summary>For an exit, x if it runs across and y if it runs down.</summary>
+    [Parameter] public string? Axis { get; set; }
+
+    [Parameter, EditorRequired] public double X { get; set; }
+
+    [Parameter, EditorRequired] public double Y { get; set; }
+}

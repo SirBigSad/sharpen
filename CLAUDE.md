@@ -1,6 +1,6 @@
 # Sharpen
 
-An Android app for writing and running C# on a phone, with a full course (1,134 lessons, about 4,380
+An Android app for writing and running C# on a phone, with a full course (1,135 lessons, about 4,380
 hours) that takes a beginner to building RPG systems and, in the end, Emberfall: a big single-player text
 RPG with systems as deep as a world like World of Warcraft's. It's offline: the course teaches no online
 or multiplayer game development. Owner: SirBigSad.
@@ -18,6 +18,10 @@ or multiplayer game development. Owner: SirBigSad.
     When asked, a running game sends its scene to `Execution/EngineHierarchy` for the live Hierarchy view.
     A run with breakpoints is compiled with `DebugRewriter`, which adds a stop check before every statement (on the
     same line, so line numbers never change) and `DebugSource`; `Execution/DebugSession` stops and steps.
+  - `Maps/`: Sharpen Maps. `WorldMap.cs` is the map model (a world of zones, areas and rooms inside rooms, each
+    with a painted floor, exits, buildings and markers) and `MapPainter`, which draws a place. It's compiled into
+    Sharpen and also copied into programs that mention `Sharpen.Maps` (`Compilation/MapsSource`, with `page.Map`
+    and `page.Location`), so keep it to plain .NET. `MapMaker` holds the map maker's edits.
   - `Execution/`: `ProgramRunner` runs one program at a time on its own thread, with the console
     redirected. **Never touch `Console.In`**: the getter throws on Android.
   - `Editing/CompletionEngine.cs`: suggestions for the editor.
@@ -34,7 +38,8 @@ or multiplayer game development. Owner: SirBigSad.
     (`ConsoleGame`). CI's Windows job runs both for real (`ExportTests`, with `SHARPEN_WINDOWS_APP` set), so keep
     those checks passing.
 - `src/Sharpen.App`: .NET MAUI Blazor Hybrid app for Android and Windows. Razor components in `Components/`,
-  the code editor in `wwwroot/js/editor.js` (plain JS, no frameworks), styles in `wwwroot/css/app.css`.
+  the code editor in `wwwroot/js/editor.js` (plain JS, no frameworks), the map maker in `Shared/MapMakerView.razor`
+  with its pointer handling in `wwwroot/js/mapmaker.js`, styles in `wwwroot/css/app.css`.
   Text sizes are in rem (1rem is 10px at the normal size), never px, so the Text size setting scales them.
   The Windows build has its own layout (`FormFactor.IsDesktop`): a side bar, an IDE-style editor with the
   output beside the code, dialogs and keyboard shortcuts. Its styles are in `wwwroot/css/desktop.css`, all

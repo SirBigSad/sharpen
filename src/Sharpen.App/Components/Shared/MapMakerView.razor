@@ -1,0 +1,490 @@
+@implements IDisposable
+@inject Toasts Toasts
+@inject Haptics Haptics
+
+@* Sharpen's map maker, for a .map.json file. A world holds zones, zones hold areas, and any place can hold places
+   inside it, as deep as you like. Each place has a map, painted square by square, with exits, buildings, people,
+   quests and landmarks on it. The trail at the top moves between levels, and Inside lays out the places in a place
+   and shows how their exits join. Every change is written straight back to the file, and can be undone. *@
+<div class="map-maker @Class">
+    @if (_world is null)
+    {
+        <div class="map-problem" role="alert">
+            <p>This file can't be shown as a map. @_problem</p>
+            <button type="button" class="btn btn-secondary" @onclick="StartOverAsync">Start a new map in it</button>
+        </div>
+    }
+    else
+    {
+        <div class="map-bar">
+            <nav class="map-trail" aria-label="Where you are in the world">
+                <button type="button" class="map-crumb" aria-current="@(Path.Count == 0 ? "location" : null)" @onclick="() => GoUpTo(0)">@_world.Name</button>
+                @for (var i = 0; i < Path.Count; i++)
+                {
+                    var depth = i + 1;
+                    <button type="button" class="map-crumb" aria-current="@(depth == Path.Count ? "location" : null)" @onclick="() => GoUpTo(depth)">@Path[i].Name</button>
+                }
+            </nav>
+            <div class="map-bar-actions">
+                <button type="button" class="icon-btn small" title="Undo" aria-label="Undo" disabled="@(_undo.Count == 0)" @onclick="UndoAsync">
+                    <Icon Name="undo" Size="18" />
+                </button>
+                <button type="button" class="icon-btn small" title="Redo" aria-label="Redo" disabled="@(_redo.Count == 0)" @onclick="RedoAsync">
+                    <Icon Name="redo" Size="18" />
+                </button>
+                <button type="button" class="icon-btn small" title="Show it all" aria-label="Show it all" @onclick="FitAsync">
+                    <Icon Name="eye" Size="18" />
+                </button>
+                <button type="button" class="icon-btn small" title="@SettingsLabel" aria-label="@SettingsLabel" @onclick="() => _editing = (object?)Here ?? _world">
+                    <Icon Name="settings" Size="18" />
+                </button>
+            </div>
+        </div>
+
+        <div class="map-tools" role="toolbar" aria-label="Map tools">
+            @if (Here is { } here)
+            {
+                <div class="segmented map-view-switch" role="tablist" aria-label="Show">
+                    <button type="button" role="tab" aria-selected="@(_inside ? "false" : "true")" class="@(_inside ? null : "active")" @onclick="() => ShowInside(false)">Map</button>
+                    <button type="button" role="tab" aria-selected="@(_inside ? "true" : "false")" class="@(_inside ? "active" : null)" @onclick="() => ShowInside(true)">Inside (@here.Places.Count)</button>
+                </div>
+            }
+            @if (ShowsLayout)
+            {
+                <button type="button" class="chip" @onclick="AddPlaceAsync">
+                    <Icon Name="plus" Size="15" StrokeWidth="2.2" />
+                    Add @(Article(NewKind)) @NewKind.ToLowerInvariant()
+                </button>
+            }
+            else
+            {
+                foreach (var tool in MapTool.All)
+                {
+                    <button type="button" class="chip @(tool == _tool ? "selected" : null)" aria-pressed="@(tool == _tool ? "true" : "false")" @onclick="() => _tool = tool">@tool.Label</button>
+                }
+            }
+        </div>
+        <p class="map-hint muted small">@(ShowsLayout ? "Drag places to arrange them. Double-tap one to open it." : _tool.Hint)</p>
+
+        <div class="map-stage">
+            @if (ShowsLayout)
+            {
+                <MapLayoutCanvas @ref="_canvas" Places="Children" Selected="_selected" Gestures="_gestures!" />
+            }
+            else
+            {
+                <MapPlaceCanvas @ref="_canvas" Place="Here!" Tool="@_tool.Key" Selected="_selected" Gestures="_gestures!" />
+            }
+        </div>
+
+        if (Chosen is { } chosen)
+        {
+            <div class="map-selection" role="status">
+                <span class="map-selection-name">@Describe(chosen)</span>
+                @if (CanGoInto(chosen) is { } inside)
+                {
+                    <button type="button" class="btn btn-secondary btn-small" @onclick="() => GoTo(inside)">Open</button>
+                }
+                <button type="button" class="btn btn-secondary btn-small" @onclick="() => _editing = chosen">Edit</button>
+                <button type="button" class="icon-btn small" title="Delete" aria-label="Delete" @onclick="() => DeleteAsync(chosen)">
+                    <Icon Name="trash" Size="17" />
+                </button>
+            </div>
+        }
+
+        <MapPropertiesSheet Visible="_editing is not null" World="_world" Place="Here" Target="_editing" Change="ChangeAsync"
+                            OnGoTo="GoTo" OnDelete="() => DeleteAsync(_editing!)" OnClose="() => _editing = null" />
+    }
+</div>
+
+@code {
+    private const int MostUndos = 100;
+
+    private readonly List<string> _undo = new();
+    private readonly List<string> _redo = new();
+    private DotNetObjectReference<MapMakerView>? _gestures;
+    private MapCanvasBase? _canvas;
+    private WorldMap? _world;
+    private string? _problem;
+    private string _json = string.Empty;
+    private string _seenText = string.Empty;
+    private string? _hereId;
+    private bool _inside;
+    private MapTool _tool = MapTool.Select;
+    private string? _selected;
+    private object? _editing;
+
+    /// <summary>The map file's text.</summary>
+    [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+
+    /// <summary>The file's new text after each change.</summary>
+    [Parameter] public EventCallback<string> OnChanged { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>The place open on screen, or null at the top, where the world's zones are laid out.</summary>
+    private MapPlace? Here => _hereId is null ? null : _world?.FindPlace(_hereId);
+
+    /// <summary>From the top of the world down to the open place.</summary>
+    private IReadOnlyList<MapPlace> Path => (Here is { } here) ? _world!.PathTo(here) : [];
+
+    /// <summary>Whether the places inside are laid out, rather than the open place's own map.</summary>
+    private bool ShowsLayout => Here is null || _inside;
+
+    private IReadOnlyList<MapPlace> Children => Here?.Places ?? _world!.Places;
+
+    /// <summary>What a place added here is: a zone at the top, an area in a zone, a room below that.</summary>
+    private string NewKind => MapMaker.KindAt(Path.Count);
+
+    private string SettingsLabel => (Here is { } here) ? $"About this {here.Kind.ToLowerInvariant()}" : "About the world";
+
+    /// <summary>The selected place, or the selected building, marker or exit on the open place.</summary>
+    private object? Chosen =>
+        ShowsLayout
+            ? ((MapSelection.PlaceIdIn(_selected) is { } id) ? _world?.FindPlace(id) : null)
+            : MapSelection.PartIn(Here, _selected);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _gestures = DotNetObjectReference.Create(this);
+        _seenText = Text;
+        Load(Text);
+        if (_world is not null && string.IsNullOrWhiteSpace(Text))
+        {
+            await SaveAsync(_world.ToJson());
+        }
+    }
+
+    /// <summary>Reloads when the file changes from outside, such as by syncing; changes made here come back as they went.</summary>
+    protected override void OnParametersSet()
+    {
+        if (Text == _seenText)
+        {
+            return;
+        }
+
+        _seenText = Text;
+        if (Text != _json)
+        {
+            Load(Text);
+        }
+    }
+
+    public void Dispose() => _gestures?.Dispose();
+
+    [JSInvokable]
+    public Task Paint(int[] squares, bool floor) =>
+        Here is { } place
+            ? ChangeAsync(() => MapMaker.Paint(place, squares.Chunk(2).Select(pair => (pair[0], pair[1])), floor))
+            : Task.CompletedTask;
+
+    [JSInvokable]
+    public async Task Place(double x, double y)
+    {
+        if (Here is not { } place || _tool.Adds is not { } add)
+        {
+            return;
+        }
+
+        object? added = null;
+        await ChangeAsync(() => added = add(place, x, y));
+        if (added is null)
+        {
+            Toasts.Show("Tap right on a wall to put an exit in it.");
+            return;
+        }
+
+        Haptics.Tap();
+        _selected = MapSelection.Of(place, added);
+        _tool = MapTool.Select;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public Task Select(string? id)
+    {
+        _selected = id;
+        return InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>Goes into a place, through a door, or through an exit; anything else is just selected.</summary>
+    [JSInvokable]
+    public Task Open(string id)
+    {
+        var part = ShowsLayout
+            ? (object?)((MapSelection.PlaceIdIn(id) is { } placeId) ? _world?.FindPlace(placeId) : null)
+            : MapSelection.PartIn(Here, id);
+        if (part is null || CanGoInto(part) is not { } target)
+        {
+            return Select(id);
+        }
+
+        GoTo(target);
+        return InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public async Task Move(string id, double dx, double dy)
+    {
+        var stays = true;
+        if (MapSelection.PlaceIdIn(id) is { } placeId && _world?.FindPlace(placeId) is { } moved)
+        {
+            await ChangeAsync(() => MapMaker.MovePlace(moved, moved.X + (int)Math.Round(dx), moved.Y + (int)Math.Round(dy)));
+        }
+        else if (Here is { } place && MapSelection.PartIn(place, id) is { } part)
+        {
+            await ChangeAsync(() => stays = MovePart(place, part, dx, dy));
+        }
+
+        if (!stays)
+        {
+            Toasts.Show("An exit has to stay on a wall.");
+        }
+
+        await Select(id);
+    }
+
+    [JSInvokable]
+    public async Task Resize(string id, double x, double y, double width, double height)
+    {
+        if (Here is not { } place || MapSelection.PartIn(place, id) is not { } part)
+        {
+            return;
+        }
+
+        var stays = true;
+        await ChangeAsync(() => stays = ResizePart(place, part, x, y, width, height));
+        if (!stays)
+        {
+            Toasts.Show("An exit has to stay on a wall.");
+        }
+
+        await Select(id);
+    }
+
+    private static bool MovePart(MapPlace place, object part, double dx, double dy)
+    {
+        switch (part)
+        {
+            case MapBuilding building:
+                MapMaker.ResizeBuilding(place, building, building.X + dx, building.Y + dy, building.Width, building.Height);
+                return true;
+            case MapMarker marker:
+                MapMaker.MoveMarker(place, marker, marker.X + dx, marker.Y + dy, marker.Size);
+                return true;
+            case MapExit exit:
+                return MapMaker.MoveExit(place, exit, exit.X + (int)Math.Round(dx), exit.Y + (int)Math.Round(dy), exit.Length, exit.Vertical);
+            default:
+                return true;
+        }
+    }
+
+    private static bool ResizePart(MapPlace place, object part, double x, double y, double width, double height)
+    {
+        switch (part)
+        {
+            case MapBuilding building:
+                MapMaker.ResizeBuilding(place, building, x, y, width, height);
+                return true;
+            case MapMarker marker:
+                MapMaker.MoveMarker(place, marker, x + width / 2, y + height / 2, width);
+                return true;
+            case MapExit { Vertical: true } exit:
+                return MapMaker.MoveExit(place, exit, exit.X, (int)Math.Round(y), (int)Math.Round(height), vertical: true);
+            case MapExit exit:
+                return MapMaker.MoveExit(place, exit, (int)Math.Round(x), exit.Y, (int)Math.Round(width), vertical: false);
+            default:
+                return true;
+        }
+    }
+
+    /// <summary>Makes a change to the map, then saves it and keeps the map as it was for Undo. No change, nothing saved.</summary>
+    private async Task ChangeAsync(Action change)
+    {
+        if (_world is null)
+        {
+            return;
+        }
+
+        var before = _json;
+        change();
+        var after = _world.ToJson();
+        if (after != before)
+        {
+            Push(_undo, before);
+            _redo.Clear();
+            await SaveAsync(after);
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task UndoAsync()
+    {
+        if (_undo.Count > 0)
+        {
+            Push(_redo, _json);
+            await RestoreAsync(Pop(_undo));
+        }
+    }
+
+    private async Task RedoAsync()
+    {
+        if (_redo.Count > 0)
+        {
+            Push(_undo, _json);
+            await RestoreAsync(Pop(_redo));
+        }
+    }
+
+    private async Task RestoreAsync(string json)
+    {
+        _world = WorldMap.Parse(json);
+        if (Here is null)
+        {
+            _hereId = null;
+        }
+
+        _selected = null;
+        _editing = null;
+        await SaveAsync(json);
+        StateHasChanged();
+    }
+
+    private async Task SaveAsync(string json)
+    {
+        _json = json;
+        await OnChanged.InvokeAsync(json);
+    }
+
+    private async Task StartOverAsync()
+    {
+        _world = MapMaker.NewWorld();
+        _problem = null;
+        OpenFirstMap();
+        await SaveAsync(_world.ToJson());
+    }
+
+    private async Task AddPlaceAsync()
+    {
+        MapPlace? added = null;
+        await ChangeAsync(() => added = MapMaker.AddPlace(_world!, Here, $"New {NewKind.ToLowerInvariant()}"));
+        if (added is not null)
+        {
+            _selected = MapSelection.OfPlace(added);
+            _editing = added;
+        }
+    }
+
+    private async Task DeleteAsync(object target)
+    {
+        var name = Describe(target);
+        await ChangeAsync(() => Remove(target));
+        _selected = null;
+        _editing = null;
+        Toasts.Show($"Deleted {name}.", ToastKind.Info, "Undo", UndoAsync);
+    }
+
+    private void Remove(object target)
+    {
+        switch (target)
+        {
+            case MapBuilding building:
+                Here?.Buildings.Remove(building);
+                break;
+            case MapMarker marker:
+                Here?.Markers.Remove(marker);
+                break;
+            case MapExit exit:
+                Here?.Exits.Remove(exit);
+                break;
+            case MapPlace place:
+                if (Here is { } here && place.AllPlaces().Contains(here))
+                {
+                    _hereId = _world!.ParentOf(place)?.Id;
+                    _inside = true;
+                }
+
+                MapMaker.RemovePlace(_world!, place);
+                break;
+        }
+    }
+
+    private void Load(string text)
+    {
+        _world = MapMaker.Open(text, out _problem);
+        _json = _world?.ToJson() ?? text;
+        _selected = null;
+        _editing = null;
+        if (Here is null)
+        {
+            OpenFirstMap();
+        }
+    }
+
+    /// <summary>Opens the first place with a map, ready to paint, or stays at the top if there isn't one.</summary>
+    private void OpenFirstMap() => GoTo(_world?.AllPlaces().FirstOrDefault(place => place.HasMap));
+
+    private void GoTo(MapPlace? place)
+    {
+        _hereId = place?.Id;
+        _inside = place is not null && !place.HasMap;
+        _selected = null;
+        _editing = null;
+        _tool = MapTool.Select;
+    }
+
+    private void GoUpTo(int depth) => GoTo(depth == 0 ? null : Path[depth - 1]);
+
+    private void ShowInside(bool inside)
+    {
+        _inside = inside;
+        _selected = null;
+    }
+
+    private async Task FitAsync()
+    {
+        if (_canvas is not null)
+        {
+            await _canvas.FitAsync();
+        }
+    }
+
+    /// <summary>Where opening something leads: a place itself, through a door, or through an exit.</summary>
+    private MapPlace? CanGoInto(object part) => part switch
+    {
+        MapPlace place => place,
+        MapBuilding { Enter: { } enter } => _world?.FindPlace(enter),
+        MapExit { To: { } to } => _world?.FindPlace(to),
+        _ => null,
+    };
+
+    private static string Describe(object part) => part switch
+    {
+        MapThing { Name.Length: > 0 } thing => thing.Name,
+        MapMarker marker => $"the {marker.Kind.ToString().ToLowerInvariant()}",
+        MapBuilding => "the building",
+        MapExit { Name.Length: > 0 } exit => $"the {exit.Name} exit",
+        MapExit => "the exit",
+        MapPlace place => place.Name,
+        _ => "it",
+    };
+
+    private static string Article(string word) => "AEIOU".Contains(word[0]) ? "an" : "a";
+
+    private static void Push(List<string> stack, string json)
+    {
+        stack.Add(json);
+        if (stack.Count > MostUndos)
+        {
+            stack.RemoveAt(0);
+        }
+    }
+
+    private static string Pop(List<string> stack)
+    {
+        var json = stack[^1];
+        stack.RemoveAt(stack.Count - 1);
+        return json;
+    }
+}
