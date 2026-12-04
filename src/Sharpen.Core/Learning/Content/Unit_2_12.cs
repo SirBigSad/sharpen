@@ -8,6 +8,9 @@ internal static class Unit_2_12
         ExtensionMethods(),
         ExtensionBlocks(),
         PartialClassesAndMethods(),
+        NestedTypes(),
+        StaticLocalFunctionsInTypes(),
+        OrganisingCodeAcrossFiles(),
     ];
 
     private static LessonContent ExtensionMethods() => new()
@@ -2343,6 +2346,2795 @@ internal static class Unit_2_12
             new RecapCard("2.12.3.c1", "What is a partial class?", "A class written in several pieces, each marked partial, that the compiler joins into one type. The pieces share all their members, private ones included."),
             new RecapCard("2.12.3.c2", "When can a partial method be left without a body?", "When it has no access modifier, returns void and has no out parameters. Then every call to it is removed, arguments and all."),
             new RecapCard("2.12.3.c3", "Why do source generators use partial?", "The generator writes one piece and you write the other, so regenerating never overwrites your code. A required partial method is how it asks you for something."),
+        ],
+    };
+
+    private static LessonContent NestedTypes() => new()
+    {
+        LessonId = "2.12.4",
+        Concept = """
+            A **nested type** is a type declared inside another type. A class, struct, record, enum or interface can sit inside a class, struct, record or interface, and it then belongs to that type, the way a method or a property does.
+
+            ```
+            class Quest
+            {
+                public enum Stage { Offered, Accepted, Done }
+
+                public Stage Current { get; private set; } = Stage.Offered;
+            }
+            ```
+
+            Inside `Quest`, the enum is just `Stage`. Outside, its name includes the type around it: `Quest.Stage.Done`. A short name like `Stage` would be vague on its own, but `Quest.Stage` says exactly whose stages they are. .NET does the same: the list type of unit 3.1 has a nested `Enumerator` struct, which is what `foreach` uses to walk it.
+
+            Think of a ship and its lifeboat. The lifeboat is a boat in its own right, but it belongs to one ship, and everyone names it after that ship: the *Grey Heron*'s lifeboat.
+
+            **Why nest a type?**
+
+            - **It only makes sense with its outer type.** A quest's stages, a shop's offers, a dungeon's rooms.
+            - **It's a private detail.** A nested type can be `private`, so nothing outside can use it. A top-level type can't be (CS1527, lesson 2.4.1).
+            - **It can reach private members.** Code inside a nested type counts as code inside the outer type, so it can use the outer type's private fields, properties and methods.
+
+            **The rules.**
+
+            - A nested type with no access modifier is `private`, like every other member (lesson 2.4.1). Top-level types default to `internal`. Write `public` when code outside should use it.
+            - Outside, name it through the outer type: `Quest.Stage`, `new Shop.Offer("Rope", 8)`. Inside the outer type, the short name works.
+            - A nested class has **no hidden link to an outer object**. To use an outer object's instance members, it needs a reference to one, usually passed to its constructor. Static members of the outer type it can use directly.
+            - Access only flows inwards. The nested type sees the outer type's private members, but its own private members are hidden from the outer type.
+            - A public member can't hand out a type that's less visible than itself. A public property whose type is a private nested type won't compile.
+            - A nested type can't share its name with the type around it.
+
+            **When not to nest.** Keep nesting shallow: one level is common, two is rare. If code all over the program names a nested type, it probably wants to be a top-level type of its own. Microsoft's design guidelines advise the same: avoid public nested types that other code has to name often.
+
+            **Errors to know:**
+
+            - **CS0122**: 'Shop.Offer' is inaccessible due to its protection level. The nested type is private. Make it `public` if outside code really needs it.
+            - **CS0103**: The name 'Stage' does not exist in the current context, or **CS0246** when it's used as a type: the short name outside its outer type. Write `Quest.Stage`.
+            - **CS0050**, **CS0051** and **CS0053**: Inconsistent accessibility. A public method's return type, a public method's parameter type, or a public property's type is less visible than the member.
+            - **CS0038**: Cannot access a non-static member of outer type 'Party' via nested type 'Party.Roll'. The nested class used an outer field as if it had an outer object. Pass the object in.
+            - **CS0542**: 'Loot': member names cannot be the same as their enclosing type.
+            """,
+        UnderTheHood = """
+            **One more fact in the metadata.** A nested type compiles to an ordinary type, with its own fields and methods, plus one extra fact: its **enclosing type**. The runtime's name for it joins the two with a plus sign, so `typeof(Quest.Stage).FullName` is `Quest+Stage`. You'll meet that form again with reflection (unit 13.5). In C# you always write the dot.
+
+            **Not data.** Nesting is about names and access, not about what an object holds. A `Quest` object doesn't contain a `Stage` type, and creating a `Party` doesn't create any `Party.Roll` objects. Each nested object is made with `new`, like any other, and lives on its own.
+
+            **No hidden outer object.** Some languages, such as Java, give an inner class a hidden reference to the object that made it. C# never does: a C# nested class is like Java's *static* nested class. That keeps the cost visible. If a nested object needs its outer object, you can see the reference in its constructor.
+
+            **How access is decided.** The compiler checks a private member by asking one question: is the code that uses it written inside the type that declared it? A nested type's body is inside the outer type's text, so it passes. The outer type's code isn't inside the nested type's text, so the nested type's private members stay hidden from it.
+
+            **The runtime checks too.** The metadata records each nested type's access with flags such as `NestedPrivate` and `NestedPublic`, and the runtime refuses code that breaks them, just as it does for members (lesson 2.4.1).
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "A name that belongs to its type",
+                """
+                var quest = new Quest("Z01-Q004");
+                quest.MoveTo(Quest.Stage.Accepted);
+                quest.MoveTo(Quest.Stage.Done);
+                Console.WriteLine(quest.Current == Quest.Stage.Done ? "The beacon is lit." : "Not yet.");
+                Console.WriteLine(typeof(Quest.Stage).FullName);
+
+                class Quest(string id)
+                {
+                    public enum Stage { Offered, Accepted, Done }
+
+                    public string Id { get; } = id;
+
+                    public Stage Current { get; private set; } = Stage.Offered;
+
+                    public void MoveTo(Stage stage)
+                    {
+                        Current = stage;
+                        Console.WriteLine($"{Id}: {Current}");
+                    }
+                }
+                """,
+                """
+                It prints:
+
+                ```
+                Z01-Q004: Accepted
+                Z01-Q004: Done
+                The beacon is lit.
+                Quest+Stage
+                ```
+
+                - Inside `Quest`, plain `Stage` is enough: for the property's type, its starting value and `MoveTo`'s parameter.
+                - Outside, the top-level code writes `Quest.Stage.Accepted`. The enum is `public`, so outside code may use it.
+                - The last line shows the runtime's name for the enum, with its plus sign.
+
+                Change `Quest.Stage.Accepted` to `Stage.Accepted` and read the error: CS0103, because outside `Quest` the short name means nothing.
+                """),
+            new WorkedExample(
+                "A private helper type",
+                """
+                var forge = new Forge();
+                forge.ShowStock();
+                Console.WriteLine($"Cheapest: {forge.Cheapest()}");
+
+                class Forge
+                {
+                    private readonly Offer[] _offers =
+                    [
+                        new Offer("Iron sword", 12),
+                        new Offer("Oak shield", 8),
+                        new Offer("Chain coif", 15),
+                    ];
+
+                    public void ShowStock()
+                    {
+                        foreach (var offer in _offers)
+                        {
+                            Console.WriteLine($"{offer.Item}: {offer.Price} gold");
+                        }
+                    }
+
+                    public string Cheapest()
+                    {
+                        var best = _offers[0];
+                        foreach (var offer in _offers)
+                        {
+                            if (offer.Price < best.Price)
+                            {
+                                best = offer;
+                            }
+                        }
+                        return best.Item;
+                    }
+
+                    private record Offer(string Item, int Price);
+                }
+                """,
+                """
+                It prints:
+
+                ```
+                Iron sword: 12 gold
+                Oak shield: 8 gold
+                Chain coif: 15 gold
+                Cheapest: Oak shield
+                ```
+
+                - `Offer` is a private record inside `Forge`. It's how the forge keeps its stock, and nothing outside needs to know that.
+                - The public methods hand out plain text, never an `Offer`, so the forge could change how it stores stock without breaking any other code.
+                - Writing `private` isn't required, since it's the default, but it tells the reader you meant it.
+
+                Add `var rope = new Forge.Offer("Rope", 2);` at the top and read the error: CS0122, because the record is private.
+                """),
+            new WorkedExample(
+                "A nested class that reads private fields",
+                """
+                var party = new Party(["Ayla", "Bram", "Isolde"]);
+                var roll = party.StartRoll();
+                roll.CallNext();
+                roll.CallNext();
+                roll.CallNext();
+                roll.CallNext();
+
+                class Party(string[] names)
+                {
+                    private readonly string[] _names = names;
+
+                    public Roll StartRoll() => new Roll(this);
+
+                    public class Roll(Party party)
+                    {
+                        private int _next;
+
+                        public void CallNext()
+                        {
+                            if (_next == party._names.Length)
+                            {
+                                Console.WriteLine("Everyone is here.");
+                                return;
+                            }
+
+                            Console.WriteLine($"{_next + 1}. {party._names[_next]}");
+                            _next++;
+                        }
+                    }
+                }
+                """,
+                """
+                It prints:
+
+                ```
+                1. Ayla
+                2. Bram
+                3. Isolde
+                Everyone is here.
+                ```
+
+                - `Roll` reads `party._names`, which is private to `Party`. That's allowed, because `Roll` is written inside `Party`.
+                - But `Roll` needs a `Party` to read from. `StartRoll` passes `this`, the party that started the roll call.
+                - `Roll` is public, so `StartRoll` can return one and the top-level code can call `CallNext`.
+
+                Change `party._names.Length` to `_names.Length` and read the error: CS0038. A nested class has no outer object of its own.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                var offer = new Shop.Offer("Rope", 8);
+                Console.WriteLine(offer.Item);
+
+                class Shop
+                {
+                    record Offer(string Item, int Price);
+                }
+                """,
+                "What does the compiler say?",
+                ["Error CS0122: Offer is private to Shop", "Nothing: it prints Rope", "Error CS0246: Offer can't be found", "Nothing: nested types are public by default"],
+                0,
+                "With no access modifier, a nested type is private, like any other member. Only code inside Shop can use it."),
+            new PredictQuestion(
+                """
+                Console.WriteLine(Vault.Peek.Gold());
+
+                class Vault
+                {
+                    private static int _gold = 250;
+
+                    public static class Peek
+                    {
+                        public static int Gold() => _gold;
+                    }
+                }
+                """,
+                "What does this print?",
+                ["250", "Error CS0122: _gold is private", "0", "Error CS0038"],
+                0,
+                "Peek is inside Vault, so it can use Vault's private members. _gold is static, so no Vault object is needed: CS0038 is only about instance members."),
+            new PredictQuestion(
+                """
+                var bag = new Bag();
+                Console.WriteLine(bag.Coins);
+
+                class Bag
+                {
+                    private readonly Pocket _pocket = new();
+
+                    public int Coins => _pocket._coins;
+
+                    private class Pocket
+                    {
+                        private int _coins = 30;
+                    }
+                }
+                """,
+                "What does the compiler say?",
+                ["Error CS0122: _coins is private to Pocket", "Nothing: it prints 30", "Nothing: it prints 0", "Error CS0038"],
+                0,
+                "Access flows inwards only. Pocket can see Bag's private members, but Bag can't see Pocket's."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "2.12.4.e1",
+                Tier = ExerciseTier.Core,
+                Title = "Name it from outside",
+                Prompt = "`Stage` is nested inside `Quest`, so outside `Quest` its short name means nothing: error **CS0103**: The name 'Stage' does not exist in the current context. Fix the two calls by naming the enum through its type. It should print `Z01-Q004: Accepted` and `Z01-Q004: Done`.",
+                StarterCode = """
+                    var quest = new Quest("Z01-Q004");
+                    quest.MoveTo(Stage.Accepted);
+                    quest.MoveTo(Stage.Done);
+
+                    class Quest(string id)
+                    {
+                        public enum Stage { Offered, Accepted, Done }
+
+                        public Stage Current { get; private set; } = Stage.Offered;
+
+                        public void MoveTo(Stage stage)
+                        {
+                            Current = stage;
+                            Console.WriteLine($"{id}: {Current}");
+                        }
+                    }
+                    """,
+                ExpectedOutput = "Z01-Q004: Accepted\nZ01-Q004: Done",
+                MustContain = ["Quest.Stage.Accepted", "Quest.Stage.Done"],
+                Hint = "Outside a type, a nested type's name starts with the type around it, like a surname.",
+                Solution = """
+                    var quest = new Quest("Z01-Q004");
+                    quest.MoveTo(Quest.Stage.Accepted);
+                    quest.MoveTo(Quest.Stage.Done);
+
+                    class Quest(string id)
+                    {
+                        public enum Stage { Offered, Accepted, Done }
+
+                        public Stage Current { get; private set; } = Stage.Offered;
+
+                        public void MoveTo(Stage stage)
+                        {
+                            Current = stage;
+                            Console.WriteLine($"{id}: {Current}");
+                        }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.12.4.e2",
+                Tier = ExerciseTier.Core,
+                Title = "Private unless you say so",
+                Prompt = """
+                    `Order` has no access modifier, so it's private to `Forge`. The compiler reports **CS0122**: 'Forge.Order' is inaccessible due to its protection level, where the orders are made, and **CS0051**: Inconsistent accessibility, on `Accept`, a public method whose parameter is a private type. One word fixes both: make `Order` public. It should print:
+
+                    ```
+                    Bram takes the order: Iron sword
+                    Bram takes the order: Oak shield
+                    Orders: 2, worth 20 gold
+                    ```
+                    """,
+                StarterCode = """
+                    var forge = new Forge();
+                    forge.Accept(new Forge.Order("Iron sword", 12));
+                    forge.Accept(new Forge.Order("Oak shield", 8));
+                    Console.WriteLine($"Orders: {forge.Count}, worth {forge.Total} gold");
+
+                    class Forge
+                    {
+                        public int Count { get; private set; }
+
+                        public int Total { get; private set; }
+
+                        public void Accept(Order order)
+                        {
+                            Count++;
+                            Total += order.Price;
+                            Console.WriteLine($"Bram takes the order: {order.Item}");
+                        }
+
+                        record Order(string Item, int Price);
+                    }
+                    """,
+                ExpectedOutput = "Bram takes the order: Iron sword\nBram takes the order: Oak shield\nOrders: 2, worth 20 gold",
+                MustContain = ["public record Order(string Item, int Price);"],
+                Hint = "Nested types are private by default, like fields. Put public in front of record.",
+                Solution = """
+                    var forge = new Forge();
+                    forge.Accept(new Forge.Order("Iron sword", 12));
+                    forge.Accept(new Forge.Order("Oak shield", 8));
+                    Console.WriteLine($"Orders: {forge.Count}, worth {forge.Total} gold");
+
+                    class Forge
+                    {
+                        public int Count { get; private set; }
+
+                        public int Total { get; private set; }
+
+                        public void Accept(Order order)
+                        {
+                            Count++;
+                            Total += order.Price;
+                            Console.WriteLine($"Bram takes the order: {order.Item}");
+                        }
+
+                        public record Order(string Item, int Price);
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.12.4.e3",
+                Tier = ExerciseTier.Core,
+                Title = "The shop's own record",
+                Prompt = "`Shop` keeps its stock as `Offer`s, but `Offer` doesn't exist yet: error **CS0246**. Inside `Shop`, declare `private record Offer(string Item, int Price);`. Nothing outside the shop needs it, so it stays private. It should print `Rope: 8 silver`, `Lantern: 25 silver` and `Healing potion: 40 silver`.",
+                StarterCode = """
+                    var shop = new Shop();
+                    shop.ShowStock();
+
+                    class Shop
+                    {
+                        private readonly Offer[] _offers =
+                        [
+                            new Offer("Rope", 8),
+                            new Offer("Lantern", 25),
+                            new Offer("Healing potion", 40),
+                        ];
+
+                        public void ShowStock()
+                        {
+                            foreach (var offer in _offers)
+                            {
+                                Console.WriteLine($"{offer.Item}: {offer.Price} silver");
+                            }
+                        }
+
+                        // Declare the nested record here.
+                    }
+                    """,
+                ExpectedOutput = "Rope: 8 silver\nLantern: 25 silver\nHealing potion: 40 silver",
+                MustContain = ["private record Offer(string Item, int Price);"],
+                Hint = "A nested type is declared like any other type, just inside the braces of Shop.",
+                Solution = """
+                    var shop = new Shop();
+                    shop.ShowStock();
+
+                    class Shop
+                    {
+                        private readonly Offer[] _offers =
+                        [
+                            new Offer("Rope", 8),
+                            new Offer("Lantern", 25),
+                            new Offer("Healing potion", 40),
+                        ];
+
+                        public void ShowStock()
+                        {
+                            foreach (var offer in _offers)
+                            {
+                                Console.WriteLine($"{offer.Item}: {offer.Price} silver");
+                            }
+                        }
+
+                        private record Offer(string Item, int Price);
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.12.4.e4",
+                Tier = ExerciseTier.Core,
+                Title = "Growth rules",
+                Prompt = "`Hero` keeps its health rules in private constants. Inside `Hero`, write a nested `public static class Growth` with `public static int HealthAt(int level, int vigour)`, returning `BaseHealth + level × HealthPerLevel + vigour × HealthPerVigour`. A nested class can use the outer class's private constants. It should print `Level 5, Vigour 3: 150 health` and `Level 10, Vigour 6: 250 health`.",
+                StarterCode = """
+                    Console.WriteLine($"Level 5, Vigour 3: {Hero.Growth.HealthAt(5, 3)} health");
+                    Console.WriteLine($"Level 10, Vigour 6: {Hero.Growth.HealthAt(10, 6)} health");
+
+                    class Hero
+                    {
+                        private const int BaseHealth = 50;
+                        private const int HealthPerLevel = 14;
+                        private const int HealthPerVigour = 10;
+
+                        // Add the nested Growth class here.
+                    }
+                    """,
+                ExpectedOutput = "Level 5, Vigour 3: 150 health\nLevel 10, Vigour 6: 250 health",
+                MustContain = ["public static class Growth", "HealthPerLevel", "HealthPerVigour"],
+                MustNotContain = ["* 14", "14 *", "* 10", "10 *"],
+                Hint = "Use the constants by name, not their numbers: level * HealthPerLevel. Growth is inside Hero, so their being private doesn't matter.",
+                Solution = """
+                    Console.WriteLine($"Level 5, Vigour 3: {Hero.Growth.HealthAt(5, 3)} health");
+                    Console.WriteLine($"Level 10, Vigour 6: {Hero.Growth.HealthAt(10, 6)} health");
+
+                    class Hero
+                    {
+                        private const int BaseHealth = 50;
+                        private const int HealthPerLevel = 14;
+                        private const int HealthPerVigour = 10;
+
+                        public static class Growth
+                        {
+                            public static int HealthAt(int level, int vigour) => BaseHealth + level * HealthPerLevel + vigour * HealthPerVigour;
+                        }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.12.4.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "The night watch",
+                Prompt = """
+                    The party camps for the night, and someone must keep watch. Inside `Party`, write a public nested class `Watch(Party party)` with `public string Next()`, which returns the party's names in turn and goes back to the first after the last. It reads the party's private `_names` through `party`. It should print:
+
+                    ```
+                    Watch 1: Ayla
+                    Watch 2: Bram
+                    Watch 3: Isolde
+                    Watch 4: Ayla
+                    ```
+                    """,
+                StarterCode = """
+                    var party = new Party(["Ayla", "Bram", "Isolde"]);
+                    var watch = party.StartWatch();
+                    for (int hour = 1; hour <= 4; hour++)
+                    {
+                        Console.WriteLine($"Watch {hour}: {watch.Next()}");
+                    }
+
+                    class Party(string[] names)
+                    {
+                        private readonly string[] _names = names;
+
+                        public Watch StartWatch() => new Watch(this);
+
+                        // Add the nested Watch class here.
+                    }
+                    """,
+                ExpectedOutput = "Watch 1: Ayla\nWatch 2: Bram\nWatch 3: Isolde\nWatch 4: Ayla",
+                MustContain = ["public class Watch(Party party)", "party._names"],
+                MustNotContain = ["\"Ayla\";"],
+                Hint = "Keep a private int _turn that goes up on every call. _turn % party._names.Length wraps round to 0 after the last name.",
+                Solution = """
+                    var party = new Party(["Ayla", "Bram", "Isolde"]);
+                    var watch = party.StartWatch();
+                    for (int hour = 1; hour <= 4; hour++)
+                    {
+                        Console.WriteLine($"Watch {hour}: {watch.Next()}");
+                    }
+
+                    class Party(string[] names)
+                    {
+                        private readonly string[] _names = names;
+
+                        public Watch StartWatch() => new Watch(this);
+
+                        public class Watch(Party party)
+                        {
+                            private int _turn;
+
+                            public string Next()
+                            {
+                                string name = party._names[_turn % party._names.Length];
+                                _turn++;
+                                return name;
+                            }
+                        }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.12.4.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "Shorter names with using static",
+                Prompt = "Every line repeats `Combat.`. Add `using static Combat;` as the first line: it brings in `Combat`'s static members and its nested types (lesson 2.5.6). Then shorten the three calls to `Describe(Distance.Engaged)` and so on. The output stays the same.",
+                StarterCode = """
+                    Console.WriteLine(Combat.Describe(Combat.Distance.Engaged));
+                    Console.WriteLine(Combat.Describe(Combat.Distance.Near));
+                    Console.WriteLine(Combat.Describe(Combat.Distance.Far));
+
+                    static class Combat
+                    {
+                        public enum Distance { Engaged, Near, Far }
+
+                        public static string Describe(Distance distance) => distance switch
+                        {
+                            Distance.Engaged => "Steel rings on steel.",
+                            Distance.Near => "A spear's length away.",
+                            Distance.Far => "A shape at the edge of the torchlight.",
+                            _ => throw new ArgumentOutOfRangeException(nameof(distance)),
+                        };
+                    }
+                    """,
+                ExpectedOutput = "Steel rings on steel.\nA spear's length away.\nA shape at the edge of the torchlight.",
+                MustContain = ["using static Combat;"],
+                MustNotContain = ["Combat.Distance", "Combat.Describe"],
+                Hint = "using directives go at the very top of the file. After it, Distance and Describe can be used without Combat. in front.",
+                Solution = """
+                    using static Combat;
+
+                    Console.WriteLine(Describe(Distance.Engaged));
+                    Console.WriteLine(Describe(Distance.Near));
+                    Console.WriteLine(Describe(Distance.Far));
+
+                    static class Combat
+                    {
+                        public enum Distance { Engaged, Near, Far }
+
+                        public static string Describe(Distance distance) => distance switch
+                        {
+                            Distance.Engaged => "Steel rings on steel.",
+                            Distance.Near => "A spear's length away.",
+                            Distance.Far => "A shape at the edge of the torchlight.",
+                            _ => throw new ArgumentOutOfRangeException(nameof(distance)),
+                        };
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.12.4.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "Keep the room private",
+                Prompt = "`Deepest` is a public property of a private type: error **CS0053**: Inconsistent accessibility: property type 'Dungeon.Room' is less accessible than property 'Dungeon.Deepest'. Don't make `Room` public: it's the dungeon's own business. Instead, replace the property with `public string DeepestRoom`, which returns just the deepest room's name, and use it in the top-level code. It should print `Deepest room: Flooded crypt`.",
+                StarterCode = """
+                    var dungeon = new Dungeon();
+                    Console.WriteLine($"Deepest room: {dungeon.Deepest.Name}");
+
+                    class Dungeon
+                    {
+                        private readonly Room[] _rooms =
+                        [
+                            new Room("Gatehouse", 1),
+                            new Room("Flooded crypt", 3),
+                            new Room("Bone gallery", 2),
+                        ];
+
+                        public Room Deepest
+                        {
+                            get
+                            {
+                                var deepest = _rooms[0];
+                                foreach (var room in _rooms)
+                                {
+                                    if (room.Depth > deepest.Depth)
+                                    {
+                                        deepest = room;
+                                    }
+                                }
+                                return deepest;
+                            }
+                        }
+
+                        private record Room(string Name, int Depth);
+                    }
+                    """,
+                ExpectedOutput = "Deepest room: Flooded crypt",
+                MustContain = ["private record Room", "public string DeepestRoom", "dungeon.DeepestRoom"],
+                MustNotContain = ["public Room", "public record Room"],
+                Hint = "Change the property's type and name, and return deepest.Name instead of deepest. A public member should only hand out types that outside code can see.",
+                Solution = """
+                    var dungeon = new Dungeon();
+                    Console.WriteLine($"Deepest room: {dungeon.DeepestRoom}");
+
+                    class Dungeon
+                    {
+                        private readonly Room[] _rooms =
+                        [
+                            new Room("Gatehouse", 1),
+                            new Room("Flooded crypt", 3),
+                            new Room("Bone gallery", 2),
+                        ];
+
+                        public string DeepestRoom
+                        {
+                            get
+                            {
+                                var deepest = _rooms[0];
+                                foreach (var room in _rooms)
+                                {
+                                    if (room.Depth > deepest.Depth)
+                                    {
+                                        deepest = room;
+                                    }
+                                }
+                                return deepest.Name;
+                            }
+                        }
+
+                        private record Room(string Name, int Depth);
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.12.4.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "The sunken crypt",
+                Prompt = """
+                    `Dungeon` keeps its rooms to itself. Add five members to it:
+
+                    - A public nested enum `Danger` with `Safe`, `Wary` and `Deadly`.
+                    - A private nested record `Room(string Name, Danger Threat)`.
+                    - A public nested `readonly record struct Report(int Rooms, int Deadly)`.
+                    - `public Report Survey()`, which counts the rooms and the deadly ones.
+                    - `public bool IsWorse(Danger level)`, true when any room's threat is greater than `level`. Enum values compare in the order they're declared.
+
+                    It should print:
+
+                    ```
+                    Sunken crypt:
+                      Broken stair (Safe)
+                      Drowned chapel (Wary)
+                      Ossuary (Deadly)
+                      Bell tower (Deadly)
+                    4 rooms, 2 deadly
+                    Bring potions.
+                    ```
+                    """,
+                StarterCode = """
+                    var crypt = new Dungeon("Sunken crypt");
+                    crypt.Walk();
+                    var report = crypt.Survey();
+                    Console.WriteLine($"{report.Rooms} rooms, {report.Deadly} deadly");
+                    Console.WriteLine(crypt.IsWorse(Dungeon.Danger.Wary) ? "Bring potions." : "An easy walk.");
+
+                    class Dungeon(string name)
+                    {
+                        private readonly Room[] _rooms =
+                        [
+                            new Room("Broken stair", Danger.Safe),
+                            new Room("Drowned chapel", Danger.Wary),
+                            new Room("Ossuary", Danger.Deadly),
+                            new Room("Bell tower", Danger.Deadly),
+                        ];
+
+                        public void Walk()
+                        {
+                            Console.WriteLine($"{name}:");
+                            foreach (var room in _rooms)
+                            {
+                                Console.WriteLine($"  {room.Name} ({room.Threat})");
+                            }
+                        }
+
+                        // Add Danger, Room, Report, Survey and IsWorse here.
+                    }
+                    """,
+                ExpectedOutput = "Sunken crypt:\n  Broken stair (Safe)\n  Drowned chapel (Wary)\n  Ossuary (Deadly)\n  Bell tower (Deadly)\n4 rooms, 2 deadly\nBring potions.",
+                MustContain = ["public enum Danger", "private record Room(string Name, Danger Threat)", "public readonly record struct Report(int Rooms, int Deadly)", "public Report Survey()", "public bool IsWorse(Danger level)"],
+                MustNotContain = ["(4, 2)", "Report(4"],
+                Hint = "Survey counts with a foreach and returns new Report(_rooms.Length, deadly). IsWorse returns true from inside its loop as soon as room.Threat > level, and false after it.",
+                Solution = """
+                    var crypt = new Dungeon("Sunken crypt");
+                    crypt.Walk();
+                    var report = crypt.Survey();
+                    Console.WriteLine($"{report.Rooms} rooms, {report.Deadly} deadly");
+                    Console.WriteLine(crypt.IsWorse(Dungeon.Danger.Wary) ? "Bring potions." : "An easy walk.");
+
+                    class Dungeon(string name)
+                    {
+                        private readonly Room[] _rooms =
+                        [
+                            new Room("Broken stair", Danger.Safe),
+                            new Room("Drowned chapel", Danger.Wary),
+                            new Room("Ossuary", Danger.Deadly),
+                            new Room("Bell tower", Danger.Deadly),
+                        ];
+
+                        public enum Danger { Safe, Wary, Deadly }
+
+                        public void Walk()
+                        {
+                            Console.WriteLine($"{name}:");
+                            foreach (var room in _rooms)
+                            {
+                                Console.WriteLine($"  {room.Name} ({room.Threat})");
+                            }
+                        }
+
+                        public Report Survey()
+                        {
+                            int deadly = 0;
+                            foreach (var room in _rooms)
+                            {
+                                if (room.Threat == Danger.Deadly)
+                                {
+                                    deadly++;
+                                }
+                            }
+                            return new Report(_rooms.Length, deadly);
+                        }
+
+                        public bool IsWorse(Danger level)
+                        {
+                            foreach (var room in _rooms)
+                            {
+                                if (room.Threat > level)
+                                {
+                                    return true;
+                                }
+                            }
+                            return false;
+                        }
+
+                        public readonly record struct Report(int Rooms, int Deadly);
+
+                        private record Room(string Name, Danger Threat);
+                    }
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "2.12.4.d1",
+                Prompt = "This should print the quest's two steps. The compiler says **CS0053**: Inconsistent accessibility: property type 'Quest.Step' is less accessible than property 'Quest.Current'. The steps are meant to be read from outside.",
+                BrokenCode = """
+                    var quest = new Quest();
+                    Console.WriteLine($"Next: {quest.Current.Text}");
+                    quest.Advance();
+                    Console.WriteLine($"Next: {quest.Current.Text}");
+
+                    class Quest
+                    {
+                        private readonly Step[] _steps =
+                        [
+                            new Step("Ask the miller about the debt"),
+                            new Step("Find the ledger in the granary"),
+                        ];
+
+                        private int _index;
+
+                        public Step Current => _steps[_index];
+
+                        public void Advance() => _index++;
+
+                        record Step(string Text);
+                    }
+                    """,
+                ExpectedOutput = "Next: Ask the miller about the debt\nNext: Find the ledger in the granary",
+                Hint = "A public property can't hand out a type that outside code isn't allowed to see. What's the access level of a nested type with no modifier?",
+                Solution = """
+                    var quest = new Quest();
+                    Console.WriteLine($"Next: {quest.Current.Text}");
+                    quest.Advance();
+                    Console.WriteLine($"Next: {quest.Current.Text}");
+
+                    class Quest
+                    {
+                        private readonly Step[] _steps =
+                        [
+                            new Step("Ask the miller about the debt"),
+                            new Step("Find the ledger in the granary"),
+                        ];
+
+                        private int _index;
+
+                        public Step Current => _steps[_index];
+
+                        public void Advance() => _index++;
+
+                        public record Step(string Text);
+                    }
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "2.12.4.d2",
+                Prompt = "This should call the roll: `1. Ayla`, `2. Bram` and `3. Isolde`. The compiler says **CS0038**: Cannot access a non-static member of outer type 'Party' via nested type 'Party.Roll'.",
+                BrokenCode = """
+                    var party = new Party(["Ayla", "Bram", "Isolde"]);
+                    party.StartRoll().CallAll();
+
+                    class Party(string[] names)
+                    {
+                        private readonly string[] _names = names;
+
+                        public Roll StartRoll() => new Roll();
+
+                        public class Roll
+                        {
+                            public void CallAll()
+                            {
+                                for (int i = 0; i < _names.Length; i++)
+                                {
+                                    Console.WriteLine($"{i + 1}. {_names[i]}");
+                                }
+                            }
+                        }
+                    }
+                    """,
+                ExpectedOutput = "1. Ayla\n2. Bram\n3. Isolde",
+                Hint = "A nested class may read Party's private fields, but it has no Party of its own. Give Roll a Party parameter, pass this from StartRoll, and read the names through it.",
+                Solution = """
+                    var party = new Party(["Ayla", "Bram", "Isolde"]);
+                    party.StartRoll().CallAll();
+
+                    class Party(string[] names)
+                    {
+                        private readonly string[] _names = names;
+
+                        public Roll StartRoll() => new Roll(this);
+
+                        public class Roll(Party party)
+                        {
+                            public void CallAll()
+                            {
+                                for (int i = 0; i < party._names.Length; i++)
+                                {
+                                    Console.WriteLine($"{i + 1}. {party._names[i]}");
+                                }
+                            }
+                        }
+                    }
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "A nested class is declared with no access modifier. Who can use it?",
+                null,
+                ["Only code inside the type around it", "Any code in the program", "Only code in the same file", "Only classes derived from the outer class"],
+                0,
+                "A nested type is a member, and members are private by default. Top-level types default to internal instead."),
+            new QuizQuestion(
+                "How does code outside `Quest` name its public nested enum `Stage`?",
+                null,
+                ["Quest.Stage", "Stage", "Quest+Stage", "Stage.Quest"],
+                0,
+                "In C# you write the outer type, a dot and the nested type. Quest+Stage is the runtime's own name for it, which reflection shows."),
+            new QuizQuestion(
+                "Can a nested class use its outer class's private fields?",
+                null,
+                ["Yes: static ones directly, instance ones through a reference to an outer object", "No: private means only the outer class itself", "Yes, and it reaches the outer object automatically", "Only if the nested class is private too"],
+                0,
+                "Code in a nested type counts as code inside the outer type. But there's no hidden outer object, so instance fields need a reference."),
+            new QuizQuestion(
+                "A public property's type is a private nested type. What happens?",
+                null,
+                ["Error CS0053: inconsistent accessibility", "The property quietly becomes private", "It compiles, but outside code gets null", "The nested type quietly becomes public"],
+                0,
+                "A public member can't hand out a type that outside code can't see. Make the type public, or hand out something else."),
+            new QuizQuestion(
+                "When is nesting a type a good idea?",
+                null,
+                ["When it only makes sense with the outer type, especially as a private detail", "Whenever two types are used together", "When you want the type to run faster", "When you want the nested type to inherit the outer type's members"],
+                0,
+                "Nesting is about names and access. A type that code all over the program uses deserves to be top-level."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("2.12.4.c1", "What is a nested type?", "A type declared inside another type. Outside it, you name it through the outer type, as in Quest.Stage."),
+            new RecapCard("2.12.4.c2", "What's the default access of a nested type?", "private, like any other member. Top-level types default to internal."),
+            new RecapCard("2.12.4.c3", "Can a nested type use its outer type's private members?", "Yes, because it's inside the outer type. But it has no hidden outer object, so instance members need a reference passed in."),
+            new RecapCard("2.12.4.c4", "What does CS0038 mean?", "A nested type used an instance member of its outer type as if it had an outer object. Pass the outer object in and use it."),
+        ],
+    };
+
+    private static LessonContent StaticLocalFunctionsInTypes() => new()
+    {
+        LessonId = "2.12.5",
+        Concept = """
+            You met **static local functions** in lesson 1.9.9: a local function marked `static` can't capture the variables of the method around it, so everything it uses comes in through its brackets. Now that your methods live inside classes, there's something else a local function can capture: the object itself.
+
+            Inside an instance method, a local function can use the object's fields, properties and methods, just as the method can:
+
+            ```
+            public string StateLine()
+            {
+                return $"{Name}: [{Bar()}]";
+
+                string Bar()
+                {
+                    int filled = Health * 10 / MaxHealth;
+                    return new string('#', filled) + new string('-', 10 - filled);
+                }
+            }
+            ```
+
+            `Bar` reads `Health` and `MaxHealth`, which really means `this.Health` and `this.MaxHealth`. That's capturing `this`. Mark `Bar` as `static` and the compiler refuses: **CS8422**. A static version takes what it needs as parameters:
+
+            ```
+            static string Bar(int value, int max)
+            {
+                int filled = value * 10 / max;
+                return new string('#', filled) + new string('-', 10 - filled);
+            }
+            ```
+
+            Now the header says exactly what a bar depends on, and the bar can't read or change the hero by accident. It also works for anything with a value and a maximum: mana, a foe's health, a quest's progress.
+
+            Think of two clerks at a bank. One has keys to the vault and fetches whatever they think they need. The other sits behind a window and only sees what you slide across the counter. The second can't take anything you didn't hand over, and you always know what they worked from.
+
+            **What a static local function can use:**
+
+            - Its own parameters and local variables.
+            - Constants, including `const` locals of the method around it. A constant isn't a variable, so there's nothing to capture.
+            - The class's static members: static fields and properties, constants and static methods.
+            - Other static local functions, and any type.
+
+            **What it can't use:** the method's local variables and parameters (**CS8421**, lesson 1.9.9), and anything that belongs to the object: its fields, properties and methods, `this` and `base` (**CS8422**).
+
+            **Three patterns you'll use:**
+
+            1. **A formula with a name.** `static int Mitigate(int damage, int armour)` inside the method that resolves a hit. The name explains the maths, and the header lists its inputs.
+            2. **A recursive worker.** The public method checks its input once, then hands over to a static local function that does the recursion (unit 1.10). The check isn't repeated on every call, and nothing else can skip it by calling the worker directly.
+            3. **Several small steps.** A method that resolves a combat round keeps each step (does it hit, how hard, which verb) as its own static local function, so the method itself reads like a summary.
+
+            **Where should a helper live?**
+
+            - One method needs it, and it can work from its parameters: a static local function.
+            - One method needs it, and it needs several of that method's variables: an ordinary local function. Capturing isn't wrong, and `static` is a good default, not a law.
+            - Several methods need it, or it works with the object's state: a private method of the class.
+            - Several classes need it: a static method in a static class (lesson 2.5.2).
+
+            **Errors to know:**
+
+            - **CS8422**: A static local function cannot contain a reference to 'this' or 'base'. It used a field, property or method of the object, with or without `this.` in front.
+            - **CS8421**: A static local function cannot contain a reference to 'damage'. It used a local variable or parameter of the method around it.
+            """,
+        UnderTheHood = """
+            **What the compiler makes.** The runtime has no idea what a local function is (lesson 1.9.9). The compiler turns each one into a private method of the class, and the kind of method depends on what the function captures:
+
+            - **Nothing:** a static method.
+            - **Only `this`:** an instance method of the class. It reaches the object through the hidden `this` parameter that every instance method gets.
+            - **Locals or parameters:** a method that's handed a hidden struct holding them, plus `this` if it needs that too.
+
+            **So what does `static` change?** For a function that already captures nothing, nothing in the compiled program: the compiler would have made it a static method anyway. What `static` adds is a promise, and the compiler checks it every time the code changes. Months later, someone adds `Health` to the function's body. Without `static`, the function quietly starts depending on the object. With it, the compiler stops them and asks for a parameter instead.
+
+            **Static methods have no `this`.** Inside a static method there's no object to capture, so only CS8421 can come up there. Inside an instance method, both can.
+
+            **Recursion costs nothing extra.** A recursive static local function calls itself directly, exactly like a recursive static method. Each call gets its own stack frame with its own parameters (lesson 1.10.3), so passing `place` down through `Count(place)` is all the bookkeeping there is.
+
+            **Lambdas, later.** Unit 3.6 brings the same `static` keyword to lambdas. There, capturing has a real cost: a lambda can outlive the method that made it, so the variables it captures move to the heap (lesson 1.9.10).
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "A bar that can't touch the hero",
+                """
+                var ayla = new Hero("Ayla", 54, 150);
+                Console.WriteLine(ayla.StateLine());
+                ayla.Mana = 80;
+                Console.WriteLine(ayla.StateLine());
+
+                class Hero(string name, int health, int maxHealth)
+                {
+                    public const int MaxMana = 100;
+
+                    public string Name { get; } = name;
+
+                    public int Health { get; set; } = health;
+
+                    public int MaxHealth { get; } = maxHealth;
+
+                    public int Mana { get; set; } = 30;
+
+                    public string StateLine()
+                    {
+                        return $"{Name}: health [{Bar(Health, MaxHealth)}] mana [{Bar(Mana, MaxMana)}]";
+
+                        static string Bar(int value, int max)
+                        {
+                            int filled = value * 10 / max;
+                            return new string('#', filled) + new string('-', 10 - filled);
+                        }
+                    }
+                }
+                """,
+                """
+                It prints:
+
+                ```
+                Ayla: health [###-------] mana [###-------]
+                Ayla: health [###-------] mana [########--]
+                ```
+
+                - `Bar` is static, so it knows nothing about the hero. `StateLine` reads the hero's properties and passes the numbers in.
+                - Because it only works from its parameters, one `Bar` draws both bars: health (54 of 150 is 3 tenths, rounded down) and mana.
+                - When the mana changes, the next call simply gets the new number.
+
+                Change the first line of `Bar` to `int filled = Health * 10 / max;` and read the error: CS8422, because `Health` belongs to the object.
+                """),
+            new WorkedExample(
+                "A recursive worker",
+                """
+                var keep = new Place("Emberfall Keep",
+                [
+                    new Place("Gatehouse", []),
+                    new Place("Great hall",
+                    [
+                        new Place("Kitchen", []),
+                        new Place("Cellar", [new Place("Wine vault", [])]),
+                    ]),
+                ]);
+
+                Console.WriteLine($"{keep.Name}: {keep.CountPlaces()} places in all");
+                Console.WriteLine($"Deepest: {keep.Depth()} levels");
+
+                class Place(string name, Place[] inside)
+                {
+                    public string Name { get; } = name;
+
+                    public Place[] Inside { get; } = inside;
+
+                    public int CountPlaces()
+                    {
+                        return Count(this);
+
+                        static int Count(Place place)
+                        {
+                            int total = 1;
+                            foreach (var inner in place.Inside)
+                            {
+                                total += Count(inner);
+                            }
+                            return total;
+                        }
+                    }
+
+                    public int Depth()
+                    {
+                        return DepthOf(this);
+
+                        static int DepthOf(Place place)
+                        {
+                            int deepest = 0;
+                            foreach (var inner in place.Inside)
+                            {
+                                deepest = Math.Max(deepest, DepthOf(inner));
+                            }
+                            return deepest + 1;
+                        }
+                    }
+                }
+                """,
+                """
+                It prints:
+
+                ```
+                Emberfall Keep: 6 places in all
+                Deepest: 4 levels
+                ```
+
+                - Places hold places, like rooms inside rooms. `Count` counts one place, then adds the count of everything inside it.
+                - `CountPlaces` passes `this` in. Handing the object over as an argument is fine: what a static function can't do is reach for it by itself.
+                - `DepthOf` finds the deepest path: the keep, the great hall, the cellar and the wine vault make 4 levels.
+
+                Add `new Place("Crypt", [])` inside the wine vault's brackets. The count becomes 7 and the depth 5.
+                """),
+            new WorkedExample(
+                "Constants are not captured",
+                """
+                var bram = new Hero("Bram", 18);
+                Foe[] foes = [new Foe("Grey wolf", 4), new Foe("Hollow knight", 15), new Foe("Stone golem", 40)];
+                foreach (var foe in foes)
+                {
+                    Console.WriteLine(bram.Strike(foe));
+                }
+
+                record Foe(string Name, int Armour);
+
+                class Hero(string name, int might)
+                {
+                    private const int DamagePerMight = 2;
+
+                    public string Strike(Foe foe)
+                    {
+                        const int MinimumDamage = 1;
+                        int dealt = Damage(might, foe.Armour);
+                        return $"{name} strikes the {foe.Name} for {dealt}.";
+
+                        static int Damage(int power, int armour) => Math.Max(MinimumDamage, power * DamagePerMight - armour);
+                    }
+                }
+                """,
+                """
+                It prints:
+
+                ```
+                Bram strikes the Grey wolf for 32.
+                Bram strikes the Hollow knight for 21.
+                Bram strikes the Stone golem for 1.
+                ```
+
+                - `Damage` uses `MinimumDamage`, a `const` local of `Strike`, and `DamagePerMight`, a constant of the class. Neither is a variable, so neither is captured, and `static` allows both.
+                - Bram's might is passed in as `power`. `Strike` isn't static, so it can read it.
+                - The golem's armour is more than Bram's 36, so the minimum of 1 applies: a hit always does something.
+
+                Change `const int MinimumDamage = 1;` to `int minimumDamage = 1;` and use that name in `Damage`. Now it's a variable, and the compiler says CS8421.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                var foe = new Foe { Name = "Grey wolf", Health = 30 };
+                Console.WriteLine(foe.Describe());
+
+                class Foe
+                {
+                    public required string Name { get; init; }
+
+                    public int Health { get; set; }
+
+                    public string Describe()
+                    {
+                        return Label();
+
+                        static string Label() => $"{Name} ({Health} health)";
+                    }
+                }
+                """,
+                "What does the compiler say?",
+                ["Error CS8422: Label can't use the object's Name and Health", "Nothing: it prints Grey wolf (30 health)", "Error CS8421: Label captures a local variable", "Error CS0103: Name doesn't exist inside Label"],
+                0,
+                "Name and Health mean this.Name and this.Health. A static local function can't reach the object, so they have to come in as parameters."),
+            new PredictQuestion(
+                """
+                Console.WriteLine(Arena.Purse(3));
+
+                static class Arena
+                {
+                    private const int PrizePerWin = 25;
+
+                    public static int Purse(int wins)
+                    {
+                        return Total(wins);
+
+                        static int Total(int count) => count * PrizePerWin + StreakBonus(count);
+                    }
+
+                    private static int StreakBonus(int count) => count >= 3 ? 50 : 0;
+                }
+                """,
+                "What does this print?",
+                ["125", "75", "Error CS8421: Total can't use PrizePerWin", "Error CS8422: Total can't call StreakBonus"],
+                0,
+                "A static local function may use the class's constants and static methods. Three wins make 75 gold, and the streak bonus adds 50."),
+            new PredictQuestion(
+                """
+                int damage = 40;
+                Console.WriteLine(Halve(10));
+                Console.WriteLine(damage);
+
+                static int Halve(int damage) => damage / 2;
+                """,
+                "What does this print?",
+                ["5, then 40", "20, then 40", "5, then 5", "Error CS0136: damage is already declared"],
+                0,
+                "Since C# 8, a local function's parameter may reuse a name from outside (lesson 1.9.10). Inside Halve, damage means the parameter, and the outer damage is untouched."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "2.12.5.e1",
+                Tier = ExerciseTier.Core,
+                Title = "One bar for everything",
+                Prompt = "`Bar` only works for health, because it reads `Health` and `MaxHealth` from the hero. Make it `static string Bar(int value, int max)`, so everything it needs comes through its brackets, and call it twice so the line shows mana too. It should print `Ayla: health [###-------] mana [#######---]`.",
+                StarterCode = """
+                    var ayla = new Hero("Ayla", 54, 150, 70);
+                    Console.WriteLine(ayla.StateLine());
+
+                    class Hero(string name, int health, int maxHealth, int mana)
+                    {
+                        public const int MaxMana = 100;
+
+                        public string Name { get; } = name;
+
+                        public int Health { get; set; } = health;
+
+                        public int MaxHealth { get; } = maxHealth;
+
+                        public int Mana { get; set; } = mana;
+
+                        public string StateLine()
+                        {
+                            return $"{Name}: health [{Bar()}]";
+
+                            string Bar()
+                            {
+                                int filled = Health * 10 / MaxHealth;
+                                return new string('#', filled) + new string('-', 10 - filled);
+                            }
+                        }
+                    }
+                    """,
+                ExpectedOutput = "Ayla: health [###-------] mana [#######---]",
+                MustContain = ["static string Bar(int value, int max)"],
+                Hint = "Inside Bar, use value and max instead of the properties. In StateLine, call Bar(Health, MaxHealth) and Bar(Mana, MaxMana).",
+                Solution = """
+                    var ayla = new Hero("Ayla", 54, 150, 70);
+                    Console.WriteLine(ayla.StateLine());
+
+                    class Hero(string name, int health, int maxHealth, int mana)
+                    {
+                        public const int MaxMana = 100;
+
+                        public string Name { get; } = name;
+
+                        public int Health { get; set; } = health;
+
+                        public int MaxHealth { get; } = maxHealth;
+
+                        public int Mana { get; set; } = mana;
+
+                        public string StateLine()
+                        {
+                            return $"{Name}: health [{Bar(Health, MaxHealth)}] mana [{Bar(Mana, MaxMana)}]";
+
+                            static string Bar(int value, int max)
+                            {
+                                int filled = value * 10 / max;
+                                return new string('#', filled) + new string('-', 10 - filled);
+                            }
+                        }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.12.5.e2",
+                Tier = ExerciseTier.Core,
+                Title = "Pass the armour in",
+                Prompt = "The compiler says **CS8422**: A static local function cannot contain a reference to 'this' or 'base', because `Mitigate` reads the foe's `Armour`. Keep `Mitigate` static: give it a second parameter, `int armour`, and pass `Armour` in. It should print `The Hollow knight takes 21.` and `The Hollow knight takes 1.`.",
+                StarterCode = """
+                    var knight = new Foe("Hollow knight", 15);
+                    Console.WriteLine(knight.TakeHit(36));
+                    Console.WriteLine(knight.TakeHit(10));
+
+                    class Foe
+                    {
+                        public Foe(string name, int armour)
+                        {
+                            Name = name;
+                            Armour = armour;
+                        }
+
+                        public string Name { get; }
+
+                        public int Armour { get; }
+
+                        public string TakeHit(int damage)
+                        {
+                            return $"The {Name} takes {Mitigate(damage)}.";
+
+                            static int Mitigate(int damage) => Math.Max(1, damage - Armour);
+                        }
+                    }
+                    """,
+                ExpectedOutput = "The Hollow knight takes 21.\nThe Hollow knight takes 1.",
+                MustContain = ["static int Mitigate(int damage, int armour)", "Mitigate(damage, Armour)"],
+                Hint = "A static local function only knows what comes through its brackets. TakeHit isn't static, so it can read Armour and hand it over.",
+                Solution = """
+                    var knight = new Foe("Hollow knight", 15);
+                    Console.WriteLine(knight.TakeHit(36));
+                    Console.WriteLine(knight.TakeHit(10));
+
+                    class Foe
+                    {
+                        public Foe(string name, int armour)
+                        {
+                            Name = name;
+                            Armour = armour;
+                        }
+
+                        public string Name { get; }
+
+                        public int Armour { get; }
+
+                        public string TakeHit(int damage)
+                        {
+                            return $"The {Name} takes {Mitigate(damage, Armour)}.";
+
+                            static int Mitigate(int damage, int armour) => Math.Max(1, damage - armour);
+                        }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.12.5.e3",
+                Tier = ExerciseTier.Core,
+                Title = "A formula with a name",
+                Prompt = "`Describe` calls `HealthFor`, which doesn't exist yet. Write it as a static local function at the end of `Describe`: `static int HealthFor(int level, int vigour)`, returning 50 + level × 14 + vigour × 10. It should print `Isolde, level 7: 188 health` and `Isolde, level 8: 202 health`.",
+                StarterCode = """
+                    var isolde = new Hero("Isolde", 7, 4);
+                    Console.WriteLine(isolde.Describe());
+                    isolde.LevelUp();
+                    Console.WriteLine(isolde.Describe());
+
+                    class Hero
+                    {
+                        public Hero(string name, int level, int vigour)
+                        {
+                            Name = name;
+                            Level = level;
+                            Vigour = vigour;
+                        }
+
+                        public string Name { get; }
+
+                        public int Level { get; private set; }
+
+                        public int Vigour { get; }
+
+                        public void LevelUp() => Level++;
+
+                        public string Describe()
+                        {
+                            return $"{Name}, level {Level}: {HealthFor(Level, Vigour)} health";
+
+                            // Write HealthFor here.
+                        }
+                    }
+                    """,
+                ExpectedOutput = "Isolde, level 7: 188 health\nIsolde, level 8: 202 health",
+                MustContain = ["static int HealthFor(int level, int vigour)"],
+                MustNotContain = ["188", "202"],
+                Hint = "An expression body is enough: static int HealthFor(int level, int vigour) => ...;",
+                Solution = """
+                    var isolde = new Hero("Isolde", 7, 4);
+                    Console.WriteLine(isolde.Describe());
+                    isolde.LevelUp();
+                    Console.WriteLine(isolde.Describe());
+
+                    class Hero
+                    {
+                        public Hero(string name, int level, int vigour)
+                        {
+                            Name = name;
+                            Level = level;
+                            Vigour = vigour;
+                        }
+
+                        public string Name { get; }
+
+                        public int Level { get; private set; }
+
+                        public int Vigour { get; }
+
+                        public void LevelUp() => Level++;
+
+                        public string Describe()
+                        {
+                            return $"{Name}, level {Level}: {HealthFor(Level, Vigour)} health";
+
+                            static int HealthFor(int level, int vigour) => 50 + level * 14 + vigour * 10;
+                        }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.12.5.e4",
+                Tier = ExerciseTier.Core,
+                Title = "Rest by the fire",
+                Prompt = "A rest heals 25% of maximum health, but never above the maximum. Write `static int Heal(int current, int max)` at the end of `Rest`, using the constant `HealPercent` rather than the number. A static local function may use a `const` local, because a constant isn't captured. It should print `Resting at Ashen ridge: 40 to 77 health` and `Resting at Ashen ridge: 140 to 150 health`.",
+                StarterCode = """
+                    var camp = new Camp("Ashen ridge");
+                    Console.WriteLine(camp.Rest(40, 150));
+                    Console.WriteLine(camp.Rest(140, 150));
+
+                    class Camp(string place)
+                    {
+                        public string Rest(int health, int maxHealth)
+                        {
+                            const int HealPercent = 25;
+                            return $"Resting at {place}: {health} to {Heal(health, maxHealth)} health";
+
+                            // Write Heal here.
+                        }
+                    }
+                    """,
+                ExpectedOutput = "Resting at Ashen ridge: 40 to 77 health\nResting at Ashen ridge: 140 to 150 health",
+                MustContain = ["static int Heal(int current, int max)", "* HealPercent"],
+                MustNotContain = ["* 25", "25 /", "/ 4"],
+                Hint = "max * HealPercent / 100 is a quarter of the maximum, rounded down. Math.Min keeps the result from going over max.",
+                Solution = """
+                    var camp = new Camp("Ashen ridge");
+                    Console.WriteLine(camp.Rest(40, 150));
+                    Console.WriteLine(camp.Rest(140, 150));
+
+                    class Camp(string place)
+                    {
+                        public string Rest(int health, int maxHealth)
+                        {
+                            const int HealPercent = 25;
+                            return $"Resting at {place}: {health} to {Heal(health, maxHealth)} health";
+
+                            static int Heal(int current, int max) => Math.Min(max, current + max * HealPercent / 100);
+                        }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.12.5.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "Map of the keep",
+                Prompt = """
+                    `PrintMap` should print every place, each indented two spaces deeper than the place it's inside. Write the recursive static local function `static void Print(Place place, int depth)`: it prints the place's name after `depth × 2` spaces, then calls itself for each place inside, one level deeper. It should print:
+
+                    ```
+                    Emberfall Keep
+                      Gatehouse
+                      Great hall
+                        Kitchen
+                        Cellar
+                          Wine vault
+                    ```
+                    """,
+                StarterCode = """
+                    var keep = new Place("Emberfall Keep",
+                    [
+                        new Place("Gatehouse", []),
+                        new Place("Great hall",
+                        [
+                            new Place("Kitchen", []),
+                            new Place("Cellar", [new Place("Wine vault", [])]),
+                        ]),
+                    ]);
+                    keep.PrintMap();
+
+                    class Place(string name, Place[] inside)
+                    {
+                        public string Name { get; } = name;
+
+                        public Place[] Inside { get; } = inside;
+
+                        public void PrintMap()
+                        {
+                            Print(this, 0);
+
+                            // Write Print here.
+                        }
+                    }
+                    """,
+                ExpectedOutput = "Emberfall Keep\n  Gatehouse\n  Great hall\n    Kitchen\n    Cellar\n      Wine vault",
+                MustContain = ["static void Print(Place place, int depth)"],
+                Hint = "new string(' ', depth * 2) makes the indent. Then foreach place in place.Inside, call Print(inner, depth + 1).",
+                Solution = """
+                    var keep = new Place("Emberfall Keep",
+                    [
+                        new Place("Gatehouse", []),
+                        new Place("Great hall",
+                        [
+                            new Place("Kitchen", []),
+                            new Place("Cellar", [new Place("Wine vault", [])]),
+                        ]),
+                    ]);
+                    keep.PrintMap();
+
+                    class Place(string name, Place[] inside)
+                    {
+                        public string Name { get; } = name;
+
+                        public Place[] Inside { get; } = inside;
+
+                        public void PrintMap()
+                        {
+                            Print(this, 0);
+
+                            static void Print(Place place, int depth)
+                            {
+                                Console.WriteLine(new string(' ', depth * 2) + place.Name);
+                                foreach (var inner in place.Inside)
+                                {
+                                    Print(inner, depth + 1);
+                                }
+                            }
+                        }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.12.5.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "Which can be static?",
+                Prompt = "Two of `Report`'s three local functions use nothing but their parameters. Mark those two `static`. The third uses the hero's `Name`, so it can't be static: the compiler would say **CS8422**. Leave that one as it is. The output doesn't change: `Bram hits for 34.` and `Bram hits for 14.`.",
+                StarterCode = """
+                    var bram = new Hero("Bram");
+                    bram.Report(20, 6, critical: true);
+                    bram.Report(20, 6, critical: false);
+
+                    class Hero(string name)
+                    {
+                        public string Name { get; } = name;
+
+                        public void Report(int roll, int foeArmour, bool critical)
+                        {
+                            int dealt = AfterArmour(Crit(roll, critical), foeArmour);
+                            Console.WriteLine(Line(dealt));
+
+                            int Crit(int damage, bool isCritical) => isCritical ? damage * 2 : damage;
+
+                            int AfterArmour(int damage, int armour) => Math.Max(1, damage - armour);
+
+                            string Line(int damage) => $"{Name} hits for {damage}.";
+                        }
+                    }
+                    """,
+                ExpectedOutput = "Bram hits for 34.\nBram hits for 14.",
+                MustContain = ["static int Crit(int damage, bool isCritical)", "static int AfterArmour(int damage, int armour)"],
+                MustNotContain = ["static string Line"],
+                Hint = "Read each body. If everything in it is a parameter, a constant or a static member, it can be static. Name means this.Name.",
+                Solution = """
+                    var bram = new Hero("Bram");
+                    bram.Report(20, 6, critical: true);
+                    bram.Report(20, 6, critical: false);
+
+                    class Hero(string name)
+                    {
+                        public string Name { get; } = name;
+
+                        public void Report(int roll, int foeArmour, bool critical)
+                        {
+                            int dealt = AfterArmour(Crit(roll, critical), foeArmour);
+                            Console.WriteLine(Line(dealt));
+
+                            static int Crit(int damage, bool isCritical) => isCritical ? damage * 2 : damage;
+
+                            static int AfterArmour(int damage, int armour) => Math.Max(1, damage - armour);
+
+                            string Line(int damage) => $"{Name} hits for {damage}.";
+                        }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.12.5.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "Check once, then recurse",
+                Prompt = """
+                    `XpToReach` checks its level once, then hands over to two recursive static local functions. Write them at the end of the method:
+
+                    - `static int Step(int target)`: the XP to go from level target − 1 to level target. It's 165 for level 2, and each later step is 10% more than the one before, rounded down: `Step(target - 1) * 110 / 100`.
+                    - `static int Total(int target)`: the XP from level 1 to level target. It's 0 for level 1, otherwise `Total(target - 1) + Step(target)`.
+
+                    It should print:
+
+                    ```
+                    Level 2: 165 XP
+                    Level 3: 346 XP
+                    Level 5: 763 XP
+                    ```
+                    """,
+                StarterCode = """
+                    int[] levels = [2, 3, 5];
+                    foreach (int level in levels)
+                    {
+                        Console.WriteLine($"Level {level}: {Progression.XpToReach(level)} XP");
+                    }
+
+                    static class Progression
+                    {
+                        public static int XpToReach(int level)
+                        {
+                            if (level < 1)
+                            {
+                                throw new ArgumentOutOfRangeException(nameof(level), "Levels start at 1.");
+                            }
+                            return Total(level);
+
+                            // Write Total and Step here.
+                        }
+                    }
+                    """,
+                ExpectedOutput = "Level 2: 165 XP\nLevel 3: 346 XP\nLevel 5: 763 XP",
+                MustContain = ["static int Total(int target)", "static int Step(int target)"],
+                MustNotContain = ["346", "763", "181"],
+                Hint = "Each is one line with the conditional operator: target == 2 ? 165 : Step(target - 1) * 110 / 100, and target == 1 ? 0 : Total(target - 1) + Step(target).",
+                Solution = """
+                    int[] levels = [2, 3, 5];
+                    foreach (int level in levels)
+                    {
+                        Console.WriteLine($"Level {level}: {Progression.XpToReach(level)} XP");
+                    }
+
+                    static class Progression
+                    {
+                        public static int XpToReach(int level)
+                        {
+                            if (level < 1)
+                            {
+                                throw new ArgumentOutOfRangeException(nameof(level), "Levels start at 1.");
+                            }
+                            return Total(level);
+
+                            static int Total(int target) => target == 1 ? 0 : Total(target - 1) + Step(target);
+
+                            static int Step(int target) => target == 2 ? 165 : Step(target - 1) * 110 / 100;
+                        }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.12.5.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "One round, step by step",
+                Prompt = """
+                    `Attack` resolves one swing and reads like a summary. Write its four steps as static local functions at the end of the method:
+
+                    - `static bool Hits(int d20, int defence)`: true when the roll is at least the foe's defence.
+                    - `static int Damage(int power, int d20)`: the power plus half the roll, rounded down.
+                    - `static int AfterArmour(int damage, int armour)`: the damage minus the armour, but at least 1.
+                    - `static string Verb(int amount, int maxHealth)`: the damage as a percentage of the foe's maximum health, rounded down: 20 or more is `cleaves`, 10 or more is `bites into`, and anything less is `grazes`.
+
+                    It should print:
+
+                    ```
+                    Bram cleaves the Grey wolf - 18 damage. Grey wolf: 62/80
+                    Bram swings wide. Grey wolf: 62/80
+                    Bram bites into the Grey wolf - 14 damage. Grey wolf: 48/80
+                    Bram grazes the Hollow knight - 4 damage. Hollow knight: 116/120
+                    ```
+                    """,
+                StarterCode = """
+                    var bram = new Hero("Bram", 12);
+                    var wolf = new Foe("Grey wolf", 80, 4, 6);
+                    var knight = new Foe("Hollow knight", 120, 12, 8);
+
+                    Console.WriteLine(bram.Attack(wolf, 20));
+                    Console.WriteLine(bram.Attack(wolf, 3));
+                    Console.WriteLine(bram.Attack(wolf, 13));
+                    Console.WriteLine(bram.Attack(knight, 9));
+
+                    class Foe(string name, int maxHealth, int armour, int defence)
+                    {
+                        public string Name { get; } = name;
+
+                        public int MaxHealth { get; } = maxHealth;
+
+                        public int Health { get; private set; } = maxHealth;
+
+                        public int Armour { get; } = armour;
+
+                        public int Defence { get; } = defence;
+
+                        public void TakeDamage(int amount) => Health = Math.Max(0, Health - amount);
+                    }
+
+                    class Hero(string name, int might)
+                    {
+                        public string Name { get; } = name;
+
+                        public int Might { get; } = might;
+
+                        public string Attack(Foe foe, int roll)
+                        {
+                            if (!Hits(roll, foe.Defence))
+                            {
+                                return $"{Name} swings wide. {foe.Name}: {foe.Health}/{foe.MaxHealth}";
+                            }
+
+                            int dealt = AfterArmour(Damage(Might, roll), foe.Armour);
+                            foe.TakeDamage(dealt);
+                            return $"{Name} {Verb(dealt, foe.MaxHealth)} the {foe.Name} - {dealt} damage. {foe.Name}: {foe.Health}/{foe.MaxHealth}";
+
+                            // Write Hits, Damage, AfterArmour and Verb here.
+                        }
+                    }
+                    """,
+                ExpectedOutput = "Bram cleaves the Grey wolf - 18 damage. Grey wolf: 62/80\nBram swings wide. Grey wolf: 62/80\nBram bites into the Grey wolf - 14 damage. Grey wolf: 48/80\nBram grazes the Hollow knight - 4 damage. Hollow knight: 116/120",
+                MustContain = ["static bool Hits(int d20, int defence)", "static int Damage(int power, int d20)", "static int AfterArmour(int damage, int armour)", "static string Verb(int amount, int maxHealth)"],
+                Hint = "Verb can switch on amount * 100 / maxHealth with relational patterns: >= 20 => \"cleaves\", >= 10 => \"bites into\", _ => \"grazes\". Integer division rounds down for you.",
+                Solution = """
+                    var bram = new Hero("Bram", 12);
+                    var wolf = new Foe("Grey wolf", 80, 4, 6);
+                    var knight = new Foe("Hollow knight", 120, 12, 8);
+
+                    Console.WriteLine(bram.Attack(wolf, 20));
+                    Console.WriteLine(bram.Attack(wolf, 3));
+                    Console.WriteLine(bram.Attack(wolf, 13));
+                    Console.WriteLine(bram.Attack(knight, 9));
+
+                    class Foe(string name, int maxHealth, int armour, int defence)
+                    {
+                        public string Name { get; } = name;
+
+                        public int MaxHealth { get; } = maxHealth;
+
+                        public int Health { get; private set; } = maxHealth;
+
+                        public int Armour { get; } = armour;
+
+                        public int Defence { get; } = defence;
+
+                        public void TakeDamage(int amount) => Health = Math.Max(0, Health - amount);
+                    }
+
+                    class Hero(string name, int might)
+                    {
+                        public string Name { get; } = name;
+
+                        public int Might { get; } = might;
+
+                        public string Attack(Foe foe, int roll)
+                        {
+                            if (!Hits(roll, foe.Defence))
+                            {
+                                return $"{Name} swings wide. {foe.Name}: {foe.Health}/{foe.MaxHealth}";
+                            }
+
+                            int dealt = AfterArmour(Damage(Might, roll), foe.Armour);
+                            foe.TakeDamage(dealt);
+                            return $"{Name} {Verb(dealt, foe.MaxHealth)} the {foe.Name} - {dealt} damage. {foe.Name}: {foe.Health}/{foe.MaxHealth}";
+
+                            static bool Hits(int d20, int defence) => d20 >= defence;
+
+                            static int Damage(int power, int d20) => power + d20 / 2;
+
+                            static int AfterArmour(int damage, int armour) => Math.Max(1, damage - armour);
+
+                            static string Verb(int amount, int maxHealth) => (amount * 100 / maxHealth) switch
+                            {
+                                >= 20 => "cleaves",
+                                >= 10 => "bites into",
+                                _ => "grazes",
+                            };
+                        }
+                    }
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "2.12.5.d1",
+                Prompt = "This should print `Grey wolf: bloodied`. The compiler says **CS8422**: A static local function cannot contain a reference to 'this' or 'base'. Keep `Condition` static.",
+                BrokenCode = """
+                    var wolf = new Foe("Grey wolf", 30, 70);
+                    Console.WriteLine(wolf.Describe());
+
+                    class Foe(string name, int health, int maxHealth)
+                    {
+                        public string Name { get; } = name;
+
+                        public int Health { get; } = health;
+
+                        public int MaxHealth { get; } = maxHealth;
+
+                        public string Describe()
+                        {
+                            return $"{Name}: {Condition()}";
+
+                            static string Condition() => (Health * 100 / MaxHealth) switch
+                            {
+                                >= 75 => "unhurt",
+                                >= 40 => "bloodied",
+                                _ => "staggering",
+                            };
+                        }
+                    }
+                    """,
+                ExpectedOutput = "Grey wolf: bloodied",
+                Hint = "Health and MaxHealth belong to the foe. Give Condition two parameters, such as int current and int max, and pass the properties in from Describe.",
+                Solution = """
+                    var wolf = new Foe("Grey wolf", 30, 70);
+                    Console.WriteLine(wolf.Describe());
+
+                    class Foe(string name, int health, int maxHealth)
+                    {
+                        public string Name { get; } = name;
+
+                        public int Health { get; } = health;
+
+                        public int MaxHealth { get; } = maxHealth;
+
+                        public string Describe()
+                        {
+                            return $"{Name}: {Condition(Health, MaxHealth)}";
+
+                            static string Condition(int current, int max) => (current * 100 / max) switch
+                            {
+                                >= 75 => "unhurt",
+                                >= 40 => "bloodied",
+                                _ => "staggering",
+                            };
+                        }
+                    }
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "2.12.5.d2",
+                Prompt = "A rest heals 25% of maximum health, so Ayla should go from 60 to 97: `Ayla rests: 97/150`. It prints `Ayla rests: 60/150`.",
+                BrokenCode = """
+                    var ayla = new Hero("Ayla", 60, 150);
+                    Console.WriteLine(ayla.Rest());
+
+                    class Hero(string name, int health, int maxHealth)
+                    {
+                        public string Name { get; } = name;
+
+                        public int Health { get; private set; } = health;
+
+                        public int MaxHealth { get; } = maxHealth;
+
+                        public string Rest()
+                        {
+                            Health = Heal(MaxHealth, Health);
+                            return $"{Name} rests: {Health}/{MaxHealth}";
+
+                            static int Heal(int current, int max) => Math.Min(max, current + max * 25 / 100);
+                        }
+                    }
+                    """,
+                ExpectedOutput = "Ayla rests: 97/150",
+                Hint = "A static local function's header lists everything it works from. Read the header, then read the call: are the arguments in the same order? Named arguments (lesson 1.9.7) make the call impossible to get wrong.",
+                Solution = """
+                    var ayla = new Hero("Ayla", 60, 150);
+                    Console.WriteLine(ayla.Rest());
+
+                    class Hero(string name, int health, int maxHealth)
+                    {
+                        public string Name { get; } = name;
+
+                        public int Health { get; private set; } = health;
+
+                        public int MaxHealth { get; } = maxHealth;
+
+                        public string Rest()
+                        {
+                            Health = Heal(current: Health, max: MaxHealth);
+                            return $"{Name} rests: {Health}/{MaxHealth}";
+
+                            static int Heal(int current, int max) => Math.Min(max, current + max * 25 / 100);
+                        }
+                    }
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "Inside an instance method, what can an ordinary local function reach that a static one can't?",
+                null,
+                ["The method's variables and the object itself", "Its own parameters", "Itself, for recursion", "Constants"],
+                0,
+                "A static local function can't capture the method's locals (CS8421) or this (CS8422). Its parameters, recursion and constants are all fine."),
+            new QuizQuestion(
+                "What does **CS8422** mean?",
+                null,
+                ["A static local function used this or base, perhaps through a field, property or method", "A static local function used a local variable of the method around it", "Two local functions have the same name", "A static method called an instance method"],
+                0,
+                "Health inside a static local function means this.Health, and a static function has no this. Pass the value in."),
+            new QuizQuestion(
+                "Which of these can a static local function use?",
+                null,
+                ["A static field of the class", "A property of the object", "A local variable of the method around it", "this"],
+                0,
+                "Static members belong to the class, not to an object or a call, so there's nothing to capture."),
+            new QuizQuestion(
+                "A local function captures nothing. What does adding `static` change in the compiled program?",
+                null,
+                ["Nothing: the compiler already makes it a static method. static is a promise the compiler keeps checking", "It runs about twice as fast", "It moves the function onto the heap", "It lets code outside the method call it"],
+                0,
+                "The value of static is the promise: if anyone later makes the function reach outside, the compiler stops them."),
+            new QuizQuestion(
+                "A helper works with three of the object's properties, and four methods need it. Where should it live?",
+                null,
+                ["As a private method of the class", "As a static local function copied into each method", "As a static local function with no parameters", "As an ordinary local function in the first method"],
+                0,
+                "A local function belongs to one method. A helper that several methods share, and that works with the object, is a private method."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("2.12.5.c1", "In an instance method, what can't a static local function use?", "The object: its fields, properties, methods, this and base (CS8422). Nor the method's own locals and parameters (CS8421)."),
+            new RecapCard("2.12.5.c2", "What can a static local function use?", "Its parameters and locals, constants (including const locals around it), the class's static members, and other static local functions."),
+            new RecapCard("2.12.5.c3", "When is a helper best as a static local function?", "When only one method needs it and it can work from its parameters alone. If several methods need it, make it a private method."),
+        ],
+    };
+
+    private static LessonContent OrganisingCodeAcrossFiles() => new()
+    {
+        LessonId = "2.12.6",
+        Concept = """
+            Every program in this course so far has been one file. Real programs aren't. Emberfall will have hundreds of types, and a single file holding all of them would be impossible to find your way around. C# projects spread their code across many **source files** in folders, and a few conventions make any project easy to navigate, whoever wrote it.
+
+            Think of a library. Every book on one long shelf would technically work. But a library has sections, the shelves have labels, and every book has a number on its spine, so anyone can find anything. Folders, files and namespaces are your code's sections, labels and spine numbers.
+
+            **One type per file.** Each main type gets its own file, named after the type: `Hero` lives in `Hero.cs`, and `Weapon` in `Weapon.cs`. A nested type stays in its outer type's file, and a small enum or record used by only one class often shares that class's file too.
+
+            **Folders by feature.** Group files by what they're about: `Combat/`, `Items/`, `Quests/`, `World/`. Grouping by feature (everything about combat together) usually beats grouping by kind (all the enums together), because a change to one feature then stays in one folder.
+
+            **Namespaces follow folders.** A file in `Items/` starts with `namespace Emberfall.Items;`, so a type's full name tells you where its file is. The compiler doesn't check this. It's a convention, but .NET's code-style rules flag a mismatch (**IDE0130**), and every C# developer expects it:
+
+            ```
+            Program.cs                top-level statements
+            GlobalUsings.cs           global using Emberfall.Items; and so on
+            Heroes/Hero.cs            namespace Emberfall.Heroes;
+            Heroes/Hero.Combat.cs     the combat piece of partial class Hero
+            Items/Weapon.cs           namespace Emberfall.Items;
+            Items/Rarity.cs           namespace Emberfall.Items;
+            ```
+
+            **What a file boundary changes, and what it doesn't.** All the files in a project are compiled together, as one program, in no particular order, so a type in one file can use a type in any other. But a few things belong to a single file:
+
+            - **using directives** apply only to the file they're in. Add `using Emberfall.Items;` to each file that needs it, or write `global using Emberfall.Items;` once (lesson 1.2.6) for the namespaces nearly every file uses.
+            - A **file-scoped namespace** covers only its own file.
+            - A `file` type (lesson 2.4.3) can only be used in its own file.
+            - Only one file can have **top-level statements**, usually `Program.cs`.
+
+            **Bigger types, more files.** A partial class can be split across files (lesson 2.12.3): `Hero.cs` for its data, `Hero.Combat.cs` for its combat members. The dot in the second name is a convention meaning "another piece of `Hero`". Every piece must be in the same namespace, or it's a different class.
+
+            **Same name, two namespaces.** `Emberfall.Items.Shield` is a piece of gear and `Emberfall.Spells.Shield` is a spell. A file that brings in both namespaces can't say plain `Shield`. Write the full name, or give one an alias (lesson 1.2.5): `using Ward = Emberfall.Spells.Shield;`.
+
+            **Projects and solutions.** A **project** (a `.csproj` file and the folder around it) builds one assembly. Big programs are several projects grouped in a **solution**: perhaps `Emberfall.Core` for the rules, with no screens at all, and `Emberfall.App` for the pages. That's unit 10.8.
+
+            **In Sharpen,** a project can hold many files. In the editor, tap **New file** (the + beside the file tabs) and name it `Hero.cs`, or include a folder: `Items/Weapon.cs`. Every code file in the project is compiled together when you run it. Lesson exercises are still single files, so this lesson shows each "file" as a block namespace with a comment naming its path.
+
+            **Errors to know:**
+
+            - **CS0246**: The type or namespace name 'Weapon' could not be found (are you missing a using directive or an assembly reference?). The type is in another namespace, and this file has no `using` for it.
+            - **CS0104**: 'Shield' is an ambiguous reference between 'Emberfall.Items.Shield' and 'Emberfall.Spells.Shield'.
+            - **CS0234**: The type or namespace name 'Ledger' does not exist in the namespace 'Emberfall.Items'. Often a full name that still points at a type's old home.
+            - **CS8802**: Only one compilation unit can have top-level statements. A **compilation unit** is the compiler's name for one source file.
+            """,
+        UnderTheHood = """
+            **Files are only for you.** The compiler reads each file into its own syntax tree, then gathers the declarations from every tree before it checks a single method body. That's why order never matters: a type in `Z.cs` can use one in `A.cs`, and the other way round. Partial pieces from different files are joined at this stage (lesson 2.12.3).
+
+            **Namespaces are part of the name.** In the compiled assembly there are no folders, and a namespace isn't a thing of its own: it's the front part of each type's full name. The metadata simply records a type called `Emberfall.Items.Weapon`. Two types may share a short name as long as their full names differ.
+
+            **using leaves no trace.** A `using` directive only changes how the compiler reads short names in that file. Once the names are resolved, it's gone: the assembly contains full names only, so a file with fewer usings compiles to exactly the same thing.
+
+            **Where namespaces come from.** A project's `RootNamespace` setting (by default, the project's name) is the namespace new files start with, and editors add the folder path to it. IDE0130 compares a file's namespace with that same root-plus-folders rule.
+
+            **Implicit usings.** In a .NET project, the implicit usings of lesson 1.2.6 are a hidden file of `global using` lines that the build writes when the project file says `<ImplicitUsings>enable</ImplicitUsings>`. Sharpen does the same: every program is compiled together with a file of its own that holds those `global using` lines.
+
+            **Style checkers.** Many teams turn the conventions into rules. The StyleCop analyzers, for example, can warn when a file holds more than one type (SA1402) or when its name doesn't match its first type (SA1649).
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "Three files, shown as one",
+                """
+                using Emberfall.Heroes;
+                using Emberfall.Items;
+
+                var staff = new Weapon("Ashwood staff", 43);
+                var ayla = new Hero("Ayla", staff);
+                Console.WriteLine(ayla.Describe());
+
+                // Heroes/Hero.cs
+                namespace Emberfall.Heroes
+                {
+                    public class Hero(string name, Weapon equipped)
+                    {
+                        public string Name { get; } = name;
+
+                        public Weapon Equipped { get; } = equipped;
+
+                        public string Describe() => $"{Name} wields the {Equipped.Name} ({Equipped.Power} power).";
+                    }
+                }
+
+                // Items/Weapon.cs
+                namespace Emberfall.Items
+                {
+                    public record Weapon(string Name, int Power);
+                }
+                """,
+                """
+                It prints `Ayla wields the Ashwood staff (43 power).`
+
+                - In a real project these are three files. The first six lines are `Program.cs`, and each namespace block is a file of its own.
+                - In one file, the usings at the top apply to the whole file, which is why `Hero` can use `Weapon`. As separate files, `Hero.cs` would need its own `using Emberfall.Items;`, and would use the file-scoped form:
+
+                ```
+                using Emberfall.Items;
+
+                namespace Emberfall.Heroes;
+
+                public class Hero(string name, Weapon equipped)
+                {
+                    ...
+                }
+                ```
+
+                - The comments name each file's path, and each namespace matches its folder.
+
+                Delete `using Emberfall.Items;` and read the errors: CS0246, everywhere `Weapon` is named.
+                """),
+            new WorkedExample(
+                "Two bolts",
+                """
+                using Emberfall.Items;
+                using Lightning = Emberfall.Spells.Bolt;
+
+                var quiver = new Bolt("Iron-tipped bolt", 20);
+                var spell = new Lightning("Storm bolt", 12);
+                Console.WriteLine($"Quiver: {quiver.Count} of {quiver.Name}");
+                Console.WriteLine($"Spell: {spell.Name} for {spell.ManaCost} mana");
+                Console.WriteLine(new Emberfall.Spells.Bolt("Frost bolt", 9).Name);
+
+                // Items/Bolt.cs
+                namespace Emberfall.Items
+                {
+                    public record Bolt(string Name, int Count);
+                }
+
+                // Spells/Bolt.cs
+                namespace Emberfall.Spells
+                {
+                    public record Bolt(string Name, int ManaCost);
+                }
+                """,
+                """
+                It prints:
+
+                ```
+                Quiver: 20 of Iron-tipped bolt
+                Spell: Storm bolt for 12 mana
+                Frost bolt
+                ```
+
+                - Both namespaces have a `Bolt`. That's fine: their full names differ.
+                - `using Emberfall.Items;` makes plain `Bolt` mean the crossbow bolt. The alias makes `Lightning` mean the spell, in this file only.
+                - The last line uses a full name, which always works and needs no using at all.
+
+                Replace the alias line with `using Emberfall.Spells;`. Now plain `Bolt` could mean either, so the compiler says CS0104, and `Lightning` no longer means anything at all.
+                """),
+            new WorkedExample(
+                "A file of its own",
+                """
+                namespace Emberfall.Travel;
+
+                public static class Program
+                {
+                    public static void Main()
+                    {
+                        var stone = new Waystone("Ashen ridge", 3);
+                        Console.WriteLine(stone.Describe());
+                    }
+                }
+
+                public record Waystone(string Place, int Charges)
+                {
+                    public string Describe() => $"The waystone at {Place} hums. {Charges} charges left.";
+                }
+                """,
+                """
+                It prints `The waystone at Ashen ridge hums. 3 charges left.`
+
+                - `namespace Emberfall.Travel;` is file-scoped: it covers everything below it, with no braces and one less level of indentation. Most files in a real project start like this, after their usings.
+                - A file-scoped namespace can't share a file with top-level statements (lesson 1.2.5), so this program starts in `Main` instead.
+                - In a project, `Waystone` would have its own file, `Travel/Waystone.cs`, beginning with the same namespace line.
+
+                Remove the semicolon from the first line and wrap everything below it in braces. It runs the same: the block form and the file-scoped form mean exactly the same thing.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                var potion = new Potion("Healing draught", 40);
+                Console.WriteLine(potion.Name);
+
+                namespace Emberfall.Items
+                {
+                    public record Potion(string Name, int Heals);
+                }
+                """,
+                "What does the compiler say?",
+                ["Error CS0246: Potion can't be found without using Emberfall.Items", "Nothing: it prints Healing draught", "Error CS0104: Potion is ambiguous", "Error CS8802"],
+                0,
+                "Potion's full name is Emberfall.Items.Potion. Without a using or the full name, the short name isn't found."),
+            new PredictQuestion(
+                """
+                Emberfall.Combat.Arena.Open();
+
+                namespace Emberfall
+                {
+                    public record Hero(string Name);
+                }
+
+                namespace Emberfall.Combat
+                {
+                    public static class Arena
+                    {
+                        public static void Open() => Console.WriteLine(new Hero("Bram").Name + " enters the arena.");
+                    }
+                }
+                """,
+                "What does this print?",
+                ["Bram enters the arena.", "Error CS0246: Arena needs using Emberfall; to see Hero", "Hero { Name = Bram } enters the arena.", "Error CS0104"],
+                0,
+                "Code inside Emberfall.Combat also searches the namespaces around it: Emberfall, then the global namespace. So Hero is found with no using."),
+            new PredictQuestion(
+                """
+                using Emberfall.Items;
+                using Emberfall.Spells;
+
+                var shield = new Shield("Oak buckler");
+                Console.WriteLine(shield.Name);
+
+                namespace Emberfall.Items
+                {
+                    public record Shield(string Name);
+                }
+
+                namespace Emberfall.Spells
+                {
+                    public record Shield(string Name);
+                }
+                """,
+                "What does the compiler say?",
+                ["Error CS0104: Shield is ambiguous", "Nothing: it prints Oak buckler, using the first using", "Nothing: it prints Oak buckler, using the last using", "Error CS0101: Shield is declared twice"],
+                0,
+                "Neither using wins. Two types with the same short name are fine, but the file must say which one it means."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "2.12.6.e1",
+                Tier = ExerciseTier.Core,
+                Title = "Shelve the types",
+                Prompt = "Put each record in the namespace that matches its folder: `Sword` in `Emberfall.Items` and `Wolf` in `Emberfall.Foes`. Use block namespaces with braces, since this file has top-level statements. Then add a `using` for each namespace at the top. It should still print `The Iron sword deals 12 to the Grey wolf.`.",
+                StarterCode = """
+                    var sword = new Sword("Iron sword", 12);
+                    var wolf = new Wolf("Grey wolf", 30);
+                    Console.WriteLine($"The {sword.Name} deals {sword.Damage} to the {wolf.Name}.");
+
+                    // Items/Sword.cs
+                    public record Sword(string Name, int Damage);
+
+                    // Foes/Wolf.cs
+                    public record Wolf(string Name, int Health);
+                    """,
+                ExpectedOutput = "The Iron sword deals 12 to the Grey wolf.",
+                MustContain = ["namespace Emberfall.Items", "namespace Emberfall.Foes", "using Emberfall.Items;", "using Emberfall.Foes;"],
+                Hint = "Each record goes inside namespace Emberfall.Items { ... } or namespace Emberfall.Foes { ... }. The usings go above the first statement.",
+                Solution = """
+                    using Emberfall.Foes;
+                    using Emberfall.Items;
+
+                    var sword = new Sword("Iron sword", 12);
+                    var wolf = new Wolf("Grey wolf", 30);
+                    Console.WriteLine($"The {sword.Name} deals {sword.Damage} to the {wolf.Name}.");
+
+                    // Items/Sword.cs
+                    namespace Emberfall.Items
+                    {
+                        public record Sword(string Name, int Damage);
+                    }
+
+                    // Foes/Wolf.cs
+                    namespace Emberfall.Foes
+                    {
+                        public record Wolf(string Name, int Health);
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.12.6.e2",
+                Tier = ExerciseTier.Core,
+                Title = "The missing using",
+                Prompt = "The compiler says **CS0246**: The type or namespace name 'Quest' could not be found. `Quest` lives in `Emberfall.Quests`. Add the `using` it needs. It should print `Z01-Q004: Light the beacon (70 XP)`.",
+                StarterCode = """
+                    var quest = new Quest("Z01-Q004", "Light the beacon", 70);
+                    Console.WriteLine(quest.Describe());
+
+                    // Quests/Quest.cs
+                    namespace Emberfall.Quests
+                    {
+                        public record Quest(string Id, string Title, int Xp)
+                        {
+                            public string Describe() => $"{Id}: {Title} ({Xp} XP)";
+                        }
+                    }
+                    """,
+                ExpectedOutput = "Z01-Q004: Light the beacon (70 XP)",
+                MustContain = ["using Emberfall.Quests;"],
+                Hint = "A using directive names a namespace, not a type, and goes on the very first line.",
+                Solution = """
+                    using Emberfall.Quests;
+
+                    var quest = new Quest("Z01-Q004", "Light the beacon", 70);
+                    Console.WriteLine(quest.Describe());
+
+                    // Quests/Quest.cs
+                    namespace Emberfall.Quests
+                    {
+                        public record Quest(string Id, string Title, int Xp)
+                        {
+                            public string Describe() => $"{Id}: {Title} ({Xp} XP)";
+                        }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.12.6.e3",
+                Tier = ExerciseTier.Core,
+                Title = "Two shields",
+                Prompt = "Both namespaces have a `Shield`, so plain `Shield` is error **CS0104**: 'Shield' is an ambiguous reference between 'Emberfall.Items.Shield' and 'Emberfall.Spells.Shield'. Replace `using Emberfall.Spells;` with an alias, `using Ward = Emberfall.Spells.Shield;`, so `Shield` means the gear and `Ward` means the spell. It should print `Oak buckler blocks 6.` and `Ember ward lasts 3 rounds.`.",
+                StarterCode = """
+                    using Emberfall.Items;
+                    using Emberfall.Spells;
+
+                    var buckler = new Shield("Oak buckler", 6);
+                    var ward = new Ward("Ember ward", 3);
+                    Console.WriteLine($"{buckler.Name} blocks {buckler.Block}.");
+                    Console.WriteLine($"{ward.Name} lasts {ward.Rounds} rounds.");
+
+                    // Items/Shield.cs
+                    namespace Emberfall.Items
+                    {
+                        public record Shield(string Name, int Block);
+                    }
+
+                    // Spells/Shield.cs
+                    namespace Emberfall.Spells
+                    {
+                        public record Shield(string Name, int Rounds);
+                    }
+                    """,
+                ExpectedOutput = "Oak buckler blocks 6.\nEmber ward lasts 3 rounds.",
+                MustContain = ["using Ward = Emberfall.Spells.Shield;"],
+                MustNotContain = ["using Emberfall.Spells;"],
+                Hint = "An alias names one type, so it brings in nothing else from Emberfall.Spells, and the clash disappears.",
+                Solution = """
+                    using Emberfall.Items;
+                    using Ward = Emberfall.Spells.Shield;
+
+                    var buckler = new Shield("Oak buckler", 6);
+                    var ward = new Ward("Ember ward", 3);
+                    Console.WriteLine($"{buckler.Name} blocks {buckler.Block}.");
+                    Console.WriteLine($"{ward.Name} lasts {ward.Rounds} rounds.");
+
+                    // Items/Shield.cs
+                    namespace Emberfall.Items
+                    {
+                        public record Shield(string Name, int Block);
+                    }
+
+                    // Spells/Shield.cs
+                    namespace Emberfall.Spells
+                    {
+                        public record Shield(string Name, int Rounds);
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.12.6.e4",
+                Tier = ExerciseTier.Core,
+                Title = "A full name for a one-off",
+                Prompt = "`Tome` lives in `Emberfall.Lore`, and this program names it only once. Instead of adding a `using`, write its full name where it's created: `new Emberfall.Lore.Tome(...)`. It should print `You find The Ashen Accord, written in the year 1204.`.",
+                StarterCode = """
+                    var tome = new Tome("The Ashen Accord", 1204);
+                    Console.WriteLine($"You find {tome.Title}, written in the year {tome.Year}.");
+
+                    // Lore/Tome.cs
+                    namespace Emberfall.Lore
+                    {
+                        public record Tome(string Title, int Year);
+                    }
+                    """,
+                ExpectedOutput = "You find The Ashen Accord, written in the year 1204.",
+                MustContain = ["new Emberfall.Lore.Tome("],
+                MustNotContain = ["using Emberfall.Lore"],
+                Hint = "A full name is the namespace, a dot and the type. var still works: the compiler knows the type from the right-hand side.",
+                Solution = """
+                    var tome = new Emberfall.Lore.Tome("The Ashen Accord", 1204);
+                    Console.WriteLine($"You find {tome.Title}, written in the year {tome.Year}.");
+
+                    // Lore/Tome.cs
+                    namespace Emberfall.Lore
+                    {
+                        public record Tome(string Title, int Year);
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.12.6.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "Global usings first",
+                Prompt = "Every file in this project will need `Emberfall.Heroes` and `Emberfall.Items`, so bring them in with `global using Emberfall.Heroes;` and `global using Emberfall.Items;`. Global usings must come before every ordinary using, the alias included, or it's **CS8915**. It should print `Ayla raises the Ashwood staff and casts Ember ward.`.",
+                StarterCode = """
+                    using Ward = Emberfall.Spells.Shield;
+
+                    var ayla = new Hero("Ayla");
+                    var staff = new Weapon("Ashwood staff", 43);
+                    var ward = new Ward("Ember ward", 3);
+                    Console.WriteLine($"{ayla.Name} raises the {staff.Name} and casts {ward.Name}.");
+
+                    // Heroes/Hero.cs
+                    namespace Emberfall.Heroes
+                    {
+                        public record Hero(string Name);
+                    }
+
+                    // Items/Weapon.cs
+                    namespace Emberfall.Items
+                    {
+                        public record Weapon(string Name, int Power);
+                    }
+
+                    // Spells/Shield.cs
+                    namespace Emberfall.Spells
+                    {
+                        public record Shield(string Name, int Rounds);
+                    }
+                    """,
+                ExpectedOutput = "Ayla raises the Ashwood staff and casts Ember ward.",
+                MustContain = ["global using Emberfall.Heroes;", "global using Emberfall.Items;"],
+                Hint = "In a real project, the two global usings would sit in a file of their own, such as GlobalUsings.cs. Here, put them on the first two lines.",
+                Solution = """
+                    global using Emberfall.Heroes;
+                    global using Emberfall.Items;
+                    using Ward = Emberfall.Spells.Shield;
+
+                    var ayla = new Hero("Ayla");
+                    var staff = new Weapon("Ashwood staff", 43);
+                    var ward = new Ward("Ember ward", 3);
+                    Console.WriteLine($"{ayla.Name} raises the {staff.Name} and casts {ward.Name}.");
+
+                    // Heroes/Hero.cs
+                    namespace Emberfall.Heroes
+                    {
+                        public record Hero(string Name);
+                    }
+
+                    // Items/Weapon.cs
+                    namespace Emberfall.Items
+                    {
+                        public record Weapon(string Name, int Power);
+                    }
+
+                    // Spells/Shield.cs
+                    namespace Emberfall.Spells
+                    {
+                        public record Shield(string Name, int Rounds);
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.12.6.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "A file of its own",
+                Prompt = "Rewrite this program the way a file in a bigger project's `Inns/` folder would look: the file-scoped namespace `namespace Emberfall.Inns;` first, then `public static class Program` with `public static void Main()` holding the two statements, then the record, made `public`. A file-scoped namespace can't share a file with top-level statements, which is why `Main` comes back. It should still print `The Sleepy Boar: a bed for 1 gold a night.`.",
+                StarterCode = """
+                    var inn = new Inn("The Sleepy Boar", 1);
+                    Console.WriteLine(inn.Describe());
+
+                    record Inn(string Name, int PricePerNight)
+                    {
+                        public string Describe() => $"{Name}: a bed for {PricePerNight} gold a night.";
+                    }
+                    """,
+                ExpectedOutput = "The Sleepy Boar: a bed for 1 gold a night.",
+                MustContain = ["namespace Emberfall.Inns;", "static void Main()", "public record Inn"],
+                Hint = "The namespace line ends with a semicolon and has no braces. Main's body is the two statements, unchanged.",
+                Solution = """
+                    namespace Emberfall.Inns;
+
+                    public static class Program
+                    {
+                        public static void Main()
+                        {
+                            var inn = new Inn("The Sleepy Boar", 1);
+                            Console.WriteLine(inn.Describe());
+                        }
+                    }
+
+                    public record Inn(string Name, int PricePerNight)
+                    {
+                        public string Describe() => $"{Name}: a bed for {PricePerNight} gold a night.";
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.12.6.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "The combat file",
+                Prompt = "`Hero.cs` holds the hero's data. Write the second file, `Hero.Combat.cs`, under its comment: a `namespace Emberfall.Heroes` block holding `public partial class Hero` with `public void TakeHit(int damage)`, never below 0, and `public void Drink(int healing)`, never above the maximum. Both pieces must be in the same namespace to be one class. It should print `Ayla: 135/150`.",
+                StarterCode = """
+                    using Emberfall.Heroes;
+
+                    var ayla = new Hero("Ayla", 150);
+                    ayla.TakeHit(40);
+                    ayla.Drink(25);
+                    Console.WriteLine($"{ayla.Name}: {ayla.Health}/{ayla.MaxHealth}");
+
+                    // Heroes/Hero.cs
+                    namespace Emberfall.Heroes
+                    {
+                        public partial class Hero(string name, int maxHealth)
+                        {
+                            public string Name { get; } = name;
+
+                            public int MaxHealth { get; } = maxHealth;
+
+                            public int Health { get; private set; } = maxHealth;
+                        }
+                    }
+
+                    // Heroes/Hero.Combat.cs
+                    """,
+                ExpectedOutput = "Ayla: 135/150",
+                MustContain = ["public void TakeHit(int damage)", "public void Drink(int healing)"],
+                Hint = "The second piece starts public partial class Hero with nothing after the name: only one piece may have the primary constructor's parameters. Math.Max and Math.Min keep health in range.",
+                Solution = """
+                    using Emberfall.Heroes;
+
+                    var ayla = new Hero("Ayla", 150);
+                    ayla.TakeHit(40);
+                    ayla.Drink(25);
+                    Console.WriteLine($"{ayla.Name}: {ayla.Health}/{ayla.MaxHealth}");
+
+                    // Heroes/Hero.cs
+                    namespace Emberfall.Heroes
+                    {
+                        public partial class Hero(string name, int maxHealth)
+                        {
+                            public string Name { get; } = name;
+
+                            public int MaxHealth { get; } = maxHealth;
+
+                            public int Health { get; private set; } = maxHealth;
+                        }
+                    }
+
+                    // Heroes/Hero.Combat.cs
+                    namespace Emberfall.Heroes
+                    {
+                        public partial class Hero
+                        {
+                            public void TakeHit(int damage) => Health = Math.Max(0, Health - damage);
+
+                            public void Drink(int healing) => Health = Math.Min(MaxHealth, Health + healing);
+                        }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.12.6.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "Tidy the camp",
+                Prompt = """
+                    This file has grown messy. Organise it the way a real project would, one file per type, shown as one block namespace per file:
+
+                    - `Hero` in `namespace Emberfall.Heroes`, under the comment `// Heroes/Hero.cs`.
+                    - `Potion` in `namespace Emberfall.Items`, under `// Items/Potion.cs`.
+                    - `Campfire` in `namespace Emberfall.Camp`, under `// Camp/Campfire.cs`.
+                    - The rest rule belongs to the campfire's file alone. Move the 25 into a `file static class RestRules` with `public const int HealPercent = 25;`, beside `Campfire` in the same namespace, and use `RestRules.HealPercent`.
+                    - Add the usings the top-level code needs.
+
+                    The output must stay:
+
+                    ```
+                    Ayla: 131/150
+                    Logs left: 2
+                    ```
+                    """,
+                StarterCode = """
+                    var ayla = new Hero("Ayla", 54, 150);
+                    var draught = new Potion("Healing draught", 40);
+                    var fire = new Campfire(3);
+
+                    fire.Rest(ayla);
+                    ayla.Drink(draught);
+                    Console.WriteLine($"{ayla.Name}: {ayla.Health}/{ayla.MaxHealth}");
+                    Console.WriteLine($"Logs left: {fire.Logs}");
+
+                    public class Hero(string name, int health, int maxHealth)
+                    {
+                        public string Name { get; } = name;
+
+                        public int Health { get; private set; } = health;
+
+                        public int MaxHealth { get; } = maxHealth;
+
+                        public void Heal(int amount) => Health = Math.Min(MaxHealth, Health + amount);
+
+                        public void Drink(Potion potion) => Heal(potion.Heals);
+                    }
+
+                    public record Potion(string Name, int Heals);
+
+                    public class Campfire(int logs)
+                    {
+                        public int Logs { get; private set; } = logs;
+
+                        public void Rest(Hero hero)
+                        {
+                            Logs--;
+                            hero.Heal(hero.MaxHealth * 25 / 100);
+                        }
+                    }
+                    """,
+                ExpectedOutput = "Ayla: 131/150\nLogs left: 2",
+                MustContain = ["namespace Emberfall.Heroes", "namespace Emberfall.Items", "namespace Emberfall.Camp", "// Heroes/Hero.cs", "// Items/Potion.cs", "// Camp/Campfire.cs", "file static class RestRules", "RestRules.HealPercent"],
+                MustNotContain = ["* 25"],
+                Hint = "In one file, usings at the top cover every namespace block below them, so Hero can still see Potion and Campfire can still see Hero. A file type can be used inside methods in its own file.",
+                Solution = """
+                    using Emberfall.Camp;
+                    using Emberfall.Heroes;
+                    using Emberfall.Items;
+
+                    var ayla = new Hero("Ayla", 54, 150);
+                    var draught = new Potion("Healing draught", 40);
+                    var fire = new Campfire(3);
+
+                    fire.Rest(ayla);
+                    ayla.Drink(draught);
+                    Console.WriteLine($"{ayla.Name}: {ayla.Health}/{ayla.MaxHealth}");
+                    Console.WriteLine($"Logs left: {fire.Logs}");
+
+                    // Heroes/Hero.cs
+                    namespace Emberfall.Heroes
+                    {
+                        public class Hero(string name, int health, int maxHealth)
+                        {
+                            public string Name { get; } = name;
+
+                            public int Health { get; private set; } = health;
+
+                            public int MaxHealth { get; } = maxHealth;
+
+                            public void Heal(int amount) => Health = Math.Min(MaxHealth, Health + amount);
+
+                            public void Drink(Potion potion) => Heal(potion.Heals);
+                        }
+                    }
+
+                    // Items/Potion.cs
+                    namespace Emberfall.Items
+                    {
+                        public record Potion(string Name, int Heals);
+                    }
+
+                    // Camp/Campfire.cs
+                    namespace Emberfall.Camp
+                    {
+                        public class Campfire(int logs)
+                        {
+                            public int Logs { get; private set; } = logs;
+
+                            public void Rest(Hero hero)
+                            {
+                                Logs--;
+                                hero.Heal(hero.MaxHealth * RestRules.HealPercent / 100);
+                            }
+                        }
+
+                        file static class RestRules
+                        {
+                            public const int HealPercent = 25;
+                        }
+                    }
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "2.12.6.d1",
+                Prompt = "This should print `Bram: 125/160`. The compiler says **CS1061**: 'Hero' does not contain a definition for 'TakeHit', and **CS0103**: The name 'Health' does not exist in the current context, inside `Hero.Combat.cs`.",
+                BrokenCode = """
+                    using Emberfall.Heroes;
+
+                    var bram = new Hero("Bram", 160);
+                    bram.TakeHit(35);
+                    Console.WriteLine($"{bram.Name}: {bram.Health}/160");
+
+                    // Heroes/Hero.cs
+                    namespace Emberfall.Heroes
+                    {
+                        public partial class Hero(string name, int health)
+                        {
+                            public string Name { get; } = name;
+
+                            public int Health { get; private set; } = health;
+                        }
+                    }
+
+                    // Heroes/Hero.Combat.cs
+                    namespace Emberfall.Combat
+                    {
+                        public partial class Hero
+                        {
+                            public void TakeHit(int damage) => Health = Math.Max(0, Health - damage);
+                        }
+                    }
+                    """,
+                ExpectedOutput = "Bram: 125/160",
+                Hint = "A partial piece in a different namespace isn't a piece of the same class at all: it's a second class that happens to share the short name. Compare the two namespace lines.",
+                Solution = """
+                    using Emberfall.Heroes;
+
+                    var bram = new Hero("Bram", 160);
+                    bram.TakeHit(35);
+                    Console.WriteLine($"{bram.Name}: {bram.Health}/160");
+
+                    // Heroes/Hero.cs
+                    namespace Emberfall.Heroes
+                    {
+                        public partial class Hero(string name, int health)
+                        {
+                            public string Name { get; } = name;
+
+                            public int Health { get; private set; } = health;
+                        }
+                    }
+
+                    // Heroes/Hero.Combat.cs
+                    namespace Emberfall.Heroes
+                    {
+                        public partial class Hero
+                        {
+                            public void TakeHit(int damage) => Health = Math.Max(0, Health - damage);
+                        }
+                    }
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "2.12.6.d2",
+                Prompt = "This should print `Gold left: 75`. The compiler says **CS0234**: The type or namespace name 'Ledger' does not exist in the namespace 'Emberfall.Items'. The ledger moved house when the economy got its own folder.",
+                BrokenCode = """
+                    var ledger = new Emberfall.Items.Ledger(120);
+                    ledger.Spend(45);
+                    Console.WriteLine($"Gold left: {ledger.Gold}");
+
+                    // Items/Potion.cs
+                    namespace Emberfall.Items
+                    {
+                        public record Potion(string Name, int Heals);
+                    }
+
+                    // Economy/Ledger.cs
+                    namespace Emberfall.Economy
+                    {
+                        public class Ledger(int gold)
+                        {
+                            public int Gold { get; private set; } = gold;
+
+                            public void Spend(int amount) => Gold -= amount;
+                        }
+                    }
+                    """,
+                ExpectedOutput = "Gold left: 75",
+                Hint = "A full name has to match the type's namespace exactly. Which namespace is Ledger in now?",
+                Solution = """
+                    var ledger = new Emberfall.Economy.Ledger(120);
+                    ledger.Spend(45);
+                    Console.WriteLine($"Gold left: {ledger.Gold}");
+
+                    // Items/Potion.cs
+                    namespace Emberfall.Items
+                    {
+                        public record Potion(string Name, int Heals);
+                    }
+
+                    // Economy/Ledger.cs
+                    namespace Emberfall.Economy
+                    {
+                        public class Ledger(int gold)
+                        {
+                            public int Gold { get; private set; } = gold;
+
+                            public void Spend(int amount) => Gold -= amount;
+                        }
+                    }
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "By convention, where does the class `Weapon` in namespace `Emberfall.Items` live?",
+                null,
+                ["In Items/Weapon.cs", "In Program.cs, with the top-level statements", "In Weapon/Items.cs", "In Emberfall.cs, with every other type in the namespace"],
+                0,
+                "One main type per file, named after the type, in a folder that matches its namespace."),
+            new QuizQuestion(
+                "A `using` directive sits at the top of `Hero.cs`. Which files does it affect?",
+                null,
+                ["Only Hero.cs", "Every file in the project", "Every file in the same folder", "Every file that uses Hero"],
+                0,
+                "Ordinary usings belong to their own file. A global using is the one that affects every file in the project."),
+            new QuizQuestion(
+                "Two files in one project both have top-level statements. What happens?",
+                null,
+                ["Error CS8802: only one file can have them", "They run one after the other", "The second file's statements are ignored", "They run at the same time"],
+                0,
+                "Top-level statements become the program's starting point, and a program has exactly one."),
+            new QuizQuestion(
+                "What does `using Ward = Emberfall.Spells.Shield;` do?",
+                null,
+                ["Makes Ward a second name for that one type, in this file", "Renames the type everywhere in the project", "Creates a new class Ward that inherits from Shield", "Brings every type in Emberfall.Spells into scope"],
+                0,
+                "An alias is a nickname for one type or namespace, and like other usings it only applies to its own file."),
+            new QuizQuestion(
+                "Does the compiler check that a file's namespace matches its folder?",
+                null,
+                ["No: it's a convention, though code-style rules flag a mismatch (IDE0130)", "Yes: a mismatch is a compile error", "Yes, but only for public types", "Only for file-scoped namespaces"],
+                0,
+                "The compiler never looks at folders. The convention matters because people do."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("2.12.6.c1", "How are files and namespaces usually arranged?", "One main type per file, named after it, in folders by feature, with namespaces that follow the folders: Items/Weapon.cs holds Emberfall.Items.Weapon."),
+            new RecapCard("2.12.6.c2", "What belongs to a single file?", "Ordinary using directives, a file-scoped namespace and file types. And only one file in a project may have top-level statements."),
+            new RecapCard("2.12.6.c3", "How do you settle two types with the same short name?", "Write the full name, such as Emberfall.Spells.Shield, or give one an alias: using Ward = Emberfall.Spells.Shield;"),
         ],
     };
 }
