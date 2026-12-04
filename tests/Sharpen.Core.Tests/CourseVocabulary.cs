@@ -107,7 +107,7 @@ public static class CourseVocabulary
         new("casts", "1.11.4", Node: n => n.IsKind(SyntaxKind.CastExpression)),
         new("Parse and TryParse on other types", "1.11.5", Node: n => n is InvocationExpressionSyntax
             {
-                Expression: MemberAccessExpressionSyntax { Expression: PredefinedTypeSyntax type, Name.Identifier.Text: "Parse" or "TryParse" } access,
+                Expression: MemberAccessExpressionSyntax { Expression: PredefinedTypeSyntax type, Name.Identifier.Text: "Parse" or "TryParse" } access
             }
             && !(type.Keyword.IsKind(SyntaxKind.IntKeyword) || (type.Keyword.IsKind(SyntaxKind.DoubleKeyword) && access.Name.Identifier.Text == "Parse"))),
         new("Convert", "1.11.6", Node: Name("Convert")),
