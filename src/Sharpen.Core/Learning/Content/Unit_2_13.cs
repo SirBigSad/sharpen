@@ -1,6 +1,6 @@
 namespace Sharpen.Core.Learning.Content;
 
-/// <summary>Unit 2.13, Nullability: what null is, values that may be missing, and the operators and checks that handle them safely.</summary>
+/// <summary>Unit 2.13, Nullability: what null is, values that may be missing, and the operators, checks, attributes and designs that handle them safely.</summary>
 internal static class Unit_2_13
 {
     public static IReadOnlyList<LessonContent> Lessons { get; } =
@@ -10,6 +10,10 @@ internal static class Unit_2_13
         NullableReferenceTypes(),
         NullConditionalOperators(),
         NullCoalescingOperators(),
+        NullConditionalAssignment(),
+        NullForgivingOperator(),
+        NullableAttributes(),
+        DesigningNullSafeApis(),
     ];
 
     private static LessonContent WhatNullIs() => new()
@@ -3988,6 +3992,4081 @@ internal static class Unit_2_13
             new RecapCard("2.13.5.c2", "What does x ??= y do?", "Sets x to y, but only when x is null. It's the tool for lazy set-up: _summary ??= BuildSummary(); builds it once."),
             new RecapCard("2.13.5.c3", "Why write (bonus ?? 0) + basePower with brackets?", "?? binds more loosely than +, so without them it means bonus ?? (0 + basePower), which drops the base power whenever there's a bonus."),
             new RecapCard("2.13.5.c4", "How do you fail fast when a value must not be null?", "Put a throw expression after ??: Id = id ?? throw new ArgumentNullException(nameof(id));"),
+        ],
+    };
+
+    private static LessonContent NullConditionalAssignment() => new()
+    {
+        LessonId = "2.13.6",
+        Concept = """
+            Lesson 2.13.4 used `?.` and `?[]` to read through something that might be null. Since C# 14, they also work on the left of `=`. This is **null-conditional assignment**:
+
+            ```
+            companion?.Stance = "Guard";
+            ```
+
+            If `companion` is null, nothing happens. If it isn't, `Stance` is set, exactly as with a plain dot. Before C# 14 you had to write the check out yourself, and you'll meet this in plenty of older code:
+
+            ```
+            if (companion is not null)
+            {
+                companion.Stance = "Guard";
+            }
+            ```
+
+            The long form is still right when you need to do several things with the companion. For a single "set this, if it's there", the short form says it in one line.
+
+            Think of a captain giving orders at night. "Tent three: stand watch." If someone's in tent three, they get up. If the tent is empty, the order simply isn't carried out, and nobody shouts at an empty bedroll.
+
+            **The rules.**
+
+            - `a?.B = c;` sets `B` only when `a` isn't null. `a?[i] = c;` does the same for an array slot or an indexer (lesson 2.11.3).
+            - **The right side only runs when it's needed.** In `target?.Mark = RollMark();`, if there's no target, `RollMark` is never called. It's the same short-circuit as reading: everything after the `?` is skipped.
+            - **Compound assignment works too**: `chest?.Gold += 25;` and `hero?.Health -= damage;`. Reading the old value, working out the new one and storing it all happen only when there's an object.
+            - **`++` and `--` aren't allowed** with it. Write `tracker?.Kills += 1;` instead of `tracker?.Kills++;`.
+            - **It only guards the link before it**, just like reading. `hero?.Weapon.Charges = 3;` still throws a NullReferenceException when the hero exists but has no weapon. Put a `?` at every link that can be null: `hero?.Weapon?.Charges = 3;`.
+            - **It doesn't change what can be set.** A property with no setter is still read-only, with or without the `?`.
+            - **Write it as a statement**, on a line of its own. It's for doing a job, not for producing a value.
+
+            **When it's the wrong tool.** "Nothing happened" is only the right result when nobody being there is normal: an empty tent, a companion who stayed in town, no target in range. If the object should always be there, `?.` turns a bug into silence. The quest is never marked done, the reward is never paid, and nothing tells you why. Check with `is null` and say something, or fail fast with `?? throw` (lesson 2.13.5).
+
+            **Errors to know:**
+
+            - Warning **CS8602**: Dereference of a possibly null reference. A link further along the chain can be null but has a plain dot, as in `hero?.Weapon.Charges = 3;` when `Weapon` is a `Weapon?`.
+            - **CS0200**: Property or indexer 'Hero.Name' cannot be assigned to -- it is read only. `?.` doesn't add a setter.
+            - **NullReferenceException** at run time: an unguarded link turned out to be null after all.
+            """,
+        UnderTheHood = """
+            **The same hidden temporary.** The compiler rewrites `companion?.Stance = "Guard";` much as it rewrites a read (lesson 2.13.4):
+
+            ```
+            Companion? temp = companion;
+            if (temp is not null)
+            {
+                temp.Stance = "Guard";
+            }
+            ```
+
+            The left side is worked out once, into a temporary, and the whole assignment sits inside the `if`, right side included. That's why `RollMark()` never runs when there's no target, and why `Find(board, id)?.Done = true;` searches the board only once.
+
+            **Compound assignment** expands inside the same `if`. `chest?.Gold += 25;` becomes `temp.Gold = temp.Gold + 25;`, so the property's getter and setter both run only when there's a chest.
+
+            **Arrays and indexers.** `belt?[slot] = "Antidote";` tests `belt` first. Only when there is a belt does it work out `slot` and the value, then store into the array slot, or call the indexer's setter.
+
+            **A plain null test.** Like reading, the test is a raw reference check, so an overloaded `==` (lesson 2.10.4) never runs.
+
+            **Why it took until C# 14.** Before then, `a?.B` was only ever a value, and a value isn't a place you can store something, so it couldn't stand on the left of `=`. C# 14, which came with .NET 10, made the whole assignment conditional instead.
+
+            **Flow analysis learns nothing.** After `companion?.Stance = "Guard";`, the compiler still treats `companion` as maybe-null, because the line didn't prove anything about it. If you're going to use the companion several times, check it once with `is null` and use plain dots after that.
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "Set it, if anyone's there",
+                """
+                Companion? scout = null;
+                PostWatch(scout);
+
+                scout = new Companion("Wren");
+                PostWatch(scout);
+
+                static void PostWatch(Companion? scout)
+                {
+                    scout?.Stance = "Watch";
+                    Console.WriteLine($"Scout: {scout?.Name ?? "nobody"}, stance: {scout?.Stance ?? "-"}");
+                }
+
+                class Companion(string name)
+                {
+                    public string Name { get; } = name;
+
+                    public string Stance { get; set; } = "Follow";
+                }
+                """,
+                """
+                It prints:
+
+                ```
+                Scout: nobody, stance: -
+                Scout: Wren, stance: Watch
+                ```
+
+                - The first time, `scout` is null, so `scout?.Stance = "Watch";` does nothing at all. No crash, and no new companion appears from nowhere.
+                - The second time there's a scout, so the line sets her stance, just as `scout.Stance = "Watch";` would.
+                - The `WriteLine` reads with `?.` and `??` (lessons 2.13.4 and 2.13.5), so the empty post prints sensibly too.
+
+                Change `scout?.Stance` to `scout.Stance` and run it. The editor warns CS8602, and the first call crashes with a NullReferenceException.
+                """),
+            new WorkedExample(
+                "The right side waits",
+                """
+                int rolls = 0;
+
+                Foe? target = null;
+                target?.Mark = RollMark();
+                Console.WriteLine($"Rolls so far: {rolls}");
+
+                target = new Foe("Marsh adder");
+                target?.Mark = RollMark();
+                Console.WriteLine($"Rolls so far: {rolls}");
+                Console.WriteLine($"The {target.Name} bears the {target.Mark}.");
+
+                string RollMark()
+                {
+                    rolls++;
+                    return "hunter's mark";
+                }
+
+                class Foe(string name)
+                {
+                    public string Name { get; } = name;
+
+                    public string Mark { get; set; } = "no mark";
+                }
+                """,
+                """
+                It prints:
+
+                ```
+                Rolls so far: 0
+                Rolls so far: 1
+                The Marsh adder bears the hunter's mark.
+                ```
+
+                - With no target, everything after `?.` is skipped, the call to `RollMark` included, so the count stays at 0.
+                - Once there's an adder, the right side runs, the count goes up, and the mark is stored.
+                - The last line uses plain dots, because by then the compiler knows `target` holds a foe.
+
+                Try rolling first: `string mark = RollMark();` and then `target?.Mark = mark;` for the first assignment. Now the first line says `Rolls so far: 1`, because the roll happened before anyone checked for a target.
+                """),
+            new WorkedExample(
+                "Compound assignment and array slots",
+                """
+                Chest?[] vault = [new Chest(40), null, new Chest(15)];
+                for (int i = 0; i < vault.Length; i++)
+                {
+                    vault[i]?.Gold += 10;
+                }
+
+                foreach (var chest in vault)
+                {
+                    Console.WriteLine(chest is null ? "Empty alcove" : $"Chest: {chest.Gold} gold");
+                }
+
+                string?[]? belt = null;
+                belt?[0] = "Antidote";
+                Console.WriteLine($"Belt: {belt?[0] ?? "no belt"}");
+
+                belt = new string?[2];
+                belt?[0] = "Antidote";
+                Console.WriteLine($"Belt: {belt?[0] ?? "no belt"}");
+
+                class Chest(int gold)
+                {
+                    public int Gold { get; set; } = gold;
+                }
+                """,
+                """
+                It prints:
+
+                ```
+                Chest: 50 gold
+                Empty alcove
+                Chest: 25 gold
+                Belt: no belt
+                Belt: Antidote
+                ```
+
+                - `vault[i]?.Gold += 10;` adds 10 gold to each chest that's there, and skips the empty alcove. Reading `Gold`, adding and writing it back all happen inside the check.
+                - `belt?[0] = "Antidote";` does nothing while there's no belt. Once there is one, it fills slot 0.
+                - The `?` on `string?[]?` matters twice: the belt may be missing, and each slot may be empty (lesson 2.13.3).
+
+                Change `vault[i]?.Gold += 10;` to `vault[i].Gold += 10;`. The editor warns CS8602, and the empty alcove crashes the loop.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                Chest? chest = null;
+                chest?.Gold += 50;
+
+                chest = new Chest(10);
+                chest?.Gold += 5;
+                Console.WriteLine(chest.Gold);
+
+                class Chest(int gold)
+                {
+                    public int Gold { get; set; } = gold;
+                }
+                """,
+                "What does this print?",
+                ["15", "65", "60", "Nothing: it crashes with a NullReferenceException on line 2"],
+                0,
+                "The first += finds no chest and does nothing, so its 50 gold goes nowhere. The second finds a chest holding 10 and adds 5."),
+            new PredictQuestion(
+                """
+                var bram = new Hero("Bram", null);
+                bram?.Weapon.Charges = 3;
+                Console.WriteLine("Charged.");
+
+                class Weapon
+                {
+                    public int Charges { get; set; }
+                }
+
+                class Hero(string name, Weapon? weapon)
+                {
+                    public string Name { get; } = name;
+
+                    public Weapon? Weapon { get; } = weapon;
+                }
+                """,
+                "What happens?",
+                ["It crashes with a NullReferenceException", "It prints Charged.", "Nothing: ?. skips the whole line, then it prints Charged.", "Error CS0200: Weapon has no setter"],
+                0,
+                "?. only guards bram, which isn't null. Bram's Weapon is null, and .Charges reaches through it. hero?.Weapon?.Charges would skip the assignment instead."),
+            new PredictQuestion(
+                """
+                Foe? target = null;
+                int arrows = 3;
+                target?.Wounds += Shoot();
+                Console.WriteLine($"Arrows left: {arrows}");
+
+                int Shoot()
+                {
+                    arrows--;
+                    return 1;
+                }
+
+                class Foe
+                {
+                    public int Wounds { get; set; }
+                }
+                """,
+                "What does this print?",
+                ["Arrows left: 3", "Arrows left: 2", "Arrows left: 0", "Nothing: it crashes with a NullReferenceException"],
+                0,
+                "There's no target, so nothing after ?. runs, and Shoot is never called. No arrow is wasted on empty air."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "2.13.6.e1",
+                Tier = ExerciseTier.Core,
+                Title = "Guard the camp",
+                Prompt = """
+                    One tent is empty, so setting every companion's stance crashes with a **NullReferenceException** (the editor warns **CS8602** first). Use null-conditional assignment in the first loop, so empty tents are skipped. It should print:
+
+                    ```
+                    Isolde: Guard
+                    (empty tent)
+                    Tam: Guard
+                    ```
+                    """,
+                StarterCode = """
+                    Companion?[] camp = [new Companion("Isolde"), null, new Companion("Tam")];
+
+                    foreach (var companion in camp)
+                    {
+                        companion.Stance = "Guard";
+                    }
+
+                    foreach (var companion in camp)
+                    {
+                        Console.WriteLine(companion is null ? "(empty tent)" : $"{companion.Name}: {companion.Stance}");
+                    }
+
+                    class Companion(string name)
+                    {
+                        public string Name { get; } = name;
+
+                        public string Stance { get; set; } = "Rest";
+                    }
+                    """,
+                ExpectedOutput = "Isolde: Guard\n(empty tent)\nTam: Guard",
+                MustContain = ["companion?.Stance = \"Guard\";"],
+                Hint = "Put ? between companion and the dot. When the tent is empty, the line does nothing.",
+                Solution = """
+                    Companion?[] camp = [new Companion("Isolde"), null, new Companion("Tam")];
+
+                    foreach (var companion in camp)
+                    {
+                        companion?.Stance = "Guard";
+                    }
+
+                    foreach (var companion in camp)
+                    {
+                        Console.WriteLine(companion is null ? "(empty tent)" : $"{companion.Name}: {companion.Stance}");
+                    }
+
+                    class Companion(string name)
+                    {
+                        public string Name { get; } = name;
+
+                        public string Stance { get; set; } = "Rest";
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.6.e2",
+                Tier = ExerciseTier.Core,
+                Title = "Share the spoils",
+                Prompt = """
+                    Every pouch that's there gets 15 gold from the spoils. Fill in the first loop with one compound null-conditional assignment. It should print:
+
+                    ```
+                    Ayla: 27 gold
+                    (no pouch)
+                    Bram: 45 gold
+                    ```
+                    """,
+                StarterCode = """
+                    Pouch?[] pouches = [new Pouch("Ayla", 12), null, new Pouch("Bram", 30)];
+
+                    foreach (var pouch in pouches)
+                    {
+                        // Add 15 gold to the pouch, if there is one.
+                    }
+
+                    foreach (var pouch in pouches)
+                    {
+                        Console.WriteLine(pouch is null ? "(no pouch)" : $"{pouch.Owner}: {pouch.Gold} gold");
+                    }
+
+                    class Pouch(string owner, int gold)
+                    {
+                        public string Owner { get; } = owner;
+
+                        public int Gold { get; set; } = gold;
+                    }
+                    """,
+                ExpectedOutput = "Ayla: 27 gold\n(no pouch)\nBram: 45 gold",
+                MustContain = ["pouch?.Gold += 15;"],
+                Hint = "Compound operators work with ?. on the left: the read, the sum and the write all happen only when there's a pouch.",
+                Solution = """
+                    Pouch?[] pouches = [new Pouch("Ayla", 12), null, new Pouch("Bram", 30)];
+
+                    foreach (var pouch in pouches)
+                    {
+                        pouch?.Gold += 15;
+                    }
+
+                    foreach (var pouch in pouches)
+                    {
+                        Console.WriteLine(pouch is null ? "(no pouch)" : $"{pouch.Owner}: {pouch.Gold} gold");
+                    }
+
+                    class Pouch(string owner, int gold)
+                    {
+                        public string Owner { get; } = owner;
+
+                        public int Gold { get; set; } = gold;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.6.e3",
+                Tier = ExerciseTier.Core,
+                Title = "Herbs for the satchel",
+                Prompt = """
+                    `StoreHerb` crashes with a **NullReferenceException** when there's no satchel yet. Make it store the herb only when there is one, using `?[]` on the left of `=`. It should print:
+
+                    ```
+                    No satchel.
+                    Pocket 1: empty
+                    Pocket 2: Moonleaf
+                    Pocket 3: empty
+                    ```
+                    """,
+                StarterCode = """
+                    string?[]? satchel = null;
+                    StoreHerb(satchel, 0, "Moonleaf");
+                    Show(satchel);
+
+                    satchel = new string?[3];
+                    StoreHerb(satchel, 1, "Moonleaf");
+                    Show(satchel);
+
+                    static void StoreHerb(string?[]? satchel, int pocket, string herb)
+                    {
+                        satchel[pocket] = herb;
+                    }
+
+                    static void Show(string?[]? satchel)
+                    {
+                        if (satchel is null)
+                        {
+                            Console.WriteLine("No satchel.");
+                            return;
+                        }
+
+                        for (int i = 0; i < satchel.Length; i++)
+                        {
+                            Console.WriteLine($"Pocket {i + 1}: {satchel[i] ?? "empty"}");
+                        }
+                    }
+                    """,
+                ExpectedOutput = "No satchel.\nPocket 1: empty\nPocket 2: Moonleaf\nPocket 3: empty",
+                MustContain = ["satchel?[pocket] = herb;"],
+                Hint = "?[] works on the left of = too. When satchel is null, the whole assignment is skipped.",
+                Solution = """
+                    string?[]? satchel = null;
+                    StoreHerb(satchel, 0, "Moonleaf");
+                    Show(satchel);
+
+                    satchel = new string?[3];
+                    StoreHerb(satchel, 1, "Moonleaf");
+                    Show(satchel);
+
+                    static void StoreHerb(string?[]? satchel, int pocket, string herb)
+                    {
+                        satchel?[pocket] = herb;
+                    }
+
+                    static void Show(string?[]? satchel)
+                    {
+                        if (satchel is null)
+                        {
+                            Console.WriteLine("No satchel.");
+                            return;
+                        }
+
+                        for (int i = 0; i < satchel.Length; i++)
+                        {
+                            Console.WriteLine($"Pocket {i + 1}: {satchel[i] ?? "empty"}");
+                        }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.6.e4",
+                Tier = ExerciseTier.Core,
+                Title = "Only roll for a real target",
+                Prompt = """
+                    The volley rolls damage for every slot, even the empty ones, so it reports 4 rolls. Replace the body of the first loop with one line, `target?.Wounds += RollDamage();`, so damage is only rolled when there's a target. It should print:
+
+                    ```
+                    Rolls: 2
+                    Grey wolf: 7 wounds
+                    Ash wolf: 7 wounds
+                    ```
+                    """,
+                StarterCode = """
+                    int rolls = 0;
+                    Foe?[] targets = [new Foe("Grey wolf"), null, null, new Foe("Ash wolf")];
+
+                    foreach (var target in targets)
+                    {
+                        int damage = RollDamage();
+                        if (target is not null)
+                        {
+                            target.Wounds += damage;
+                        }
+                    }
+
+                    Console.WriteLine($"Rolls: {rolls}");
+                    foreach (var target in targets)
+                    {
+                        if (target is not null)
+                        {
+                            Console.WriteLine($"{target.Name}: {target.Wounds} wounds");
+                        }
+                    }
+
+                    int RollDamage()
+                    {
+                        rolls++;
+                        return 7;
+                    }
+
+                    class Foe(string name)
+                    {
+                        public string Name { get; } = name;
+
+                        public int Wounds { get; set; }
+                    }
+                    """,
+                ExpectedOutput = "Rolls: 2\nGrey wolf: 7 wounds\nAsh wolf: 7 wounds",
+                MustContain = ["target?.Wounds += RollDamage();"],
+                Hint = "The right side of a null-conditional assignment only runs when the left side isn't null, so an empty slot never rolls.",
+                Solution = """
+                    int rolls = 0;
+                    Foe?[] targets = [new Foe("Grey wolf"), null, null, new Foe("Ash wolf")];
+
+                    foreach (var target in targets)
+                    {
+                        target?.Wounds += RollDamage();
+                    }
+
+                    Console.WriteLine($"Rolls: {rolls}");
+                    foreach (var target in targets)
+                    {
+                        if (target is not null)
+                        {
+                            Console.WriteLine($"{target.Name}: {target.Wounds} wounds");
+                        }
+                    }
+
+                    int RollDamage()
+                    {
+                        rolls++;
+                        return 7;
+                    }
+
+                    class Foe(string name)
+                    {
+                        public string Name { get; } = name;
+
+                        public int Wounds { get; set; }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.6.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "Every link that can be null",
+                Prompt = """
+                    Every wand in the party gains 3 charges at the shrine. Bram has no wand, so the program crashes on him with a **NullReferenceException** (the editor warns **CS8602**). Fix the chain in the first loop. It should print:
+
+                    ```
+                    Ayla's wand: 5 charges
+                    Bram has no wand.
+                    (empty slot)
+                    ```
+                    """,
+                StarterCode = """
+                    Hero?[] party = [new Hero("Ayla", new Wand(2)), new Hero("Bram", null), null];
+
+                    foreach (var hero in party)
+                    {
+                        hero?.Wand.Charges += 3;
+                    }
+
+                    foreach (var hero in party)
+                    {
+                        if (hero is null)
+                        {
+                            Console.WriteLine("(empty slot)");
+                        }
+                        else if (hero.Wand is null)
+                        {
+                            Console.WriteLine($"{hero.Name} has no wand.");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"{hero.Name}'s wand: {hero.Wand.Charges} charges");
+                        }
+                    }
+
+                    class Wand(int charges)
+                    {
+                        public int Charges { get; set; } = charges;
+                    }
+
+                    class Hero(string name, Wand? wand)
+                    {
+                        public string Name { get; } = name;
+
+                        public Wand? Wand { get; } = wand;
+                    }
+                    """,
+                ExpectedOutput = "Ayla's wand: 5 charges\nBram has no wand.\n(empty slot)",
+                MustContain = ["hero?.Wand?.Charges += 3;"],
+                Hint = "?. only guards the link before it. The hero can be missing, and so can the hero's wand.",
+                Solution = """
+                    Hero?[] party = [new Hero("Ayla", new Wand(2)), new Hero("Bram", null), null];
+
+                    foreach (var hero in party)
+                    {
+                        hero?.Wand?.Charges += 3;
+                    }
+
+                    foreach (var hero in party)
+                    {
+                        if (hero is null)
+                        {
+                            Console.WriteLine("(empty slot)");
+                        }
+                        else if (hero.Wand is null)
+                        {
+                            Console.WriteLine($"{hero.Name} has no wand.");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"{hero.Name}'s wand: {hero.Wand.Charges} charges");
+                        }
+                    }
+
+                    class Wand(int charges)
+                    {
+                        public int Charges { get; set; } = charges;
+                    }
+
+                    class Hero(string name, Wand? wand)
+                    {
+                        public string Name { get; } = name;
+
+                        public Wand? Wand { get; } = wand;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.6.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "Don't hide a missing quest",
+                Prompt = """
+                    `Complete` uses `?.` on the left, so a quest id that isn't on the board is skipped in silence, and nobody learns about the typo. A missing quest here is a mistake, not a normal state. Rewrite `Complete` to look the quest up once, print `No quest Z04-Q021 on the board.` (with the real id) when it's missing, and otherwise mark it done and print `Z04-Q012 completed.`. It should print:
+
+                    ```
+                    Z04-Q012 completed.
+                    No quest Z04-Q021 on the board.
+                    Z04-Q011 Wolves at the mill: open
+                    Z04-Q012 The drowned bell: done
+                    ```
+                    """,
+                StarterCode = """
+                    Quest[] board = [new Quest("Z04-Q011", "Wolves at the mill"), new Quest("Z04-Q012", "The drowned bell")];
+
+                    Complete(board, "Z04-Q012");
+                    Complete(board, "Z04-Q021");
+
+                    foreach (var quest in board)
+                    {
+                        Console.WriteLine($"{quest.Id} {quest.Title}: {(quest.Done ? "done" : "open")}");
+                    }
+
+                    static void Complete(Quest[] board, string id)
+                    {
+                        Find(board, id)?.Done = true;
+                    }
+
+                    static Quest? Find(Quest[] board, string id)
+                    {
+                        foreach (var quest in board)
+                        {
+                            if (quest.Id == id)
+                            {
+                                return quest;
+                            }
+                        }
+
+                        return null;
+                    }
+
+                    class Quest(string id, string title)
+                    {
+                        public string Id { get; } = id;
+
+                        public string Title { get; } = title;
+
+                        public bool Done { get; set; }
+                    }
+                    """,
+                ExpectedOutput = "Z04-Q012 completed.\nNo quest Z04-Q021 on the board.\nZ04-Q011 Wolves at the mill: open\nZ04-Q012 The drowned bell: done",
+                MustContain = ["quest is null"],
+                Hint = "Keep the result of Find in a Quest? local. A guard clause handles the missing quest; after it, a plain dot sets Done.",
+                Solution = """
+                    Quest[] board = [new Quest("Z04-Q011", "Wolves at the mill"), new Quest("Z04-Q012", "The drowned bell")];
+
+                    Complete(board, "Z04-Q012");
+                    Complete(board, "Z04-Q021");
+
+                    foreach (var quest in board)
+                    {
+                        Console.WriteLine($"{quest.Id} {quest.Title}: {(quest.Done ? "done" : "open")}");
+                    }
+
+                    static void Complete(Quest[] board, string id)
+                    {
+                        Quest? quest = Find(board, id);
+                        if (quest is null)
+                        {
+                            Console.WriteLine($"No quest {id} on the board.");
+                            return;
+                        }
+
+                        quest.Done = true;
+                        Console.WriteLine($"{id} completed.");
+                    }
+
+                    static Quest? Find(Quest[] board, string id)
+                    {
+                        foreach (var quest in board)
+                        {
+                            if (quest.Id == id)
+                            {
+                                return quest;
+                            }
+                        }
+
+                        return null;
+                    }
+
+                    class Quest(string id, string title)
+                    {
+                        public string Id { get; } = id;
+
+                        public string Title { get; } = title;
+
+                        public bool Done { get; set; }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.6.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "The old way, shortened",
+                Prompt = """
+                    `Rest` works, but it's written the pre-C# 14 way, with nested `if`s. Rewrite its body as two null-conditional assignments and no `if` at all: the hero gains 20 health, and the hero's lantern, if there is one, is refilled to 10 oil. The output stays the same:
+
+                    ```
+                    Ayla: 120 health, lantern 10 oil
+                    Bram: 120 health, lantern none
+                    ```
+                    """,
+                StarterCode = """
+                    var ayla = new Hero("Ayla", new Lantern(3));
+                    var bram = new Hero("Bram", null);
+                    Hero? nobody = null;
+
+                    Rest(ayla);
+                    Rest(bram);
+                    Rest(nobody);
+
+                    Console.WriteLine($"Ayla: {ayla.Health} health, lantern {ayla.Lantern?.Oil} oil");
+                    Console.WriteLine($"Bram: {bram.Health} health, lantern {bram.Lantern?.Oil.ToString() ?? "none"}");
+
+                    static void Rest(Hero? hero)
+                    {
+                        if (hero is not null)
+                        {
+                            hero.Health += 20;
+                            if (hero.Lantern is not null)
+                            {
+                                hero.Lantern.Oil = 10;
+                            }
+                        }
+                    }
+
+                    class Lantern(int oil)
+                    {
+                        public int Oil { get; set; } = oil;
+                    }
+
+                    class Hero(string name, Lantern? lantern)
+                    {
+                        public string Name { get; } = name;
+
+                        public int Health { get; set; } = 100;
+
+                        public Lantern? Lantern { get; } = lantern;
+                    }
+                    """,
+                ExpectedOutput = "Ayla: 120 health, lantern 10 oil\nBram: 120 health, lantern none",
+                MustContain = ["hero?.Health += 20;", "hero?.Lantern?.Oil = 10;"],
+                MustNotContain = ["is not null"],
+                Hint = "One line per job. The lantern line needs a ? after hero and another after Lantern, because both can be missing.",
+                Solution = """
+                    var ayla = new Hero("Ayla", new Lantern(3));
+                    var bram = new Hero("Bram", null);
+                    Hero? nobody = null;
+
+                    Rest(ayla);
+                    Rest(bram);
+                    Rest(nobody);
+
+                    Console.WriteLine($"Ayla: {ayla.Health} health, lantern {ayla.Lantern?.Oil} oil");
+                    Console.WriteLine($"Bram: {bram.Health} health, lantern {bram.Lantern?.Oil.ToString() ?? "none"}");
+
+                    static void Rest(Hero? hero)
+                    {
+                        hero?.Health += 20;
+                        hero?.Lantern?.Oil = 10;
+                    }
+
+                    class Lantern(int oil)
+                    {
+                        public int Oil { get; set; } = oil;
+                    }
+
+                    class Hero(string name, Lantern? lantern)
+                    {
+                        public string Name { get; } = name;
+
+                        public int Health { get; set; } = 100;
+
+                        public Lantern? Lantern { get; } = lantern;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.6.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "Nightfall at the keep",
+                Prompt = """
+                    Write the two empty methods of `Keep`:
+
+                    - `Nightfall()`: for every room, the companion in it (if any) goes to the `Watch` stance and adds 1 to `Nights`, and that companion's mount (if any) loses 4 stamina. Use null-conditional assignments, with no `if`.
+                    - `Report()`: print each room, numbered from 1, as `Room 2: empty` or `Room 1: Isolde, Watch, 2 nights, on foot`, ending with `Thistle (12 stamina)` instead of `on foot` for a companion with a mount.
+
+                    It should print:
+
+                    ```
+                    Room 1: Isolde, Watch, 2 nights, on foot
+                    Room 2: empty
+                    Room 3: Tam, Watch, 2 nights, Thistle (12 stamina)
+                    ```
+                    """,
+                StarterCode = """
+                    var keep = new Keep();
+                    keep.Assign(0, new Companion("Isolde"));
+                    keep.Assign(2, new Companion("Tam") { Mount = new Mount("Thistle") });
+
+                    keep.Nightfall();
+                    keep.Nightfall();
+                    keep.Report();
+
+                    class Mount(string name)
+                    {
+                        public string Name { get; } = name;
+
+                        public int Stamina { get; set; } = 20;
+                    }
+
+                    class Companion(string name)
+                    {
+                        public string Name { get; } = name;
+
+                        public string Stance { get; set; } = "Rest";
+
+                        public int Nights { get; set; }
+
+                        public Mount? Mount { get; init; }
+                    }
+
+                    class Keep
+                    {
+                        private readonly Companion?[] _rooms = new Companion?[3];
+
+                        public void Assign(int room, Companion companion) => _rooms[room] = companion;
+
+                        public void Nightfall()
+                        {
+                        }
+
+                        public void Report()
+                        {
+                        }
+                    }
+                    """,
+                ExpectedOutput = "Room 1: Isolde, Watch, 2 nights, on foot\nRoom 2: empty\nRoom 3: Tam, Watch, 2 nights, Thistle (12 stamina)",
+                MustContain = ["?.Stance = \"Watch\";", "?.Nights += 1;", "?.Mount?.Stamina -= 4;"],
+                Hint = "In Nightfall, loop over the rooms and write three lines, each starting companion?. In Report, a for loop gives you the room number; copy each room into a Companion? local and check it once with is null.",
+                Solution = """
+                    var keep = new Keep();
+                    keep.Assign(0, new Companion("Isolde"));
+                    keep.Assign(2, new Companion("Tam") { Mount = new Mount("Thistle") });
+
+                    keep.Nightfall();
+                    keep.Nightfall();
+                    keep.Report();
+
+                    class Mount(string name)
+                    {
+                        public string Name { get; } = name;
+
+                        public int Stamina { get; set; } = 20;
+                    }
+
+                    class Companion(string name)
+                    {
+                        public string Name { get; } = name;
+
+                        public string Stance { get; set; } = "Rest";
+
+                        public int Nights { get; set; }
+
+                        public Mount? Mount { get; init; }
+                    }
+
+                    class Keep
+                    {
+                        private readonly Companion?[] _rooms = new Companion?[3];
+
+                        public void Assign(int room, Companion companion) => _rooms[room] = companion;
+
+                        public void Nightfall()
+                        {
+                            foreach (var companion in _rooms)
+                            {
+                                companion?.Stance = "Watch";
+                                companion?.Nights += 1;
+                                companion?.Mount?.Stamina -= 4;
+                            }
+                        }
+
+                        public void Report()
+                        {
+                            for (int i = 0; i < _rooms.Length; i++)
+                            {
+                                Companion? companion = _rooms[i];
+                                if (companion is null)
+                                {
+                                    Console.WriteLine($"Room {i + 1}: empty");
+                                    continue;
+                                }
+
+                                string mount = companion.Mount is null ? "on foot" : $"{companion.Mount.Name} ({companion.Mount.Stamina} stamina)";
+                                Console.WriteLine($"Room {i + 1}: {companion.Name}, {companion.Stance}, {companion.Nights} nights, {mount}");
+                            }
+                        }
+                    }
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "2.13.6.d1",
+                Prompt = "Everyone in camp should hold position. This should print `Isolde: Hold`, `(empty tent)` and `Tam: Hold`. It crashes with a **NullReferenceException** in `HoldPosition`, and the editor warns **CS8602**: Dereference of a possibly null reference.",
+                BrokenCode = """
+                    Companion?[] camp = [new Companion("Isolde"), null, new Companion("Tam")];
+                    HoldPosition(null);
+                    HoldPosition(camp);
+
+                    foreach (var companion in camp)
+                    {
+                        Console.WriteLine(companion is null ? "(empty tent)" : $"{companion.Name}: {companion.Stance}");
+                    }
+
+                    static void HoldPosition(Companion?[]? tents)
+                    {
+                        int count = tents?.Length ?? 0;
+                        for (int i = 0; i < count; i++)
+                        {
+                            tents?[i].Stance = "Hold";
+                        }
+                    }
+
+                    class Companion(string name)
+                    {
+                        public string Name { get; } = name;
+
+                        public string Stance { get; set; } = "Follow";
+                    }
+                    """,
+                ExpectedOutput = "Isolde: Hold\n(empty tent)\nTam: Hold",
+                Hint = "tents?[i] guards against a missing camp, not an empty tent. Which link can still be null when the camp exists?",
+                Solution = """
+                    Companion?[] camp = [new Companion("Isolde"), null, new Companion("Tam")];
+                    HoldPosition(null);
+                    HoldPosition(camp);
+
+                    foreach (var companion in camp)
+                    {
+                        Console.WriteLine(companion is null ? "(empty tent)" : $"{companion.Name}: {companion.Stance}");
+                    }
+
+                    static void HoldPosition(Companion?[]? tents)
+                    {
+                        int count = tents?.Length ?? 0;
+                        for (int i = 0; i < count; i++)
+                        {
+                            tents?[i]?.Stance = "Hold";
+                        }
+                    }
+
+                    class Companion(string name)
+                    {
+                        public string Name { get; } = name;
+
+                        public string Stance { get; set; } = "Follow";
+                    }
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "2.13.6.d2",
+                Prompt = "The party's leader should be named `the Bold`, so this should print `Ayla the Bold`. It prints `Ayla the Untested` instead, with no crash and no warning.",
+                BrokenCode = """
+                    var party = new Party();
+                    party.Leader?.Title = "the Bold";
+                    party.Choose(new Hero("Ayla"));
+                    Console.WriteLine($"{party.Leader?.Name} {party.Leader?.Title}");
+
+                    class Hero(string name)
+                    {
+                        public string Name { get; } = name;
+
+                        public string Title { get; set; } = "the Untested";
+                    }
+
+                    class Party
+                    {
+                        public Hero? Leader { get; private set; }
+
+                        public void Choose(Hero hero) => Leader = hero;
+                    }
+                    """,
+                ExpectedOutput = "Ayla the Bold",
+                Hint = "With ?. on the left, a missing object means the line quietly does nothing. Who leads the party at the moment the title is handed out?",
+                Solution = """
+                    var party = new Party();
+                    party.Choose(new Hero("Ayla"));
+                    party.Leader?.Title = "the Bold";
+                    Console.WriteLine($"{party.Leader?.Name} {party.Leader?.Title}");
+
+                    class Hero(string name)
+                    {
+                        public string Name { get; } = name;
+
+                        public string Title { get; set; } = "the Untested";
+                    }
+
+                    class Party
+                    {
+                        public Hero? Leader { get; private set; }
+
+                        public void Choose(Hero hero) => Leader = hero;
+                    }
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "`scout` is null. What does `scout?.Stance = \"Watch\";` do?",
+                null,
+                ["Nothing: the assignment is skipped", "Throws a NullReferenceException", "Makes a new scout and sets its stance", "Sets scout to null again"],
+                0,
+                "Null-conditional assignment only sets the property when there's an object to set it on."),
+            new QuizQuestion(
+                "`target` is null. In `target?.Mark = RollMark();`, does `RollMark` run?",
+                null,
+                ["No: the right side only runs when there's a target", "Yes, and its result is thrown away", "Yes, and Mark is set to null", "Only the first time the line runs"],
+                0,
+                "Everything after the ?, the right side included, sits inside the hidden null check."),
+            new QuizQuestion(
+                "A hero exists but has no weapon (`Weapon` is null). Which line throws?",
+                null,
+                ["hero?.Weapon.Charges = 3;", "hero?.Weapon?.Charges = 3;", "hero?.Health = 50;", "hero?.Title = \"the Bold\";"],
+                0,
+                "?. only guards the link before it. hero isn't null, so .Weapon runs, and .Charges then reaches through a null weapon."),
+            new QuizQuestion(
+                "Which of these can you use with `?.` on the left?",
+                null,
+                ["chest?.Gold += 10;", "chest?.Gold++;", "chest?.Gold--;", "None of them: ?. only reads"],
+                0,
+                "Since C# 14, = and the compound operators such as += work with ?. on the left. ++ and -- don't, so write += 1."),
+            new QuizQuestion(
+                "When is null-conditional assignment the wrong choice?",
+                null,
+                ["When the object should always be there, because a missing one is skipped in silence", "Whenever the property is an int", "Whenever the object is in an array", "When the right side calls a method"],
+                0,
+                "If a missing object is a bug, quietly doing nothing hides it. Check with is null and report it, or fail fast."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("2.13.6.c1", "What does a?.B = c; do?", "Sets B only when a isn't null. When a is null, nothing happens, and c isn't even worked out."),
+            new RecapCard("2.13.6.c2", "Which assignments work with ?. or ?[] on the left?", "= and compound operators such as += and -=, on properties, fields, array slots and indexers. ++ and -- don't."),
+            new RecapCard("2.13.6.c3", "Why hero?.Weapon?.Charges = 3; rather than hero?.Weapon.Charges = 3;?", "?. only guards the link before it. If Weapon can be null, it needs its own ? or the assignment throws."),
+            new RecapCard("2.13.6.c4", "When shouldn't you use null-conditional assignment?", "When the object must be there. A missing one is skipped in silence, so check with is null and report it, or fail fast."),
+        ],
+    };
+
+    private static LessonContent NullForgivingOperator() => new()
+    {
+        LessonId = "2.13.7",
+        Concept = """
+            Write `!` straight after an expression, and the compiler stops warning that it might be null. This is the **null-forgiving operator**:
+
+            ```
+            string title = TitleOf(roster, "Ayla")!;
+            ```
+
+            It means "I know this isn't null: trust me". The compiler believes you, treats the value as not-null, and the warning goes away. That's all it does. It checks nothing, and nothing about it exists when the program runs.
+
+            Think of a guard who waves a cart through the castle gate because the driver says "it's only hay". Most days it is. On the day it isn't, nobody finds out until the cart is deep inside the walls.
+
+            **What it does.**
+
+            - It sets the expression's null-state (lesson 2.13.3) to not-null, so warnings such as **CS8600**, **CS8602**, **CS8603** and **CS8604** disappear.
+            - It works after any expression: a variable, a call or a property, as in `hero.Title!` or `Find(den, "wolf")!.Name`.
+            - `null!` is a null the compiler is told to accept. You'll see it as a starting value: `public string Name { get; set; } = null!;`.
+            - It's a different `!` from logical not. `!ready` comes *before* a `bool` and flips it. `title!` comes *after* an expression and only talks to the compiler.
+
+            **What it doesn't do.**
+
+            - It doesn't check, convert or throw. If the value is null, it stays null.
+            - So the crash still comes, just later and somewhere else: at the first line that reaches through the value. After `string name = maybe!;`, a null sits in a variable that promised a real string, and the NullReferenceException turns up wherever `name` is used, perhaps in another method, perhaps an hour of play later.
+            - It doesn't change the type. An `int?` stays an `int?`, so `int bonus = runeBonus!;` is still **CS0266**.
+
+            **When it's a lie.** Most `!`s in beginner code are:
+
+            - `Console.ReadLine()!`: input can run out, and then `ReadLine` returns null.
+            - `Find(pack, name)!`: "not found" is exactly what the `?` on Find's return type was warning you about.
+            - `= null!;` on a property that nothing ever sets.
+
+            **Honest fixes come first.** Before you reach for `!`, try these:
+
+            1. Make the value really not null: set it in the constructor, give it a starting value, or mark it `required` (lesson 2.2.7).
+            2. Check it: `if (x is null) { ... return; }`, and flow analysis does the rest.
+            3. Give a fallback: `x ?? "the Wanderer"`, or `x?.Name` when null is a fine answer (lessons 2.13.4 and 2.13.5).
+            4. Fail fast: `x ?? throw new ArgumentNullException(nameof(x))`, or `ArgumentNullException.ThrowIfNull(x);`, which throws when `x` is null. After either one, the compiler knows `x` isn't null.
+
+            **When it's honest.** Sometimes you really do know more than the compiler:
+
+            - A helper method checked the value, and the compiler can't see inside it. Lesson 2.13.8 shows how to tell the compiler what a method checks, which removes most of these.
+            - Test code that hands a method null on purpose, to prove it refuses it: `new Quest(null!, "Untitled")`. Unit 4.4 covers tests.
+            - A framework fills a property in after the object is made. You'll meet `= null!;` in database code (unit 9.5) for that reason.
+
+            When you do write `!`, add a comment saying why it's true, unless the line above makes it obvious. Good reviewers treat every `!` as a question.
+
+            **Errors to know:**
+
+            - **NullReferenceException**: the usual result of a wrong `!`, thrown later, where the value is used.
+            - **CS0266**: Cannot implicitly convert type 'int?' to 'int'. An explicit conversion exists (are you missing a cast?). `!` can't turn an `int?` into an `int`: use `?? 0` or another fallback.
+            - Warnings **CS8600**, **CS8602**, **CS8603** and **CS8604**: the ones `!` silences. Each is a question to answer, not a noise to switch off.
+            """,
+        UnderTheHood = """
+            **It compiles to nothing.** In the IL, `title!` is exactly the same as `title`. There's no instruction for it at all. The operator only exists while compiling, inside the nullable analysis, where it marks that one expression as not-null.
+
+            **Why the crash moves.** A NullReferenceException happens where a reference is used, not where it was stored (lesson 2.13.1). Without `!`, the warning points at the line that let null in. With `!`, there's no warning, and the first sign of trouble is the crash at the line that reaches through the value, which may be far away. That's why a wrong `!` costs more than the warning it silenced.
+
+            **null! as a starting value.** `public string Name { get; set; } = null!;` stores a real null in a property typed `string`. The constructor check, CS8618, is satisfied, because the property now has a starting value that the compiler was told is not-null. Anyone who reads `Name` before it's set gets a null from a property that promised it wouldn't.
+
+            **Why the operator exists at all.** Nullable reference types arrived in C# 8, long after most .NET code was written. The analysis is deliberately simple, and some facts are beyond it: what a helper method checked, or what a framework will fill in later. `!` is the small escape hatch for those cases, and `#nullable disable` (lesson 2.13.3) is the big one for whole files that haven't been updated yet.
+
+            **How ThrowIfNull convinces the compiler.** `ArgumentNullException.ThrowIfNull(name)` arrived in .NET 6. It's an ordinary static method that throws when its argument is null. Its parameter carries an attribute saying "if this method returns, the argument wasn't null", which is why the compiler treats `name` as not-null afterwards. Lesson 2.13.8 shows those attributes. A second attribute fills in the parameter's name for the error message by itself, so you don't write `nameof(name)`. Lesson 4.2.2 covers it and its cousins.
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "Silenced, not fixed",
+                """
+                Hero[] roster = [new Hero("Ayla", "the Bold"), new Hero("Bram", null)];
+
+                string title = TitleOf(roster, "Ayla")!;
+                Console.WriteLine($"Ayla's title has {title.Length} letters.");
+
+                static string? TitleOf(Hero[] roster, string name)
+                {
+                    foreach (var hero in roster)
+                    {
+                        if (hero.Name == name)
+                        {
+                            return hero.Title;
+                        }
+                    }
+
+                    return null;
+                }
+
+                record Hero(string Name, string? Title);
+                """,
+                """
+                It prints:
+
+                ```
+                Ayla's title has 8 letters.
+                ```
+
+                - `TitleOf` returns `string?`: a hero may have no title, or not be on the roster at all.
+                - Putting that straight into `string title` would be warning CS8600. The `!` makes the warning go away.
+                - For Ayla, the promise happens to be true, so everything works.
+
+                Change `"Ayla"` to `"Bram"` and run it. There's still no warning anywhere, but the program crashes with a NullReferenceException on the `WriteLine` line, not on the line with the `!`. That's the trouble with a wrong promise: it blows up later, somewhere else.
+                """),
+            new WorkedExample(
+                "Honest fixes instead",
+                """
+                Hero[] party = [new Hero("Ayla", "the Bold"), new Hero("Bram", null)];
+
+                foreach (var hero in party)
+                {
+                    // Tempting: hero.Title!.ToUpperInvariant()
+                    // Honest: having no title is normal, so give a fallback.
+                    Console.WriteLine($"{hero.Name}: {hero.Title?.ToUpperInvariant() ?? "NO TITLE"}");
+                }
+
+                // Tempting: Find(party, "Isolde")!.Name
+                // Honest: check, and handle "not found".
+                Hero? found = Find(party, "Isolde");
+                Console.WriteLine(found is null ? "Isolde isn't in the party." : $"Found {found.Name}.");
+
+                var hall = new Hall("Hall of Embers");
+                Console.WriteLine(hall.Name);
+
+                static Hero? Find(Hero[] party, string name)
+                {
+                    foreach (var hero in party)
+                    {
+                        if (hero.Name == name)
+                        {
+                            return hero;
+                        }
+                    }
+
+                    return null;
+                }
+
+                record Hero(string Name, string? Title);
+
+                class Hall
+                {
+                    public Hall(string? name)
+                    {
+                        // Tempting: Name = name!;
+                        // Honest: a hall with no name is a bug, so stop right here.
+                        ArgumentNullException.ThrowIfNull(name);
+                        Name = name;
+                    }
+
+                    public string Name { get; }
+                }
+                """,
+                """
+                It prints:
+
+                ```
+                Ayla: THE BOLD
+                Bram: NO TITLE
+                Isolde isn't in the party.
+                Hall of Embers
+                ```
+
+                Each comment shows the tempting `!` and what replaced it:
+
+                - A missing title is normal, so `?.` and `??` turn it into words.
+                - A missing party member is a real answer from `Find`, so the code checks and says so.
+                - A hall with no name would be a bug, so `ThrowIfNull` stops it at the door. After that line, the compiler knows `name` isn't null, and `Name = name;` gets no warning.
+
+                Add `var ruin = new Hall(null);` before the last `WriteLine`. The program stops at once with an ArgumentNullException: Value cannot be null. (Parameter 'name'). The mistake is reported where it happened, not wherever the name is first used.
+                """),
+            new WorkedExample(
+                "A ! that tells the truth",
+                """
+                Hero[] party = [new Hero("Ayla", new Weapon("Ashwood staff", 14)), new Hero("Bram", null)];
+
+                foreach (var hero in party)
+                {
+                    if (IsArmed(hero))
+                    {
+                        // IsArmed checked Weapon, but the compiler can't see inside it.
+                        Console.WriteLine($"{hero.Name} attacks with the {hero.Weapon!.Name}.");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"{hero.Name} raises a pair of fists.");
+                    }
+                }
+
+                static bool IsArmed(Hero hero) => hero.Weapon is not null;
+
+                record Weapon(string Name, int Damage);
+
+                record Hero(string Name, Weapon? Weapon);
+                """,
+                """
+                It prints:
+
+                ```
+                Ayla attacks with the Ashwood staff.
+                Bram raises a pair of fists.
+                ```
+
+                - `IsArmed` really does check the weapon, so inside the `if`, `hero.Weapon` is never null. The `!` is true.
+                - The compiler only sees the call `IsArmed(hero)`, which returns a `bool`. It has no idea what was checked, so without the `!` it would warn CS8602.
+                - The comment says why the `!` is safe, for the next person who reads it.
+
+                It's still fragile. If someone later changes `IsArmed` to check something else, the `!` becomes a lie, and nothing warns them. Lesson 2.13.8 lets `IsArmed` tell the compiler what it checked, so the `!` can go. Delete the `!` now and you'll see the CS8602 warning appear, though the program still runs the same.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                string? title = null;
+                string shown = title!;
+                Console.WriteLine("So far, so good.");
+                Console.WriteLine(shown.Length);
+                """,
+                "What happens?",
+                ["It prints So far, so good. and then crashes with a NullReferenceException", "It crashes on line 2, at the !", "It prints So far, so good. and then 0", "Error CS8600: it won't compile"],
+                0,
+                "! checks nothing, so the null slips into shown. The crash only comes when .Length reaches through it."),
+            new PredictQuestion(
+                """
+                int? runeBonus = 4;
+                int bonus = runeBonus!;
+                Console.WriteLine(bonus);
+                """,
+                "What happens?",
+                ["Error CS0266: runeBonus! is still an int?", "It prints 4", "It prints 0", "It crashes with a NullReferenceException"],
+                0,
+                "! only changes what the compiler believes about null. It doesn't change the type, and an int? doesn't go into an int without a fallback or a cast."),
+            new PredictQuestion(
+                """
+                bool ready = false;
+                string? name = "Wren";
+                Console.WriteLine(!ready);
+                Console.WriteLine(name!);
+                """,
+                "What does this print?",
+                ["True, then Wren", "False, then Wren", "True, then an empty line", "Error: ! can't be used on a string"],
+                0,
+                "!ready is logical not, so it flips false to true. name! is the null-forgiving operator, which does nothing at run time, so Wren prints as usual."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "2.13.7.e1",
+                Tier = ExerciseTier.Core,
+                Title = "No page in the bestiary",
+                Prompt = """
+                    `Look` trusts that every creature is in the bestiary, and the Ash drake isn't, so the program crashes with a **NullReferenceException**. Remove the `!`, keep the result in an `Entry?`, and check it: print `No page for the Ash drake yet.` when it's missing. It should print:
+
+                    ```
+                    Grey wolf: Beast, 30 health
+                    No page for the Ash drake yet.
+                    ```
+                    """,
+                StarterCode = """
+                    Entry[] bestiary = [new Entry("Grey wolf", "Beast", 30), new Entry("Barrow wight", "Undead", 65)];
+
+                    Look(bestiary, "Grey wolf");
+                    Look(bestiary, "Ash drake");
+
+                    static void Look(Entry[] bestiary, string name)
+                    {
+                        Entry entry = Find(bestiary, name)!;
+                        Console.WriteLine($"{entry.Name}: {entry.Family}, {entry.Health} health");
+                    }
+
+                    static Entry? Find(Entry[] bestiary, string name)
+                    {
+                        foreach (var entry in bestiary)
+                        {
+                            if (entry.Name == name)
+                            {
+                                return entry;
+                            }
+                        }
+
+                        return null;
+                    }
+
+                    record Entry(string Name, string Family, int Health);
+                    """,
+                ExpectedOutput = "Grey wolf: Beast, 30 health\nNo page for the Ash drake yet.",
+                MustContain = ["is null"],
+                MustNotContain = [")!"],
+                Hint = "Entry? entry = Find(bestiary, name); then a guard clause: if it's null, print the message and return.",
+                Solution = """
+                    Entry[] bestiary = [new Entry("Grey wolf", "Beast", 30), new Entry("Barrow wight", "Undead", 65)];
+
+                    Look(bestiary, "Grey wolf");
+                    Look(bestiary, "Ash drake");
+
+                    static void Look(Entry[] bestiary, string name)
+                    {
+                        Entry? entry = Find(bestiary, name);
+                        if (entry is null)
+                        {
+                            Console.WriteLine($"No page for the {name} yet.");
+                            return;
+                        }
+
+                        Console.WriteLine($"{entry.Name}: {entry.Family}, {entry.Health} health");
+                    }
+
+                    static Entry? Find(Entry[] bestiary, string name)
+                    {
+                        foreach (var entry in bestiary)
+                        {
+                            if (entry.Name == name)
+                            {
+                                return entry;
+                            }
+                        }
+
+                        return null;
+                    }
+
+                    record Entry(string Name, string Family, int Health);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.7.e2",
+                Tier = ExerciseTier.Core,
+                Title = "The input runs out",
+                Prompt = """
+                    The innkeeper greets three guests, but only two names arrive. The third `ReadLine` returns null, and `ReadLine()!` lets it through, so `Trim` crashes with a **NullReferenceException**. Replace the `!` with `?? "traveller"`. With the input `Ayla` and ` Bram `, it should print:
+
+                    ```
+                    Welcome to the Ember Inn, Ayla.
+                    Welcome to the Ember Inn, Bram.
+                    Welcome to the Ember Inn, traveller.
+                    ```
+                    """,
+                StarterCode = """
+                    for (int i = 0; i < 3; i++)
+                    {
+                        string name = Console.ReadLine()!;
+                        Console.WriteLine($"Welcome to the Ember Inn, {name.Trim()}.");
+                    }
+                    """,
+                ExpectedOutput = "Welcome to the Ember Inn, Ayla.\nWelcome to the Ember Inn, Bram.\nWelcome to the Ember Inn, traveller.",
+                Input = ["Ayla", " Bram "],
+                MustContain = ["Console.ReadLine() ?? \"traveller\""],
+                MustNotContain = ["ReadLine()!"],
+                Hint = "?? gives the right side whenever the left side is null, and its result is a plain string.",
+                Solution = """
+                    for (int i = 0; i < 3; i++)
+                    {
+                        string name = Console.ReadLine() ?? "traveller";
+                        Console.WriteLine($"Welcome to the Ember Inn, {name.Trim()}.");
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.7.e3",
+                Tier = ExerciseTier.Core,
+                Title = "Two lies in a constructor",
+                Prompt = """
+                    Both `!`s in the constructor are lies, and Tam's line prints with a gap: `Tam carries .`. A companion with no name is a bug, so check it with `ArgumentNullException.ThrowIfNull(name);` before storing it. A companion with no weapon is normal, so fall back to `bare fists` with `??`. It should print:
+
+                    ```
+                    Isolde carries Ash spear.
+                    Tam carries bare fists.
+                    ```
+                    """,
+                StarterCode = """
+                    var isolde = new Companion("Isolde", "Ash spear");
+                    var tam = new Companion("Tam", null);
+                    Console.WriteLine(isolde.Describe());
+                    Console.WriteLine(tam.Describe());
+
+                    class Companion
+                    {
+                        public Companion(string? name, string? weapon)
+                        {
+                            Name = name!;
+                            Weapon = weapon!;
+                        }
+
+                        public string Name { get; }
+
+                        public string Weapon { get; }
+
+                        public string Describe() => $"{Name} carries {Weapon}.";
+                    }
+                    """,
+                ExpectedOutput = "Isolde carries Ash spear.\nTam carries bare fists.",
+                MustContain = ["ArgumentNullException.ThrowIfNull(name);", "weapon ?? \"bare fists\""],
+                MustNotContain = ["!;"],
+                Hint = "After ThrowIfNull(name), the compiler knows name isn't null, so Name = name; needs no !.",
+                Solution = """
+                    var isolde = new Companion("Isolde", "Ash spear");
+                    var tam = new Companion("Tam", null);
+                    Console.WriteLine(isolde.Describe());
+                    Console.WriteLine(tam.Describe());
+
+                    class Companion
+                    {
+                        public Companion(string? name, string? weapon)
+                        {
+                            ArgumentNullException.ThrowIfNull(name);
+                            Name = name;
+                            Weapon = weapon ?? "bare fists";
+                        }
+
+                        public string Name { get; }
+
+                        public string Weapon { get; }
+
+                        public string Describe() => $"{Name} carries {Weapon}.";
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.7.e4",
+                Tier = ExerciseTier.Core,
+                Title = "Not a cast",
+                Prompt = "`int value = bonus!;` is error **CS0266**: Cannot implicitly convert type 'int?' to 'int'. An explicit conversion exists (are you missing a cast?). `!` only quiets warnings about null; it can't turn an `int?` into an `int`. A missing bonus counts as 0, so fix the line with `??`. It should print `Total bonus: 8`.",
+                StarterCode = """
+                    int?[] bonuses = [3, null, 5];
+                    int total = 0;
+                    foreach (int? bonus in bonuses)
+                    {
+                        int value = bonus!;
+                        total += value;
+                    }
+
+                    Console.WriteLine($"Total bonus: {total}");
+                    """,
+                ExpectedOutput = "Total bonus: 8",
+                MustContain = ["bonus ?? 0"],
+                MustNotContain = ["bonus!", "(int)"],
+                Hint = "int? ?? int gives a plain int, so bonus ?? 0 fits straight into int value.",
+                Solution = """
+                    int?[] bonuses = [3, null, 5];
+                    int total = 0;
+                    foreach (int? bonus in bonuses)
+                    {
+                        int value = bonus ?? 0;
+                        total += value;
+                    }
+
+                    Console.WriteLine($"Total bonus: {total}");
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.7.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "A quest with no title",
+                Prompt = """
+                    `= null!` let the quest be made without a title, and the program crashes with a **NullReferenceException** when it shouts the title. Delete both `= null!`s and mark both properties `required` (lesson 2.2.7). The compiler then refuses the `new` until you give the quest its title, with **CS9035**. Its title is `Smoke over the mill`. It should print:
+
+                    ```
+                    Z01-Q003: SMOKE OVER THE MILL
+                    ```
+                    """,
+                StarterCode = """
+                    var quest = new Quest { Id = "Z01-Q003" };
+                    Console.WriteLine($"{quest.Id}: {quest.Title.ToUpperInvariant()}");
+
+                    class Quest
+                    {
+                        public string Id { get; init; } = null!;
+
+                        public string Title { get; init; } = null!;
+                    }
+                    """,
+                ExpectedOutput = "Z01-Q003: SMOKE OVER THE MILL",
+                MustContain = ["public required string Id", "public required string Title"],
+                MustNotContain = ["null!"],
+                Hint = "public required string Title { get; init; } with no starting value. Then add Title = \"Smoke over the mill\" to the object initializer.",
+                Solution = """
+                    var quest = new Quest { Id = "Z01-Q003", Title = "Smoke over the mill" };
+                    Console.WriteLine($"{quest.Id}: {quest.Title.ToUpperInvariant()}");
+
+                    class Quest
+                    {
+                        public required string Id { get; init; }
+
+                        public required string Title { get; init; }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.7.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "The helper was wrong",
+                Prompt = """
+                    `IsArmed` was meant to check the weapon but checks the name, so the `!` it vouches for is a lie, and Bram crashes the program with a **NullReferenceException**. Don't trust a helper the compiler can't see into. Delete `IsArmed`, and let a pattern check and unwrap the weapon in one go: `if (hero.Weapon is Weapon weapon)`. It should print:
+
+                    ```
+                    Ayla attacks with the Ashwood staff for 14.
+                    Bram fights bare-handed.
+                    ```
+                    """,
+                StarterCode = """
+                    Hero[] party = [new Hero("Ayla", new Weapon("Ashwood staff", 14)), new Hero("Bram", null)];
+
+                    foreach (var hero in party)
+                    {
+                        if (IsArmed(hero))
+                        {
+                            Console.WriteLine($"{hero.Name} attacks with the {hero.Weapon!.Name} for {hero.Weapon.Damage}.");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"{hero.Name} fights bare-handed.");
+                        }
+                    }
+
+                    static bool IsArmed(Hero hero) => hero.Name is not null;
+
+                    record Weapon(string Name, int Damage);
+
+                    record Hero(string Name, Weapon? Weapon);
+                    """,
+                ExpectedOutput = "Ayla attacks with the Ashwood staff for 14.\nBram fights bare-handed.",
+                MustContain = ["hero.Weapon is Weapon weapon"],
+                MustNotContain = ["!.", "IsArmed"],
+                Hint = "A type pattern (lesson 2.7.4) is true only when the value isn't null, and it gives you a non-null variable, weapon, to use inside the if.",
+                Solution = """
+                    Hero[] party = [new Hero("Ayla", new Weapon("Ashwood staff", 14)), new Hero("Bram", null)];
+
+                    foreach (var hero in party)
+                    {
+                        if (hero.Weapon is Weapon weapon)
+                        {
+                            Console.WriteLine($"{hero.Name} attacks with the {weapon.Name} for {weapon.Damage}.");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"{hero.Name} fights bare-handed.");
+                        }
+                    }
+
+                    record Weapon(string Name, int Damage);
+
+                    record Hero(string Name, Weapon? Weapon);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.7.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "Make it true",
+                Prompt = """
+                    `TitleFor` promises a `string`, but `return title!;` lets a null out below level 10, and the crash happens in the caller. Don't silence it, make the promise true: start `title` as `Recruit`, so it's a plain `string` that's never null, and return it without `!`. It should print:
+
+                    ```
+                    Level 5: RECRUIT
+                    Level 15: VETERAN
+                    Level 25: CHAMPION
+                    ```
+                    """,
+                StarterCode = """
+                    for (int level = 5; level <= 25; level += 10)
+                    {
+                        Console.WriteLine($"Level {level}: {TitleFor(level).ToUpperInvariant()}");
+                    }
+
+                    static string TitleFor(int level)
+                    {
+                        string? title = null;
+                        if (level >= 20)
+                        {
+                            title = "Champion";
+                        }
+                        else if (level >= 10)
+                        {
+                            title = "Veteran";
+                        }
+
+                        return title!;
+                    }
+                    """,
+                ExpectedOutput = "Level 5: RECRUIT\nLevel 15: VETERAN\nLevel 25: CHAMPION",
+                MustContain = ["string title = \"Recruit\";"],
+                MustNotContain = ["title!", "string?"],
+                Hint = "With a starting value, every path through the method leaves title holding a real string, so it can be a plain string.",
+                Solution = """
+                    for (int level = 5; level <= 25; level += 10)
+                    {
+                        Console.WriteLine($"Level {level}: {TitleFor(level).ToUpperInvariant()}");
+                    }
+
+                    static string TitleFor(int level)
+                    {
+                        string title = "Recruit";
+                        if (level >= 20)
+                        {
+                            title = "Champion";
+                        }
+                        else if (level >= 10)
+                        {
+                            title = "Veteran";
+                        }
+
+                        return title;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.7.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "Audit the bangs",
+                Prompt = """
+                    The inn's room book has three `!`s, and all three are lies. With the input `Ayla` and ` Bram `, the third `ReadLine` returns null, room 3 stays empty, and nobody called Wren has a room. Remove every `!` and handle each null honestly:
+
+                    - A missing answer leaves the room empty (`?.` is enough).
+                    - An empty room prints as `EMPTY`.
+                    - `Where` prints `Wren has no room.` when `RoomOf` finds nothing.
+
+                    It should print:
+
+                    ```
+                    Room 1: AYLA
+                    Room 2: BRAM
+                    Room 3: EMPTY
+                    Bram sleeps in room 2.
+                    Wren has no room.
+                    ```
+                    """,
+                StarterCode = """
+                    string?[] rooms = new string?[3];
+                    for (int i = 0; i < rooms.Length; i++)
+                    {
+                        string typed = Console.ReadLine()!;
+                        rooms[i] = typed.Trim();
+                    }
+
+                    for (int i = 0; i < rooms.Length; i++)
+                    {
+                        string guest = rooms[i]!;
+                        Console.WriteLine($"Room {i + 1}: {guest.ToUpperInvariant()}");
+                    }
+
+                    Console.WriteLine(Where(rooms, "Bram"));
+                    Console.WriteLine(Where(rooms, "Wren"));
+
+                    static string Where(string?[] rooms, string name)
+                    {
+                        int room = RoomOf(rooms, name)!.Value;
+                        return $"{name} sleeps in room {room}.";
+                    }
+
+                    static int? RoomOf(string?[] rooms, string name)
+                    {
+                        for (int i = 0; i < rooms.Length; i++)
+                        {
+                            if (rooms[i] == name)
+                            {
+                                return i + 1;
+                            }
+                        }
+
+                        return null;
+                    }
+                    """,
+                ExpectedOutput = "Room 1: AYLA\nRoom 2: BRAM\nRoom 3: EMPTY\nBram sleeps in room 2.\nWren has no room.",
+                Input = ["Ayla", " Bram "],
+                MustNotContain = ["!.", ")!", "]!"],
+                Hint = "Console.ReadLine()?.Trim() is null when the input has run out. rooms[i]?.ToUpperInvariant() ?? \"EMPTY\" handles an empty room. In Where, keep RoomOf's answer in an int? and check it with is null before you use it.",
+                Solution = """
+                    string?[] rooms = new string?[3];
+                    for (int i = 0; i < rooms.Length; i++)
+                    {
+                        rooms[i] = Console.ReadLine()?.Trim();
+                    }
+
+                    for (int i = 0; i < rooms.Length; i++)
+                    {
+                        Console.WriteLine($"Room {i + 1}: {rooms[i]?.ToUpperInvariant() ?? "EMPTY"}");
+                    }
+
+                    Console.WriteLine(Where(rooms, "Bram"));
+                    Console.WriteLine(Where(rooms, "Wren"));
+
+                    static string Where(string?[] rooms, string name)
+                    {
+                        int? room = RoomOf(rooms, name);
+                        return room is null ? $"{name} has no room." : $"{name} sleeps in room {room}.";
+                    }
+
+                    static int? RoomOf(string?[] rooms, string name)
+                    {
+                        for (int i = 0; i < rooms.Length; i++)
+                        {
+                            if (rooms[i] == name)
+                            {
+                                return i + 1;
+                            }
+                        }
+
+                        return null;
+                    }
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "2.13.7.d1",
+                Prompt = "This should print `The Grey wolf lets out a low growl.`. It crashes with a **NullReferenceException** in `Howl`, and there's no nullable warning anywhere: `= null!` switched it off.",
+                BrokenCode = """
+                    var wolf = new Foe("Grey wolf", "A low growl");
+                    wolf.Howl();
+
+                    class Foe(string name, string cry)
+                    {
+                        public string Name { get; } = name;
+
+                        public string Cry { get; } = null!;
+
+                        public void Howl() => Console.WriteLine($"The {Name} lets out {Cry.ToLowerInvariant()}.");
+                    }
+                    """,
+                ExpectedOutput = "The Grey wolf lets out a low growl.",
+                Hint = "The constructor is handed a cry. Where does it go? Look at what Cry starts as.",
+                Solution = """
+                    var wolf = new Foe("Grey wolf", "A low growl");
+                    wolf.Howl();
+
+                    class Foe(string name, string cry)
+                    {
+                        public string Name { get; } = name;
+
+                        public string Cry { get; } = cry;
+
+                        public void Howl() => Console.WriteLine($"The {Name} lets out {Cry.ToLowerInvariant()}.");
+                    }
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "2.13.7.d2",
+                Prompt = "This should print `Wolves at the mill, from Miller Hobb` and then `Bounty: marsh adders, from the notice board`. It crashes with a **NullReferenceException** on the second quest. A bounty pinned to the board has no giver, so `Giver` is an `Npc?` for a reason: the `!` hid the warning that would have told you.",
+                BrokenCode = """
+                    Quest[] board =
+                    [
+                        new Quest("Wolves at the mill", new Npc("Miller Hobb")),
+                        new Quest("Bounty: marsh adders", null),
+                    ];
+
+                    foreach (var quest in board)
+                    {
+                        Console.WriteLine($"{quest.Title}, from {quest.Giver!.Name}");
+                    }
+
+                    record Npc(string Name);
+
+                    record Quest(string Title, Npc? Giver);
+                    """,
+                ExpectedOutput = "Wolves at the mill, from Miller Hobb\nBounty: marsh adders, from the notice board",
+                Hint = "Having no giver is normal here. Which two operators turn a missing giver's name into a fallback?",
+                Solution = """
+                    Quest[] board =
+                    [
+                        new Quest("Wolves at the mill", new Npc("Miller Hobb")),
+                        new Quest("Bounty: marsh adders", null),
+                    ];
+
+                    foreach (var quest in board)
+                    {
+                        Console.WriteLine($"{quest.Title}, from {quest.Giver?.Name ?? "the notice board"}");
+                    }
+
+                    record Npc(string Name);
+
+                    record Quest(string Title, Npc? Giver);
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "What does the `!` in `title!` do when the program runs?",
+                null,
+                ["Nothing: it only changes what the compiler believes about null", "Throws an exception if title is null", "Turns a null title into an empty string", "Flips true to false"],
+                0,
+                "The null-forgiving operator compiles to nothing. It only switches off the warning for that expression."),
+            new QuizQuestion(
+                "`string name = maybe!;` and `maybe` is null. Where does the program crash?",
+                null,
+                ["Later, at the first line that reaches through name", "On this line, at the !", "Nowhere: the ! makes it safe", "It doesn't compile: CS8600"],
+                0,
+                "! lets the null into name without a check, so the NullReferenceException comes wherever name is first used, often far away."),
+            new QuizQuestion(
+                "Which of these is an honest use of `!`?",
+                null,
+                ["A test that passes null! on purpose to prove a constructor refuses it", "Console.ReadLine()! in a loop that reads until input runs out", "Find(pack, name)! when the item might not be in the pack", "= null! on a property that nothing ever sets"],
+                0,
+                "In a test, the null is the point. The others are promises that can be false, which ends in a NullReferenceException."),
+            new QuizQuestion(
+                "Heroes may have no title, and `hero.Title.Length` gets warning CS8602. What's the best fix?",
+                null,
+                ["Handle it: hero.Title?.Length ?? 0, or check for null first", "hero.Title!.Length", "Change Title from string? to string and leave it unset", "Put #nullable disable at the top of the file"],
+                0,
+                "Having no title is a real state, so the code should deal with it. The other three just hide the warning, and the crash is still there."),
+            new QuizQuestion(
+                "`int? bonus = 3;` What happens with `int b = bonus!;`?",
+                null,
+                ["Error CS0266: bonus! is still an int?", "b is 3", "b is 0", "It compiles, but crashes when it runs"],
+                0,
+                "! doesn't change types. Use bonus ?? 0, or bonus.Value after a check."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("2.13.7.c1", "What does ! after an expression do?", "It tells the compiler the value isn't null, so the warning goes away. It checks nothing and does nothing when the program runs."),
+            new RecapCard("2.13.7.c2", "Why is a wrong ! worse than the warning it silenced?", "The null still gets through, and the crash happens later, wherever the value is used, far from the real mistake."),
+            new RecapCard("2.13.7.c3", "What should you try before reaching for !?", "Make the value really not null, check it, give a fallback with ??, or fail fast with ?? throw or ArgumentNullException.ThrowIfNull."),
+            new RecapCard("2.13.7.c4", "When is ! honest?", "When you truly know more than the compiler: a check it can't see, a value a framework fills in later, or null passed on purpose in a test."),
+        ],
+    };
+
+    private static LessonContent NullableAttributes() => new()
+    {
+        LessonId = "2.13.8",
+        Concept = """
+            When you call a method, flow analysis only sees its signature: the parameter types and the return type, with their `?`s. It never looks inside. Often that's enough, but some methods make promises a `?` can't express:
+
+            - `TryFind(den, name, out Foe? foe)` returns `true` with a real foe, or `false` with null. One `?` can't say "null only when it returns false".
+            - `IsArmed(hero)` checks the hero's weapon, but the caller can't see that, which is why lesson 2.13.7 needed a `!`.
+
+            **Nullable attributes** fill the gap. They're labels from the namespace `System.Diagnostics.CodeAnalysis` that describe a method's null promises in more detail. You met attributes in lessons 1.14.3 and 2.3.8. These ones are read only by the nullable analysis, and they change nothing when the program runs.
+
+            Think of a dungeon map with notes in the margin: "This door is locked unless the lever is pulled." The door's symbol alone can't say that. The note can, and anyone reading the map plans better.
+
+            **Try methods: `[NotNullWhen(true)]`.** On an `out` parameter, it means "when I return `true`, this isn't null":
+
+            ```
+            static bool TryFind(Foe[] den, string name, [NotNullWhen(true)] out Foe? foe)
+            ```
+
+            Callers then need no check and no `!`: inside `if (TryFind(den, "Grey wolf", out Foe? foe))`, `foe.Name` gets no warning. .NET uses the same attribute on `string.IsNullOrEmpty([NotNullWhen(false)] string? value)`. That's why, after `if (string.IsNullOrWhiteSpace(typed)) return;`, you could call `typed.Trim()` with no warning in lesson 2.13.5.
+
+            **A check in a property: `[MemberNotNullWhen]`.**
+
+            ```
+            [MemberNotNullWhen(true, nameof(Weapon))]
+            public bool IsArmed => Weapon is not null;
+            ```
+
+            When `IsArmed` is true, `Weapon` isn't null, so `if (hero.IsArmed) Console.WriteLine(hero.Weapon.Name);` needs no `!`.
+
+            **Set-up helpers: `[MemberNotNull]`.** A constructor that calls a helper to set a field still gets **CS8618**, because the compiler doesn't look inside the helper. `[MemberNotNull(nameof(_story))]` on the helper says "after this runs, `_story` is set".
+
+            **Methods that never come back: `[DoesNotReturn]`.** Mark a method that always throws, such as `Fail(string message)`. After `if (save is null) Guard.Fail("No save.");`, the compiler knows that path ended, so `save` isn't null below it.
+
+            **Three more you'll meet:**
+
+            - `[NotNull]` on a parameter: "if this method returns, the argument wasn't null". `ArgumentNullException.ThrowIfNull` uses it (lesson 2.13.7).
+            - `[return: NotNullIfNotNull(nameof(text))]`: a real string in means a real string out. The `return:` puts the attribute on the return value instead of the method.
+            - `[AllowNull]` on a property: it can be *set* to null, but never *reads* as null, because the setter swaps null for something else. `[DisallowNull]` is the reverse.
+
+            There's also `[MaybeNull]` and `[MaybeNullWhen(false)]`, mostly for generic code (unit 2.14).
+
+            **They're promises, so keep them.** The compiler checks the method's own body against its attributes. Return `true` from `TryFind` while `foe` might still be null, and you get **CS8762**. But nothing is checked while the program runs, so a wrong attribute lets null through just like a wrong `!`.
+
+            **Errors to know:**
+
+            - **CS0246**: the attribute's name can't be found, because `using System.Diagnostics.CodeAnalysis;` is missing.
+            - **CS8762**: Parameter 'foe' must have a non-null value when exiting with 'true'.
+            - **CS8774**: Member '_story' must have a non-null value when exiting. A `[MemberNotNull]` helper forgot to set its field.
+            """,
+        UnderTheHood = """
+            **Stored, not run.** Like `[Flags]`, these attributes are written into the compiled program's metadata alongside the method. The runtime never looks at them. The compiler reads them whenever it analyses a call, whether the method is yours or one of .NET's, which is how it knows what `string.IsNullOrEmpty` promises.
+
+            **Two directions.** At the call, the compiler uses an attribute to update null-state: after `TryFind` returns true, `foe` becomes not-null. Inside the method, it uses the same attribute as a rule to check: every `return true;` must leave `foe` not-null, which is where CS8762 comes from.
+
+            **Conditional states.** For a method that returns `bool`, the analysis keeps two null-states for each affected variable, one for when the result is true and one for when it's false, and picks the right one at each branch. That's why `if (!TryFind(den, name, out Foe? foe)) { return; }` works too: the `!` swaps the two states, and below the `if` only the "found" state is left.
+
+            **nameof in attributes.** An attribute's arguments must be constants, and `nameof(Weapon)` is the constant string `"Weapon"`. Writing `nameof` rather than the string means that renaming the property with your editor renames it here as well. Since C# 11, `nameof` can also name the method's own parameters in an attribute on that method, which `[return: NotNullIfNotNull(nameof(text))]` relies on.
+
+            **Found by name.** The compiler recognises these attributes by their full name, `System.Diagnostics.CodeAnalysis.NotNullWhenAttribute` and so on. Most of them arrived with .NET Core 3.0, and `[MemberNotNull]` and `[MemberNotNullWhen]` with .NET 5. Libraries for older platforms sometimes declare their own copies with the same names, which the compiler treats the same way.
+
+            **How far the analysis goes.** These attributes describe a method from the outside, so the caller's analysis stays quick: it never has to read the method's body. That's also why helpers need them. Without the attribute, there's no way for the caller to know what happened inside.
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "A Try method the compiler understands",
+                """
+                using System.Diagnostics.CodeAnalysis;
+
+                Foe[] den = [new Foe("Grey wolf", 30), new Foe("Cave bear", 90)];
+                string[] tracks = ["Cave bear", "Marsh troll"];
+
+                foreach (string track in tracks)
+                {
+                    if (TryFind(den, track, out Foe? foe))
+                    {
+                        Console.WriteLine($"The tracks lead to a {foe.Name} ({foe.Health} health).");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"No {track} lives here.");
+                    }
+                }
+
+                static bool TryFind(Foe[] den, string name, [NotNullWhen(true)] out Foe? foe)
+                {
+                    foreach (var candidate in den)
+                    {
+                        if (candidate.Name == name)
+                        {
+                            foe = candidate;
+                            return true;
+                        }
+                    }
+
+                    foe = null;
+                    return false;
+                }
+
+                record Foe(string Name, int Health);
+                """,
+                """
+                It prints:
+
+                ```
+                The tracks lead to a Cave bear (90 health).
+                No Marsh troll lives here.
+                ```
+
+                - `using System.Diagnostics.CodeAnalysis;` brings in the attributes. It isn't one of the implicit usings, so you add it yourself.
+                - `foe` is a `Foe?`, because a failed search leaves it null.
+                - `[NotNullWhen(true)]` adds the rest of the story: whenever `TryFind` returns `true`, `foe` holds a real foe. So inside the `if`, `foe.Name` gets no warning, and no `!` is needed.
+
+                Delete `[NotNullWhen(true)]` and look at `foe.Name`: warning CS8602 appears. Run it anyway, and the output is exactly the same. The attribute only changes what the compiler knows.
+                """),
+            new WorkedExample(
+                "A property that vouches for another",
+                """
+                using System.Diagnostics.CodeAnalysis;
+
+                Hero[] party =
+                [
+                    new Hero("Ayla") { Weapon = new Weapon("Ashwood staff", 14) },
+                    new Hero("Bram"),
+                ];
+
+                foreach (var hero in party)
+                {
+                    if (hero.IsArmed)
+                    {
+                        Console.WriteLine($"{hero.Name} strikes with the {hero.Weapon.Name} for {hero.Weapon.Damage}.");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"{hero.Name} fights bare-handed.");
+                    }
+                }
+
+                record Weapon(string Name, int Damage);
+
+                class Hero(string name)
+                {
+                    public string Name { get; } = name;
+
+                    public Weapon? Weapon { get; init; }
+
+                    [MemberNotNullWhen(true, nameof(Weapon))]
+                    public bool IsArmed => Weapon is not null;
+                }
+                """,
+                """
+                It prints:
+
+                ```
+                Ayla strikes with the Ashwood staff for 14.
+                Bram fights bare-handed.
+                ```
+
+                - `IsArmed` checks `Weapon`, and the attribute tells the compiler so: when `IsArmed` is true, `Weapon` isn't null.
+                - Inside `if (hero.IsArmed)`, `hero.Weapon.Name` and `hero.Weapon.Damage` need no `!`. Compare lesson 2.13.7, where a plain `IsArmed` method needed one.
+                - `nameof(Weapon)` is the text `"Weapon"`, checked by the compiler, so a typo or a rename can't leave the attribute pointing at nothing.
+
+                Change the property to `public bool IsArmed => Name.Length > 0;` and run it. Bram has a name, so `IsArmed` is true for him, and `hero.Weapon.Name` crashes with a NullReferenceException. A wrong attribute is a lie, just like a wrong `!`.
+                """),
+            new WorkedExample(
+                "A set-up helper, and a method that never returns",
+                """
+                using System.Diagnostics.CodeAnalysis;
+
+                var slot = new SaveSlot("Ayla, level 7, at the Emberfall gate");
+                Console.WriteLine(Describe(slot));
+                slot.Clear();
+                Console.WriteLine(Describe(slot));
+
+                static string Describe(SaveSlot? slot)
+                {
+                    if (slot is null)
+                    {
+                        Guard.Fail("There's no save slot.");
+                    }
+
+                    return $"Slot holds: {slot.Summary}";
+                }
+
+                static class Guard
+                {
+                    [DoesNotReturn]
+                    public static void Fail(string message) => throw new InvalidOperationException(message);
+                }
+
+                class SaveSlot
+                {
+                    private string _summary;
+
+                    public SaveSlot(string summary) => Write(summary);
+
+                    public string Summary => _summary;
+
+                    public void Clear() => Write("(empty)");
+
+                    [MemberNotNull(nameof(_summary))]
+                    private void Write(string summary) => _summary = summary;
+                }
+                """,
+                """
+                It prints:
+
+                ```
+                Slot holds: Ayla, level 7, at the Emberfall gate
+                Slot holds: (empty)
+                ```
+
+                - `SaveSlot`'s constructor never sets `_summary` itself: it calls `Write`. `[MemberNotNull(nameof(_summary))]` tells the compiler that `Write` always sets it, so there's no CS8618 on the constructor.
+                - `Guard.Fail` always throws, and `[DoesNotReturn]` says so. After `if (slot is null) Guard.Fail(...);`, the compiler knows the null path has ended, so `slot.Summary` gets no warning.
+                - Neither attribute does anything at run time. The program behaves the same without them; it just gets warnings.
+
+                Delete `[DoesNotReturn]` and look at `slot.Summary`: warning CS8602, because as far as the compiler knows, `Fail` might come back.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                Foe[] den = [new Foe("Grey wolf")];
+                if (TryFind(den, "Grey wolf", out Foe? foe))
+                {
+                    Console.WriteLine(foe.Name);
+                }
+
+                static bool TryFind(Foe[] den, string name, out Foe? foe)
+                {
+                    foe = den[0].Name == name ? den[0] : null;
+                    return foe is not null;
+                }
+
+                record Foe(string Name);
+                """,
+                "There's no nullable attribute here. What happens?",
+                ["Warning CS8602 on foe.Name, but it runs and prints Grey wolf", "It doesn't compile: CS8602 is an error", "It prints Grey wolf with no warning", "It crashes with a NullReferenceException"],
+                0,
+                "Without [NotNullWhen(true)], the caller can't tell that true means found, so foe is still maybe-null there. The warning doesn't stop it running, and here the foe really is there."),
+            new PredictQuestion(
+                """
+                using System.Diagnostics.CodeAnalysis;
+
+                string? typed = "   ";
+                if (IsBlank(typed))
+                {
+                    Console.WriteLine("Blank");
+                }
+                else
+                {
+                    Console.WriteLine(typed.Trim().Length);
+                }
+
+                static bool IsBlank([NotNullWhen(false)] string? text) => string.IsNullOrWhiteSpace(text);
+                """,
+                "What does this print?",
+                ["Blank", "0", "3", "Error CS8602 on typed.Trim()"],
+                0,
+                "Three spaces count as blank, so IsBlank returns true. The attribute only says that when it returns false, text isn't null, which is why the else branch has no warning."),
+            new PredictQuestion(
+                """
+                using System.Diagnostics.CodeAnalysis;
+
+                Foe[] den = [new Foe("Cave bear")];
+                if (!TryFind(den, "Ash drake", out Foe? foe))
+                {
+                    Console.WriteLine("Not here.");
+                    return;
+                }
+
+                Console.WriteLine(foe.Name);
+
+                static bool TryFind(Foe[] den, string name, [NotNullWhen(true)] out Foe? foe)
+                {
+                    foe = den[0].Name == name ? den[0] : null;
+                    return foe is not null;
+                }
+
+                record Foe(string Name);
+                """,
+                "Does `foe.Name` on the last line get a warning, and what does the program print?",
+                ["No warning, and it prints Not here.", "Warning CS8602, and it prints Not here.", "No warning, and it crashes with a NullReferenceException", "Error CS0165: foe is unassigned"],
+                0,
+                "The last line is only reached when TryFind returned true, so the attribute makes foe not-null there. For the Ash drake, TryFind returns false, so the program prints Not here. and stops."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "2.13.8.e1",
+                Tier = ExerciseTier.Core,
+                Title = "Try the quest board",
+                Prompt = """
+                    Write `TryFind`: set `quest` to the quest with the given id and return `true`, or set it to `null` and return `false`. Mark the out parameter `[NotNullWhen(true)]`, so the caller can use `quest.Title` with no warning. It should print:
+
+                    ```
+                    Z04-Q012: The drowned bell
+                    Z04-Q099 isn't on the board.
+                    ```
+                    """,
+                StarterCode = """
+                    using System.Diagnostics.CodeAnalysis;
+
+                    Quest[] board = [new Quest("Z04-Q011", "Wolves at the mill"), new Quest("Z04-Q012", "The drowned bell")];
+                    string[] wanted = ["Z04-Q012", "Z04-Q099"];
+
+                    foreach (string id in wanted)
+                    {
+                        if (TryFind(board, id, out Quest? quest))
+                        {
+                            Console.WriteLine($"{quest.Id}: {quest.Title}");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"{id} isn't on the board.");
+                        }
+                    }
+
+                    static bool TryFind(Quest[] board, string id, out Quest? quest)
+                    {
+                        quest = null;
+                        return false;
+                    }
+
+                    record Quest(string Id, string Title);
+                    """,
+                ExpectedOutput = "Z04-Q012: The drowned bell\nZ04-Q099 isn't on the board.",
+                MustContain = ["[NotNullWhen(true)] out Quest? quest"],
+                Hint = "Loop over the board. On a match, set quest and return true. After the loop, set quest to null and return false. Every path must set an out parameter.",
+                Solution = """
+                    using System.Diagnostics.CodeAnalysis;
+
+                    Quest[] board = [new Quest("Z04-Q011", "Wolves at the mill"), new Quest("Z04-Q012", "The drowned bell")];
+                    string[] wanted = ["Z04-Q012", "Z04-Q099"];
+
+                    foreach (string id in wanted)
+                    {
+                        if (TryFind(board, id, out Quest? quest))
+                        {
+                            Console.WriteLine($"{quest.Id}: {quest.Title}");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"{id} isn't on the board.");
+                        }
+                    }
+
+                    static bool TryFind(Quest[] board, string id, [NotNullWhen(true)] out Quest? quest)
+                    {
+                        foreach (var candidate in board)
+                        {
+                            if (candidate.Id == id)
+                            {
+                                quest = candidate;
+                                return true;
+                            }
+                        }
+
+                        quest = null;
+                        return false;
+                    }
+
+                    record Quest(string Id, string Title);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.8.e2",
+                Tier = ExerciseTier.Core,
+                Title = "Armed, says who?",
+                Prompt = """
+                    `IsArmed` always says `false`, and the loop needs a `!` to read the weapon. Make `IsArmed` true when the hero has a weapon, mark it `[MemberNotNullWhen(true, nameof(Weapon))]`, and delete the `!`. It should print:
+
+                    ```
+                    Isolde strikes with the Ash spear for 12.
+                    Tam fights bare-handed.
+                    ```
+                    """,
+                StarterCode = """
+                    using System.Diagnostics.CodeAnalysis;
+
+                    Hero[] party =
+                    [
+                        new Hero("Isolde") { Weapon = new Weapon("Ash spear", 12) },
+                        new Hero("Tam"),
+                    ];
+
+                    foreach (var hero in party)
+                    {
+                        if (hero.IsArmed)
+                        {
+                            Console.WriteLine($"{hero.Name} strikes with the {hero.Weapon!.Name} for {hero.Weapon.Damage}.");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"{hero.Name} fights bare-handed.");
+                        }
+                    }
+
+                    record Weapon(string Name, int Damage);
+
+                    class Hero(string name)
+                    {
+                        public string Name { get; } = name;
+
+                        public Weapon? Weapon { get; init; }
+
+                        public bool IsArmed => false;
+                    }
+                    """,
+                ExpectedOutput = "Isolde strikes with the Ash spear for 12.\nTam fights bare-handed.",
+                MustContain = ["[MemberNotNullWhen(true, nameof(Weapon))]", "Weapon is not null"],
+                MustNotContain = ["!."],
+                Hint = "The attribute goes on the line above the property. The property itself is Weapon is not null.",
+                Solution = """
+                    using System.Diagnostics.CodeAnalysis;
+
+                    Hero[] party =
+                    [
+                        new Hero("Isolde") { Weapon = new Weapon("Ash spear", 12) },
+                        new Hero("Tam"),
+                    ];
+
+                    foreach (var hero in party)
+                    {
+                        if (hero.IsArmed)
+                        {
+                            Console.WriteLine($"{hero.Name} strikes with the {hero.Weapon.Name} for {hero.Weapon.Damage}.");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"{hero.Name} fights bare-handed.");
+                        }
+                    }
+
+                    record Weapon(string Name, int Damage);
+
+                    class Hero(string name)
+                    {
+                        public string Name { get; } = name;
+
+                        public Weapon? Weapon { get; init; }
+
+                        [MemberNotNullWhen(true, nameof(Weapon))]
+                        public bool IsArmed => Weapon is not null;
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.8.e3",
+                Tier = ExerciseTier.Core,
+                Title = "Blank means blank",
+                Prompt = """
+                    At the stable, no name means `Old Faithful`. `IsBlank` only catches null, so a name made of spaces slips through, and the caller needs a `!`. Make `IsBlank` use `string.IsNullOrWhiteSpace`, mark its parameter `[NotNullWhen(false)]`, and delete the `!`. With the input `Ember`, then a line of spaces, then nothing more, it should print:
+
+                    ```
+                    Your horse: Ember
+                    Your horse: Old Faithful
+                    Your horse: Old Faithful
+                    ```
+                    """,
+                StarterCode = """
+                    using System.Diagnostics.CodeAnalysis;
+
+                    for (int i = 0; i < 3; i++)
+                    {
+                        string? typed = Console.ReadLine();
+                        string horse = IsBlank(typed) ? "Old Faithful" : typed!.Trim();
+                        Console.WriteLine($"Your horse: {horse}");
+                    }
+
+                    static bool IsBlank(string? text) => text is null;
+                    """,
+                ExpectedOutput = "Your horse: Ember\nYour horse: Old Faithful\nYour horse: Old Faithful",
+                Input = ["Ember", "   "],
+                MustContain = ["[NotNullWhen(false)] string? text", "string.IsNullOrWhiteSpace(text)"],
+                MustNotContain = ["typed!"],
+                Hint = "When IsBlank returns false, the text is a real string. That's exactly what [NotNullWhen(false)] says.",
+                Solution = """
+                    using System.Diagnostics.CodeAnalysis;
+
+                    for (int i = 0; i < 3; i++)
+                    {
+                        string? typed = Console.ReadLine();
+                        string horse = IsBlank(typed) ? "Old Faithful" : typed.Trim();
+                        Console.WriteLine($"Your horse: {horse}");
+                    }
+
+                    static bool IsBlank([NotNullWhen(false)] string? text) => string.IsNullOrWhiteSpace(text);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.8.e4",
+                Tier = ExerciseTier.Core,
+                Title = "Rekindle the fire",
+                Prompt = """
+                    The constructor calls `Rekindle`, but `Rekindle` forgets the story, so the first line prints a gap (and the constructor gets **CS8618**). Mark `Rekindle` with `[MemberNotNull(nameof(_story))]`. The compiler now checks its body and warns **CS8774** until it sets `_story` too: make it `Flames leap up.`. It should print:
+
+                    ```
+                    Flames leap up. (3 logs)
+                    The embers settle. (2 logs)
+                    Flames leap up. (3 logs)
+                    ```
+                    """,
+                StarterCode = """
+                    using System.Diagnostics.CodeAnalysis;
+
+                    var fire = new Campfire();
+                    Console.WriteLine(fire.Describe());
+                    fire.Burn();
+                    Console.WriteLine(fire.Describe());
+                    fire.Rekindle();
+                    Console.WriteLine(fire.Describe());
+
+                    class Campfire
+                    {
+                        private string _story;
+                        private int _logs;
+
+                        public Campfire() => Rekindle();
+
+                        public void Burn()
+                        {
+                            _logs--;
+                            _story = "The embers settle.";
+                        }
+
+                        public void Rekindle()
+                        {
+                            _logs = 3;
+                        }
+
+                        public string Describe() => $"{_story} ({_logs} logs)";
+                    }
+                    """,
+                ExpectedOutput = "Flames leap up. (3 logs)\nThe embers settle. (2 logs)\nFlames leap up. (3 logs)",
+                MustContain = ["[MemberNotNull(nameof(_story))]"],
+                Hint = "The attribute goes on the line above public void Rekindle(). Inside it, set _story as well as _logs.",
+                Solution = """
+                    using System.Diagnostics.CodeAnalysis;
+
+                    var fire = new Campfire();
+                    Console.WriteLine(fire.Describe());
+                    fire.Burn();
+                    Console.WriteLine(fire.Describe());
+                    fire.Rekindle();
+                    Console.WriteLine(fire.Describe());
+
+                    class Campfire
+                    {
+                        private string _story;
+                        private int _logs;
+
+                        public Campfire() => Rekindle();
+
+                        public void Burn()
+                        {
+                            _logs--;
+                            _story = "The embers settle.";
+                        }
+
+                        [MemberNotNull(nameof(_story))]
+                        public void Rekindle()
+                        {
+                            _logs = 3;
+                            _story = "Flames leap up.";
+                        }
+
+                        public string Describe() => $"{_story} ({_logs} logs)";
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.8.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "The road that ends",
+                Prompt = """
+                    `Guard.Fail` always throws, but the compiler doesn't know that, so `Enter` needs a `!` after the null check. Mark `Fail` with `[DoesNotReturn]`, and delete the `!`. It should print `Entering the Ashwood (levels 1-9).`.
+                    """,
+                StarterCode = """
+                    using System.Diagnostics.CodeAnalysis;
+
+                    Zone? next = new Zone("the Ashwood", 1, 9);
+                    Enter(next);
+
+                    static void Enter(Zone? zone)
+                    {
+                        if (zone is null)
+                        {
+                            Guard.Fail("There's no road that way.");
+                        }
+
+                        Console.WriteLine($"Entering {zone!.Name} (levels {zone.MinLevel}-{zone.MaxLevel}).");
+                    }
+
+                    static class Guard
+                    {
+                        public static void Fail(string message) => throw new InvalidOperationException(message);
+                    }
+
+                    record Zone(string Name, int MinLevel, int MaxLevel);
+                    """,
+                ExpectedOutput = "Entering the Ashwood (levels 1-9).",
+                MustContain = ["[DoesNotReturn]"],
+                MustNotContain = ["!."],
+                Hint = "[DoesNotReturn] goes on the line above Fail. Once the compiler knows the null path ends there, zone is not-null on the line below the if.",
+                Solution = """
+                    using System.Diagnostics.CodeAnalysis;
+
+                    Zone? next = new Zone("the Ashwood", 1, 9);
+                    Enter(next);
+
+                    static void Enter(Zone? zone)
+                    {
+                        if (zone is null)
+                        {
+                            Guard.Fail("There's no road that way.");
+                        }
+
+                        Console.WriteLine($"Entering {zone.Name} (levels {zone.MinLevel}-{zone.MaxLevel}).");
+                    }
+
+                    static class Guard
+                    {
+                        [DoesNotReturn]
+                        public static void Fail(string message) => throw new InvalidOperationException(message);
+                    }
+
+                    record Zone(string Name, int MinLevel, int MaxLevel);
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.8.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "A real name in, a real name out",
+                Prompt = """
+                    Write `Names.Capitalise`: null stays null, and any other name comes back with a capital first letter and the rest in lower case. Mark it `[return: NotNullIfNotNull(nameof(name))]`, so a real name in means a `string` out, with no warning in the loop. It should print:
+
+                    ```
+                    Ayla (4 letters)
+                    Bram (4 letters)
+                    (no name)
+                    ```
+                    """,
+                StarterCode = """
+                    using System.Diagnostics.CodeAnalysis;
+
+                    string[] names = ["ayla", "bRAM"];
+                    foreach (string name in names)
+                    {
+                        string shown = Names.Capitalise(name);
+                        Console.WriteLine($"{shown} ({shown.Length} letters)");
+                    }
+
+                    string? missing = null;
+                    Console.WriteLine(Names.Capitalise(missing) ?? "(no name)");
+
+                    static class Names
+                    {
+                        public static string? Capitalise(string? name)
+                        {
+                            return name;
+                        }
+                    }
+                    """,
+                ExpectedOutput = "Ayla (4 letters)\nBram (4 letters)\n(no name)",
+                MustContain = ["[return: NotNullIfNotNull(nameof(name))]"],
+                Hint = "Return name straight away when string.IsNullOrEmpty(name). Otherwise join char.ToUpperInvariant(name[0]) with name[1..].ToLowerInvariant().",
+                Solution = """
+                    using System.Diagnostics.CodeAnalysis;
+
+                    string[] names = ["ayla", "bRAM"];
+                    foreach (string name in names)
+                    {
+                        string shown = Names.Capitalise(name);
+                        Console.WriteLine($"{shown} ({shown.Length} letters)");
+                    }
+
+                    string? missing = null;
+                    Console.WriteLine(Names.Capitalise(missing) ?? "(no name)");
+
+                    static class Names
+                    {
+                        [return: NotNullIfNotNull(nameof(name))]
+                        public static string? Capitalise(string? name)
+                        {
+                            if (string.IsNullOrEmpty(name))
+                            {
+                                return name;
+                            }
+
+                            return char.ToUpperInvariant(name[0]) + name[1..].ToLowerInvariant();
+                        }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.8.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "A title that takes null",
+                Prompt = """
+                    Setting `Title` to null should mean "no title", which reads as `the Untitled`. Right now the null is stored, and the second line prints with a gap (and the editor warns **CS8625** at the call). Mark the property `[AllowNull]`, and make its setter store `value ?? "the Untitled"`. It should print:
+
+                    ```
+                    Ayla the Bold
+                    Ayla the Untitled
+                    ```
+                    """,
+                StarterCode = """
+                    using System.Diagnostics.CodeAnalysis;
+
+                    var ayla = new Hero("Ayla");
+                    ayla.Title = "the Bold";
+                    Console.WriteLine($"{ayla.Name} {ayla.Title}");
+                    ayla.Title = null;
+                    Console.WriteLine($"{ayla.Name} {ayla.Title}");
+
+                    class Hero(string name)
+                    {
+                        private string _title = "the Untitled";
+
+                        public string Name { get; } = name;
+
+                        public string Title
+                        {
+                            get => _title;
+                            set => _title = value;
+                        }
+                    }
+                    """,
+                ExpectedOutput = "Ayla the Bold\nAyla the Untitled",
+                MustContain = ["[AllowNull]", "value ?? \"the Untitled\""],
+                Hint = "[AllowNull] goes above public string Title. The getter never returns null, so the property stays a plain string.",
+                Solution = """
+                    using System.Diagnostics.CodeAnalysis;
+
+                    var ayla = new Hero("Ayla");
+                    ayla.Title = "the Bold";
+                    Console.WriteLine($"{ayla.Name} {ayla.Title}");
+                    ayla.Title = null;
+                    Console.WriteLine($"{ayla.Name} {ayla.Title}");
+
+                    class Hero(string name)
+                    {
+                        private string _title = "the Untitled";
+
+                        public string Name { get; } = name;
+
+                        [AllowNull]
+                        public string Title
+                        {
+                            get => _title;
+                            set => _title = value ?? "the Untitled";
+                        }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.8.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "The book of saves",
+                Prompt = """
+                    Finish `SaveBook`:
+
+                    - `TryLoad(int slot, out Save? save)` returns `true` with the save in that slot, or `false` with null when the slot is empty or doesn't exist (slot 4 here). Mark `save` with `[NotNullWhen(true)]`.
+                    - `HasWritten` is true once any save has been written. Mark it `[MemberNotNullWhen(true, nameof(LastWritten))]`.
+
+                    The calling code already uses both with no `!`. It should print:
+
+                    ```
+                    Slot 1: Ayla, level 7, at the Emberfall gate
+                    Slot 2: empty
+                    Slot 3: Bram, level 3, in the Ashwood
+                    Slot 4: empty
+                    Last written: Bram
+                    ```
+                    """,
+                StarterCode = """
+                    using System.Diagnostics.CodeAnalysis;
+
+                    var book = new SaveBook(3);
+                    book.Write(0, new Save("Ayla", 7, "at the Emberfall gate"));
+                    book.Write(2, new Save("Bram", 3, "in the Ashwood"));
+
+                    for (int i = 0; i < 4; i++)
+                    {
+                        if (book.TryLoad(i, out Save? save))
+                        {
+                            Console.WriteLine($"Slot {i + 1}: {save.Hero}, level {save.Level}, {save.Place}");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"Slot {i + 1}: empty");
+                        }
+                    }
+
+                    if (book.HasWritten)
+                    {
+                        Console.WriteLine($"Last written: {book.LastWritten.Hero}");
+                    }
+
+                    record Save(string Hero, int Level, string Place);
+
+                    class SaveBook(int size)
+                    {
+                        private readonly Save?[] _slots = new Save?[size];
+
+                        public Save? LastWritten { get; private set; }
+
+                        public bool HasWritten => false;
+
+                        public void Write(int slot, Save save)
+                        {
+                            _slots[slot] = save;
+                            LastWritten = save;
+                        }
+
+                        public bool TryLoad(int slot, out Save? save)
+                        {
+                            save = null;
+                            return false;
+                        }
+                    }
+                    """,
+                ExpectedOutput = "Slot 1: Ayla, level 7, at the Emberfall gate\nSlot 2: empty\nSlot 3: Bram, level 3, in the Ashwood\nSlot 4: empty\nLast written: Bram",
+                MustContain = ["[NotNullWhen(true)] out Save? save", "[MemberNotNullWhen(true, nameof(LastWritten))]"],
+                Hint = "In TryLoad, a slot below 0 or at _slots.Length or above doesn't exist: set save to null and return false. Otherwise copy the slot into save and return save is not null. HasWritten is LastWritten is not null.",
+                Solution = """
+                    using System.Diagnostics.CodeAnalysis;
+
+                    var book = new SaveBook(3);
+                    book.Write(0, new Save("Ayla", 7, "at the Emberfall gate"));
+                    book.Write(2, new Save("Bram", 3, "in the Ashwood"));
+
+                    for (int i = 0; i < 4; i++)
+                    {
+                        if (book.TryLoad(i, out Save? save))
+                        {
+                            Console.WriteLine($"Slot {i + 1}: {save.Hero}, level {save.Level}, {save.Place}");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"Slot {i + 1}: empty");
+                        }
+                    }
+
+                    if (book.HasWritten)
+                    {
+                        Console.WriteLine($"Last written: {book.LastWritten.Hero}");
+                    }
+
+                    record Save(string Hero, int Level, string Place);
+
+                    class SaveBook(int size)
+                    {
+                        private readonly Save?[] _slots = new Save?[size];
+
+                        public Save? LastWritten { get; private set; }
+
+                        [MemberNotNullWhen(true, nameof(LastWritten))]
+                        public bool HasWritten => LastWritten is not null;
+
+                        public void Write(int slot, Save save)
+                        {
+                            _slots[slot] = save;
+                            LastWritten = save;
+                        }
+
+                        public bool TryLoad(int slot, [NotNullWhen(true)] out Save? save)
+                        {
+                            if (slot < 0 || slot >= _slots.Length)
+                            {
+                                save = null;
+                                return false;
+                            }
+
+                            save = _slots[slot];
+                            return save is not null;
+                        }
+                    }
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "2.13.8.d1",
+                Prompt = "This should print `Found the Cave bear.`. The compiler reports **CS0246**: it can't find the type or namespace name `NotNullWhen`.",
+                BrokenCode = """
+                    Foe[] den = [new Foe("Grey wolf"), new Foe("Cave bear")];
+                    if (TryFind(den, "Cave bear", out Foe? foe))
+                    {
+                        Console.WriteLine($"Found the {foe.Name}.");
+                    }
+
+                    static bool TryFind(Foe[] den, string name, [NotNullWhen(true)] out Foe? foe)
+                    {
+                        foreach (var candidate in den)
+                        {
+                            if (candidate.Name == name)
+                            {
+                                foe = candidate;
+                                return true;
+                            }
+                        }
+
+                        foe = null;
+                        return false;
+                    }
+
+                    record Foe(string Name);
+                    """,
+                ExpectedOutput = "Found the Cave bear.",
+                Hint = "The nullable attributes live in a namespace that isn't one of the implicit usings. Which using line brings them in?",
+                Solution = """
+                    using System.Diagnostics.CodeAnalysis;
+
+                    Foe[] den = [new Foe("Grey wolf"), new Foe("Cave bear")];
+                    if (TryFind(den, "Cave bear", out Foe? foe))
+                    {
+                        Console.WriteLine($"Found the {foe.Name}.");
+                    }
+
+                    static bool TryFind(Foe[] den, string name, [NotNullWhen(true)] out Foe? foe)
+                    {
+                        foreach (var candidate in den)
+                        {
+                            if (candidate.Name == name)
+                            {
+                                foe = candidate;
+                                return true;
+                            }
+                        }
+
+                        foe = null;
+                        return false;
+                    }
+
+                    record Foe(string Name);
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "2.13.8.d2",
+                Prompt = "This should print `The Cave bear has 90 health.` and then `No Ash drake here.`. It crashes with a **NullReferenceException** in the caller, where there's no warning. The warning is inside `TryFind`: **CS8762**: Parameter 'foe' must have a non-null value when exiting with 'true'.",
+                BrokenCode = """
+                    using System.Diagnostics.CodeAnalysis;
+
+                    Foe[] den = [new Foe("Grey wolf", 30), new Foe("Cave bear", 90)];
+                    string[] names = ["Cave bear", "Ash drake"];
+
+                    foreach (string name in names)
+                    {
+                        if (TryFind(den, name, out Foe? foe))
+                        {
+                            Console.WriteLine($"The {foe.Name} has {foe.Health} health.");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"No {name} here.");
+                        }
+                    }
+
+                    static bool TryFind(Foe[] den, string name, [NotNullWhen(true)] out Foe? foe)
+                    {
+                        foe = null;
+                        foreach (var candidate in den)
+                        {
+                            if (candidate.Name == name)
+                            {
+                                foe = candidate;
+                            }
+                        }
+
+                        return true;
+                    }
+
+                    record Foe(string Name, int Health);
+                    """,
+                ExpectedOutput = "The Cave bear has 90 health.\nNo Ash drake here.",
+                Hint = "The attribute promises a real foe whenever TryFind returns true. Does it always have one when it gets to return true;?",
+                Solution = """
+                    using System.Diagnostics.CodeAnalysis;
+
+                    Foe[] den = [new Foe("Grey wolf", 30), new Foe("Cave bear", 90)];
+                    string[] names = ["Cave bear", "Ash drake"];
+
+                    foreach (string name in names)
+                    {
+                        if (TryFind(den, name, out Foe? foe))
+                        {
+                            Console.WriteLine($"The {foe.Name} has {foe.Health} health.");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"No {name} here.");
+                        }
+                    }
+
+                    static bool TryFind(Foe[] den, string name, [NotNullWhen(true)] out Foe? foe)
+                    {
+                        foe = null;
+                        foreach (var candidate in den)
+                        {
+                            if (candidate.Name == name)
+                            {
+                                foe = candidate;
+                            }
+                        }
+
+                        return foe is not null;
+                    }
+
+                    record Foe(string Name, int Health);
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "What do nullable attributes change when the program runs?",
+                null,
+                ["Nothing: they only inform the compiler's null-state analysis", "They throw when a promise is broken", "They turn null into a default value", "They make the method run faster"],
+                0,
+                "Like the ? annotations, they're stored for the compiler and ignored by the runtime. A wrong one lets null through, just like a wrong !."),
+            new QuizQuestion(
+                "In `bool TryFind(string name, [NotNullWhen(true)] out Foe? foe)`, what does the attribute promise?",
+                null,
+                ["Whenever the method returns true, foe isn't null", "foe is never null", "The method never returns false", "name isn't null when the method returns true"],
+                0,
+                "It ties foe's null-state to the result. When it returns false, foe may well be null."),
+            new QuizQuestion(
+                "Which attribute tells the compiler that a method always throws?",
+                null,
+                ["[DoesNotReturn]", "[NotNull]", "[MemberNotNull]", "[DisallowNull]"],
+                0,
+                "After a call to a [DoesNotReturn] method, the compiler treats that path as finished, so null checks before it count."),
+            new QuizQuestion(
+                "A constructor calls `Reset()`, which sets `_name`, yet the compiler warns CS8618. What's the fix that keeps the helper?",
+                null,
+                ["Put [MemberNotNull(nameof(_name))] on Reset", "Put ! after the call: Reset()!", "Make _name a string?", "Put [NotNull] on the constructor"],
+                0,
+                "The compiler doesn't look inside Reset. The attribute tells it what Reset guarantees, and then checks Reset keeps the promise."),
+            new QuizQuestion(
+                "Why is there no warning on `typed.Trim()` after `if (string.IsNullOrWhiteSpace(typed)) return;`?",
+                null,
+                ["Its parameter is marked [NotNullWhen(false)]", "Trim checks for null itself", "The compiler reads the body of IsNullOrWhiteSpace", "string can never be null"],
+                0,
+                "When IsNullOrWhiteSpace returns false, the attribute promises the text isn't null, and the return means only that path reaches Trim."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("2.13.8.c1", "What is [NotNullWhen(true)] for?", "Try methods. On an out parameter, it promises a real value whenever the method returns true, so callers need no check and no !."),
+            new RecapCard("2.13.8.c2", "What does [MemberNotNullWhen(true, nameof(Weapon))] on IsArmed do?", "Tells the compiler that Weapon isn't null whenever IsArmed is true, so hero.Weapon.Name needs no ! inside the check."),
+            new RecapCard("2.13.8.c3", "When do you use [MemberNotNull] and [DoesNotReturn]?", "[MemberNotNull] on a helper that sets fields, so constructors calling it avoid CS8618. [DoesNotReturn] on a method that always throws."),
+            new RecapCard("2.13.8.c4", "Do nullable attributes check anything at run time?", "No. The compiler checks the method keeps its promise (CS8762, CS8774), but at run time a wrong attribute lets null through like a wrong !."),
+        ],
+    };
+
+    private static LessonContent DesigningNullSafeApis() => new()
+    {
+        LessonId = "2.13.9",
+        Concept = """
+            You now have every tool for handling null. This lesson is about using them in the code other code calls: the public methods, properties and constructors of your classes, called an **API** (lesson 2.4.7 called it a class's public surface). A **null-safe API** makes null rare, makes it visible in the types where it does appear, and makes it hard to forget.
+
+            Think of a good quartermaster. When a crate is empty, they say "we're out" plainly, rather than handing over an empty crate and letting you find out in the field. And they won't sign off a requisition with the name left blank.
+
+            **1. Not-null is the default.** Start every member without a `?`. Add one only where "nothing" is a real state that callers must handle: no title yet, no companion, no target in range. Every `?` is a question each caller has to answer, so spend them carefully.
+
+            **2. Check at the door, trust inside.** Validate what comes in through public constructors and methods, once: `?? throw`, `ArgumentNullException.ThrowIfNull(hero)` (lesson 2.13.7), or `ArgumentException.ThrowIfNullOrWhiteSpace(name)`, which also refuses empty and blank text. Then the code inside can rely on the types. Public methods often check even a non-nullable parameter, because a caller with the warnings switched off, or with a careless `!`, can still pass null.
+
+            **3. Stop nulls at the boundary.** Most nulls come from outside the program: typed input, save files and JSON (units 4.7 and 4.8), and older libraries. Convert them where they arrive, `Console.ReadLine() ?? ""`, so they never travel further in.
+
+            **4. Never return null for "none".** A method that returns many things returns an empty array when there are none: `return [];`. Callers can loop over it, count it and join it with no checks. The same goes for text that's always shown: prefer `""` or a better word to null.
+
+            **5. Say in the name how "not found" works.** .NET follows three habits, and so should you:
+
+            - `Find` returns `T?`: null means "not found". `Item? Find(string name)`.
+            - `TryFind` returns `bool`, with the value in an `out` parameter marked `[NotNullWhen(true)]` (lesson 2.13.8), like `int.TryParse`.
+            - `Get` returns a plain `T` and throws when it's missing, because a missing one is a bug. `Item Get(string name)`.
+
+            A caller can then tell from the name alone whether to check.
+
+            **6. Use a stand-in where one fits.** A null object (lesson 2.13.1), such as bare fists for an unarmed hero, removes checks entirely. When nothing makes a sensible default, `?` is the honest answer.
+
+            **7. Don't let null mean two things.** If a `bool? IsDone(string id)` returns null for "never taken", callers have to know a secret. Name every state instead, with an enum such as `QuestState.NotTaken`. `int? BestRound` is fine, because null there means exactly one thing: no best round yet.
+
+            **8. Keep `!` out of your design.** If you need one, ask whether a type is wrong. Usually the fix is a constructor that sets the value, a fallback, or an attribute that tells the compiler the truth.
+
+            **Errors to know:**
+
+            - **KeyNotFoundException**: what a `Get`-style lookup usually throws when the thing is missing. .NET's own dictionaries do (unit 3.2).
+            - **ArgumentNullException** and **ArgumentException**: what the door checks throw, naming the parameter that was wrong.
+            - Warnings **CS8602**, **CS8603** and **CS8618** in *callers'* code are a sign the API asks too many questions.
+            """,
+        UnderTheHood = """
+            **Annotations are part of the API.** The `?`s on your public members are stored in the compiled program (lesson 2.13.3), so a project that uses yours gets warnings from them. Adding a `?` to a return type, or removing one from a parameter, gives every caller new warnings, so library authors treat those changes with care.
+
+            **How .NET is designed.** The base library follows the same habits you've just read. `string.Split` always returns an array, never null. `Console.ReadLine` returns `string?`, because input can run out. `int.TryParse` is the Try pattern. `Array.Find` returns null, or the default, when nothing matches. And collections use `Get`-style indexers that throw for a missing key. Reading .NET's signatures is a good way to learn API design.
+
+            **An empty array costs nothing.** For an array, `return [];` becomes `Array.Empty<T>()` (lesson 1.11.8), one shared empty array per element type. Returning "none" this way allocates nothing, so there's no reason to return null to save memory.
+
+            **Where the checks go.** A check at the door runs once per call, and it's cheap: one comparison with zero (lesson 2.13.1). Checks scattered through the inside of a class run again and again, and each one is a place to forget. Checking once and letting the types carry the promise is faster and safer.
+
+            **Exceptions as part of the contract.** A `Get` that throws is a promise too: "missing is a bug". The exception's type and message are part of what callers see, so make the message say what was missing, as in `The bestiary has no page for Ash drake.` Unit 4.1 covers catching exceptions and designing them.
+            """,
+        Examples =
+        [
+            new WorkedExample(
+                "Find, TryFind and Get",
+                """
+                using System.Diagnostics.CodeAnalysis;
+
+                var bestiary = new Bestiary([new Entry("Grey wolf", "Beast", 30), new Entry("Barrow wight", "Undead", 65)]);
+
+                Entry? wolf = bestiary.Find("Grey wolf");
+                Console.WriteLine($"Grey wolf: {wolf?.Family ?? "unknown"}");
+
+                if (bestiary.TryFind("Ash drake", out Entry? drake))
+                {
+                    Console.WriteLine($"{drake.Name}: {drake.Health} health");
+                }
+                else
+                {
+                    Console.WriteLine("No page for the Ash drake yet.");
+                }
+
+                Entry wight = bestiary.Get("Barrow wight");
+                Console.WriteLine($"{wight.Name} ({wight.Family}): {wight.Health} health");
+
+                record Entry(string Name, string Family, int Health);
+
+                class Bestiary(Entry[] entries)
+                {
+                    public Entry? Find(string name)
+                    {
+                        foreach (var entry in entries)
+                        {
+                            if (entry.Name == name)
+                            {
+                                return entry;
+                            }
+                        }
+
+                        return null;
+                    }
+
+                    public bool TryFind(string name, [NotNullWhen(true)] out Entry? entry)
+                    {
+                        entry = Find(name);
+                        return entry is not null;
+                    }
+
+                    public Entry Get(string name) =>
+                        Find(name) ?? throw new KeyNotFoundException($"The bestiary has no page for {name}.");
+                }
+                """,
+                """
+                It prints:
+
+                ```
+                Grey wolf: Beast
+                No page for the Ash drake yet.
+                Barrow wight (Undead): 65 health
+                ```
+
+                Three methods, three promises, and each name says which:
+
+                - `Find` returns `Entry?`. The caller sees the `?` and handles "not found" with `?.` and `??`.
+                - `TryFind` returns `bool` and hands the entry back through `out`. Thanks to `[NotNullWhen(true)]`, `drake.Name` needs no check inside the `if`.
+                - `Get` returns a plain `Entry`. Calling it says "this page must exist", so the caller uses it directly. Both `TryFind` and `Get` are built on `Find`, so the search is written once.
+
+                Change `Get("Barrow wight")` to `Get("Ash drake")`. The program stops with a KeyNotFoundException whose message names the missing page.
+                """),
+            new WorkedExample(
+                "Check at the door, stop nulls at the boundary",
+                """
+                string?[] answers = ["  Ayla ", null, "   "];
+
+                foreach (string? answer in answers)
+                {
+                    var hero = new Hero(CleanName(answer));
+                    Console.WriteLine($"{hero.Name} carries {hero.Pack.Length} items.");
+                }
+
+                // The boundary: whatever comes in, a real name goes out.
+                static string CleanName(string? answer) =>
+                    string.IsNullOrWhiteSpace(answer) ? "Traveller" : answer.Trim();
+
+                class Hero
+                {
+                    public Hero(string name)
+                    {
+                        // The door: a blank name would be a bug, so refuse it here.
+                        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+                        Name = name;
+                    }
+
+                    public string Name { get; }
+
+                    public string[] Pack { get; private set; } = [];
+                }
+                """,
+                """
+                It prints:
+
+                ```
+                Ayla carries 0 items.
+                Traveller carries 0 items.
+                Traveller carries 0 items.
+                ```
+
+                - `answers` stands in for what `ReadLine` might hand you: a name with spaces, a null when input ran out, and a blank line.
+                - `CleanName` is the boundary. It turns every one of those into a real name, so nothing past this point sees a null.
+                - The constructor is the door. `ArgumentException.ThrowIfNullOrWhiteSpace` refuses null, empty and blank names, so `Name` can promise a real one.
+                - `Pack` starts as an empty array, never null, so `hero.Pack.Length` is always safe.
+
+                Replace `CleanName(answer)` with `answer!` and run it. The null gets through the boundary, and the door stops it with an ArgumentNullException. Checking at both places means a mistake at one is caught by the other.
+                """),
+            new WorkedExample(
+                "Name every state",
+                """
+                string[] ids = ["Z04-Q011", "Z04-Q012", "Z04-Q013"];
+
+                var log = new QuestLog();
+                log.Accept("Z04-Q011");
+                log.Accept("Z04-Q012");
+                log.Complete("Z04-Q011");
+
+                foreach (string id in ids)
+                {
+                    Console.WriteLine($"{id}: {log.StateOf(id)}");
+                }
+
+                enum QuestState
+                {
+                    NotTaken,
+                    Active,
+                    Done,
+                }
+
+                class QuestLog
+                {
+                    private string[] _active = [];
+                    private string[] _done = [];
+
+                    public void Accept(string id) => _active = [.. _active, id];
+
+                    public void Complete(string id)
+                    {
+                        int index = Array.IndexOf(_active, id);
+                        if (index == -1)
+                        {
+                            return;
+                        }
+
+                        _active = [.. _active[..index], .. _active[(index + 1)..]];
+                        _done = [.. _done, id];
+                    }
+
+                    public QuestState StateOf(string id)
+                    {
+                        if (Array.IndexOf(_done, id) >= 0)
+                        {
+                            return QuestState.Done;
+                        }
+
+                        return Array.IndexOf(_active, id) >= 0 ? QuestState.Active : QuestState.NotTaken;
+                    }
+                }
+                """,
+                """
+                It prints:
+
+                ```
+                Z04-Q011: Done
+                Z04-Q012: Active
+                Z04-Q013: NotTaken
+                ```
+
+                - A quest has three states, and the enum names all of them. A `bool? IsDone` would squeeze "never taken" into null, and every caller would need to know that.
+                - `_active` and `_done` start as empty arrays, so `Array.IndexOf` and the spreads (lesson 1.11.8) never meet a null.
+                - `StateOf` always returns a real answer. There's nothing for a caller to check.
+
+                Add `log.Complete("Z04-Q013");` before the loop. Nothing changes, because a quest that was never taken can't be completed: `Complete` checks for that itself.
+                """),
+        ],
+        Predictions =
+        [
+            new PredictQuestion(
+                """
+                string[] drops = DropsFor("Training dummy");
+                Console.WriteLine($"Drops: {drops.Length}");
+                foreach (string drop in drops)
+                {
+                    Console.WriteLine(drop);
+                }
+                Console.WriteLine("Done.");
+
+                static string[] DropsFor(string foe)
+                {
+                    if (foe == "Grey wolf")
+                    {
+                        return ["Wolf pelt", "Fang"];
+                    }
+
+                    return [];
+                }
+                """,
+                "What does this print?",
+                ["Drops: 0, then Done.", "It crashes with a NullReferenceException", "Drops: , then Done.", "Drops: 0, then an empty line, then Done."],
+                0,
+                "An empty array is a real array with no elements. Length is 0 and the loop runs zero times. No check was needed."),
+            new PredictQuestion(
+                """
+                var party = new Party();
+                Console.WriteLine(party.Leader?.Name ?? "No leader");
+                Console.WriteLine(party.Members.Length);
+
+                record Hero(string Name);
+
+                class Party
+                {
+                    public Hero? Leader { get; private set; }
+
+                    public Hero[] Members { get; private set; } = [];
+                }
+                """,
+                "What does this print?",
+                ["No leader, then 0", "It crashes on the second line", "No leader, then an empty line", "Error CS8618: Members has no value"],
+                0,
+                "Leader is honestly nullable, so the caller handles it. Members is never null, because it starts as an empty array, so .Length just works."),
+            new PredictQuestion(
+                """
+                var bestiary = new Bestiary([new Entry("Grey wolf", 30)]);
+                Console.WriteLine(bestiary.Find("Ash drake") is null);
+                Console.WriteLine(bestiary.Get("Ash drake").Health);
+
+                record Entry(string Name, int Health);
+
+                class Bestiary(Entry[] entries)
+                {
+                    public Entry? Find(string name)
+                    {
+                        foreach (var entry in entries)
+                        {
+                            if (entry.Name == name)
+                            {
+                                return entry;
+                            }
+                        }
+
+                        return null;
+                    }
+
+                    public Entry Get(string name) =>
+                        Find(name) ?? throw new KeyNotFoundException($"No page for {name}.");
+                }
+                """,
+                "What happens?",
+                ["It prints True, then stops with a KeyNotFoundException", "It prints True, then 0", "It prints True, then crashes with a NullReferenceException", "It prints False, then 30"],
+                0,
+                "Find answers \"not found\" with null. Get promises a real entry, so when there isn't one it throws straight away, with a message that names what was missing."),
+        ],
+        Exercises =
+        [
+            new Exercise
+            {
+                Id = "2.13.9.e1",
+                Tier = ExerciseTier.Core,
+                Title = "Empty, not null",
+                Prompt = """
+                    `DropsFor` returns null when a foe drops nothing, and the caller crashes with a **NullReferenceException**. Change it to return a plain `string[]`, with `return [];` for no drops. The caller then needs no check. It should print:
+
+                    ```
+                    Grey wolf drops 2 items.
+                    Training dummy drops 0 items.
+                    ```
+                    """,
+                StarterCode = """
+                    string[] foes = ["Grey wolf", "Training dummy"];
+                    foreach (string foe in foes)
+                    {
+                        string[]? drops = DropsFor(foe);
+                        Console.WriteLine($"{foe} drops {drops.Length} items.");
+                    }
+
+                    static string[]? DropsFor(string foe)
+                    {
+                        if (foe == "Grey wolf")
+                        {
+                            return ["Wolf pelt", "Fang"];
+                        }
+
+                        return null;
+                    }
+                    """,
+                ExpectedOutput = "Grey wolf drops 2 items.\nTraining dummy drops 0 items.",
+                MustContain = ["return [];"],
+                MustNotContain = ["string[]?", "return null"],
+                Hint = "Change the return type to string[] (no ?) and the last return to an empty collection expression. Then the caller's drops can be a plain string[] too.",
+                Solution = """
+                    string[] foes = ["Grey wolf", "Training dummy"];
+                    foreach (string foe in foes)
+                    {
+                        string[] drops = DropsFor(foe);
+                        Console.WriteLine($"{foe} drops {drops.Length} items.");
+                    }
+
+                    static string[] DropsFor(string foe)
+                    {
+                        if (foe == "Grey wolf")
+                        {
+                            return ["Wolf pelt", "Fang"];
+                        }
+
+                        return [];
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.9.e2",
+                Tier = ExerciseTier.Core,
+                Title = "Check at the door",
+                Prompt = """
+                    The `Companion` constructor stores whatever it's given, so names arrive with stray spaces. Make it check first with `ArgumentException.ThrowIfNullOrWhiteSpace(name);`, then store `name.Trim()`. It should print:
+
+                    ```
+                    [Isolde]
+                    [Tam]
+                    ```
+                    """,
+                StarterCode = """
+                    var isolde = new Companion("  Isolde");
+                    var tam = new Companion("Tam  ");
+                    Console.WriteLine($"[{isolde.Name}]");
+                    Console.WriteLine($"[{tam.Name}]");
+
+                    class Companion
+                    {
+                        public Companion(string name)
+                        {
+                            Name = name;
+                        }
+
+                        public string Name { get; }
+                    }
+                    """,
+                ExpectedOutput = "[Isolde]\n[Tam]",
+                MustContain = ["ArgumentException.ThrowIfNullOrWhiteSpace(name);", "name.Trim()"],
+                Hint = "Two lines in the constructor: the check, then Name = name.Trim();. If the check passes, name is a real string with something in it.",
+                Solution = """
+                    var isolde = new Companion("  Isolde");
+                    var tam = new Companion("Tam  ");
+                    Console.WriteLine($"[{isolde.Name}]");
+                    Console.WriteLine($"[{tam.Name}]");
+
+                    class Companion
+                    {
+                        public Companion(string name)
+                        {
+                            ArgumentException.ThrowIfNullOrWhiteSpace(name);
+                            Name = name.Trim();
+                        }
+
+                        public string Name { get; }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.9.e3",
+                Tier = ExerciseTier.Core,
+                Title = "Clean at the boundary",
+                Prompt = """
+                    `Companion` refuses blank names at the door, so the program crashes with an **ArgumentException** when the second answer is a line of spaces. Fix the boundary instead: write `CleanName(string? answer)`, which returns `Traveller` for null or blank answers and the trimmed answer otherwise, and pass every answer through it. With the input ` Wren`, then a line of spaces, then nothing more, it should print:
+
+                    ```
+                    Welcome, Wren.
+                    Welcome, Traveller.
+                    Welcome, Traveller.
+                    ```
+                    """,
+                StarterCode = """
+                    for (int i = 0; i < 3; i++)
+                    {
+                        string? answer = Console.ReadLine();
+                        var guest = new Companion(answer ?? "Traveller");
+                        Console.WriteLine($"Welcome, {guest.Name}.");
+                    }
+
+                    class Companion
+                    {
+                        public Companion(string name)
+                        {
+                            ArgumentException.ThrowIfNullOrWhiteSpace(name);
+                            Name = name.Trim();
+                        }
+
+                        public string Name { get; }
+                    }
+                    """,
+                ExpectedOutput = "Welcome, Wren.\nWelcome, Traveller.\nWelcome, Traveller.",
+                Input = [" Wren", "   "],
+                MustContain = ["CleanName(string? answer)", "new Companion(CleanName(answer))"],
+                Hint = "string.IsNullOrWhiteSpace(answer) ? \"Traveller\" : answer.Trim() covers all three kinds of answer.",
+                Solution = """
+                    for (int i = 0; i < 3; i++)
+                    {
+                        string? answer = Console.ReadLine();
+                        var guest = new Companion(CleanName(answer));
+                        Console.WriteLine($"Welcome, {guest.Name}.");
+                    }
+
+                    static string CleanName(string? answer) =>
+                        string.IsNullOrWhiteSpace(answer) ? "Traveller" : answer.Trim();
+
+                    class Companion
+                    {
+                        public Companion(string name)
+                        {
+                            ArgumentException.ThrowIfNullOrWhiteSpace(name);
+                            Name = name.Trim();
+                        }
+
+                        public string Name { get; }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.9.e4",
+                Tier = ExerciseTier.Core,
+                Title = "Notes are never null",
+                Prompt = """
+                    A quest's notes can be null or empty, and both mean "no notes", so every caller has to check. Simplify the API: make `Notes` a plain `string` that starts as `""`. The caller can then use `Notes.Length` directly. It should print:
+
+                    ```
+                    Z04-Q011: 21 characters of notes
+                    Z04-Q012: 0 characters of notes
+                    ```
+                    """,
+                StarterCode = """
+                    var mill = new Quest("Z04-Q011") { Notes = "Miller Hobb is lying." };
+                    var bell = new Quest("Z04-Q012");
+
+                    Quest[] journal = [mill, bell];
+                    foreach (var quest in journal)
+                    {
+                        Console.WriteLine($"{quest.Id}: {quest.Notes.Length} characters of notes");
+                    }
+
+                    class Quest(string id)
+                    {
+                        public string Id { get; } = id;
+
+                        public string? Notes { get; init; }
+                    }
+                    """,
+                ExpectedOutput = "Z04-Q011: 21 characters of notes\nZ04-Q012: 0 characters of notes",
+                MustContain = ["public string Notes { get; init; } = \"\";"],
+                MustNotContain = ["string?"],
+                Hint = "Remove the ? and give the property a starting value. An empty string prints as nothing and has a Length of 0.",
+                Solution = """
+                    var mill = new Quest("Z04-Q011") { Notes = "Miller Hobb is lying." };
+                    var bell = new Quest("Z04-Q012");
+
+                    Quest[] journal = [mill, bell];
+                    foreach (var quest in journal)
+                    {
+                        Console.WriteLine($"{quest.Id}: {quest.Notes.Length} characters of notes");
+                    }
+
+                    class Quest(string id)
+                    {
+                        public string Id { get; } = id;
+
+                        public string Notes { get; init; } = "";
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.9.e5",
+                Tier = ExerciseTier.Stretch,
+                Title = "Name the states",
+                Prompt = """
+                    `IsDone` returns `bool?`, where null secretly means "never taken", and the report prints `True`, `False` and a blank. Replace it with an enum, `QuestState`, with the members `NotTaken`, `Active` and `Done`, and a method `QuestState StateOf(string id)`. It should print:
+
+                    ```
+                    Z04-Q011: Done
+                    Z04-Q012: Active
+                    Z04-Q013: NotTaken
+                    ```
+                    """,
+                StarterCode = """
+                    string[] ids = ["Z04-Q011", "Z04-Q012", "Z04-Q013"];
+                    var log = new QuestLog(["Z04-Q011", "Z04-Q012"], ["Z04-Q011"]);
+
+                    foreach (string id in ids)
+                    {
+                        Console.WriteLine($"{id}: {log.IsDone(id)}");
+                    }
+
+                    class QuestLog(string[] taken, string[] done)
+                    {
+                        public bool? IsDone(string id)
+                        {
+                            if (Array.IndexOf(taken, id) == -1)
+                            {
+                                return null;
+                            }
+
+                            return Array.IndexOf(done, id) >= 0;
+                        }
+                    }
+                    """,
+                ExpectedOutput = "Z04-Q011: Done\nZ04-Q012: Active\nZ04-Q013: NotTaken",
+                MustContain = ["enum QuestState", "QuestState StateOf(string id)"],
+                MustNotContain = ["bool?"],
+                Hint = "Check the order carefully: not taken first, then done, and anything left is active. Return QuestState.NotTaken and so on.",
+                Solution = """
+                    string[] ids = ["Z04-Q011", "Z04-Q012", "Z04-Q013"];
+                    var log = new QuestLog(["Z04-Q011", "Z04-Q012"], ["Z04-Q011"]);
+
+                    foreach (string id in ids)
+                    {
+                        Console.WriteLine($"{id}: {log.StateOf(id)}");
+                    }
+
+                    enum QuestState
+                    {
+                        NotTaken,
+                        Active,
+                        Done,
+                    }
+
+                    class QuestLog(string[] taken, string[] done)
+                    {
+                        public QuestState StateOf(string id)
+                        {
+                            if (Array.IndexOf(taken, id) == -1)
+                            {
+                                return QuestState.NotTaken;
+                            }
+
+                            return Array.IndexOf(done, id) >= 0 ? QuestState.Done : QuestState.Active;
+                        }
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.9.e6",
+                Tier = ExerciseTier.Stretch,
+                Title = "Find, TryFind and Get",
+                Prompt = """
+                    The shop has `Find`. Add the other two habits, both built on `Find`:
+
+                    - `TryFind(string name, out Item? item)`, with `[NotNullWhen(true)]` on `item`.
+                    - `Get(string name)`, which returns a plain `Item`, or throws `new KeyNotFoundException($"The shop has no {name}.")` with `?? throw`.
+
+                    It should print:
+
+                    ```
+                    Lantern: 25 silver
+                    No dragon eggs today.
+                    Rope: 8 silver
+                    ```
+                    """,
+                StarterCode = """
+                    using System.Diagnostics.CodeAnalysis;
+
+                    var shop = new Shop([new Item("Rope", 8), new Item("Lantern", 25)]);
+
+                    if (shop.TryFind("Lantern", out Item? lantern))
+                    {
+                        Console.WriteLine($"{lantern.Name}: {lantern.Price} silver");
+                    }
+
+                    if (!shop.TryFind("Dragon egg", out _))
+                    {
+                        Console.WriteLine("No dragon eggs today.");
+                    }
+
+                    Item rope = shop.Get("Rope");
+                    Console.WriteLine($"{rope.Name}: {rope.Price} silver");
+
+                    record Item(string Name, int Price);
+
+                    class Shop(Item[] stock)
+                    {
+                        public Item? Find(string name)
+                        {
+                            foreach (var item in stock)
+                            {
+                                if (item.Name == name)
+                                {
+                                    return item;
+                                }
+                            }
+
+                            return null;
+                        }
+
+                        public bool TryFind(string name, out Item? item)
+                        {
+                            item = null;
+                            return false;
+                        }
+
+                        public Item Get(string name)
+                        {
+                            throw new NotImplementedException();
+                        }
+                    }
+                    """,
+                ExpectedOutput = "Lantern: 25 silver\nNo dragon eggs today.\nRope: 8 silver",
+                MustContain = ["[NotNullWhen(true)] out Item? item", "?? throw new KeyNotFoundException"],
+                Hint = "TryFind: item = Find(name); return item is not null;. Get can be one expression-bodied line: Find(name) ?? throw ...",
+                Solution = """
+                    using System.Diagnostics.CodeAnalysis;
+
+                    var shop = new Shop([new Item("Rope", 8), new Item("Lantern", 25)]);
+
+                    if (shop.TryFind("Lantern", out Item? lantern))
+                    {
+                        Console.WriteLine($"{lantern.Name}: {lantern.Price} silver");
+                    }
+
+                    if (!shop.TryFind("Dragon egg", out _))
+                    {
+                        Console.WriteLine("No dragon eggs today.");
+                    }
+
+                    Item rope = shop.Get("Rope");
+                    Console.WriteLine($"{rope.Name}: {rope.Price} silver");
+
+                    record Item(string Name, int Price);
+
+                    class Shop(Item[] stock)
+                    {
+                        public Item? Find(string name)
+                        {
+                            foreach (var item in stock)
+                            {
+                                if (item.Name == name)
+                                {
+                                    return item;
+                                }
+                            }
+
+                            return null;
+                        }
+
+                        public bool TryFind(string name, [NotNullWhen(true)] out Item? item)
+                        {
+                            item = Find(name);
+                            return item is not null;
+                        }
+
+                        public Item Get(string name) =>
+                            Find(name) ?? throw new KeyNotFoundException($"The shop has no {name}.");
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.9.e7",
+                Tier = ExerciseTier.Stretch,
+                Title = "Fewer questions for callers",
+                Prompt = """
+                    Every property of `Companion` is nullable, so nothing stops a companion being made without a role, and Tam's line prints with a gap. Only the nickname is really optional. Make `Name` and `Role` `required string` properties, keep `Nickname` as `string?`, and give Tam his role, `scout`, which the compiler will now insist on. It should print:
+
+                    ```
+                    Isolde (healer)
+                    Tam "Tinker" (scout)
+                    ```
+                    """,
+                StarterCode = """
+                    Companion[] camp =
+                    [
+                        new Companion { Name = "Isolde", Role = "healer" },
+                        new Companion { Name = "Tam", Nickname = "Tinker" },
+                    ];
+
+                    foreach (var companion in camp)
+                    {
+                        Console.WriteLine(companion.Describe());
+                    }
+
+                    class Companion
+                    {
+                        public string? Name { get; init; }
+
+                        public string? Role { get; init; }
+
+                        public string? Nickname { get; init; }
+
+                        public string Describe() =>
+                            Nickname is null ? $"{Name} ({Role})" : $"{Name} \"{Nickname}\" ({Role})";
+                    }
+                    """,
+                ExpectedOutput = "Isolde (healer)\nTam \"Tinker\" (scout)",
+                MustContain = ["public required string Name", "public required string Role", "public string? Nickname"],
+                Hint = "A required member must be set in every object initializer (CS9035 otherwise), so the compiler points straight at Tam.",
+                Solution = """
+                    Companion[] camp =
+                    [
+                        new Companion { Name = "Isolde", Role = "healer" },
+                        new Companion { Name = "Tam", Role = "scout", Nickname = "Tinker" },
+                    ];
+
+                    foreach (var companion in camp)
+                    {
+                        Console.WriteLine(companion.Describe());
+                    }
+
+                    class Companion
+                    {
+                        public required string Name { get; init; }
+
+                        public required string Role { get; init; }
+
+                        public string? Nickname { get; init; }
+
+                        public string Describe() =>
+                            Nickname is null ? $"{Name} ({Role})" : $"{Name} \"{Nickname}\" ({Role})";
+                    }
+                    """,
+            },
+            new Exercise
+            {
+                Id = "2.13.9.e8",
+                Tier = ExerciseTier.Challenge,
+                Title = "The quartermaster",
+                Prompt = """
+                    Write the `Armoury` class so the calling code works as it is. It holds an array of `Item`s, its stock, and has:
+
+                    - A constructor taking `Item[] stock`, which checks it with `ArgumentNullException.ThrowIfNull(stock);`.
+                    - `Item? Find(string name)`: the item with that name, or null.
+                    - `bool TryTake(string name, [NotNullWhen(true)] out Item? item)`: finds the item, removes it from the stock and returns `true`, or returns `false` with null.
+                    - `Item[] ForSlot(string slot)`: every item in stock for that slot, in stock order, or an empty array.
+
+                    It should print:
+
+                    ```
+                    Taken: Iron helm
+                    No Dragonscale cloak in the armoury.
+                    Head: Leather cap
+                    Feet: none
+                    Still in stock: Leather cap, Ash spear
+                    ```
+                    """,
+                StarterCode = """
+                    using System.Diagnostics.CodeAnalysis;
+
+                    var armoury = new Armoury([new Item("Iron helm", "Head"), new Item("Leather cap", "Head"), new Item("Ash spear", "Weapon")]);
+
+                    string[] wanted = ["Iron helm", "Dragonscale cloak"];
+                    foreach (string name in wanted)
+                    {
+                        Console.WriteLine(armoury.TryTake(name, out Item? item) ? $"Taken: {item.Name}" : $"No {name} in the armoury.");
+                    }
+
+                    Console.WriteLine($"Head: {Names(armoury.ForSlot("Head"))}");
+                    Console.WriteLine($"Feet: {Names(armoury.ForSlot("Feet"))}");
+                    Console.WriteLine($"Still in stock: {armoury.Find("Leather cap")?.Name}, {armoury.Find("Ash spear")?.Name}");
+
+                    static string Names(Item[] items)
+                    {
+                        if (items.Length == 0)
+                        {
+                            return "none";
+                        }
+
+                        string[] names = new string[items.Length];
+                        for (int i = 0; i < items.Length; i++)
+                        {
+                            names[i] = items[i].Name;
+                        }
+
+                        return string.Join(", ", names);
+                    }
+
+                    record Item(string Name, string Slot);
+
+                    class Armoury
+                    {
+                    }
+                    """,
+                ExpectedOutput = "Taken: Iron helm\nNo Dragonscale cloak in the armoury.\nHead: Leather cap\nFeet: none\nStill in stock: Leather cap, Ash spear",
+                MustContain = ["ArgumentNullException.ThrowIfNull(stock);", "[NotNullWhen(true)] out Item? item", "Item[] ForSlot(string slot)"],
+                Hint = "Keep the stock in a private Item[] field. To remove the item at index i, rebuild the array with spreads: [.. _stock[..i], .. _stock[(i + 1)..]]. For ForSlot, count the matches first, make an array that size, then fill it.",
+                Solution = """
+                    using System.Diagnostics.CodeAnalysis;
+
+                    var armoury = new Armoury([new Item("Iron helm", "Head"), new Item("Leather cap", "Head"), new Item("Ash spear", "Weapon")]);
+
+                    string[] wanted = ["Iron helm", "Dragonscale cloak"];
+                    foreach (string name in wanted)
+                    {
+                        Console.WriteLine(armoury.TryTake(name, out Item? item) ? $"Taken: {item.Name}" : $"No {name} in the armoury.");
+                    }
+
+                    Console.WriteLine($"Head: {Names(armoury.ForSlot("Head"))}");
+                    Console.WriteLine($"Feet: {Names(armoury.ForSlot("Feet"))}");
+                    Console.WriteLine($"Still in stock: {armoury.Find("Leather cap")?.Name}, {armoury.Find("Ash spear")?.Name}");
+
+                    static string Names(Item[] items)
+                    {
+                        if (items.Length == 0)
+                        {
+                            return "none";
+                        }
+
+                        string[] names = new string[items.Length];
+                        for (int i = 0; i < items.Length; i++)
+                        {
+                            names[i] = items[i].Name;
+                        }
+
+                        return string.Join(", ", names);
+                    }
+
+                    record Item(string Name, string Slot);
+
+                    class Armoury
+                    {
+                        private Item[] _stock;
+
+                        public Armoury(Item[] stock)
+                        {
+                            ArgumentNullException.ThrowIfNull(stock);
+                            _stock = stock;
+                        }
+
+                        public Item? Find(string name)
+                        {
+                            foreach (var item in _stock)
+                            {
+                                if (item.Name == name)
+                                {
+                                    return item;
+                                }
+                            }
+
+                            return null;
+                        }
+
+                        public bool TryTake(string name, [NotNullWhen(true)] out Item? item)
+                        {
+                            for (int i = 0; i < _stock.Length; i++)
+                            {
+                                if (_stock[i].Name == name)
+                                {
+                                    item = _stock[i];
+                                    _stock = [.. _stock[..i], .. _stock[(i + 1)..]];
+                                    return true;
+                                }
+                            }
+
+                            item = null;
+                            return false;
+                        }
+
+                        public Item[] ForSlot(string slot)
+                        {
+                            int count = 0;
+                            foreach (var item in _stock)
+                            {
+                                if (item.Slot == slot)
+                                {
+                                    count++;
+                                }
+                            }
+
+                            var found = new Item[count];
+                            int next = 0;
+                            foreach (var item in _stock)
+                            {
+                                if (item.Slot == slot)
+                                {
+                                    found[next] = item;
+                                    next++;
+                                }
+                            }
+
+                            return found;
+                        }
+                    }
+                    """,
+            },
+        ],
+        DebugDrills =
+        [
+            new DebugDrill
+            {
+                Id = "2.13.9.d1",
+                Prompt = "This should print each quest's rewards, with nothing at all for a quest that has none. It crashes with a **NullReferenceException** at the `foreach`, because `RewardsFor` returns null for \"no rewards\".",
+                BrokenCode = """
+                    string[] quests = ["Wolves at the mill", "A letter for the smith"];
+                    foreach (string quest in quests)
+                    {
+                        Console.WriteLine($"{quest}:");
+                        foreach (string reward in RewardsFor(quest)!)
+                        {
+                            Console.WriteLine($"  {reward}");
+                        }
+                    }
+
+                    static string[]? RewardsFor(string quest)
+                    {
+                        if (quest == "Wolves at the mill")
+                        {
+                            return ["12 silver", "Miller's thanks"];
+                        }
+
+                        return null;
+                    }
+                    """,
+                ExpectedOutput = "Wolves at the mill:\n  12 silver\n  Miller's thanks\nA letter for the smith:",
+                Hint = "Don't patch the caller. A method that returns many things should answer \"none\" with an empty array, and then the ! isn't needed either.",
+                Solution = """
+                    string[] quests = ["Wolves at the mill", "A letter for the smith"];
+                    foreach (string quest in quests)
+                    {
+                        Console.WriteLine($"{quest}:");
+                        foreach (string reward in RewardsFor(quest))
+                        {
+                            Console.WriteLine($"  {reward}");
+                        }
+                    }
+
+                    static string[] RewardsFor(string quest)
+                    {
+                        if (quest == "Wolves at the mill")
+                        {
+                            return ["12 silver", "Miller's thanks"];
+                        }
+
+                        return [];
+                    }
+                    """,
+            },
+            new DebugDrill
+            {
+                Id = "2.13.9.d2",
+                Prompt = "This should print `Type a name to search.`, then `No foe called Ash drake.`, then `Grey wolf (30 health)`. The first line comes out as `No foe called .` instead: a blank search and a missing foe both reach the caller as null, so it can't tell them apart.",
+                BrokenCode = """
+                    Foe[] bestiary = [new Foe("Grey wolf", 30), new Foe("Cave bear", 90)];
+                    string[] searches = ["  ", "Ash drake", "Grey wolf"];
+
+                    foreach (string search in searches)
+                    {
+                        Foe? foe = Search(bestiary, search);
+                        Console.WriteLine(foe is null ? $"No foe called {search.Trim()}." : $"{foe.Name} ({foe.Health} health)");
+                    }
+
+                    static Foe? Search(Foe[] bestiary, string search)
+                    {
+                        foreach (var foe in bestiary)
+                        {
+                            if (foe.Name == search.Trim())
+                            {
+                                return foe;
+                            }
+                        }
+
+                        return null;
+                    }
+
+                    record Foe(string Name, int Health);
+                    """,
+                ExpectedOutput = "Type a name to search.\nNo foe called Ash drake.\nGrey wolf (30 health)",
+                Hint = "A blank search isn't \"not found\": it's a different situation. Deal with it at the boundary, in the loop, before you search, so null from Search only ever means one thing.",
+                Solution = """
+                    Foe[] bestiary = [new Foe("Grey wolf", 30), new Foe("Cave bear", 90)];
+                    string[] searches = ["  ", "Ash drake", "Grey wolf"];
+
+                    foreach (string search in searches)
+                    {
+                        if (string.IsNullOrWhiteSpace(search))
+                        {
+                            Console.WriteLine("Type a name to search.");
+                            continue;
+                        }
+
+                        Foe? foe = Search(bestiary, search);
+                        Console.WriteLine(foe is null ? $"No foe called {search.Trim()}." : $"{foe.Name} ({foe.Health} health)");
+                    }
+
+                    static Foe? Search(Foe[] bestiary, string search)
+                    {
+                        foreach (var foe in bestiary)
+                        {
+                            if (foe.Name == search.Trim())
+                            {
+                                return foe;
+                            }
+                        }
+
+                        return null;
+                    }
+
+                    record Foe(string Name, int Health);
+                    """,
+            },
+        ],
+        Quiz =
+        [
+            new QuizQuestion(
+                "A method returns every potion in a bag. What should it return when there are none?",
+                null,
+                ["An empty array", "null", "An array holding one null", "Nothing: it should throw"],
+                0,
+                "An empty array lets every caller loop, count and join with no checks. Having no potions is normal, not an error."),
+            new QuizQuestion(
+                "Following .NET's naming habits, which method returns null when nothing matches?",
+                null,
+                ["Item? Find(string name)", "Item Get(string name)", "bool TryGet(string name, out Item? item)", "int Count(string name)"],
+                0,
+                "Find answers \"not found\" with null. Get throws instead, and TryGet returns false."),
+            new QuizQuestion(
+                "Where should a public method check its arguments for null?",
+                null,
+                ["At the start, before it stores or uses them", "Just before each place it uses them", "Nowhere: the types already promise it", "At the end, before it returns"],
+                0,
+                "Check once at the door. Afterwards the code inside can trust the types. Callers with warnings off, or a careless !, can still pass null, so the check still matters."),
+            new QuizQuestion(
+                "Why is `bool? IsDone(string id)` a poor design when null means \"never taken\"?",
+                null,
+                ["null hides a third state that callers have to know about, where an enum would name it", "bool? can't be returned from a method", "It's slower than bool", "Nullable value types can't be compared"],
+                0,
+                "When null means something specific, give it a name. QuestState.NotTaken says what it means."),
+            new QuizQuestion(
+                "When is a `?` on a property the right choice?",
+                null,
+                ["When having no value is a real, normal state, such as no title yet", "Whenever the compiler warns about the property", "On every property, just in case", "Never: nullable properties are bad design"],
+                0,
+                "Not-null is the default. Use ? only where nothing is a state the callers must handle."),
+        ],
+        RecapCards =
+        [
+            new RecapCard("2.13.9.c1", "What should a method that returns many things return when there are none?", "An empty array, return [];, never null, so callers can loop, count and join with no checks."),
+            new RecapCard("2.13.9.c2", "Find, TryFind and Get: what does each promise?", "Find returns T?, null when missing. TryFind returns bool, with the value in an out marked [NotNullWhen(true)]. Get returns T and throws when it's missing."),
+            new RecapCard("2.13.9.c3", "Where do nulls come from, and where should you stop them?", "Mostly from outside: input, files and older code. Convert them at the boundary and check arguments at the door, so the inside of your code is null-free."),
+            new RecapCard("2.13.9.c4", "When should a member be nullable?", "Only when nothing is a real state callers must handle, like no title or no target. Everything else is non-null by default."),
         ],
     };
 }
