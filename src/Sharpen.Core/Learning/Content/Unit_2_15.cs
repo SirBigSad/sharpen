@@ -918,7 +918,7 @@ internal static class Unit_2_15
     {
         LessonId = "2.15.2",
         Concept = """
-            Lesson 1.7.7 gave you two kinds of pattern: `level is 60` and `health is < 25`. They're **constant patterns** and **relational patterns**, and they're the building blocks of almost every other pattern in this unit. This lesson looks at them properly: what can go in them, how they treat each type, and where they catch people out.
+            Lesson 1.12.3 gave you two kinds of pattern: `level is 60` and `health is < 25`. They're **constant patterns** and **relational patterns**, and they're the building blocks of almost every other pattern in this unit. This lesson looks at them properly: what can go in them, how they treat each type, and where they catch people out.
 
             Think of the gate into a walled town. The watch asks for the password, and only the exact word works: "Ember" gets you in, "ember" doesn't. That's a constant pattern. Then there's the sign by the gate, "Travellers of level 10 or above only". That's a relational pattern: not one value, but a whole range.
 
@@ -934,15 +934,15 @@ internal static class Unit_2_15
 
             **Exact means exact.**
 
-            - **Strings match letter for letter, case for case.** `"North"` doesn't match `"north"`. When case shouldn't matter, change the input's case first, with `ToLowerInvariant()` (lesson 1.12.7), and write the constants in lower case.
+            - **Strings match letter for letter, case for case.** `"North"` doesn't match `"north"`. When case shouldn't matter, change the input's case first, with `ToLowerInvariant()` (lesson 1.11.10), and write the constants in lower case.
             - **Against `object`, the type must match too.** An `object` holding the int `25` matches `25`. One holding `25L`, a long, doesn't, and neither does the string `"25"`.
             - **A constant pattern never crashes on null.** `name is "Ayla"` is simply false when `name` is null. Only `null` matches null.
 
-            **Relational patterns** use `<`, `<=`, `>` or `>=` with a constant: `health is <= 0`, `key is >= 'a'`, `rarity is >= Rarity.Rare`. They work on numbers, chars and enums. An enum compares by its numbers, so with the default numbering (lesson 1.14.1), members declared later count as bigger.
+            **Relational patterns** use `<`, `<=`, `>` or `>=` with a constant: `health is <= 0`, `key is >= 'a'`, `rarity is >= Rarity.Rare`. They work on numbers, chars and enums. An enum compares by its numbers, so with the default numbering (lesson 1.16.1), members declared later count as bigger.
 
             - **Not strings.** `name is < "M"` doesn't compile.
             - **Null never matches.** With `int? bonus = null;`, both `bonus is > 0` and `bonus is <= 0` are false.
-            - **NaN never matches either.** NaN, "not a number" (lesson 1.3.4), fails every comparison, so no relational pattern matches it. A constant pattern can, though: `chance is double.NaN` is true for NaN.
+            - **NaN never matches either.** NaN, "not a number" (lesson 1.10.5), fails every comparison, so no relational pattern matches it. A constant pattern can, though: `chance is double.NaN` is true for NaN.
 
             **Constants only.** Every value in a pattern has to be known when the program compiles. A `const` works: `const int LowHealth = 25;` and then `health is < LowHealth`. An ordinary variable doesn't. When the limit really does change while the program runs, compare normally (`health < lowHealth`), or put the comparison in a `when`.
 
@@ -996,7 +996,7 @@ internal static class Unit_2_15
                 You don't know how to dance.
                 ```
 
-                - Each arm starts with string constants. The first joins four of them with `or`, as in lesson 1.7.7.
+                - Each arm starts with string constants. The first joins four of them with `or`, as in lesson 1.12.3.
                 - `"North"` has a capital letter, so it matches none of the constants and falls through to `_`.
                 - A typed command game has to expect that. The usual cure is to lower the case of the input once, before the switch.
 
@@ -1140,7 +1140,7 @@ internal static class Unit_2_15
                 "What does the compiler say?",
                 ["Error CS8781: relational patterns may not be used for a string", "Nothing: it prints First half", "Nothing: it prints Second half", "Only a warning, then it prints Second half"],
                 0,
-                "Relational patterns work on numbers, chars and enums. To order strings, use string.Compare (lesson 1.12.6)."),
+                "Relational patterns work on numbers, chars and enums. To order strings, use string.Compare (lesson 1.9.7)."),
         ],
         Exercises =
         [
@@ -1309,7 +1309,7 @@ internal static class Unit_2_15
                     """,
                 ExpectedOutput = "Ayla: fine\nBram: in danger\nCorin: fine",
                 MustContain = ["const int LowHealth = 25;", "is < LowHealth"],
-                Hint = "Constants are named in PascalCase (lesson 1.3.10). Corin has exactly 25, which isn't below 25.",
+                Hint = "Constants are named in PascalCase (lesson 1.10.9). Corin has exactly 25, which isn't below 25.",
                 Solution = """
                     const int LowHealth = 25;
                     (string Name, int Health)[] party = [("Ayla", 80), ("Bram", 12), ("Corin", 25)];
@@ -1722,7 +1722,7 @@ internal static class Unit_2_15
     {
         LessonId = "2.15.3",
         Concept = """
-            Lesson 1.7.7 joined patterns with `and`, `or` and `not` to make ranges, such as `level is >= 10 and <= 19`. These three words are the **pattern combinators**, and they work with every kind of pattern, not just numbers. Now that you have type patterns too, one pattern can say "a weapon or a shield", "an int above zero" or "anything but a potion".
+            Lesson 1.12.3 joined patterns with `and`, `or` and `not` to make ranges, such as `level is >= 10 and <= 19`. These three words are the **pattern combinators**, and they work with every kind of pattern, not just numbers. Now that you have type patterns too, one pattern can say "a weapon or a shield", "an int above zero" or "anything but a potion".
 
             Think of the quartermaster's rules for a camp's stores. "Blades or shields go to the armoury." "Coins go in the chest, and only real ones." "Anything that isn't food goes in the cart." Each rule is one test made of smaller tests, and each is about one thing at a time: the item in the quartermaster's hands.
 
@@ -3869,7 +3869,7 @@ internal static class Unit_2_15
                     """,
                 ExpectedOutput = "Grey wolf\nAsh wraith...\nBandit\nOgre chief...",
                 MustContain = ["Name.Length: > 10"],
-                Hint = "string shown = foe is { Name.Length: > 10 } ? foe.Name[..10] + \"...\" : foe.Name;. A range on a string (lesson 1.12.1) gives a new, shorter string.",
+                Hint = "string shown = foe is { Name.Length: > 10 } ? foe.Name[..10] + \"...\" : foe.Name;. A range on a string (lesson 1.9.6) gives a new, shorter string.",
                 Solution = """
                     Foe[] foes = [new Foe("Grey wolf"), new Foe("Ash wraith of the Hollow"), new Foe("Bandit"), new Foe("Ogre chieftain")];
                     foreach (Foe foe in foes)
@@ -4392,7 +4392,7 @@ internal static class Unit_2_15
             }
             ```
 
-            It works on **tuples** (lesson 1.14.4) and on any type with a suitable `Deconstruct`.
+            It works on **tuples** (lesson 1.16.5) and on any type with a suitable `Deconstruct`.
 
             Think of a lock with three dials. Nobody names the dials; everyone knows the first is on the left. "3, 7, 1" means left dial 3, middle 7, right 1. A positional pattern reads the same way: by position.
 
@@ -5228,7 +5228,7 @@ internal static class Unit_2_15
     {
         LessonId = "2.15.7",
         Concept = """
-            A **list pattern** matches a sequence element by element, written in square brackets like the collection expressions from lesson 1.11.8:
+            A **list pattern** matches a sequence element by element, written in square brackets like the collection expressions from lesson 1.15.1:
 
             ```
             if (rolls is [6, 6])
@@ -5277,9 +5277,9 @@ internal static class Unit_2_15
         UnderTheHood = """
             **Length first, then indexes.** A list pattern compiles to a null check, one read of `Length` (or `Count`), a comparison with the number of elements in the pattern, and then indexing. `[6, 6]` is roughly `rolls != null && rolls.Length == 2 && rolls[0] == 6 && rolls[1] == 6`.
 
-            **After the slice, count from the end.** Elements before `..` are read from the front, `[0]`, `[1]` and so on. Elements after it are read from the back, with the "from the end" index of lesson 1.11.5: in `[6, .., 1]`, the last element is `rolls[^1]`, which is `rolls[rolls.Length - 1]`. That's how a slice can sit in the middle without the compiler knowing how long it is.
+            **After the slice, count from the end.** Elements before `..` are read from the front, `[0]`, `[1]` and so on. Elements after it are read from the back, with the "from the end" index of lesson 1.15.2: in `[6, .., 1]`, the last element is `rolls[^1]`, which is `rolls[rolls.Length - 1]`. That's how a slice can sit in the middle without the compiler knowing how long it is.
 
-            **A bare `..` is free; a kept slice isn't.** `..` on its own is only part of the length check: nothing is copied. `.. string[] rest` asks for the slice itself, and getting it means taking a range of the array, which copies those elements into a new array (lesson 1.11.5). For a string, it's a new, shorter string. Keep slices when you need them, and use bare `..` when you don't.
+            **A bare `..` is free; a kept slice isn't.** `..` on its own is only part of the length check: nothing is copied. `.. string[] rest` asks for the slice itself, and getting it means taking a range of the array, which copies those elements into a new array (lesson 1.15.2). For a string, it's a new, shorter string. Keep slices when you need them, and use bare `..` when you don't.
 
             **Switches branch on the length.** In a switch full of list patterns, the compiler reads `Length` once and uses it like a switch on a number, so `[]`, `[_]` and `[_, _, ..]` arms cost one comparison each, not one pass over the elements. Then it only reads the elements the remaining arms actually test.
 
@@ -5437,7 +5437,7 @@ internal static class Unit_2_15
                 "What does the compiler say?",
                 ["Error CS8980: only one slice is allowed in a list pattern", "Nothing: it prints True", "Nothing: it prints False", "Warning CS8509"],
                 0,
-                "A list pattern can't search. To find a bash anywhere, use a loop or Array.IndexOf (lesson 1.11.4)."),
+                "A list pattern can't search. To find a bash anywhere, use a loop or Array.IndexOf (lesson 1.8.8)."),
         ],
         Exercises =
         [
@@ -5897,7 +5897,7 @@ internal static class Unit_2_15
     {
         LessonId = "2.15.8",
         Concept = """
-            Two patterns match absolutely everything. The **var pattern**, `var name`, matches any value, null included, and gives it a name. The **discard pattern**, `_`, matches any value and keeps nothing. You've used `_` since lesson 1.7.6 as the last arm of a switch. Both matter most *inside* other patterns, where they let you name or skip the pieces.
+            Two patterns match absolutely everything. The **var pattern**, `var name`, matches any value, null included, and gives it a name. The **discard pattern**, `_`, matches any value and keeps nothing. You've used `_` since lesson 1.12.2 as the last arm of a switch. Both matter most *inside* other patterns, where they let you name or skip the pieces.
 
             Think of a card game with wild cards. A wild card fits any slot. A var pattern is a wild card you write a name on, so you can talk about it afterwards. A discard is a wild card you don't bother to name, because you don't care what it was.
 
@@ -6666,7 +6666,7 @@ internal static class Unit_2_15
     {
         LessonId = "2.15.9",
         Concept = """
-            A switch expression must produce a value for every input: an expression can't just do nothing. A switch is **exhaustive** when every possible input has an arm, and the compiler checks that for you. You've met its warning since lesson 1.7.6. This lesson is about how the compiler decides, how to read what it tells you, and how to write switches that stay complete as your game grows.
+            A switch expression must produce a value for every input: an expression can't just do nothing. A switch is **exhaustive** when every possible input has an arm, and the compiler checks that for you. You've met its warning since lesson 1.12.2. This lesson is about how the compiler decides, how to read what it tells you, and how to write switches that stay complete as your game grows.
 
             Think of a ferry's price board: "Adults 2 silver, children 1, dogs free." Then a traveller arrives with a goat, and nobody knows what to charge. The exhaustiveness check is a careful clerk reading the board before the ferry opens and asking, "What about goats?"
 
@@ -6674,7 +6674,7 @@ internal static class Unit_2_15
 
             - **bool**: `true` and `false` cover everything.
             - **Numbers**: ranges can cover everything, as in `< 0`, `0` and `> 0`. For doubles, NaN is part of the set (lesson 2.15.2).
-            - **Enums**: naming every member isn't enough, because an enum can hold numbers with no name (lesson 1.14.1). That's warning **CS8524**, and it's why enum switches end with `_`.
+            - **Enums**: naming every member isn't enough, because an enum can hold numbers with no name (lesson 1.16.1). That's warning **CS8524**, and it's why enum switches end with `_`.
             - **Tuples**: every combination. `(bool, bool)` has four, which `(true, _)`, `(false, true)` and `(false, false)` cover.
             - **Lists**: by length and elements. `[]` and `[_, ..]` together cover every array.
             - **Classes**: a class can always gain a new derived class, so the compiler never assumes it knows them all. A switch on a base type needs a `_` or `var` arm. Unit 2.16 shows closed hierarchies and union types, where the compiler does know every case.
@@ -6696,7 +6696,7 @@ internal static class Unit_2_15
             - And the opposite error, **CS8510**: an arm with nothing left to take.
             """,
         UnderTheHood = """
-            **Leaves with no arm.** The compiler builds one decision tree from all the arms (lesson 1.7.6). Every path through it ends at a leaf: an arm, or "no arm matched". If a "no arm matched" leaf can be reached, the switch isn't exhaustive. To write the warning, the compiler walks back up the path to that leaf and turns the tests along it into an example pattern, which is why the warning can say exactly what's missing.
+            **Leaves with no arm.** The compiler builds one decision tree from all the arms (lesson 1.12.2). Every path through it ends at a leaf: an arm, or "no arm matched". If a "no arm matched" leaf can be reached, the switch isn't exhaustive. To write the warning, the compiler walks back up the path to that leaf and turns the tests along it into an example pattern, which is why the warning can say exactly what's missing.
 
             **Sets of values.** To know whether a leaf can be reached, the compiler keeps track of which values could still be there at each step. For an int, that's a set of ranges, starting as the whole range from `int.MinValue` to `int.MaxValue`. After `< 0`, the rest is `0` to `int.MaxValue`; after `0`, it's `1` to `int.MaxValue`; after `> 0`, it's empty. An enum is tracked as the numbers it's stored as, which is why naming every member still leaves numbers over.
 
