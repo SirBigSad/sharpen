@@ -2258,18 +2258,26 @@
             },
             {
               "id": "5.5.7",
-              "title": "Text boxes and settings"
+              "title": "Columns and tabs"
             },
             {
               "id": "5.5.8",
-              "title": "A page is a function of state"
+              "title": "Drawing maps and pictures"
             },
             {
               "id": "5.5.9",
-              "title": "Testing pages"
+              "title": "Text boxes and settings"
             },
             {
               "id": "5.5.10",
+              "title": "A page is a function of state"
+            },
+            {
+              "id": "5.5.11",
+              "title": "Testing pages"
+            },
+            {
+              "id": "5.5.12",
               "title": "Organising a game's pages"
             }
           ]
@@ -5714,13 +5722,13 @@
   ],
   "totals": {
     "units": 140,
-    "lessons": 1132,
-    "lessonHours": 2264.0,
+    "lessons": 1134,
+    "lessonHours": 2268.0,
     "unitBuildHours": 700.0,
     "partProjectHours": 475,
-    "partsHours": 3439.0,
+    "partsHours": 3443.0,
     "capstoneHours": 585,
     "electiveHours": 350,
-    "grandTotalHours": 4374.0
+    "grandTotalHours": 4378.0
   }
 }

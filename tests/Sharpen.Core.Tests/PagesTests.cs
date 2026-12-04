@@ -1,4 +1,5 @@
 using Sharpen.Core.Execution;
+using Sharpen.Core.Projects;
 
 namespace Sharpen.Core.Tests;
 
@@ -280,6 +281,187 @@ public class PagesTests
         Assert.Equal(RunState.Stopped, await TestSupport.WaitAsync(session));
     }
 
+    private const string Town = """
+        using Sharpen.UI;
+
+        var room = "square";
+        var app = new App("Emberfall");
+        app.AddPage("game", page =>
+        {
+            page.Row(row =>
+            {
+                row.Column(1, side =>
+                {
+                    side.Drawing("Map", 24, 12.5, map =>
+                    {
+                        map.Rectangle(1, 1, 22, 10.5, ConsoleColor.DarkGray, filled: false);
+                        map.Circle(12, 6, 0.75, ConsoleColor.Yellow);
+                        map.Line(0, 6, 1, 6, ConsoleColor.Green);
+                        map.Text(12, 0.5, "N", size: 0.8);
+                        map.Button(10, 0, 4, 1, "Go north", () => room = "gate");
+                    });
+                    side.SideTabs(tabs =>
+                    {
+                        tabs.Add("Bag", bag => bag.Text("A rope."));
+                        tabs.Add("Stats", stats => stats.Bar("Health", 8, 10));
+                    });
+                });
+                row.Column(2, main => main.Log([$"Room: {room}."]));
+            });
+        });
+        """;
+
+    [Fact]
+    public async Task Columns_tabs_and_drawings_are_text_in_a_console()
+    {
+        var session = await RunAsync(Town + """
+            app.Open("game");
+            Console.WriteLine(app.Render());
+            app.Press("Stats");
+            app.Press("Go north");
+            Console.WriteLine(app.Render());
+            app.OpenTab("Bag");
+            Console.WriteLine(app.Render());
+            """);
+
+        Assert.Equal(
+            """
+            [ Map ]
+              [1] Go north
+            [*] Bag  [2] Stats
+              A rope.
+            Room: square.
+            [ Map ]
+              [1] Go north
+            [2] Bag  [*] Stats
+              Health [################----] 8/10
+            Room: gate.
+            [ Map ]
+              [1] Go north
+            [*] Bag  [2] Stats
+              A rope.
+            Room: gate.
+
+            """,
+            session.StandardOutput.ReplaceLineEndings("\n"));
+    }
+
+    [Fact]
+    public async Task Columns_tabs_and_drawings_reach_the_screen_and_take_presses()
+    {
+        var session = new ProgramRunner().Start(TestSupport.CompileOrFail(Town + "app.Run(\"game\");"));
+
+        var first = await PageAsync(session, version: 1);
+        var row = Assert.IsType<UiRow>(Assert.Single(first.Body));
+        var side = Assert.IsType<UiColumn>(row.Children[0]);
+        Assert.Equal(1, side.Width);
+        var main = Assert.IsType<UiColumn>(row.Children[1]);
+        Assert.Equal(2, main.Width);
+        Assert.Equal(new[] { "Room: square." }, Assert.IsType<UiLog>(Assert.Single(main.Children)).Lines);
+
+        var map = Assert.IsType<UiDrawing>(side.Children[0]);
+        Assert.Equal(("Map", 24d, 12.5d), (map.Name, map.Width, map.Height));
+        Assert.Equal(
+            new UiShape[]
+            {
+                new UiRectangle(1, 1, 22, 10.5, ConsoleColor.DarkGray, Filled: false),
+                new UiCircle(12, 6, 0.75, ConsoleColor.Yellow, Filled: true),
+                new UiLine(0, 6, 1, 6, ConsoleColor.Green),
+                new UiLabel(12, 0.5, "N", 0.8, ConsoleColor.White),
+            },
+            map.Shapes);
+        var north = Assert.Single(map.Spots);
+        Assert.Equal(new UiSpot(new UiButton(0, "Go north", true), 10, 0, 4, 1), north);
+
+        var tabs = Assert.IsType<UiTabs>(side.Children[1]);
+        Assert.True(tabs.Side);
+        Assert.Equal(new[] { new UiTab(new UiButton(1, "Bag", false), Open: true), new UiTab(new UiButton(2, "Stats", true), Open: false) }, tabs.Tabs);
+        Assert.Equal(new UiText(UiTextStyle.Body, "A rope.", null), Assert.Single(tabs.Children));
+
+        session.Ui.Press(first, north.Button);
+        var second = await PageAsync(session, first.Version + 1);
+        session.Ui.Press(second, Find<UiTabs>(second).Tabs[1].Button);
+        var third = await PageAsync(session, second.Version + 1);
+        session.Stop();
+        await TestSupport.WaitAsync(session);
+
+        Assert.Equal(new UiBar("Health", 8, 10, ConsoleColor.Green), Assert.Single(Find<UiTabs>(third).Children));
+        Assert.Equal(new[] { "Room: gate." }, Find<UiLog>(third).Lines);
+    }
+
+    [Fact]
+    public async Task Mistakes_with_tabs_and_drawings_say_what_is_wrong()
+    {
+        var session = await RunAsync("""
+            using Sharpen.UI;
+
+            var app = new App("Emberfall");
+            app.AddPage("empty", page => page.Tabs(tabs => { }));
+            app.AddPage("twice", page => page.Tabs(tabs => { tabs.Add("Bag", _ => { }); tabs.Add("Bag", _ => { }); }));
+            app.AddPage("flat", page => page.Drawing("Map", 10, 0, _ => { }));
+            app.AddPage("narrow", page => page.Row(row => row.Column(0, _ => { })));
+            foreach (var name in new[] { "empty", "twice", "flat", "narrow" })
+            {
+                app.Open(name);
+                try { app.Render(); } catch (ArgumentException e) { Console.WriteLine($"{e.ParamName}: {e.Message.Split(" (")[0]}"); }
+            }
+            """);
+
+        Assert.Equal(
+            """
+            build: Add at least one tab.
+            label: There's already a tab called "Bag".
+            height: This must be more than 0.
+            width: A column's width must be 1 or more.
+
+            """,
+            session.StandardOutput.ReplaceLineEndings("\n"));
+    }
+
+    [Fact]
+    public async Task The_game_screen_template_walks_by_typed_commands_and_by_pressing_the_map()
+    {
+        var project = ProjectTemplates.Create(ProjectTemplates.GameScreen, "Emberfall");
+        var compiled = TestSupport.Compiler.Compile(project.ToSources());
+        Assert.True(compiled.Succeeded, string.Join("\n", compiled.Diagnostics.Select(d => d.Message)));
+        var session = new ProgramRunner().Start(compiled.Image!);
+
+        var first = await PageAsync(session, version: 1);
+        Assert.Equal("Map of the town square", Find<UiDrawing>(first).Name);
+        Assert.Equal(
+            new[] { "Go north", "Go south", "Go west", "Go east", "Look at the inn", "Look at the smithy", "Look at the temple", "Look at the market" },
+            Find<UiDrawing>(first).Spots.Select(spot => spot.Button.Label));
+
+        session.Ui.Submit(first, Find<UiTextBox>(first), "go north");
+        var second = await PageAsync(session, first.Version + 1);
+        Assert.Equal("Map of the north gate", Find<UiDrawing>(second).Name);
+
+        session.Ui.Press(second, Find<UiDrawing>(second).Spots.Single(spot => spot.Button.Label == "Go south").Button);
+        var third = await PageAsync(session, second.Version + 1);
+        session.Ui.Submit(third, Find<UiTextBox>(third), "stats");
+        var fourth = await PageAsync(session, third.Version + 1);
+        session.Stop();
+        await TestSupport.WaitAsync(session);
+
+        Assert.Equal("Stats", Find<UiTabs>(fourth).Tabs.Single(tab => tab.Open).Button.Label);
+        Assert.Equal(
+            new[]
+            {
+                "You arrive in the town square.",
+                "Lanterns sway over the square. A fountain hums in the middle.",
+                "Exits: north, east, south and west.",
+                "> go north",
+                "You walk north to the north gate.",
+                "The gate is barred for the night. A guard dozes by a brazier.",
+                "The only way out is south.",
+                "You walk south to the town square.",
+                "Lanterns sway over the square. A fountain hums in the middle.",
+                "Exits: north, east, south and west.",
+                "> stats",
+            },
+            Find<UiLog>(fourth).Lines);
+    }
+
     [Fact]
     public void A_learners_own_Element_and_Control_classes_do_not_clash_with_sharpen_ui()
     {
@@ -303,6 +485,21 @@ public class PagesTests
         Assert.True(session.State == RunState.Completed, session.FailureMessage);
         return session;
     }
+
+    /// <summary>The first element of a kind on a page, looking inside rows, columns, panels and tabs.</summary>
+    private static T Find<T>(UiPage page)
+        where T : UiElement =>
+        All(page.Header.Concat(page.Body)).OfType<T>().First();
+
+    private static IEnumerable<UiElement> All(IEnumerable<UiElement> elements) =>
+        elements.SelectMany(element => element switch
+        {
+            UiRow row => All(row.Children).Prepend(element),
+            UiColumn column => All(column.Children).Prepend(element),
+            UiPanel panel => All(panel.Children).Prepend(element),
+            UiTabs tabs => All(tabs.Children).Prepend(element),
+            _ => [element],
+        });
 
     private static async Task<UiPage> PageAsync(RunSession session, int version)
     {

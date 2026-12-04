@@ -2,7 +2,8 @@ namespace Sharpen.Core.Compilation;
 
 /// <summary>
 /// Sharpen UI, compiled into every program: <c>using Sharpen.UI;</c> gives a program pages with titles, text in
-/// colours with tips that explain things, bars, buttons, text boxes, tables and panels. In Sharpen, a page is shown on screen and pressed or typed into there (see
+/// colours with tips that explain things, bars, buttons, text boxes, tables, panels, columns, tabs and drawings. In
+/// Sharpen, a page is shown on screen and pressed or typed into there (see
 /// ProgramUi). Anywhere else, such as an exported game or an exercise check, pages are printed as numbered text menus
 /// and read from the console, so the same program works everywhere.
 /// </summary>
@@ -50,7 +51,9 @@ internal static class PagesSource
             {
                 private readonly Dictionary<string, Action<Page>> _pages = new(StringComparer.Ordinal);
                 private readonly Stack<string> _history = new();
+                private readonly Dictionary<string, string> _openTabs = new(StringComparer.Ordinal);
                 private Action<Page>? _header;
+                private string? _tabToOpen;
                 private string? _current;
                 private bool _quitting;
                 private int _version;
@@ -109,6 +112,16 @@ internal static class PagesSource
                 public void Quit() => _quitting = true;
 
                 /// <summary>
+                /// Opens the tab with this label the next time a page shows it, such as Inventory when the player types
+                /// "i". Pressing a tab opens it too; the app remembers which tab is open.
+                /// </summary>
+                public void OpenTab(string label)
+                {
+                    ArgumentException.ThrowIfNullOrWhiteSpace(label);
+                    _tabToOpen = label;
+                }
+
+                /// <summary>
                 /// Opens the first page and shows pages until Quit is called. It also returns when a page has nothing left
                 /// to press, such as a final "The End" page, or when a console has no more input.
                 /// </summary>
@@ -154,6 +167,22 @@ internal static class PagesSource
                     onChange(text);
                 }
 
+                /// <summary>The open tab of a set of tabs: the one asked for, the one last opened, or the first.</summary>
+                internal Tab OpenTabIn(string tabs, IReadOnlyList<Tab> all)
+                {
+                    if (_tabToOpen is { } wanted && all.Any(tab => tab.Label == wanted))
+                    {
+                        _openTabs[tabs] = wanted;
+                        _tabToOpen = null;
+                    }
+
+                    return _openTabs.TryGetValue(tabs, out var open) && all.FirstOrDefault(tab => tab.Label == open) is { } remembered
+                        ? remembered
+                        : all[0];
+                }
+
+                internal void RememberOpenTab(string tabs, string label) => _openTabs[tabs] = label;
+
                 internal void RequirePage(string name)
                 {
                     ArgumentNullException.ThrowIfNull(name);
@@ -181,9 +210,9 @@ internal static class PagesSource
                 {
                     var name = _current ?? throw new InvalidOperationException("No page is open yet. Call Open or Run first.");
                     var controls = new List<Control>();
-                    var header = new Page(this, controls);
+                    var header = new Page(this, controls, new TabNames("header"));
                     _header?.Invoke(header);
-                    var body = new Page(this, controls);
+                    var body = new Page(this, controls, new TabNames("page " + name));
                     _pages[name](body);
                     return new Shown(++_version, name, header.Elements, body.Elements, controls);
                 }
@@ -232,12 +261,14 @@ internal static class PagesSource
             {
                 private readonly App _app;
                 private readonly List<Control> _controls;
+                private readonly TabNames _tabNames;
                 private readonly List<Element> _elements = new();
 
-                internal Page(App app, List<Control> controls)
+                internal Page(App app, List<Control> controls, TabNames tabNames)
                 {
                     _app = app;
                     _controls = controls;
+                    _tabNames = tabNames;
                 }
 
                 internal IReadOnlyList<Element> Elements => _elements;
@@ -323,6 +354,46 @@ internal static class PagesSource
                 public void Panel(string title, Action<Page> build) =>
                     _elements.Add(new Element(ElementKind.Panel, title) { Children = Nested(build) });
 
+                /// <summary>
+                /// A column in a row: things stacked top to bottom, taking a share of the row's width. The width is
+                /// compared with the row's other columns, so widths of 1 and 2 make the second column twice as wide as
+                /// the first. On a narrow screen, such as a phone held upright, the columns are stacked instead.
+                /// </summary>
+                public void Column(int width, Action<Page> build)
+                {
+                    if (width < 1)
+                    {
+                        throw new ArgumentOutOfRangeException(nameof(width), width, "A column's width must be 1 or more.");
+                    }
+
+                    _elements.Add(new Element(ElementKind.Column, string.Empty) { Value = width, Children = Nested(build) });
+                }
+
+                /// <summary>
+                /// Tabs along the top: add each one with its label and what it shows. Only the open tab's contents are
+                /// shown. The first tab starts open, pressing a tab opens it, and the app remembers which one is open.
+                /// </summary>
+                public void Tabs(Action<Tabs> build) => AddTabs(build, side: false);
+
+                /// <summary>Tabs down the left side, with their labels turned to read upwards. Otherwise just like Tabs.</summary>
+                public void SideTabs(Action<Tabs> build) => AddTabs(build, side: true);
+
+                /// <summary>
+                /// A picture, such as a map, drawn on a grid of squares like graph paper: width squares across and height
+                /// squares down, with 0, 0 at the top left. It's scaled to fit the screen. The name says what it shows,
+                /// for screen readers and for consoles, which can't show pictures.
+                /// </summary>
+                public void Drawing(string name, double width, double height, Action<Drawing> draw)
+                {
+                    ArgumentException.ThrowIfNullOrWhiteSpace(name);
+                    ArgumentNullException.ThrowIfNull(draw);
+                    Numbers.RequirePositive(width, nameof(width));
+                    Numbers.RequirePositive(height, nameof(height));
+                    var drawing = new Drawing((label, onPress) => NewControl(label, true, onPress, null, string.Empty));
+                    draw(drawing);
+                    _elements.Add(new Element(ElementKind.Drawing, name) { Width = width, Height = height, Shapes = drawing.Shapes, Spots = drawing.Spots });
+                }
+
                 /// <summary>A log, such as a combat log, showing its last few lines with the newest at the bottom.</summary>
                 public void Log(IEnumerable<string> lines, int count = 8)
                 {
@@ -339,16 +410,37 @@ internal static class PagesSource
                 private IReadOnlyList<Element> Nested(Action<Page> build)
                 {
                     ArgumentNullException.ThrowIfNull(build);
-                    var page = new Page(_app, _controls);
+                    var page = new Page(_app, _controls, _tabNames);
                     build(page);
                     return page.Elements;
                 }
 
-                private void AddControl(ElementKind kind, string label, bool enabled, Action? onPress, Action<string>? onChange, string value, string? tip)
+                private void AddTabs(Action<Tabs> build, bool side)
+                {
+                    ArgumentNullException.ThrowIfNull(build);
+                    var tabs = new Tabs();
+                    build(tabs);
+                    if (tabs.All.Count == 0)
+                    {
+                        throw new ArgumentException("Add at least one tab.", nameof(build));
+                    }
+
+                    var name = _tabNames.Next();
+                    var open = _app.OpenTabIn(name, tabs.All);
+                    var buttons = tabs.All
+                        .Select(tab => NewControl(tab.Label, tab != open, () => _app.RememberOpenTab(name, tab.Label), null, string.Empty))
+                        .ToArray();
+                    _elements.Add(new Element(ElementKind.Tabs, string.Empty) { Side = side, TabButtons = buttons, Children = Nested(open.Build) });
+                }
+
+                private void AddControl(ElementKind kind, string label, bool enabled, Action? onPress, Action<string>? onChange, string value, string? tip) =>
+                    _elements.Add(new Element(kind, label) { Control = NewControl(label, enabled, onPress, onChange, value), Tip = tip });
+
+                private Control NewControl(string label, bool enabled, Action? onPress, Action<string>? onChange, string value)
                 {
                     var control = new Control(_controls.Count, label, enabled, onPress, onChange, value);
                     _controls.Add(control);
-                    _elements.Add(new Element(kind, label) { Control = control, Tip = tip });
+                    return control;
                 }
             }
 
@@ -372,6 +464,109 @@ internal static class PagesSource
                 }
             }
 
+            /// <summary>The tabs of Tabs or SideTabs. Add each one with its label and what it shows.</summary>
+            public sealed class Tabs
+            {
+                private readonly List<Tab> _tabs = new();
+
+                internal Tabs()
+                {
+                }
+
+                internal IReadOnlyList<Tab> All => _tabs;
+
+                /// <summary>Adds a tab. Its build method runs only while it's the open tab.</summary>
+                public void Add(string label, Action<Page> build)
+                {
+                    ArgumentException.ThrowIfNullOrWhiteSpace(label);
+                    ArgumentNullException.ThrowIfNull(build);
+                    if (_tabs.Any(tab => tab.Label == label))
+                    {
+                        throw new ArgumentException($"There's already a tab called \"{label}\".", nameof(label));
+                    }
+
+                    _tabs.Add(new Tab(label, build));
+                }
+            }
+
+            /// <summary>
+            /// What a drawing shows, in the order it's drawn, so later shapes go on top. Positions and sizes are in
+            /// squares, and x, y is the point x squares from the left and y squares down from the top.
+            /// </summary>
+            public sealed class Drawing
+            {
+                private readonly Func<string, Action, Control> _newButton;
+                private readonly List<Shape> _shapes = new();
+                private readonly List<Spot> _spots = new();
+
+                internal Drawing(Func<string, Action, Control> newButton)
+                {
+                    _newButton = newButton;
+                }
+
+                internal IReadOnlyList<Shape> Shapes => _shapes;
+
+                internal IReadOnlyList<Spot> Spots => _spots;
+
+                /// <summary>
+                /// A rectangle with its top-left corner at x, y, such as a building. Filled, it's tinted inside with a
+                /// solid edge; pass filled: false for just the edge.
+                /// </summary>
+                public void Rectangle(double x, double y, double width, double height, ConsoleColor color, bool filled = true)
+                {
+                    Numbers.RequireFinite(x, nameof(x));
+                    Numbers.RequireFinite(y, nameof(y));
+                    Numbers.RequirePositive(width, nameof(width));
+                    Numbers.RequirePositive(height, nameof(height));
+                    _shapes.Add(new RectangleShape(x, y, width, height, color, filled));
+                }
+
+                /// <summary>A circle centred on x, y, such as the player on a map. Filled, it's solid; pass filled: false for a ring.</summary>
+                public void Circle(double x, double y, double radius, ConsoleColor color, bool filled = true)
+                {
+                    Numbers.RequireFinite(x, nameof(x));
+                    Numbers.RequireFinite(y, nameof(y));
+                    Numbers.RequirePositive(radius, nameof(radius));
+                    _shapes.Add(new CircleShape(x, y, radius, color, filled));
+                }
+
+                /// <summary>A straight line from one point to another, such as a wall or a road.</summary>
+                public void Line(double fromX, double fromY, double toX, double toY, ConsoleColor color)
+                {
+                    Numbers.RequireFinite(fromX, nameof(fromX));
+                    Numbers.RequireFinite(fromY, nameof(fromY));
+                    Numbers.RequireFinite(toX, nameof(toX));
+                    Numbers.RequireFinite(toY, nameof(toY));
+                    _shapes.Add(new LineShape(fromX, fromY, toX, toY, color));
+                }
+
+                /// <summary>Words centred on x, y, such as a name on a map. The size is the height of the letters in squares.</summary>
+                public void Text(double x, double y, string text, ConsoleColor color = ConsoleColor.White, double size = 1)
+                {
+                    Numbers.RequireFinite(x, nameof(x));
+                    Numbers.RequireFinite(y, nameof(y));
+                    ArgumentNullException.ThrowIfNull(text);
+                    Numbers.RequirePositive(size, nameof(size));
+                    _shapes.Add(new TextShape(x, y, text, color, size));
+                }
+
+                /// <summary>
+                /// Makes part of the drawing pressable, such as an exit on a map: pressing inside the rectangle at x, y
+                /// runs onPress. The label says what it does, for screen readers and for consoles, which list it as a
+                /// choice.
+                /// </summary>
+                public void Button(double x, double y, double width, double height, string label, Action onPress)
+                {
+                    Numbers.RequireFinite(x, nameof(x));
+                    Numbers.RequireFinite(y, nameof(y));
+                    Numbers.RequirePositive(width, nameof(width));
+                    Numbers.RequirePositive(height, nameof(height));
+                    ArgumentException.ThrowIfNullOrWhiteSpace(label);
+                    ArgumentNullException.ThrowIfNull(onPress);
+                    _spots.Add(new Spot(x, y, width, height, _newButton(label, onPress)));
+                }
+            }
+
             // Kept out of Sharpen.UI, so they can't clash with a learner's own Element or Control class.
             namespace Internals
             {
@@ -389,6 +584,9 @@ internal static class PagesSource
                     Panel,
                     Log,
                     Divider,
+                    Column,
+                    Tabs,
+                    Drawing,
                 }
 
                 /// <summary>One thing on a page. Which properties matter depends on its kind.</summary>
@@ -425,6 +623,71 @@ internal static class PagesSource
                     public IReadOnlyList<IReadOnlyList<string>> Rows { get; init; } = Array.Empty<IReadOnlyList<string>>();
 
                     public IReadOnlyList<string> Lines { get; init; } = Array.Empty<string>();
+
+                    /// <summary>Whether tabs go down the side rather than along the top.</summary>
+                    public bool Side { get; init; }
+
+                    /// <summary>A set of tabs' buttons. The open tab's is turned off.</summary>
+                    public IReadOnlyList<Control> TabButtons { get; init; } = Array.Empty<Control>();
+
+                    /// <summary>A drawing's size in squares.</summary>
+                    public double Width { get; init; }
+
+                    public double Height { get; init; }
+
+                    public IReadOnlyList<Shape> Shapes { get; init; } = Array.Empty<Shape>();
+
+                    public IReadOnlyList<Spot> Spots { get; init; } = Array.Empty<Spot>();
+                }
+
+                /// <summary>A tab: its label, and what it shows while it's open.</summary>
+                internal sealed record Tab(string Label, Action<Page> Build);
+
+                /// <summary>Names each set of tabs by where it comes, so the app can remember which tab is open in it.</summary>
+                internal sealed class TabNames
+                {
+                    private readonly string _scope;
+                    private int _count;
+
+                    public TabNames(string scope)
+                    {
+                        _scope = scope;
+                    }
+
+                    public string Next() => $"{_scope} #{_count++}";
+                }
+
+                /// <summary>A shape in a drawing. Positions and sizes are in squares.</summary>
+                internal abstract record Shape(ConsoleColor Color);
+
+                internal sealed record RectangleShape(double X, double Y, double Width, double Height, ConsoleColor Color, bool Filled) : Shape(Color);
+
+                internal sealed record CircleShape(double X, double Y, double Radius, ConsoleColor Color, bool Filled) : Shape(Color);
+
+                internal sealed record LineShape(double FromX, double FromY, double ToX, double ToY, ConsoleColor Color) : Shape(Color);
+
+                internal sealed record TextShape(double X, double Y, string Text, ConsoleColor Color, double Size) : Shape(Color);
+
+                /// <summary>A pressable rectangle of a drawing.</summary>
+                internal sealed record Spot(double X, double Y, double Width, double Height, Control Control);
+
+                internal static class Numbers
+                {
+                    public static void RequireFinite(double value, string name)
+                    {
+                        if (!double.IsFinite(value))
+                        {
+                            throw new ArgumentOutOfRangeException(name, value, "Use an ordinary number, not infinity or NaN.");
+                        }
+                    }
+
+                    public static void RequirePositive(double value, string name)
+                    {
+                        if (!double.IsFinite(value) || value <= 0)
+                        {
+                            throw new ArgumentOutOfRangeException(name, value, "This must be more than 0.");
+                        }
+                    }
                 }
 
                 /// <summary>A button or text box. Its id is its place among the page's controls, top to bottom.</summary>
@@ -527,6 +790,7 @@ internal static class PagesSource
                     private const int BarWidth = 20;
                     private const int RuleWidth = 40;
                     private const string TipMark = "*";
+                    private const string OpenTabMark = "[*]";
 
                     public static List<TextLine> Lines(Shown shown)
                     {
@@ -654,9 +918,7 @@ internal static class PagesSource
                                 break;
                             case ElementKind.Panel:
                                 lines.Add(new TextLine($"[ {element.Text} ]", null));
-                                var inside = new List<TextLine>();
-                                AddAll(inside, element.Children, numbers);
-                                lines.AddRange(inside.Select(line => line.Indented()));
+                                AddIndented(lines, element.Children, numbers);
                                 break;
                             case ElementKind.Log:
                                 lines.AddRange(element.Lines.Select(text => new TextLine(text, null)));
@@ -664,7 +926,29 @@ internal static class PagesSource
                             case ElementKind.Divider:
                                 lines.Add(new TextLine(new string('-', RuleWidth), null));
                                 break;
+                            case ElementKind.Column:
+                                AddAll(lines, element.Children, numbers);
+                                break;
+                            case ElementKind.Tabs:
+                                lines.Add(new TextLine(string.Join("  ", element.TabButtons.Select(tab => $"{(tab.Enabled ? Marker(tab, numbers) : OpenTabMark)} {tab.Label}")), null));
+                                AddIndented(lines, element.Children, numbers);
+                                break;
+                            case ElementKind.Drawing:
+                                lines.Add(new TextLine($"[ {element.Text} ]", null));
+                                if (element.Spots.Count > 0)
+                                {
+                                    lines.Add(new TextLine("  " + string.Join("  ", element.Spots.Select(spot => $"{Marker(spot.Control, numbers)} {spot.Control.Label}")), null));
+                                }
+
+                                break;
                         }
+                    }
+
+                    private static void AddIndented(List<TextLine> lines, IEnumerable<Element> elements, IReadOnlyDictionary<Control, int> numbers)
+                    {
+                        var inside = new List<TextLine>();
+                        AddAll(inside, elements, numbers);
+                        lines.AddRange(inside.Select(line => line.Indented()));
                     }
 
                     /// <summary>Things in a row share one line when each fits on one line; otherwise they're stacked.</summary>
@@ -825,6 +1109,21 @@ internal static class PagesSource
                             case ElementKind.Panel:
                                 WriteElements(json, "children", element.Children);
                                 break;
+                            case ElementKind.Column:
+                                json.WriteNumber("width", element.Value);
+                                WriteElements(json, "children", element.Children);
+                                break;
+                            case ElementKind.Tabs:
+                                json.WriteBoolean("side", element.Side);
+                                WriteTabs(json, element.TabButtons);
+                                WriteElements(json, "children", element.Children);
+                                break;
+                            case ElementKind.Drawing:
+                                json.WriteNumber("width", element.Width);
+                                json.WriteNumber("height", element.Height);
+                                WriteShapes(json, element.Shapes);
+                                WriteSpots(json, element.Spots);
+                                break;
                             case ElementKind.Log:
                                 WriteStrings(json, "lines", element.Lines);
                                 break;
@@ -834,6 +1133,87 @@ internal static class PagesSource
                         }
 
                         json.WriteEndObject();
+                    }
+
+                    private static void WriteTabs(Utf8JsonWriter json, IReadOnlyList<Control> tabs)
+                    {
+                        json.WriteStartArray("tabs");
+                        foreach (var tab in tabs)
+                        {
+                            json.WriteStartObject();
+                            json.WriteNumber("id", tab.Id);
+                            json.WriteString("text", tab.Label);
+                            json.WriteBoolean("open", !tab.Enabled);
+                            json.WriteEndObject();
+                        }
+
+                        json.WriteEndArray();
+                    }
+
+                    private static void WriteShapes(Utf8JsonWriter json, IReadOnlyList<Shape> shapes)
+                    {
+                        json.WriteStartArray("shapes");
+                        foreach (var shape in shapes)
+                        {
+                            json.WriteStartObject();
+                            json.WriteString("color", shape.Color.ToString());
+                            switch (shape)
+                            {
+                                case RectangleShape rectangle:
+                                    json.WriteString("shape", "Rectangle");
+                                    WriteBox(json, rectangle.X, rectangle.Y, rectangle.Width, rectangle.Height);
+                                    json.WriteBoolean("filled", rectangle.Filled);
+                                    break;
+                                case CircleShape circle:
+                                    json.WriteString("shape", "Circle");
+                                    json.WriteNumber("x", circle.X);
+                                    json.WriteNumber("y", circle.Y);
+                                    json.WriteNumber("radius", circle.Radius);
+                                    json.WriteBoolean("filled", circle.Filled);
+                                    break;
+                                case LineShape line:
+                                    json.WriteString("shape", "Line");
+                                    json.WriteNumber("x", line.FromX);
+                                    json.WriteNumber("y", line.FromY);
+                                    json.WriteNumber("toX", line.ToX);
+                                    json.WriteNumber("toY", line.ToY);
+                                    break;
+                                case TextShape text:
+                                    json.WriteString("shape", "Text");
+                                    json.WriteNumber("x", text.X);
+                                    json.WriteNumber("y", text.Y);
+                                    json.WriteString("text", text.Text);
+                                    json.WriteNumber("size", text.Size);
+                                    break;
+                            }
+
+                            json.WriteEndObject();
+                        }
+
+                        json.WriteEndArray();
+                    }
+
+                    private static void WriteSpots(Utf8JsonWriter json, IReadOnlyList<Spot> spots)
+                    {
+                        json.WriteStartArray("spots");
+                        foreach (var spot in spots)
+                        {
+                            json.WriteStartObject();
+                            json.WriteNumber("id", spot.Control.Id);
+                            json.WriteString("text", spot.Control.Label);
+                            WriteBox(json, spot.X, spot.Y, spot.Width, spot.Height);
+                            json.WriteEndObject();
+                        }
+
+                        json.WriteEndArray();
+                    }
+
+                    private static void WriteBox(Utf8JsonWriter json, double x, double y, double width, double height)
+                    {
+                        json.WriteNumber("x", x);
+                        json.WriteNumber("y", y);
+                        json.WriteNumber("width", width);
+                        json.WriteNumber("height", height);
                     }
 
                     private static void WritePhrases(Utf8JsonWriter json, IReadOnlyList<Phrase> phrases)

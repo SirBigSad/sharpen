@@ -43,9 +43,49 @@ public sealed record UiPage(int Version, string Title, string Name, IReadOnlyLis
             "Panel" => new UiPanel(text, Elements(element.GetProperty("children"))),
             "Log" => new UiLog(Strings(element.GetProperty("lines"))),
             "Divider" => new UiDivider(),
+            "Column" => new UiColumn(element.GetProperty("width").GetInt32(), Elements(element.GetProperty("children"))),
+            "Tabs" => new UiTabs(
+                element.GetProperty("side").GetBoolean(),
+                element.GetProperty("tabs").EnumerateArray().Select(Tab).ToList(),
+                Elements(element.GetProperty("children"))),
+            "Drawing" => new UiDrawing(
+                text,
+                element.GetProperty("width").GetDouble(),
+                element.GetProperty("height").GetDouble(),
+                element.GetProperty("shapes").EnumerateArray().Select(Shape).ToList(),
+                element.GetProperty("spots").EnumerateArray().Select(Spot).ToList()),
             var kind => throw new JsonException($"Unknown page element: {kind}."),
         };
     }
+
+    private static UiTab Tab(JsonElement tab)
+    {
+        var open = tab.GetProperty("open").GetBoolean();
+        return new UiTab(new UiButton(tab.GetProperty("id").GetInt32(), tab.GetProperty("text").GetString() ?? string.Empty, !open), open);
+    }
+
+    private static UiShape Shape(JsonElement shape)
+    {
+        double Number(string name) => shape.GetProperty(name).GetDouble();
+        var color = Color(shape) ?? ConsoleColor.Gray;
+
+        return shape.GetProperty("shape").GetString() switch
+        {
+            "Rectangle" => new UiRectangle(Number("x"), Number("y"), Number("width"), Number("height"), color, shape.GetProperty("filled").GetBoolean()),
+            "Circle" => new UiCircle(Number("x"), Number("y"), Number("radius"), color, shape.GetProperty("filled").GetBoolean()),
+            "Line" => new UiLine(Number("x"), Number("y"), Number("toX"), Number("toY"), color),
+            "Text" => new UiLabel(Number("x"), Number("y"), shape.GetProperty("text").GetString() ?? string.Empty, Number("size"), color),
+            var kind => throw new JsonException($"Unknown shape: {kind}."),
+        };
+    }
+
+    private static UiSpot Spot(JsonElement spot) =>
+        new(
+            new UiButton(spot.GetProperty("id").GetInt32(), spot.GetProperty("text").GetString() ?? string.Empty, Enabled: true),
+            spot.GetProperty("x").GetDouble(),
+            spot.GetProperty("y").GetDouble(),
+            spot.GetProperty("width").GetDouble(),
+            spot.GetProperty("height").GetDouble());
 
     private static UiPhrase Phrase(JsonElement phrase) =>
         new(phrase.GetProperty("text").GetString() ?? string.Empty, Color(phrase), Tip(phrase));
@@ -104,3 +144,35 @@ public sealed record UiPanel(string Title, IReadOnlyList<UiElement> Children) : 
 public sealed record UiLog(IReadOnlyList<string> Lines) : UiElement;
 
 public sealed record UiDivider : UiElement;
+
+/// <summary>A column of a row: things stacked top to bottom, taking <see cref="Width"/> shares of the row's width.</summary>
+public sealed record UiColumn(int Width, IReadOnlyList<UiElement> Children) : UiElement;
+
+/// <summary>Tabs, along the top or down the side, and what the open one shows.</summary>
+public sealed record UiTabs(bool Side, IReadOnlyList<UiTab> Tabs, IReadOnlyList<UiElement> Children) : UiElement;
+
+/// <summary>A tab. Pressing its button opens it; the open tab's button is off.</summary>
+public sealed record UiTab(UiButton Button, bool Open);
+
+/// <summary>
+/// A picture on a grid of <see cref="Width"/> by <see cref="Height"/> squares, scaled to fit: its shapes in the order
+/// they're drawn, then the spots that can be pressed.
+/// </summary>
+public sealed record UiDrawing(string Name, double Width, double Height, IReadOnlyList<UiShape> Shapes, IReadOnlyList<UiSpot> Spots) : UiElement;
+
+/// <summary>A shape in a drawing. Positions and sizes are in squares, from the top left.</summary>
+public abstract record UiShape(ConsoleColor Color);
+
+/// <summary>A rectangle: tinted inside with a solid edge when filled, otherwise just the edge.</summary>
+public sealed record UiRectangle(double X, double Y, double Width, double Height, ConsoleColor Color, bool Filled) : UiShape(Color);
+
+/// <summary>A circle centred on X, Y: solid when filled, otherwise a ring.</summary>
+public sealed record UiCircle(double X, double Y, double Radius, ConsoleColor Color, bool Filled) : UiShape(Color);
+
+public sealed record UiLine(double FromX, double FromY, double ToX, double ToY, ConsoleColor Color) : UiShape(Color);
+
+/// <summary>Words centred on X, Y, <see cref="Size"/> squares tall.</summary>
+public sealed record UiLabel(double X, double Y, string Text, double Size, ConsoleColor Color) : UiShape(Color);
+
+/// <summary>A pressable rectangle of a drawing, such as an exit on a map.</summary>
+public sealed record UiSpot(UiButton Button, double X, double Y, double Width, double Height);

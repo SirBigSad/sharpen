@@ -1,6 +1,6 @@
 # Sharpen
 
-An Android app for writing and running C# on a phone, with a full course (1,132 lessons, about 4,370
+An Android app for writing and running C# on a phone, with a full course (1,134 lessons, about 4,380
 hours) that takes a beginner to building RPG systems and, in the end, Emberfall: a big single-player text
 RPG with systems as deep as a world like World of Warcraft's. It's offline: the course teaches no online
 or multiplayer game development. Owner: SirBigSad.

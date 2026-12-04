@@ -29,7 +29,7 @@
                     disabled="@(!Live || !button.Enabled)" @onclick="() => Ui.Press(Page, button)">@button.Label</button>
             break;
         case UiTextBox box:
-            <PageTextBox @key="(Page.Version, box.Id)" Box="box" Enabled="Live" OnSubmit="text => Ui.Submit(Page, box, text)" />
+            <PageTextBox @key="box.Id" Box="box" Version="Page.Version" Enabled="Live" OnSubmit="text => Ui.Submit(Page, box, text)" />
             break;
         case UiTable table:
             <div class="ui-table-wrap">
@@ -64,6 +64,24 @@
         case UiDivider:
             <hr class="ui-divider" />
             break;
+        case UiColumn column:
+            <div class="ui-column" style="flex-grow: @column.Width"><PageElements Elements="column.Children" Page="Page" Ui="Ui" Live="Live" /></div>
+            break;
+        case UiTabs tabs:
+            <div class="ui-tabs @(tabs.Side ? "ui-tabs-side" : null)">
+                <div class="ui-tab-list" role="tablist" aria-orientation="@(tabs.Side ? "vertical" : "horizontal")">
+                    @foreach (var tab in tabs.Tabs)
+                    {
+                        <button type="button" role="tab" class="ui-tab" aria-selected="@(tab.Open ? "true" : "false")"
+                                disabled="@(!Live && !tab.Open)" @onclick="() => Open(tab)"><span>@tab.Button.Label</span></button>
+                    }
+                </div>
+                <div class="ui-tab-panel" role="tabpanel"><PageElements Elements="tabs.Children" Page="Page" Ui="Ui" Live="Live" /></div>
+            </div>
+            break;
+        case UiDrawing drawing:
+            <PageDrawing Drawing="drawing" Page="Page" Ui="Ui" Live="Live" />
+            break;
     }
 }
 
@@ -78,6 +96,14 @@
 
     private static string? ColorClass(ConsoleColor? color) =>
         color is { } chosen ? $"fg-{chosen.ToString().ToLowerInvariant()}" : null;
+
+    private void Open(UiTab tab)
+    {
+        if (Live && !tab.Open)
+        {
+            Ui.Press(Page, tab.Button);
+        }
+    }
 
     private static string Percent(UiBar bar) => (bar.Fraction * 100).ToString("0.#", CultureInfo.InvariantCulture) + "%";
 }

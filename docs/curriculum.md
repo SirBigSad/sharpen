@@ -1,6 +1,6 @@
 # C# Mastery Curriculum: From Zero to Your Own RPG
 
-1,132 lessons in 140 units across 14 Parts, then a 21-stage capstone that builds Emberfall, a big single-player text RPG, and 9 electives: about 4,374 hours with every exercise and project.
+1,134 lessons in 140 units across 14 Parts, then a 21-stage capstone that builds Emberfall, a big single-player text RPG, and 9 electives: about 4,378 hours with every exercise and project.
 
 **The goal.** Learn C# properly, then every major system behind a big RPG, with the depth of a world like World of Warcraft's but made for one player: stats, classes and a combat round you can read, abilities, effects and bosses, items, loot and an economy, professions, quests with receipts, dialogue and story, towns, inns and travel, companions, solo dungeons and raids, the long game, saves and difficulty, pages for every screen, scripting and mods. The systems follow the owner's design bible, summarised in `docs/EMBERFALL_DESIGN.md`. Everything is built as text and pages, so it all runs on your phone, and it all runs offline. Graphics engines need a computer, so they're electives.
 
@@ -97,13 +97,13 @@ Intermediate level. 9 units, 76 lessons, about 222 hours with practice, unit bui
 
 ## Part 5: Game programming fundamentals
 
-Intermediate level. 10 units, 90 lessons, about 260 hours with practice, unit builds and the Part project.
+Intermediate level. 10 units, 92 lessons, about 264 hours with practice, unit builds and the Part project.
 
 - **5.1 The game loop** (8): Turns, ticks and frames · The classic game loop · Fixed time steps · Delta time · Pausing and time scale · Turn-based loops · Separating simulation from display · Measuring game time
 - **5.2 Game state and state machines** (8): Why games need states · Finite state machines · States as classes · Transitions and guards · Hierarchical state machines · State stacks for menus · Saving a state machine · Debugging state
 - **5.3 Commands and text parsing** (11): Reading commands · Tokenising input · Verbs and nouns · Synonyms and abbreviations · Ambiguity and disambiguation · The command pattern · Undo and replays · Help and error messages · Suggesting commands · Menus and commands together · A parser you can extend
 - **5.4 Text on the screen** (9): Text wrapping · Padding and columns · Tables and boxes · ASCII maps · Health bars and gauges · The state line · Menus and choices · Colour with meaning · Pacing text for drama
-- **5.5 Pages with Sharpen UI** (10): Your first page · Text, titles and colour · Buttons and actions · Moving between pages · A status strip on every page · Bars, tables and panels · Text boxes and settings · A page is a function of state · Testing pages · Organising a game's pages
+- **5.5 Pages with Sharpen UI** (12): Your first page · Text, titles and colour · Buttons and actions · Moving between pages · A status strip on every page · Bars, tables and panels · Columns and tabs · Drawing maps and pictures · Text boxes and settings · A page is a function of state · Testing pages · Organising a game's pages
 - **5.6 Randomness and probability** (10): Random and seeds · Generators per system · Dice notation · Probability basics · Expected value · Weighted random choice · Shuffling · Distributions and bell curves · Bad-luck protection · Testing random code
 - **5.7 Game maths** (9): Integers and floats in games · Grids and coordinates · Manhattan, Chebyshev and Euclidean distance · Vectors · Direction and normalising · Angles and facing · Interpolation and easing · Growth curves · Clamping and remapping
 - **5.8 Events and messaging** (7): Why systems need to talk · C# events in games · An event bus · Queued and deferred events · Event ordering · Avoiding event spaghetti · Observers for achievements and stats
@@ -314,6 +314,6 @@ A big single-player text RPG, built from an empty project to a finished starter 
 
 ## Totals
 
-- Lessons: 1,132 (2,264 h) · Unit builds and mastery tests: 140 units (700 h) · Part projects: 475 h · Capstone: 585 h · Electives: 350 h
-- Total: 4,374 h; without electives: 4,024 h
+- Lessons: 1,134 (2,268 h) · Unit builds and mastery tests: 140 units (700 h) · Part projects: 475 h · Capstone: 585 h · Electives: 350 h
+- Total: 4,378 h; without electives: 4,028 h
 - Targets C# 15 / .NET 11 (released 10 Nov 2026). The app currently runs programs on .NET 10.

@@ -1,4 +1,6 @@
-@* A text box on a program's page: the player types, then presses Enter or the button to send the text. *@
+@* A text box on a program's page: the player types, then presses Enter or the button to send the text. It stays the
+   same box from one version of the page to the next, so it keeps the keyboard and typing commands needs no tapping
+   in between; each new version shows the program's latest value. *@
 <div class="ui-textbox">
     <label class="field-label" for="@_id">@Box.Label</label>
     <div class="input-row">
@@ -11,14 +13,25 @@
 @code {
     private readonly string _id = $"ui-box-{Guid.NewGuid():N}";
     private string _draft = string.Empty;
+    private int _shownVersion = -1;
 
     [Parameter, EditorRequired] public UiTextBox Box { get; set; } = default!;
+
+    /// <summary>The version of the page the box is on.</summary>
+    [Parameter, EditorRequired] public int Version { get; set; }
 
     [Parameter] public bool Enabled { get; set; }
 
     [Parameter] public EventCallback<string> OnSubmit { get; set; }
 
-    protected override void OnInitialized() => _draft = Box.Value;
+    protected override void OnParametersSet()
+    {
+        if (Version != _shownVersion)
+        {
+            _shownVersion = Version;
+            _draft = Box.Value;
+        }
+    }
 
     private async Task OnKeyAsync(KeyboardEventArgs e)
     {

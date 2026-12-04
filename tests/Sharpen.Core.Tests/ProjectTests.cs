@@ -93,6 +93,7 @@ public sealed class ProjectTests : IDisposable
     [InlineData(ProjectTemplates.ConsoleApp)]
     [InlineData(ProjectTemplates.ClassLibrary)]
     [InlineData(ProjectTemplates.TextAdventure)]
+    [InlineData(ProjectTemplates.GameScreen)]
     [InlineData(ProjectTemplates.Scratchpad)]
     public async Task Every_template_compiles_and_runs(string templateKey)
     {
