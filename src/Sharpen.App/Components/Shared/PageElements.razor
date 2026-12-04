@@ -75,7 +75,7 @@
             </nav>
             break;
         case UiColumn column:
-            <div class="ui-column" style="flex-grow: @column.Width"><PageElements Elements="column.Children" Page="Page" Ui="Ui" Live="Live" /></div>
+            <div class="ui-column" style="--column-width: @column.Width"><PageElements Elements="column.Children" Page="Page" Ui="Ui" Live="Live" /></div>
             break;
         case UiTabs tabs:
             <div class="ui-tabs @(tabs.Side ? "ui-tabs-side" : null)">

@@ -391,6 +391,8 @@ body.keyboard-open .tab-bar { display: none; }
 .run-output.run-full { padding: 0; gap: 0; }
 .run-full > .ui-page, .run-full > .console { border: 0; border-radius: 0; }
 .run-full > .ui-page > :first-child { padding-right: 92px; }
+.run-full .ui-body { padding: 10px; }
+.run-full .ui-body > .eyebrow { display: none; }
 .play-corner { position: fixed; top: calc(var(--viewport-top, 0px) + env(safe-area-inset-top, 0px) + 8px); right: calc(env(safe-area-inset-right, 0px) + 8px); z-index: 20; display: flex; gap: 6px; opacity: 0.6; transition: opacity 0.15s var(--ease-out); }
 .play-corner:hover, .play-corner:focus-within { opacity: 1; }
 .play-corner-btn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
@@ -470,8 +472,20 @@ body.keyboard-open .tab-bar { display: none; }
 .ui-breadcrumbs li[aria-current] { color: var(--accent-soft); font-weight: 600; }
 /* Columns: each takes its share of a row. Too narrow for them all, such as a phone held upright, and they stack. A log
    in a column, such as a game's console, fills the height left, with the newest line at the bottom. */
-.ui-column { flex: 1 1 0; min-width: min(100%, 26rem); align-self: stretch; display: flex; flex-direction: column; gap: 12px; }
-.ui-column > .ui-log { flex: 1 1 auto; min-height: 12rem; display: flex; flex-direction: column; justify-content: flex-end; }
+.ui-column { flex: var(--column-width, 1) 1 0; min-width: min(100%, 26rem); align-self: stretch; display: flex; flex-direction: column; gap: 12px; }
+.ui-column > .ui-log { flex: 1 1 auto; min-height: 12rem; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+/* A row of columns at the end of a page is a game screen: it fills the height that's left, and each column scrolls on
+   its own, so a console's newest lines and its command box stay in view. Stacked on a narrow screen, they share it. */
+.ui-page:has(> .ui-body > .ui-row:last-child > .ui-column) { overflow: hidden; }
+.ui-page:has(> .ui-body > .ui-row:last-child > .ui-column) > .ui-body { flex: 1; min-height: 0; container-type: inline-size; }
+.ui-body > .ui-row:last-child:has(> .ui-column) { flex: 1; min-height: 0; align-content: stretch; }
+.ui-body > .ui-row:last-child > .ui-column { min-height: 0; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+.ui-body > .ui-row:last-child > .ui-column > :not(.ui-log) { flex-shrink: 0; }
+/* Too narrow for the columns side by side, such as a phone held upright: stacked, they split the height evenly. */
+@container (max-width: 54rem) {
+  .ui-body > .ui-row:last-child:has(> .ui-column) { flex-direction: column; flex-wrap: nowrap; }
+  .ui-body > .ui-row:last-child > .ui-column { flex: 1 1 0; min-width: 0; }
+}
 /* Tabs: a bar along the top, or a rail down the side with its labels turned to read upwards. */
 .ui-tabs { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: hidden; }
 .ui-tab-list { display: flex; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border); background: var(--bar); }
