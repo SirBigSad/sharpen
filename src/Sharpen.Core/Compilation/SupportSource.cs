@@ -14,7 +14,8 @@ internal static class SupportSource
     /// <see cref="EngineSource"/> or <see cref="DebugSource"/>), not the learner's.
     /// </summary>
     public static bool IsSupportFile(string? path) =>
-        path is FileName or TestingSource.FileName or PagesSource.FileName or EngineSource.FileName or DebugSource.FileName;
+        path is FileName or TestingSource.FileName or PagesSource.FileName or EngineSource.FileName or DebugSource.FileName
+            or MapsSource.FileName or MapsSource.PagesFileName;
 
     public const string GuardTypeName = "__SharpenGuard";
 

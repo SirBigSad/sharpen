@@ -43,6 +43,7 @@ public sealed record UiPage(int Version, string Title, string Name, IReadOnlyLis
             "Panel" => new UiPanel(text, Elements(element.GetProperty("children"))),
             "Log" => new UiLog(Strings(element.GetProperty("lines"))),
             "Divider" => new UiDivider(),
+            "Breadcrumbs" => new UiBreadcrumbs(Strings(element.GetProperty("steps"))),
             "Column" => new UiColumn(element.GetProperty("width").GetInt32(), Elements(element.GetProperty("children"))),
             "Tabs" => new UiTabs(
                 element.GetProperty("side").GetBoolean(),
@@ -72,6 +73,7 @@ public sealed record UiPage(int Version, string Title, string Name, IReadOnlyLis
         return shape.GetProperty("shape").GetString() switch
         {
             "Rectangle" => new UiRectangle(Number("x"), Number("y"), Number("width"), Number("height"), color, shape.GetProperty("filled").GetBoolean()),
+            "Shade" => new UiShade(Number("x"), Number("y"), Number("width"), Number("height"), color),
             "Circle" => new UiCircle(Number("x"), Number("y"), Number("radius"), color, shape.GetProperty("filled").GetBoolean()),
             "Line" => new UiLine(Number("x"), Number("y"), Number("toX"), Number("toY"), color),
             "Text" => new UiLabel(Number("x"), Number("y"), shape.GetProperty("text").GetString() ?? string.Empty, Number("size"), color),
@@ -145,6 +147,9 @@ public sealed record UiLog(IReadOnlyList<string> Lines) : UiElement;
 
 public sealed record UiDivider : UiElement;
 
+/// <summary>A trail of where something is, from the biggest place down; the last step is where you are now.</summary>
+public sealed record UiBreadcrumbs(IReadOnlyList<string> Steps) : UiElement;
+
 /// <summary>A column of a row: things stacked top to bottom, taking <see cref="Width"/> shares of the row's width.</summary>
 public sealed record UiColumn(int Width, IReadOnlyList<UiElement> Children) : UiElement;
 
@@ -165,6 +170,9 @@ public abstract record UiShape(ConsoleColor Color);
 
 /// <summary>A rectangle: tinted inside with a solid edge when filled, otherwise just the edge.</summary>
 public sealed record UiRectangle(double X, double Y, double Width, double Height, ConsoleColor Color, bool Filled) : UiShape(Color);
+
+/// <summary>A soft tint with no edge, such as a floor.</summary>
+public sealed record UiShade(double X, double Y, double Width, double Height, ConsoleColor Color) : UiShape(Color);
 
 /// <summary>A circle centred on X, Y: solid when filled, otherwise a ring.</summary>
 public sealed record UiCircle(double X, double Y, double Radius, ConsoleColor Color, bool Filled) : UiShape(Color);

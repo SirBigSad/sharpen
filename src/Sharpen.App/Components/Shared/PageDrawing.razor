@@ -10,6 +10,9 @@
                     <rect class="@Style(rectangle.Filled) @ColorClass(rectangle.Color)" x="@Number(rectangle.X)" y="@Number(rectangle.Y)"
                           width="@Number(rectangle.Width)" height="@Number(rectangle.Height)" rx="@Number(Corner(rectangle.Width, rectangle.Height))" />
                     break;
+                case UiShade shade:
+                    <rect class="ui-shade @ColorClass(shade.Color)" x="@Number(shade.X)" y="@Number(shade.Y)" width="@Number(shade.Width)" height="@Number(shade.Height)" />
+                    break;
                 case UiCircle circle:
                     <circle class="@Style(circle.Filled) @ColorClass(circle.Color)" cx="@Number(circle.X)" cy="@Number(circle.Y)" r="@Number(circle.Radius)" />
                     break;

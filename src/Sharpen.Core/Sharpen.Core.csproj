@@ -18,6 +18,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Learning\Resources\curriculum.json" LogicalName="Sharpen.Core.curriculum.json" />
+    <!-- Compiled into Sharpen and also copied into programs that use Sharpen.Maps (see Compilation/MapsSource.cs). -->
+    <EmbeddedResource Include="Maps\WorldMap.cs" LogicalName="Sharpen.Maps.WorldMap.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -2,7 +2,8 @@ namespace Sharpen.Core.Compilation;
 
 /// <summary>
 /// Sharpen UI, compiled into every program: <c>using Sharpen.UI;</c> gives a program pages with titles, text in
-/// colours with tips that explain things, bars, buttons, text boxes, tables, panels, columns, tabs and drawings. In
+/// colours with tips that explain things, bars, buttons, text boxes, tables, panels, columns, tabs, drawings and a
+/// trail of where you are. In
 /// Sharpen, a page is shown on screen and pressed or typed into there (see
 /// ProgramUi). Anywhere else, such as an exported game or an exercise check, pages are printed as numbered text menus
 /// and read from the console, so the same program works everywhere.
@@ -405,6 +406,22 @@ internal static class PagesSource
                 /// <summary>A line across the page.</summary>
                 public void Divider() => _elements.Add(new Element(ElementKind.Divider, string.Empty));
 
+                /// <summary>
+                /// A trail showing where something is, such as World › Ashvale › Town square, from the biggest place down,
+                /// with the last step, where you are now, picked out.
+                /// </summary>
+                public void Breadcrumbs(IEnumerable<string> steps)
+                {
+                    ArgumentNullException.ThrowIfNull(steps);
+                    var all = steps.Select(Cell).ToArray();
+                    if (all.Length == 0)
+                    {
+                        throw new ArgumentException("A trail needs at least one step.", nameof(steps));
+                    }
+
+                    _elements.Add(new Element(ElementKind.Breadcrumbs, string.Empty) { Lines = all });
+                }
+
                 private static string Cell(string? text) => text ?? string.Empty;
 
                 private IReadOnlyList<Element> Nested(Action<Page> build)
@@ -530,6 +547,16 @@ internal static class PagesSource
                     _shapes.Add(new CircleShape(x, y, radius, color, filled));
                 }
 
+                /// <summary>A soft tint with no edge and its top-left corner at x, y, such as a floor or a pond.</summary>
+                public void Shade(double x, double y, double width, double height, ConsoleColor color)
+                {
+                    Numbers.RequireFinite(x, nameof(x));
+                    Numbers.RequireFinite(y, nameof(y));
+                    Numbers.RequirePositive(width, nameof(width));
+                    Numbers.RequirePositive(height, nameof(height));
+                    _shapes.Add(new ShadeShape(x, y, width, height, color));
+                }
+
                 /// <summary>A straight line from one point to another, such as a wall or a road.</summary>
                 public void Line(double fromX, double fromY, double toX, double toY, ConsoleColor color)
                 {
@@ -587,6 +614,7 @@ internal static class PagesSource
                     Column,
                     Tabs,
                     Drawing,
+                    Breadcrumbs,
                 }
 
                 /// <summary>One thing on a page. Which properties matter depends on its kind.</summary>
@@ -661,6 +689,8 @@ internal static class PagesSource
                 internal abstract record Shape(ConsoleColor Color);
 
                 internal sealed record RectangleShape(double X, double Y, double Width, double Height, ConsoleColor Color, bool Filled) : Shape(Color);
+
+                internal sealed record ShadeShape(double X, double Y, double Width, double Height, ConsoleColor Color) : Shape(Color);
 
                 internal sealed record CircleShape(double X, double Y, double Radius, ConsoleColor Color, bool Filled) : Shape(Color);
 
@@ -929,6 +959,9 @@ internal static class PagesSource
                             case ElementKind.Column:
                                 AddAll(lines, element.Children, numbers);
                                 break;
+                            case ElementKind.Breadcrumbs:
+                                lines.Add(new TextLine(string.Join(" > ", element.Lines), null));
+                                break;
                             case ElementKind.Tabs:
                                 lines.Add(new TextLine(string.Join("  ", element.TabButtons.Select(tab => $"{(tab.Enabled ? Marker(tab, numbers) : OpenTabMark)} {tab.Label}")), null));
                                 AddIndented(lines, element.Children, numbers);
@@ -1127,6 +1160,9 @@ internal static class PagesSource
                             case ElementKind.Log:
                                 WriteStrings(json, "lines", element.Lines);
                                 break;
+                            case ElementKind.Breadcrumbs:
+                                WriteStrings(json, "steps", element.Lines);
+                                break;
                             case ElementKind.Paragraph:
                                 WritePhrases(json, element.Phrases);
                                 break;
@@ -1163,6 +1199,10 @@ internal static class PagesSource
                                     json.WriteString("shape", "Rectangle");
                                     WriteBox(json, rectangle.X, rectangle.Y, rectangle.Width, rectangle.Height);
                                     json.WriteBoolean("filled", rectangle.Filled);
+                                    break;
+                                case ShadeShape shade:
+                                    json.WriteString("shape", "Shade");
+                                    WriteBox(json, shade.X, shade.Y, shade.Width, shade.Height);
                                     break;
                                 case CircleShape circle:
                                     json.WriteString("shape", "Circle");

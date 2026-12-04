@@ -64,6 +64,16 @@
         case UiDivider:
             <hr class="ui-divider" />
             break;
+        case UiBreadcrumbs trail:
+            <nav class="ui-breadcrumbs" aria-label="Where you are">
+                <ol>
+                    @for (var i = 0; i < trail.Steps.Count; i++)
+                    {
+                        <li aria-current="@(i == trail.Steps.Count - 1 ? "location" : null)">@trail.Steps[i]</li>
+                    }
+                </ol>
+            </nav>
+            break;
         case UiColumn column:
             <div class="ui-column" style="flex-grow: @column.Width"><PageElements Elements="column.Children" Page="Page" Ui="Ui" Live="Live" /></div>
             break;
