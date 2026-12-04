@@ -46,6 +46,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IProgressStore>(_ => new JsonProgressStore(Path.Combine(dataDirectory, "progress.json")));
         services.AddSingleton(_ => new CurriculumCatalog());
         services.AddSingleton<ILessonLibrary>(_ => new LessonLibrary());
+        services.AddSingleton(provider => new CourseGlossary(provider.GetRequiredService<ILessonLibrary>()));
         services.AddSingleton<ProgressService>();
         services.AddSingleton<ExerciseChecker>();
         services.AddSingleton<BackupService>();

@@ -2137,6 +2137,27 @@
     });
   };
 
+  // Glossary words in lesson text are bold with the class "term". Tapping one, or pressing Enter on it, asks the
+  // glossary sheet (registered once by Blazor) to show what it means.
+  let termHandler = null;
+  ui.onTermTap = function (handler) {
+    termHandler = handler;
+  };
+
+  function openTerm(target) {
+    const term = target && target.closest ? target.closest('.term') : null;
+    if (!term || !termHandler) return false;
+    termHandler.invokeMethodAsync('Open', term.dataset.term);
+    return true;
+  }
+
+  document.addEventListener('click', function (e) {
+    if (openTerm(e.target)) e.preventDefault();
+  });
+  document.addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && openTerm(e.target)) e.preventDefault();
+  });
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', updateViewport);
   } else {

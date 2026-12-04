@@ -1,4 +1,5 @@
 @inject IJSRuntime JS
+@inject CourseGlossary Glossary
 
 <div class="md @Class" @key="Text" @ref="_element">@((MarkupString)_html)</div>
 
@@ -11,7 +12,8 @@
 
     [Parameter] public string? Class { get; set; }
 
-    protected override void OnParametersSet() => _html = MiniMarkdown.ToHtml(Text);
+    // Glossary words come out tappable, so a learner can check what any bold word means.
+    protected override void OnParametersSet() => _html = MiniMarkdown.ToHtml(Text, term => Glossary.Find(term) is not null);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

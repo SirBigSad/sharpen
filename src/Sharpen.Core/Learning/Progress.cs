@@ -39,6 +39,10 @@ public sealed class ProgressData
 
     /// <summary>When the learner last started the course over. Progress from before it never comes back through sync.</summary>
     public DateTimeOffset? ResetAt { get; init; }
+
+    /// <summary>The edition of the course this progress was made on (see <see cref="CourseEditions"/>). Files saved before
+    /// editions existed have none, which reads as 0.</summary>
+    public int CourseEdition { get; init; }
 }
 
 /// <summary>
@@ -252,7 +256,7 @@ public sealed class ProgressService(IProgressStore store, CurriculumCatalog cata
     }
 
     /// <summary>Clears all progress, on this device and, through sync, on every other.</summary>
-    public Task StartOverAsync() => ReplaceAsync(new ProgressData { ResetAt = clock.GetUtcNow() });
+    public Task StartOverAsync() => ReplaceAsync(new ProgressData { ResetAt = clock.GetUtcNow(), CourseEdition = CourseEditions.Current });
 
     /// <summary>
     /// Folds progress from another device into this one in a single step, so nothing earned here in the
@@ -292,6 +296,7 @@ public sealed class ProgressService(IProgressStore store, CurriculumCatalog cata
     public async Task ReplaceAsync(ProgressData replacement)
     {
         ArgumentNullException.ThrowIfNull(replacement);
+        replacement = CourseEditions.Upgrade(replacement);
         await _lock.WaitAsync().ConfigureAwait(false);
         try
         {
@@ -336,7 +341,7 @@ public sealed class ProgressService(IProgressStore store, CurriculumCatalog cata
         await _lock.WaitAsync().ConfigureAwait(false);
         try
         {
-            return _data ??= await store.LoadAsync().ConfigureAwait(false);
+            return _data ??= CourseEditions.Upgrade(await store.LoadAsync().ConfigureAwait(false));
         }
         finally
         {

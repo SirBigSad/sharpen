@@ -12,595 +12,775 @@
       "units": [
         {
           "id": "1.1",
-          "title": "Welcome to programming",
+          "title": "First steps",
           "lessons": [
             {
               "id": "1.1.1",
-              "title": "What a program is"
-            },
-            {
-              "id": "1.1.2",
-              "title": "How C# becomes a running app: compiler, IL, runtime"
-            },
-            {
-              "id": "1.1.3",
-              "title": "Tour of the editor"
-            },
-            {
-              "id": "1.1.4",
               "title": "Your first program"
             },
             {
+              "id": "1.1.2",
+              "title": "Printing more than one line"
+            },
+            {
+              "id": "1.1.3",
+              "title": "Write and WriteLine"
+            },
+            {
+              "id": "1.1.4",
+              "title": "When something goes wrong: errors"
+            },
+            {
               "id": "1.1.5",
-              "title": "Reading error messages without panic"
+              "title": "Notes for humans: comments"
             },
             {
               "id": "1.1.6",
-              "title": "How to practise and use the review deck"
+              "title": "Project: a title screen"
             }
           ]
         },
         {
           "id": "1.2",
-          "title": "Syntax basics",
+          "title": "Values and variables",
           "lessons": [
             {
               "id": "1.2.1",
-              "title": "Statements and semicolons"
+              "title": "Text and numbers"
             },
             {
               "id": "1.2.2",
-              "title": "Blocks and braces"
+              "title": "Doing maths"
             },
             {
               "id": "1.2.3",
-              "title": "Comments and XML doc comments"
+              "title": "Variables: boxes with names"
             },
             {
               "id": "1.2.4",
-              "title": "Top-level statements vs Main"
+              "title": "Whole numbers: int"
             },
             {
               "id": "1.2.5",
-              "title": "Namespaces and using directives"
+              "title": "Changing a variable"
             },
             {
               "id": "1.2.6",
-              "title": "Global and implicit usings"
+              "title": "Naming things well"
             },
             {
               "id": "1.2.7",
-              "title": "Naming rules and conventions"
+              "title": "Joining text with +"
             },
             {
               "id": "1.2.8",
-              "title": "Code style and formatting"
+              "title": "Putting values in text: $\"...\""
+            },
+            {
+              "id": "1.2.9",
+              "title": "Shortcuts: +=, -=, ++ and --"
+            },
+            {
+              "id": "1.2.10",
+              "title": "Project: a character sheet"
             }
           ]
         },
         {
           "id": "1.3",
-          "title": "Variables and types",
+          "title": "Talking to the player",
           "lessons": [
             {
               "id": "1.3.1",
-              "title": "What a variable is"
+              "title": "Asking a question: ReadLine"
             },
             {
               "id": "1.3.2",
-              "title": "Declaring and assigning"
+              "title": "Turning text into a number: int.Parse"
             },
             {
               "id": "1.3.3",
-              "title": "int, long, short, byte"
+              "title": "Numbers with a decimal point: double"
             },
             {
               "id": "1.3.4",
-              "title": "double, float and decimal"
+              "title": "Tidy numbers: rounding for display"
             },
             {
               "id": "1.3.5",
-              "title": "Choosing a number type"
+              "title": "When the player types something unexpected"
             },
             {
               "id": "1.3.6",
-              "title": "bool"
-            },
-            {
-              "id": "1.3.7",
-              "title": "char and Unicode"
-            },
-            {
-              "id": "1.3.8",
-              "title": "string basics"
-            },
-            {
-              "id": "1.3.9",
-              "title": "var and type inference"
-            },
-            {
-              "id": "1.3.10",
-              "title": "const and literals: digit separators, hex, binary"
+              "title": "Project: the potion shop"
             }
           ]
         },
         {
           "id": "1.4",
-          "title": "Operators and expressions",
+          "title": "Making decisions",
           "lessons": [
             {
               "id": "1.4.1",
-              "title": "Arithmetic operators"
+              "title": "true and false: bool"
             },
             {
               "id": "1.4.2",
-              "title": "Integer division and remainder"
+              "title": "Comparing values"
             },
             {
               "id": "1.4.3",
-              "title": "Operator precedence"
+              "title": "if: only sometimes"
             },
             {
               "id": "1.4.4",
-              "title": "Compound assignment"
+              "title": "Blocks and braces"
             },
             {
               "id": "1.4.5",
-              "title": "Increment and decrement"
+              "title": "else: otherwise"
             },
             {
               "id": "1.4.6",
-              "title": "Comparison operators"
+              "title": "else if: more than two ways"
             },
             {
               "id": "1.4.7",
-              "title": "Logical operators and short-circuiting"
+              "title": "and, or, not"
             },
             {
               "id": "1.4.8",
-              "title": "Bitwise and shift operators"
+              "title": "Checking what the player typed: TryParse"
             },
             {
               "id": "1.4.9",
-              "title": "The Math class"
+              "title": "Comparing text"
+            },
+            {
+              "id": "1.4.10",
+              "title": "switch: picking from a list"
+            },
+            {
+              "id": "1.4.11",
+              "title": "Project: the gatekeeper"
             }
           ]
         },
         {
           "id": "1.5",
-          "title": "Conversions",
+          "title": "Repeating with loops",
           "lessons": [
             {
               "id": "1.5.1",
-              "title": "Implicit conversions"
+              "title": "while: again and again"
             },
             {
               "id": "1.5.2",
-              "title": "Explicit casts and data loss"
+              "title": "Counting with a loop"
             },
             {
               "id": "1.5.3",
-              "title": "Parse and TryParse"
+              "title": "for loops"
             },
             {
               "id": "1.5.4",
-              "title": "The Convert class"
+              "title": "Asking until the answer is right"
             },
             {
               "id": "1.5.5",
-              "title": "Overflow, checked and unchecked"
+              "title": "Adding up and keeping the best"
             },
             {
               "id": "1.5.6",
-              "title": "Floating-point precision traps"
+              "title": "break and continue"
             },
             {
               "id": "1.5.7",
-              "title": "Rounding and MidpointRounding"
+              "title": "do-while: at least once"
+            },
+            {
+              "id": "1.5.8",
+              "title": "Loops inside loops"
+            },
+            {
+              "id": "1.5.9",
+              "title": "Infinite loops and how to escape them"
+            },
+            {
+              "id": "1.5.10",
+              "title": "Project: the training dummy"
             }
           ]
         },
         {
           "id": "1.6",
-          "title": "Console input and output",
+          "title": "Watching your code run",
           "lessons": [
             {
               "id": "1.6.1",
-              "title": "Write and WriteLine"
+              "title": "Tracing code by hand"
             },
             {
               "id": "1.6.2",
-              "title": "Reading input with ReadLine"
+              "title": "Breakpoints: pausing your program"
             },
             {
               "id": "1.6.3",
-              "title": "String interpolation"
+              "title": "Stepping through line by line"
             },
             {
               "id": "1.6.4",
-              "title": "Format strings for numbers and dates"
+              "title": "Watching variables change"
             },
             {
               "id": "1.6.5",
-              "title": "Alignment and composite formatting"
+              "title": "Rubber-duck debugging"
             },
             {
               "id": "1.6.6",
-              "title": "Escape sequences and verbatim strings"
-            },
-            {
-              "id": "1.6.7",
-              "title": "Raw string literals"
+              "title": "Project: fix the broken dungeon"
             }
           ]
         },
         {
           "id": "1.7",
-          "title": "Making decisions",
+          "title": "Methods: your own commands",
           "lessons": [
             {
               "id": "1.7.1",
-              "title": "if and else"
+              "title": "Why methods"
             },
             {
               "id": "1.7.2",
-              "title": "else if chains"
+              "title": "Writing and calling a method"
             },
             {
               "id": "1.7.3",
-              "title": "Nested conditions"
+              "title": "Giving a method information: parameters"
             },
             {
               "id": "1.7.4",
-              "title": "The conditional operator ?:"
+              "title": "More than one parameter"
             },
             {
               "id": "1.7.5",
-              "title": "switch statements"
+              "title": "Getting an answer back: return"
             },
             {
               "id": "1.7.6",
-              "title": "switch expressions"
+              "title": "Methods that answer yes or no"
             },
             {
               "id": "1.7.7",
-              "title": "First look at pattern matching"
+              "title": "Variables inside methods"
             },
             {
               "id": "1.7.8",
-              "title": "Guard clauses and early returns"
+              "title": "Methods that call methods"
             },
             {
               "id": "1.7.9",
-              "title": "Boolean logic and truth tables"
+              "title": "Short methods with =>"
+            },
+            {
+              "id": "1.7.10",
+              "title": "Optional and named arguments"
+            },
+            {
+              "id": "1.7.11",
+              "title": "Project: the training dummy, in methods"
             }
           ]
         },
         {
           "id": "1.8",
-          "title": "Loops",
+          "title": "Arrays: many values, one name",
           "lessons": [
             {
               "id": "1.8.1",
-              "title": "while"
+              "title": "Why arrays"
             },
             {
               "id": "1.8.2",
-              "title": "do-while"
+              "title": "Reading and changing items"
             },
             {
               "id": "1.8.3",
-              "title": "for"
+              "title": "Length and staying in bounds"
             },
             {
               "id": "1.8.4",
-              "title": "foreach"
+              "title": "Looping through an array with for"
             },
             {
               "id": "1.8.5",
-              "title": "break and continue"
+              "title": "foreach: every item in turn"
             },
             {
               "id": "1.8.6",
-              "title": "Nested loops"
+              "title": "Search, count, total and best"
             },
             {
               "id": "1.8.7",
-              "title": "Labeled break and continue"
+              "title": "Arrays and methods"
             },
             {
               "id": "1.8.8",
-              "title": "Avoiding infinite loops"
+              "title": "Sort, Reverse and IndexOf"
             },
             {
               "id": "1.8.9",
-              "title": "Loop patterns: count, sum, search"
+              "title": "Project: the party roster"
             }
           ]
         },
         {
           "id": "1.9",
-          "title": "Methods",
+          "title": "Working with text",
           "lessons": [
             {
               "id": "1.9.1",
-              "title": "Why methods exist"
+              "title": "Text is made of characters: char"
             },
             {
               "id": "1.9.2",
-              "title": "Declaring and calling methods"
+              "title": "Upper case, lower case and trimming"
             },
             {
               "id": "1.9.3",
-              "title": "Parameters and arguments"
+              "title": "Finding text: Contains, StartsWith and IndexOf"
             },
             {
               "id": "1.9.4",
-              "title": "Return values"
+              "title": "Taking part of a string: Substring"
             },
             {
               "id": "1.9.5",
-              "title": "void methods"
+              "title": "Splitting and joining"
             },
             {
               "id": "1.9.6",
-              "title": "Overloading"
+              "title": "Replacing, and why strings never change"
             },
             {
               "id": "1.9.7",
-              "title": "Optional and named arguments"
+              "title": "Comparing text properly"
             },
             {
               "id": "1.9.8",
-              "title": "Expression-bodied methods"
+              "title": "Checking characters: char methods"
             },
             {
               "id": "1.9.9",
-              "title": "Local functions"
+              "title": "Special characters: escape sequences"
             },
             {
               "id": "1.9.10",
-              "title": "Scope and lifetime"
+              "title": "Verbatim and raw strings"
             },
             {
               "id": "1.9.11",
-              "title": "ref, out and in"
+              "title": "Lining text up: padding and alignment"
             },
             {
               "id": "1.9.12",
-              "title": "params and params collections"
+              "title": "Building long text: StringBuilder"
+            },
+            {
+              "id": "1.9.13",
+              "title": "Project: a command reader"
             }
           ]
         },
         {
           "id": "1.10",
-          "title": "Recursion",
+          "title": "Numbers in depth",
           "lessons": [
             {
               "id": "1.10.1",
-              "title": "Thinking recursively"
+              "title": "Integer division and remainder"
             },
             {
               "id": "1.10.2",
-              "title": "Base case and recursive case"
+              "title": "Order of operations"
             },
             {
               "id": "1.10.3",
-              "title": "The call stack"
+              "title": "The Math class"
             },
             {
               "id": "1.10.4",
-              "title": "Stack overflow"
+              "title": "More whole-number types: long, short and byte"
             },
             {
               "id": "1.10.5",
-              "title": "Recursion vs loops"
+              "title": "float, double and decimal"
             },
             {
               "id": "1.10.6",
-              "title": "Classic problems: factorial, Fibonacci, folder trees"
+              "title": "Floating-point surprises"
+            },
+            {
+              "id": "1.10.7",
+              "title": "Overflow, checked and unchecked"
+            },
+            {
+              "id": "1.10.8",
+              "title": "Rounding properly: Math.Round and MidpointRounding"
+            },
+            {
+              "id": "1.10.9",
+              "title": "Constants and number literals"
+            },
+            {
+              "id": "1.10.10",
+              "title": "Bitwise and shift operators"
+            },
+            {
+              "id": "1.10.11",
+              "title": "Project: the damage calculator"
             }
           ]
         },
         {
           "id": "1.11",
-          "title": "Arrays",
+          "title": "Types and conversions",
           "lessons": [
             {
               "id": "1.11.1",
-              "title": "Creating arrays"
+              "title": "Every value has a type"
             },
             {
               "id": "1.11.2",
-              "title": "Indexing and bounds"
+              "title": "var: letting C# work out the type"
             },
             {
               "id": "1.11.3",
-              "title": "Looping through arrays"
+              "title": "Implicit conversions"
             },
             {
               "id": "1.11.4",
-              "title": "Sort, Reverse and IndexOf"
+              "title": "Casts and losing data"
             },
             {
               "id": "1.11.5",
-              "title": "Indices and ranges: ^ and .."
+              "title": "Parse and TryParse for every type"
             },
             {
               "id": "1.11.6",
-              "title": "Multidimensional arrays"
+              "title": "The Convert class"
             },
             {
               "id": "1.11.7",
-              "title": "Jagged arrays"
+              "title": "char and Unicode"
             },
             {
               "id": "1.11.8",
-              "title": "Collection expressions"
+              "title": "Text encoding and UTF-8"
             },
             {
               "id": "1.11.9",
-              "title": "Copying arrays and reference behaviour"
+              "title": "Format strings for numbers"
+            },
+            {
+              "id": "1.11.10",
+              "title": "Culture: how numbers look around the world"
+            },
+            {
+              "id": "1.11.11",
+              "title": "Project: the stat importer"
             }
           ]
         },
         {
           "id": "1.12",
-          "title": "Strings in depth",
+          "title": "More ways to decide",
           "lessons": [
             {
               "id": "1.12.1",
-              "title": "Strings are immutable"
+              "title": "The conditional operator ?:"
             },
             {
               "id": "1.12.2",
-              "title": "Common string methods"
+              "title": "switch expressions"
             },
             {
               "id": "1.12.3",
-              "title": "Searching and replacing"
+              "title": "Patterns: <, >, and, or, not"
             },
             {
               "id": "1.12.4",
-              "title": "Splitting and joining"
+              "title": "Decisions inside decisions"
             },
             {
               "id": "1.12.5",
-              "title": "Trimming and padding"
+              "title": "Guard clauses and early returns"
             },
             {
               "id": "1.12.6",
-              "title": "Comparing strings and StringComparison"
+              "title": "Boolean logic and truth tables"
             },
             {
               "id": "1.12.7",
-              "title": "Culture and case"
+              "title": "Choosing the clearest decision"
             },
             {
               "id": "1.12.8",
-              "title": "StringBuilder"
-            },
-            {
-              "id": "1.12.9",
-              "title": "char methods"
-            },
-            {
-              "id": "1.12.10",
-              "title": "String performance basics"
-            },
-            {
-              "id": "1.12.11",
-              "title": "Text encoding and UTF-8"
+              "title": "Project: the spell resolver"
             }
           ]
         },
         {
           "id": "1.13",
-          "title": "Dates and times",
+          "title": "Methods in depth",
           "lessons": [
             {
               "id": "1.13.1",
-              "title": "DateTime"
+              "title": "Keeping methods in a class"
             },
             {
               "id": "1.13.2",
-              "title": "DateOnly and TimeOnly"
+              "title": "Overloading"
             },
             {
               "id": "1.13.3",
-              "title": "TimeSpan"
+              "title": "ref: changing the caller's variable"
             },
             {
               "id": "1.13.4",
-              "title": "DateTimeOffset"
+              "title": "out: more than one answer"
             },
             {
               "id": "1.13.5",
-              "title": "Time zones and TimeZoneInfo"
+              "title": "in and params"
             },
             {
               "id": "1.13.6",
-              "title": "Parsing and formatting dates"
+              "title": "Local functions"
             },
             {
               "id": "1.13.7",
-              "title": "TimeProvider for testable time"
+              "title": "Scope and lifetime"
             },
             {
               "id": "1.13.8",
-              "title": "Common date bugs"
+              "title": "Project: the adventurer's toolkit"
             }
           ]
         },
         {
           "id": "1.14",
-          "title": "Enums and tuples",
+          "title": "Recursion",
           "lessons": [
             {
               "id": "1.14.1",
-              "title": "Enums"
+              "title": "Thinking recursively"
             },
             {
               "id": "1.14.2",
-              "title": "Converting and parsing enums"
+              "title": "Base case and recursive case"
             },
             {
               "id": "1.14.3",
-              "title": "Flags enums"
+              "title": "The call stack"
             },
             {
               "id": "1.14.4",
-              "title": "Tuples"
+              "title": "Stack overflow"
             },
             {
               "id": "1.14.5",
-              "title": "Named tuple elements"
+              "title": "Recursion vs loops"
             },
             {
               "id": "1.14.6",
-              "title": "Deconstruction"
+              "title": "Classic problems: factorial, Fibonacci, folder trees"
             },
             {
               "id": "1.14.7",
-              "title": "Tuples vs your own types"
+              "title": "Project: the cave explorer"
             }
           ]
         },
         {
           "id": "1.15",
-          "title": "Problem solving",
+          "title": "Arrays in depth",
           "lessons": [
             {
               "id": "1.15.1",
-              "title": "Breaking problems down"
+              "title": "Collection expressions and spreads"
             },
             {
               "id": "1.15.2",
-              "title": "Pseudocode"
+              "title": "Indices and ranges: ^ and .."
             },
             {
               "id": "1.15.3",
-              "title": "Tracing code by hand"
+              "title": "Grids: multidimensional arrays"
             },
             {
               "id": "1.15.4",
-              "title": "Rubber-duck debugging"
+              "title": "Jagged arrays"
             },
             {
               "id": "1.15.5",
-              "title": "Breakpoints"
+              "title": "Copying arrays and references"
             },
             {
               "id": "1.15.6",
-              "title": "Stepping and watching variables"
+              "title": "Project: a dungeon map"
+            }
+          ]
+        },
+        {
+          "id": "1.16",
+          "title": "Enums and tuples",
+          "lessons": [
+            {
+              "id": "1.16.1",
+              "title": "Enums: named choices"
             },
             {
-              "id": "1.15.7",
+              "id": "1.16.2",
+              "title": "Switching on enums"
+            },
+            {
+              "id": "1.16.3",
+              "title": "Converting and parsing enums"
+            },
+            {
+              "id": "1.16.4",
+              "title": "Flags enums"
+            },
+            {
+              "id": "1.16.5",
+              "title": "Tuples: several values together"
+            },
+            {
+              "id": "1.16.6",
+              "title": "Named elements and deconstruction"
+            },
+            {
+              "id": "1.16.7",
+              "title": "Tuples vs your own types"
+            },
+            {
+              "id": "1.16.8",
+              "title": "Project: the quest board"
+            }
+          ]
+        },
+        {
+          "id": "1.17",
+          "title": "Dates and times",
+          "lessons": [
+            {
+              "id": "1.17.1",
+              "title": "DateTime"
+            },
+            {
+              "id": "1.17.2",
+              "title": "DateOnly and TimeOnly"
+            },
+            {
+              "id": "1.17.3",
+              "title": "TimeSpan"
+            },
+            {
+              "id": "1.17.4",
+              "title": "DateTimeOffset"
+            },
+            {
+              "id": "1.17.5",
+              "title": "Time zones and TimeZoneInfo"
+            },
+            {
+              "id": "1.17.6",
+              "title": "Parsing and formatting dates"
+            },
+            {
+              "id": "1.17.7",
+              "title": "TimeProvider for testable time"
+            },
+            {
+              "id": "1.17.8",
+              "title": "Common date bugs"
+            },
+            {
+              "id": "1.17.9",
+              "title": "Project: the in-game calendar"
+            }
+          ]
+        },
+        {
+          "id": "1.18",
+          "title": "How C# programs are built",
+          "lessons": [
+            {
+              "id": "1.18.1",
+              "title": "How C# becomes a running app: compiler, IL and runtime"
+            },
+            {
+              "id": "1.18.2",
+              "title": "Statements and expressions"
+            },
+            {
+              "id": "1.18.3",
+              "title": "Top-level statements and Main"
+            },
+            {
+              "id": "1.18.4",
+              "title": "Namespaces"
+            },
+            {
+              "id": "1.18.5",
+              "title": "using directives"
+            },
+            {
+              "id": "1.18.6",
+              "title": "Global and implicit usings"
+            },
+            {
+              "id": "1.18.7",
+              "title": "XML doc comments"
+            },
+            {
+              "id": "1.18.8",
+              "title": "Naming conventions and code style"
+            },
+            {
+              "id": "1.18.9",
+              "title": "Project: tidy a messy program"
+            }
+          ]
+        },
+        {
+          "id": "1.19",
+          "title": "Problem solving",
+          "lessons": [
+            {
+              "id": "1.19.1",
+              "title": "Breaking problems down"
+            },
+            {
+              "id": "1.19.2",
+              "title": "Pseudocode"
+            },
+            {
+              "id": "1.19.3",
+              "title": "From plan to code"
+            },
+            {
+              "id": "1.19.4",
               "title": "Writing readable code"
             },
             {
-              "id": "1.15.8",
+              "id": "1.19.5",
               "title": "Common beginner mistakes"
+            },
+            {
+              "id": "1.19.6",
+              "title": "Project: plan and build a mini adventure"
             }
           ]
         }
@@ -5725,14 +5905,14 @@
     }
   ],
   "totals": {
-    "units": 140,
-    "lessons": 1135,
-    "lessonHours": 2270.0,
-    "unitBuildHours": 700.0,
+    "units": 144,
+    "lessons": 1174,
+    "lessonHours": 2348.0,
+    "unitBuildHours": 720.0,
     "partProjectHours": 475,
-    "partsHours": 3445.0,
+    "partsHours": 3543.0,
     "capstoneHours": 585,
     "electiveHours": 350,
-    "grandTotalHours": 4380.0
+    "grandTotalHours": 4478.0
   }
 }

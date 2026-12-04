@@ -878,7 +878,7 @@ internal static class Unit_2_6
 
             **An everyday picture.** A new cook takes over an inn's kitchen. On her menu she writes "the house stew, with extra pepper". She doesn't rewrite the recipe; she points at it and says what's different. `base.` is that pointing.
 
-            **Why not just call `Describe()`?** Inside the override, `Describe()` on its own means the guardian's version: the very method you're in. It would call itself forever, and the program would crash with a stack overflow (lesson 1.10.4). `base.` means "the version from the class I derive from".
+            **Why not just call `Describe()`?** Inside the override, `Describe()` on its own means the guardian's version: the very method you're in. It would call itself forever, and the program would crash with a stack overflow (lesson 1.14.4). `base.` means "the version from the class I derive from".
 
             **Where `base` works.** You can use `base.` with methods and properties, in any instance member of a derived class:
 

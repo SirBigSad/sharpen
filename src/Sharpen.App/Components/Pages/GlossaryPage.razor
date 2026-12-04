@@ -1,0 +1,55 @@
+@page "/glossary"
+@inject CourseGlossary Glossary
+@inject CurriculumCatalog Catalog
+
+@* Every word the course teaches, A to Z, with what it means and the lesson that teaches it. *@
+<header class="page-header compact">
+    <a class="icon-btn" href="learn" aria-label="Back"><Icon Name="back" Size="22" StrokeWidth="2.2" /></a>
+    <div class="header-text">
+        <span class="header-title">Words</span>
+        <span class="header-sub">@Display.Plural(Glossary.All.Count, "word") the course explains</span>
+    </div>
+</header>
+
+<main class="page-scroll narrow stack">
+    <label class="search-box">
+        <Icon Name="search" Size="17" Class="muted" />
+        <input type="search" class="search-input" placeholder="Find a word, like loop or string" aria-label="Find a word"
+               @bind="_query" @bind:event="oninput" autocomplete="off" autocapitalize="off" spellcheck="false" />
+    </label>
+
+    @if (Matches.Count == 0)
+    {
+        <p class="muted center">No word matches "@_query".</p>
+    }
+    @foreach (var letter in Matches.GroupBy(e => Letter(e.Word.Term)))
+    {
+        <section class="word-group" aria-label="@letter.Key">
+            <h2 class="eyebrow">@letter.Key</h2>
+            @foreach (var entry in letter)
+            {
+                <div class="word-row">
+                    <span class="word-term">@entry.Word.Term</span>
+                    <span class="word-meaning">@entry.Word.Meaning</span>
+                    @if (Catalog.Locate(entry.LessonId) is { } taught)
+                    {
+                        <a class="word-lesson" href="@($"lesson/{taught.Lesson.Id}")">Lesson @taught.Lesson.Id, @taught.Lesson.Title</a>
+                    }
+                </div>
+            }
+        </section>
+    }
+</main>
+
+@code {
+    private string _query = string.Empty;
+
+    private IReadOnlyList<GlossaryEntry> Matches =>
+        string.IsNullOrWhiteSpace(_query)
+            ? Glossary.All
+            : [.. Glossary.All.Where(e => e.Word.Term.Contains(_query.Trim(), StringComparison.OrdinalIgnoreCase))];
+
+    /// <summary>The heading a word is listed under: its first letter, or # for symbols such as ??.</summary>
+    private static string Letter(string term) =>
+        char.IsLetter(term[0]) ? char.ToUpperInvariant(term[0]).ToString() : "#";
+}

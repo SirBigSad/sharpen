@@ -42,7 +42,7 @@ internal static class Unit_2_7
 
             So `monster.Attack()` runs the wolf's attack, but `monster.Howl()` doesn't compile when only `Wolf` has `Howl`, because the compiler checks against `Monster`. Lessons 2.7.4 and 2.7.5 show how to reach wolf-only members safely when you really need them.
 
-            **Other kinds of polymorphism.** Overloading (lesson 1.9.6) is sometimes called ad hoc polymorphism, and generics (unit 2.14) parametric polymorphism. When C# programmers say "polymorphism" on its own, they almost always mean this kind: overriding, chosen while the program runs.
+            **Other kinds of polymorphism.** Overloading (lesson 1.13.2) is sometimes called ad hoc polymorphism, and generics (unit 2.14) parametric polymorphism. When C# programmers say "polymorphism" on its own, they almost always mean this kind: overriding, chosen while the program runs.
 
             **The errors to know:**
 
@@ -914,7 +914,7 @@ internal static class Unit_2_7
         Concept = """
             Every method call needs an answer to one question: which block of code actually runs? Choosing it is called **dispatch**. C# answers in two stages, and knowing which stage decides what explains almost every surprise polymorphism can give you.
 
-            **Stage one: the compiler, before the program runs.** Using only static types, the compiler decides which member you mean. That includes picking an overload (lesson 1.9.6) from the static types of the arguments. This is **static dispatch**, also called early binding.
+            **Stage one: the compiler, before the program runs.** Using only static types, the compiler decides which member you mean. That includes picking an overload (lesson 1.13.2) from the static types of the arguments. This is **static dispatch**, also called early binding.
 
             **Stage two: the runtime, while the program runs.** If the member is virtual, abstract or an override, the final choice waits until the call happens. The runtime looks at the object's runtime type and runs the **most derived override**: the one nearest to the object's own class. This is **runtime dispatch**, also called dynamic dispatch or late binding.
 
@@ -1801,11 +1801,11 @@ internal static class Unit_2_7
 
             - **The element type is every element's static type.** `encounter[1]` is a `Monster` to the compiler, whatever it holds. You can call anything `Monster` has, and nothing more (**CS1061**).
             - **Choose the element type carefully.** Use the most specific base class that has everything the loop needs. An `object[]` can hold anything at all, but then you can only use the members every object has, such as `ToString` (lesson 2.6.9).
-            - **Collection expressions need a target type.** `Monster[] pack = [new Wolf(), new Goblin()];` works, because `Monster[]` tells the compiler what to build (lesson 1.11.8).
+            - **Collection expressions need a target type.** `Monster[] pack = [new Wolf(), new Goblin()];` works, because `Monster[]` tells the compiler what to build (lesson 1.15.1).
             - **The compiler won't guess a base class.** `var pack = new[] { new Wolf(), new Goblin() };` fails with **CS0826**: No best type found for implicitly-typed array. The compiler only chooses among the elements' own types, and neither `Wolf` nor `Goblin` can hold the other. Write `new Monster[] { ... }` instead.
             - **Only family members fit.** Putting a potion into a `Monster[]` fails with **CS0029**: Cannot implicitly convert type 'Potion' to 'Monster'.
 
-            **Common jobs on a mixed collection** follow the loop patterns from lesson 1.8.9:
+            **Common jobs on a mixed collection** follow the loop patterns from lesson 1.8.6:
 
             - **Act**: call a virtual method on each element, as above.
             - **Total**: add up a virtual property, such as the gold value of a bag.
@@ -1936,7 +1936,7 @@ internal static class Unit_2_7
                 """
                 This prints `4 items worth 52 gold`, then `Most valuable: Blade`.
 
-                One loop does two jobs from lesson 1.8.9:
+                One loop does two jobs from lesson 1.8.6:
 
                 - **Total.** `total += item.Value;` adds each item's own value: 5 + 12 + 30 + 5 = 52.
                 - **Find the best.** `best` starts as the first item. Whenever an item's value beats the best so far, it becomes the new best.
@@ -2853,7 +2853,7 @@ internal static class Unit_2_7
 
             **`is` asks a question.** `monster is Dragon` is `true` when the object is a `Dragon` or any class derived from `Dragon`, and `false` otherwise. It checks the runtime type, while the program runs. A null reference isn't any kind of object, so `null is Dragon` is always `false`.
 
-            **`is` with a declaration pattern asks and unwraps in one go.** You met patterns in lesson 1.7.7. `monster is Dragon` uses a **type pattern**. Add a variable name, and it becomes a **declaration pattern**:
+            **`is` with a declaration pattern asks and unwraps in one go.** You met patterns in lesson 1.12.3. `monster is Dragon` uses a **type pattern**. Add a variable name, and it becomes a **declaration pattern**:
 
             ```
             if (monster is Dragon dragon)
@@ -2985,7 +2985,7 @@ internal static class Unit_2_7
                 This prints `Hoard: 500`, then `That's no dragon.`
 
                 - `first as Dragon` succeeds, so `dragon` refers to the dragon. Its type is `Dragon?`, so the `is not null` check comes first, and inside the `if` the compiler knows it's safe.
-                - `second as Dragon` fails quietly: no crash, just `null`. The conditional operator (lesson 1.7.4) turns that into a message.
+                - `second as Dragon` fails quietly: no crash, just `null`. The conditional operator (lesson 1.12.1) turns that into a message.
 
                 Try deleting the `if` around the first `WriteLine`. It still prints the hoard, but you get warning CS8602, because the compiler can't be sure `dragon` isn't null.
                 """),
@@ -3406,7 +3406,7 @@ internal static class Unit_2_7
                     """,
                 ExpectedOutput = "Equipped: Sword (9 damage)",
                 MustContain = ["is Weapon weapon", "break"],
-                Hint = "Loop over the bag. When item is Weapon weapon, print using weapon.Name and weapon.Damage, then break out of the loop (lesson 1.8.5).",
+                Hint = "Loop over the bag. When item is Weapon weapon, print using weapon.Name and weapon.Damage, then break out of the loop (lesson 1.5.6).",
                 Solution = """
                     Item[] bag = [new Item("Rope"), new Item("Red potion"), new Weapon("Sword", 9), new Weapon("Axe", 12)];
 
@@ -3742,7 +3742,7 @@ internal static class Unit_2_7
             **The safe ways to downcast:**
 
             1. **`is` with a pattern** (lesson 2.7.4): `if (monster is Dragon dragon) { ... }`
-            2. **A guard clause with `is not`** (lesson 1.7.8). Deal with the wrong type first and leave, and the variable is ready for the rest of the method.
+            2. **A guard clause with `is not`** (lesson 1.12.5). Deal with the wrong type first and leave, and the variable is ready for the rest of the method.
             3. **`as` and a null check** (lesson 2.7.4).
             4. **A switch on type**, when there are several kinds to handle. Each arm tests a type, and can name a variable.
 
@@ -3766,7 +3766,7 @@ internal static class Unit_2_7
             };
             ```
 
-            `Wolf =>` tests the type without naming a variable, and `_` catches everything else. A switch statement does the same with `case Dragon dragon:` (lessons 1.7.5 and 1.7.6).
+            `Wolf =>` tests the type without naming a variable, and `_` catches everything else. A switch statement does the same with `case Dragon dragon:` (lessons 1.4.10 and 1.12.2).
 
             **Order matters in a type switch.** Arms are tried from the top, and a `DireWolf` is also a `Wolf`. Put `Wolf` before `DireWolf`, and the dire wolf arm can never be reached. A switch expression reports **CS8510**: The pattern has already been handled by a previous arm of the switch expression. A switch statement reports **CS8120**. Put the most specific types first.
 
@@ -3907,7 +3907,7 @@ internal static class Unit_2_7
                 - `monster is not Beast beast` is true when the monster isn't a beast. That case is handled first, and the method returns straight away.
                 - If the method gets past the `if`, the test must have been false, so the monster is a beast. The compiler knows that, so `beast` is ready to use for the rest of the method.
 
-                This is the guard clause shape from lesson 1.7.8: deal with the case you can't handle, then get on with the main job without extra nesting. Try adding a `Boar : Beast` that likes acorns, and tame one.
+                This is the guard clause shape from lesson 1.12.5: deal with the case you can't handle, then get on with the main job without extra nesting. Try adding a `Boar : Beast` that likes acorns, and tame one.
                 """),
         ],
         Predictions =
@@ -4793,7 +4793,7 @@ internal static class Unit_2_7
         Concept = """
             Lesson 2.7.5 ended with a warning sign. This lesson is the cure.
 
-            Picture a game that keeps each monster's kind in an enum (lesson 1.14.1), and switches on it wherever monsters differ:
+            Picture a game that keeps each monster's kind in an enum (lesson 1.16.1), and switches on it wherever monsters differ:
 
             ```
             static string Attack(MonsterKind kind) => kind switch

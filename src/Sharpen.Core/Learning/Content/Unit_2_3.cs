@@ -715,7 +715,7 @@ internal static class Unit_2_3
     {
         LessonId = "2.3.2",
         Concept = """
-            A class can have more than one constructor. Each one offers a different way to create the object. They're called **overloaded constructors**, just like the overloaded methods in lesson 1.9.6.
+            A class can have more than one constructor. Each one offers a different way to create the object. They're called **overloaded constructors**, just like the overloaded methods in lesson 1.13.2.
 
             ```
             class Weapon
@@ -732,12 +732,12 @@ internal static class Unit_2_3
             **How C# picks one.** The compiler looks at the arguments you pass, their number, types and order, and chooses the constructor that matches best. This happens when the code compiles, not when it runs.
 
             - `new Weapon("Stick")` passes one `string`, so it matches `Weapon(string name)`.
-            - An `int` argument can go to a `double` parameter when nothing takes an `int`, because `int` converts to `double` automatically (lesson 1.5.1).
+            - An `int` argument can go to a `double` parameter when nothing takes an `int`, because `int` converts to `double` automatically (lesson 1.11.3).
             - If two constructors fit equally well, the call is **ambiguous**: error **CS0121**.
 
             **Signatures must differ.** Two constructors need a different number of parameters, different types, or the types in a different order. Parameter names don't count. `Quest(string title)` and `Quest(string giver)` look different to you, but to C# they're both "a constructor that takes one string": error **CS0111**.
 
-            **Optional parameters are often simpler.** One constructor with default values (lesson 1.9.7) can cover several cases at once:
+            **Optional parameters are often simpler.** One constructor with default values (lesson 1.7.10) can cover several cases at once:
 
             ```
             public Monster(string name, int health = 20, int level = 1)
@@ -2299,7 +2299,7 @@ internal static class Unit_2_3
                 Prompt = """
                     An item's stat budget is `level × rarity multiplier × slot weight`, rounded down. Multipliers: `Common` 1.0, `Uncommon` 1.35, `Rare` 1.8. Slot weights: `weapon` 1.6, `chest` 1.2.
 
-                    1. In the main constructor, work out the multiplier and the weight with switch expressions (lesson 1.7.6), and store the budget as an `int`.
+                    1. In the main constructor, work out the multiplier and the weight with switch expressions (lesson 1.12.2), and store the budget as an `int`.
                     2. Add `Item(string name, int level, string rarity)`, which chains with the slot `chest`.
                     3. Add `Item(string name, int level)`, which chains with the rarity `Common`.
                     """,
@@ -2890,7 +2890,7 @@ internal static class Unit_2_3
                     """,
                 ExpectedOutput = "Twang! Arrows left: 1\nTwang! Arrows left: 0\nThe quiver is empty",
                 MustContain = ["class Quiver(int arrows)"],
-                Hint = "Check arrows == 0 first and return early (a guard clause, lesson 1.7.8). Otherwise arrows--, then print.",
+                Hint = "Check arrows == 0 first and return early (a guard clause, lesson 1.12.5). Otherwise arrows--, then print.",
                 Solution = """
                     var quiver = new Quiver(2);
                     quiver.Shoot();
@@ -3830,7 +3830,7 @@ internal static class Unit_2_3
             }
             ```
 
-            **A quick word on static.** You've written `static` methods since unit 1.9. A **static** member belongs to the class itself, not to any one object, so there's a single copy shared by everything. You reach it through the class name, as in `XpTable.ToReach(5)`. Unit 2.5 covers static members properly. A static constructor is the setup code for them.
+            **A quick word on static.** You've written `static` methods since unit 1.7. A **static** member belongs to the class itself, not to any one object, so there's a single copy shared by everything. You reach it through the class name, as in `XpTable.ToReach(5)`. Unit 2.5 covers static members properly. A static constructor is the setup code for them.
 
             **An everyday analogy.** Before an inn takes its first guest, someone lights the fire in the common room. That happens once, not once per guest. Each guest still gets their own room made up (the instance constructor), but the fire is shared.
 
@@ -4572,7 +4572,7 @@ internal static class Unit_2_3
         Concept = """
             A constructor takes separate values and builds one object. A **Deconstruct method** does the opposite: it takes an object apart into separate variables.
 
-            You've already deconstructed tuples (lesson 1.14.6):
+            You've already deconstructed tuples (lesson 1.16.6):
 
             ```
             var (name, level) = ("Ayla", 3);
@@ -4586,7 +4586,7 @@ internal static class Unit_2_3
 
             **An everyday analogy.** Home from a dungeon, you tip your pack out onto the table: coins in one pile, potions in another, the strange key on its own. Deconstructing unpacks an object into labelled piles in one move.
 
-            **Writing one.** The method must be called `Deconstruct`, return `void`, and hand back each piece through an `out` parameter (lesson 1.9.11):
+            **Writing one.** The method must be called `Deconstruct`, return `void`, and hand back each piece through an `out` parameter (lesson 1.13.4):
 
             ```
             public void Deconstruct(out string name, out int level)
@@ -5149,7 +5149,7 @@ internal static class Unit_2_3
                     """,
                 ExpectedOutput = "5 gold, 50 silver\n0 gold, 99 silver",
                 MustContain = ["Deconstruct"],
-                Hint = "In the constructor, silver / 100 is the whole gold coins hidden in the silver, and silver % 100 is what's left over (lesson 1.4.2).",
+                Hint = "In the constructor, silver / 100 is the whole gold coins hidden in the silver, and silver % 100 is what's left over (lesson 1.10.1).",
                 Solution = """
                     var (gold, silver) = new Purse(3, 250);
                     Console.WriteLine($"{gold} gold, {silver} silver");
@@ -5582,7 +5582,7 @@ internal static class Unit_2_3
 
                 - `new Quest { ... }` uses the parameterless constructor, so the compiler checks that the initializer sets both required members.
                 - `new Quest("Z03-Q007", "The drowned bell")` uses the constructor marked `[SetsRequiredMembers]`, so the compiler trusts it to set them. The initializer only adds the gold.
-                - The `using` line at the top makes the attribute's name available (lesson 1.2.5).
+                - The `using` line at the top makes the attribute's name available (lesson 1.18.5).
 
                 It prints `Z01-Q004 Rats in the cellar: 10 gold`, then `Z03-Q007 The drowned bell: 45 gold`.
 

@@ -750,6 +750,9 @@ span.ui-tip { text-decoration: underline dotted; text-decoration-thickness: 1px;
 .md ul, .md ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
 .code-block { margin: 0; padding: 12px 14px; border-radius: 12px; background: #08090C; border: 1px solid var(--divider); overflow-x: auto; font-family: var(--mono); font-size: 1.25rem; line-height: 1.9rem; white-space: pre; }
 .code-block code { color: var(--text); font-size: inherit; }
+/* What a program prints, shown like the console: no colouring, a quieter frame. */
+.code-block.output { background: var(--bar); border-style: dashed; }
+.code-block.output code { color: var(--text-soft); }
 
 .choice-question { font-weight: 600; }
 .choice-options { display: flex; flex-direction: column; gap: 8px; }
@@ -834,6 +837,18 @@ body.keyboard-open .lesson-body { padding-bottom: 80px; }
 .sheet-section { margin: 14px 4px 2px; font-size: 1.15rem; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
 .sheet-section:first-child { margin-top: 0; }
 .sheet-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-top: 4px; }
+/* Glossary words: bold in lesson text with a dotted underline, so they read as tappable; the sheet and the Words page say what they mean. */
+.md strong.term { text-decoration: underline dotted var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1.5px; cursor: pointer; border-radius: 3px; }
+.md strong.term:hover, .md strong.term:focus-visible { color: var(--accent-soft); outline: none; }
+.word-meaning { margin: 0; font-size: 1.55rem; line-height: 1.5; color: var(--text-soft); }
+.word-lesson { font-size: 1.3rem; color: var(--accent-soft); }
+.word-group { display: flex; flex-direction: column; gap: 8px; }
+.word-row { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
+.word-term { font-size: 1.55rem; font-weight: 650; color: var(--text); }
+.word-row .word-meaning { font-size: 1.4rem; }
+.new-words { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.new-word { margin: 0; font-size: 1.45rem; line-height: 1.5; color: var(--text-soft); }
+.new-word strong { color: var(--text); }
 .field-label { font-size: 1.3rem; color: var(--muted); }
 .field { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--bar); color: var(--text); font-size: 1.5rem; outline: none; }
 .field:focus { border-color: var(--accent); }

@@ -1,6 +1,6 @@
 # Sharpen
 
-An Android app for writing and running C# on a phone, with a full course (1,135 lessons, about 4,380
+An Android app for writing and running C# on a phone, with a full course (1,174 lessons, about 4,478
 hours) that takes a beginner to building RPG systems and, in the end, Emberfall: a big single-player text
 RPG with systems as deep as a world like World of Warcraft's. It's offline: the course teaches no online
 or multiplayer game development. Owner: SirBigSad.
@@ -26,8 +26,8 @@ or multiplayer game development. Owner: SirBigSad.
     redirected. **Never touch `Console.In`**: the getter throws on Android.
   - `Editing/CompletionEngine.cs`: suggestions for the editor.
   - `Diagnostics/`: plain-English explanations of compiler errors and exceptions.
-  - `Learning/`: the course map, lesson content (`Content/Unit_*.cs`), exercise checking, progress
-    and spaced review.
+  - `Learning/`: the course map, lesson content (`Content/Unit_*.cs`), the glossary of words the course teaches
+    (`Glossary/`), exercise checking, progress (with `CourseEditions` for rebuilt Parts) and spaced review.
   - `Packages/`: NuGet packages without the .NET SDK: the nuget.org feed, versions, ranges and frameworks, and
     `PackageRestorer`, which resolves a project's packages into an offline cache. Programs load them through
     `Execution/ProgramLoadContext`. CI also downloads real packages (`OnlinePackageTests`, `SHARPEN_ONLINE_TESTS=1`).
@@ -81,6 +81,7 @@ A run takes about 5 minutes. Never leave `main` red: fix forward straight away.
 
 ## Writing lessons
 
-Read `docs/LESSON_GUIDE.md` first, every time. In short: whole units, in order inside, no gaps, all eight steps,
-at least 8 self-checking exercises per lesson, ids never change once released, and every program
-must be deterministic. Use `Content/Unit_1_2.cs` as the model.
+Read `docs/LESSON_GUIDE.md` first, every time. In short: learning order (nothing used before it's taught, every new
+word explained and in the glossary, one idea per lesson), whole units, in order inside, no gaps, all eight steps, at
+least 8 self-checking exercises per lesson with most written from an empty file, a project ending each Part 1 unit, ids
+never change once released, and every program must be deterministic. Use `Content/Unit_1_1.cs` as the model.

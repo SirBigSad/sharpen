@@ -28,7 +28,7 @@ internal static class Unit_2_4
 
             - `public`: any code at all.
             - `private`: only code inside the same type.
-            - `internal`: any code in the same **assembly**, the compiled `.dll` or `.exe` (lesson 1.1.2).
+            - `internal`: any code in the same **assembly**, the compiled `.dll` or `.exe` (lesson 1.18.1).
             - `protected`: the class itself, and classes **derived** from it (inheritance is unit 2.6).
             - `protected internal`: any code in the same assembly, plus derived classes anywhere.
             - `private protected`: derived classes, but only inside the same assembly.
@@ -107,7 +107,7 @@ internal static class Unit_2_4
                 """
                 This prints `Gold: 42`.
 
-                - `private int _gold;` can only be used by code between `Hero`'s braces. The `_` at the front is the convention for private fields (lesson 1.2.7), so you can spot them at a glance.
+                - `private int _gold;` can only be used by code between `Hero`'s braces. The `_` at the front is the convention for private fields (lesson 1.18.8), so you can spot them at a glance.
                 - `public int Gold => _gold;` is a read-only window onto the field. Anyone can read it; nobody outside can change it through it.
                 - `public void Loot` is the only way for outside code to change the gold.
 
@@ -708,7 +708,7 @@ internal static class Unit_2_4
 
             **Public fields?** Avoid them. A public field lets any code set any value at any time, and turning it into a property later changes how other code is compiled (lesson 2.4.5). A property costs nothing, so use one.
 
-            **Names show access at a glance.** Private fields are `_camelCase`, like `_gold`. Public members are `PascalCase`, like `Gold` and `Loot` (lesson 1.2.7). When you see `_gold` in a line of code, you know you're inside the class.
+            **Names show access at a glance.** Private fields are `_camelCase`, like `_gold`. Public members are `PascalCase`, like `Gold` and `Loot` (lesson 1.18.8). When you see `_gold` in a line of code, you know you're inside the class.
 
             **Private constructors.** Constructors can be private too. Then code outside the class can't use `new` with them. You'll see why that's useful when you meet static factory methods in unit 2.5.
 
@@ -770,7 +770,7 @@ internal static class Unit_2_4
 
                 - `Level` and `Xp` can be read by anyone, but their setters are private. The only way to change them is `GainXp`, which keeps them in step with each other.
                 - The first call takes XP to 120. The second takes it to 180, which passes 165, so the hero levels up and keeps the 15 left over.
-                - `XpPerLevel` is a constant (lesson 1.3.10). It's private because no caller needs it.
+                - `XpPerLevel` is a constant (lesson 1.10.9). It's private because no caller needs it.
 
                 Try adding `hero.Level = 60;` before the last line. The compiler stops you with CS0272: no shortcuts to the level cap.
                 """),
@@ -1165,7 +1165,7 @@ internal static class Unit_2_4
                     """,
                 ExpectedOutput = "Ayla wields the axe\nBram wields the bow",
                 MustContain = ["public void SwapWeaponsWith(Hero other)", "other._weapon"],
-                Hint = "Deconstruction (lesson 1.14.6) swaps two values in one line: (a, b) = (b, a). Use _weapon and other._weapon.",
+                Hint = "Deconstruction (lesson 1.16.6) swaps two values in one line: (a, b) = (b, a). Use _weapon and other._weapon.",
                 Solution = """
                     var ayla = new Hero("Ayla", "bow");
                     var bram = new Hero("Bram", "axe");
@@ -1380,7 +1380,7 @@ internal static class Unit_2_4
     {
         LessonId = "2.4.3",
         Concept = """
-            So far every program you've written has been compiled into one **assembly**: one `.dll` or `.exe` (lesson 1.1.2). Real apps are built from several. Sharpen itself has two main ones: `Sharpen.Core`, which compiles and runs your code and holds every lesson, and `Sharpen.App`, the app you're tapping on. In Part 10 you'll split Emberfall the same way, into Engine, Content, Game and Tools projects.
+            So far every program you've written has been compiled into one **assembly**: one `.dll` or `.exe` (lesson 1.18.1). Real apps are built from several. Sharpen itself has two main ones: `Sharpen.Core`, which compiles and runs your code and holds every lesson, and `Sharpen.App`, the app you're tapping on. In Part 10 you'll split Emberfall the same way, into Engine, Content, Game and Tools projects.
 
             Once there's more than one assembly, a new question appears: which of my types should the other assemblies see?
 
@@ -1839,7 +1839,7 @@ internal static class Unit_2_4
                     """,
                 ExpectedOutput = "A potion costs 5 gold.\nA rope costs 2 gold.\nNobody here sells a dragon.",
                 MustContain = ["public class Shop", "file class PriceBook"],
-                Hint = "A switch expression (lesson 1.7.6) makes PriceOf one line. In Buy, store the price in a local variable, then choose the text with ?: depending on whether it's above 0.",
+                Hint = "A switch expression (lesson 1.12.2) makes PriceOf one line. In Buy, store the price in a local variable, then choose the text with ?: depending on whether it's above 0.",
                 Solution = """
                     var shop = new Shop();
                     Console.WriteLine(shop.Buy("potion"));
@@ -2740,7 +2740,7 @@ internal static class Unit_2_4
 
             **Protect invariants.** An **invariant** is a rule about an object's data that's always true: health is between 0 and the maximum, gold is never negative, a quest is never finished before it's started. If only the class's own code can change its data, the class enforces each rule in one place. With public fields, every line in the program would have to remember every rule.
 
-            **Don't hand out your insides.** Arrays are reference types (lesson 1.11.9). A method that returns its private array hands the caller the very same array, and the caller can change it behind the class's back. Hand out a copy instead:
+            **Don't hand out your insides.** Arrays are reference types (lesson 1.15.5). A method that returns its private array hands the caller the very same array, and the caller can change it behind the class's back. Hand out a copy instead:
 
             ```
             public string[] Items() => (string[])_items.Clone();
@@ -2803,7 +2803,7 @@ internal static class Unit_2_4
                 This prints `3 gold, 25 silver`.
 
                 - The first call adds 275 silver, the second 50, so `_silver` holds 325.
-                - `Describe` splits it back up: 325 / 100 is 3 gold, and 325 % 100 leaves 25 silver (lesson 1.4.2).
+                - `Describe` splits it back up: 325 / 100 is 3 gold, and 325 % 100 leaves 25 silver (lesson 1.10.1).
 
                 The caller talks about gold and silver. The wallet stores one number. Neither needs to know about the other's view, so you could switch the inside to two fields, or to copper, and the top-level code would never change.
                 """),
@@ -3265,7 +3265,7 @@ internal static class Unit_2_4
                 ExpectedOutput = "True\nTrue\nTrue\nFalse\n3 quests: Clear the cellar; Find the lost ring; Deliver the letter",
                 MustContain = ["private string[] _quests", "public bool TryAdd(string quest)"],
                 MustNotContain = ["public string[]", "public int Count;"],
-                Hint = "In TryAdd, return false straight away when Count equals _quests.Length. Otherwise store the quest at index Count, add 1 to Count and return true. For Describe, string.Join(\"; \", _quests[..Count]) joins just the filled slots (lesson 1.11.5).",
+                Hint = "In TryAdd, return false straight away when Count equals _quests.Length. Otherwise store the quest at index Count, add 1 to Count and return true. For Describe, string.Join(\"; \", _quests[..Count]) joins just the filled slots (lesson 1.15.2).",
                 Solution = """
                     var log = new QuestLog();
                     Console.WriteLine(log.TryAdd("Clear the cellar"));
@@ -3432,7 +3432,7 @@ internal static class Unit_2_4
     {
         LessonId = "2.4.6",
         Concept = """
-            An **immutable** object can't change after it's created. A **mutable** one can. You've used immutable objects since unit 1.12: every `string` is immutable. `name.ToUpper()` doesn't change `name`; it gives you a brand new string.
+            An **immutable** object can't change after it's created. A **mutable** one can. You've used immutable objects since unit 1.9: every `string` is immutable. `name.ToUpper()` doesn't change `name`; it gives you a brand new string.
 
             **Why bother?** Because an object that can't change is easy to trust:
 
@@ -4073,7 +4073,7 @@ internal static class Unit_2_4
             3. **Make half-built objects impossible.** Ask for everything an object needs in its constructor, or with `required` members (lesson 2.2.7), so nobody can create a quest without a title.
             4. **Keep each rule in one place.** All code that changes a piece of data should go through members that keep its invariants.
             5. **Separate commands from queries.** A **command** does something and changes state: `Advance()`, `TakeDamage(12)`. A **query** answers a question and changes nothing: `Turn`, `IsDefeated`. Reading a property should never change anything. Properties are for cheap answers; methods are for actions and work.
-            6. **Use the Try pattern for things that can fail.** `bool TrySpend(int amount)` does the job if it can and says whether it did, just like `int.TryParse` (lesson 1.5.3). Exceptions, the other way to report failure, come in unit 4.1.
+            6. **Use the Try pattern for things that can fail.** `bool TrySpend(int amount)` does the job if it can and says whether it did, just like `int.TryParse` (lesson 1.11.5). Exceptions, the other way to report failure, come in unit 4.1.
             7. **Return results instead of printing them.** A method that returns text lets the caller decide whether to print it, show it on a page or check it in a test. A method that prints decides for everyone.
             8. **Don't expose your insides.** No public fields, and no handing out your arrays. Offer copies or focused members instead.
             9. **Be consistent.** Use the same word for the same idea everywhere. If one class has `Add` and `Remove`, don't call them `Put` and `TakeOut` in the next.

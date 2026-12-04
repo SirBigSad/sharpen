@@ -65,7 +65,7 @@ internal static class Unit_2_2
 
             - **CS0122**: '_health' is inaccessible due to its protection level. Code outside the class tried to use a private field. Use the property instead.
             - **CS0102**: the type already contains a definition for that name. A field and a property can't share a name: call the field `_health` and the property `Health`.
-            - **CS0206**: a property can't be passed as a `ref` or `out` argument (lesson 1.9.11), because it isn't a place in memory. Copy it into a variable first.
+            - **CS0206**: a property can't be passed as a `ref` or `out` argument (lesson 1.13.4), because it isn't a place in memory. Copy it into a variable first.
             """,
         UnderTheHood = """
             A property isn't a new kind of storage. It's a promise about syntax. When the compiler meets the `Health` property, it writes two ordinary methods:
@@ -683,7 +683,7 @@ internal static class Unit_2_2
 
             **An analogy.** Picture the letter rack behind an inn's front desk, with a clerk in charge. `get` is the clerk telling you what's in your slot. `set` is the clerk taking your new letter, the `value`, and deciding where it goes. You never reach behind the desk yourself.
 
-            **Short accessors.** When an accessor is a single expression, write it with `=>`, just like an expression-bodied method (lesson 1.9.8):
+            **Short accessors.** When an accessor is a single expression, write it with `=>`, just like an expression-bodied method (lesson 1.7.9):
 
             ```
             public int Oil
@@ -727,7 +727,7 @@ internal static class Unit_2_2
 
             **Get-only shorthand.** `public int Kills => _kills;` and `public int Kills { get => _kills; }` compile to the same single method, `get_Kills`. There's no `set_Kills` at all, which is how the compiler knows to report CS0200 when you assign it.
 
-            **What a stack overflow is.** Every method call adds a **frame** to the call stack (unit 1.10). A getter that reads its own property calls itself, which calls itself again, with no base case to stop it. The stack has a fixed size, so after many thousands of frames it runs out. .NET can't recover from a **StackOverflowException**: it ends the program at once, without running any of your error handling. The compiler doesn't warn you about this, so take care whenever a field and a property have similar names.
+            **What a stack overflow is.** Every method call adds a **frame** to the call stack (unit 1.14). A getter that reads its own property calls itself, which calls itself again, with no base case to stop it. The stack has a fixed size, so after many thousands of frames it runs out. .NET can't recover from a **StackOverflowException**: it ends the program at once, without running any of your error handling. The compiler doesn't warn you about this, so take care whenever a field and a property have similar names.
             """,
         Examples =
         [
@@ -1110,7 +1110,7 @@ internal static class Unit_2_2
                     """,
                 ExpectedOutput = "[Wren]",
                 MustContain = ["value.Trim()"],
-                Hint = "Trim (unit 1.12) returns a copy of the string without spaces at either end. Store that copy instead of value itself.",
+                Hint = "Trim (unit 1.9) returns a copy of the string without spaces at either end. Store that copy instead of value itself.",
                 Solution = """
                     var companion = new Companion();
                     companion.Name = "   Wren  ";
@@ -2126,7 +2126,7 @@ internal static class Unit_2_2
             public int[] Slots { get; } = new int[4];
             ```
 
-            `bag.Slots = new int[8];` is CS0200, but `bag.Slots[0] = 7;` works, because it changes the array, not the property (lesson 1.11.9 explains why). Unit 2.4.6 shows how to make whole objects immutable.
+            `bag.Slots = new int[8];` is CS0200, but `bag.Slots[0] = 7;` works, because it changes the array, not the property (lesson 1.15.5 explains why). Unit 2.4.6 shows how to make whole objects immutable.
 
             **Common errors:**
 
@@ -3482,7 +3482,7 @@ internal static class Unit_2_2
                 This prints `Tamsin is level 4.`, `Needs 220 more XP.` and `After a 90 XP quest: 470 XP`.
 
                 - `XpForNextLevel` and `XpToNextLevel` are computed properties: cheap, no side effects, no parameters. One is built from the other.
-                - `XpAfter` needs to know the reward, so it takes a parameter, and properties can't take parameters. It's a method, written with `=>` like lesson 1.9.8.
+                - `XpAfter` needs to know the reward, so it takes a parameter, and properties can't take parameters. It's a method, written with `=>` like lesson 1.7.9.
 
                 Neither changes anything: they only answer questions. The real XP curve, which grows by about a tenth each level, comes in unit 6.3.
                 """),
@@ -3667,7 +3667,7 @@ internal static class Unit_2_2
                     """,
                 ExpectedOutput = "Health: 25%",
                 MustNotContain = ["25"],
-                Hint = "Multiply before dividing. Health / MaxHealth would be integer division (lesson 1.4.2), which gives 0 here.",
+                Hint = "Multiply before dividing. Health / MaxHealth would be integer division (lesson 1.10.1), which gives 0 here.",
                 Solution = """
                     var hero = new Hero { MaxHealth = 180, Health = 45 };
                     Console.WriteLine($"Health: {hero.HealthPercent}%");
@@ -4136,7 +4136,7 @@ internal static class Unit_2_2
 
                 - Object initializers work inside a collection expression, so each element is created and filled in place.
                 - The rat leaves out `Level` and gets 1, but no monster can leave out its name or family.
-                - `,-14` pads the name to 14 characters, lining up the columns (lesson 1.6.5).
+                - `,-14` pads the name to 14 characters, lining up the columns (lesson 1.9.11).
 
                 A table of content like this is exactly where `required` earns its keep: add a fourth monster and forget its family, and the compiler tells you.
                 """),
@@ -4623,7 +4623,7 @@ internal static class Unit_2_2
 
             **Don't silently ignore.** A setter that quietly keeps the old value hides bugs: the caller believes the change worked. Clamp, normalise or reject, but don't pretend.
 
-            **When a change can fail in normal play,** like buying something you can't afford, don't use a setter at all. Use a method that reports what happened, like `TryParse` from unit 1.5:
+            **When a change can fail in normal play,** like buying something you can't afford, don't use a setter at all. Use a method that reports what happened, like `TryParse` from unit 1.11:
 
             ```
             public bool TrySpend(int cost)
@@ -5024,7 +5024,7 @@ internal static class Unit_2_2
                     """,
                 ExpectedOutput = "Firebolt: True, mana 18\nInferno: False, mana 18",
                 MustContain = ["bool TryCast(int cost)"],
-                Hint = "Check first and return false early (a guard clause, lesson 1.7.8). Only after the check passes, subtract and return true.",
+                Hint = "Check first and return false early (a guard clause, lesson 1.12.5). Only after the check passes, subtract and return true.",
                 Solution = """
                     var mage = new Mage();
 

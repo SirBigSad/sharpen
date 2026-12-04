@@ -7,6 +7,7 @@
 @inject ExerciseChecker Checker
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
+@inject CourseGlossary Glossary
 
 @if (_location is null)
 {
@@ -77,6 +78,16 @@ else
         {
             case LessonStep.Concept:
                 <Markdown Text="@_content.Concept" Class="lesson-text" />
+                if (NewWords is { Count: > 0 } words)
+                {
+                    <section class="card new-words" aria-labelledby="new-words-title">
+                        <h2 id="new-words-title" class="eyebrow">New words</h2>
+                        @foreach (var entry in words)
+                        {
+                            <p class="new-word"><strong>@entry.Word.Term</strong>: @entry.Word.Meaning</p>
+                        }
+                    </section>
+                }
                 break;
 
             case LessonStep.UnderTheHood:
@@ -184,6 +195,9 @@ else
 }
 
 @code {
+    /// <summary>The words this lesson teaches, as a list to look back over after reading the Concept.</summary>
+    private IReadOnlyList<GlossaryEntry> NewWords => [.. Glossary.All.Where(e => e.LessonId == LessonId)];
+
     private static readonly int StepCount = Enum.GetValues<LessonStep>().Length;
 
     private LessonNote? _note;

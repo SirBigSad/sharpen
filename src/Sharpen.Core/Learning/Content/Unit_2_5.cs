@@ -40,7 +40,7 @@ internal static class Unit_2_5
 
             **An everyday analogy.** Think of an adventurers' guild. Every member carries their own purse: that's an instance field. The guild keeps one treasury in its hall: that's a static field. When any member pays their dues, the one treasury grows. To find out what's in it, you ask the guild, not a member.
 
-            **You've used static members all along.** `Console.WriteLine`, `Math.Max`, `int.Parse` and `string.Join` are static methods. You never write `new Console()` first: you call them through the type's name. `Main` is static too (lesson 1.2.4), because the program has to start before any objects exist. Static factory methods such as `Monster.Elite(...)` (lesson 2.3.8) and static constructors (lesson 2.3.6) are the same idea.
+            **You've used static members all along.** `Console.WriteLine`, `Math.Max`, `int.Parse` and `string.Join` are static methods. You never write `new Console()` first: you call them through the type's name. `Main` is static too (lesson 1.18.3), because the program has to start before any objects exist. Static factory methods such as `Monster.Elite(...)` (lesson 2.3.8) and static constructors (lesson 2.3.6) are the same idea.
 
             **The rules:**
 
@@ -1548,7 +1548,7 @@ internal static class Unit_2_5
     {
         LessonId = "2.5.3",
         Concept = """
-            You've met two ways to give a value a name and stop it changing: a **const** (lesson 1.3.10) and a **readonly** field (lesson 2.1.4). Put `static` together with `readonly` and you get a value that belongs to the class and is set once. So when a class needs a fixed value, which should it use?
+            You've met two ways to give a value a name and stop it changing: a **const** (lesson 1.10.9) and a **readonly** field (lesson 2.1.4). Put `static` together with `readonly` and you get a value that belongs to the class and is set once. So when a class needs a fixed value, which should it use?
 
             ```
             static class Rules
@@ -3120,7 +3120,7 @@ internal static class Unit_2_5
 
             There's still only one log. But now `Combat`'s constructor says out loud that it needs one, and a practice arena could be given a different log. The decision about how many there are moves out of the class and into the code that sets up the program. This is the simplest form of **dependency injection**, which unit 10.6 turns into a full tool.
 
-            **When one shared object is fine.** When it holds no state that changes, like `StringComparer.Ordinal`, or when it's a gateway to something there truly is one of, like the system clock behind `TimeProvider.System` (lesson 1.13.7). Notice that neither holds your game's data.
+            **When one shared object is fine.** When it holds no state that changes, like `StringComparer.Ordinal`, or when it's a gateway to something there truly is one of, like the system clock behind `TimeProvider.System` (lesson 1.17.7). Notice that neither holds your game's data.
 
             **The error to know:** **CS0122**: the constructor is inaccessible due to its protection level. The class doesn't want you making objects with `new`; use the way in it offers, such as `Instance` or a factory method.
             """,
@@ -4036,7 +4036,7 @@ internal static class Unit_2_5
     {
         LessonId = "2.5.6",
         Concept = """
-            In lesson 1.2.5 you met `using static System.Math;`, which let you write `Max(3, 9)` instead of `Math.Max(3, 9)`. Now that you write static members of your own, it's worth knowing exactly what it does, and when it helps or hurts.
+            In lesson 1.18.4 you met `using static System.Math;`, which let you write `Max(3, 9)` instead of `Math.Max(3, 9)`. Now that you write static members of your own, it's worth knowing exactly what it does, and when it helps or hurts.
 
             A **using static directive** names a type, and brings that type's static members into view for the whole file:
 
@@ -4062,7 +4062,7 @@ internal static class Unit_2_5
 
             **The rules:**
 
-            - It goes at the top of the file with the other using directives, and it covers that one file. `global using static` (lesson 1.2.6) covers every file in the project.
+            - It goes at the top of the file with the other using directives, and it covers that one file. `global using static` (lesson 1.18.6) covers every file in the project.
             - It needs the word `static`. `using System.Math;` is **CS0138**: a using namespace directive can only be applied to namespaces, and `Math` is a type, not a namespace.
             - **Closer names win.** Local variables, parameters and the members of the class you're writing in are found first. Only when nothing closer matches does the compiler look at what `using static` brought in. Inside a class with its own `Round` method, `Round(...)` means that one.
             - **Ties are errors.** Bring in two types that both have `Restore(int)`, and `Restore(5)` is **CS0121**: the call is ambiguous. Write the type name on that call to settle it. If the two methods take different parameter types, the compiler simply picks the one that fits best, as it does with any overloads.
@@ -4078,7 +4078,7 @@ internal static class Unit_2_5
             **The errors to know:** **CS0138** (the word `static` is missing) and **CS0121** (two imported methods match equally well).
             """,
         UnderTheHood = """
-            **Compile time only.** Like every using directive (lesson 1.2.5), `using static` exists only while compiling. When the compiler binds `Max(3, 9)`, it finds `Math.Max` and records a call to it. The IL is identical to what `Math.Max(3, 9)` produces, so it costs nothing, and nothing at run time knows the directive was there.
+            **Compile time only.** Like every using directive (lesson 1.18.5), `using static` exists only while compiling. When the compiler binds `Max(3, 9)`, it finds `Math.Max` and records a call to it. The IL is identical to what `Math.Max(3, 9)` produces, so it costs nothing, and nothing at run time knows the directive was there.
 
             **How a bare name is looked up.** The compiler searches outwards and stops at the first place where it finds the name:
 
@@ -4088,7 +4088,7 @@ internal static class Unit_2_5
 
             That's why a class's own `Round` beats `Math.Round` inside that class: the search stops at step 2. Top-level statements live inside a class the compiler generates for you, which has no members of its own to clash with, so at the top level the imports are usually what you get.
 
-            **Methods gather, other names clash.** When two `using static` types both supply methods with the same name, the compiler gathers them all into one group and runs ordinary overload resolution, exactly as for overloads in a single class (lesson 1.9.6). It only fails when two are equally good, which is CS0121. Two imported fields or constants with the same name can't be gathered like that, so using that bare name is an error.
+            **Methods gather, other names clash.** When two `using static` types both supply methods with the same name, the compiler gathers them all into one group and runs ordinary overload resolution, exactly as for overloads in a single class (lesson 1.13.2). It only fails when two are equally good, which is CS0121. Two imported fields or constants with the same name can't be gathered like that, so using that bare name is an error.
 
             **Enum members are constants.** Each member of an enum is compiled as a constant static field of the enum type. That's why `using static` can bring them in, and why `Rare` still works as a `case` label or a switch pattern after `using static Rarity;`.
             """,
@@ -4183,7 +4183,7 @@ internal static class Unit_2_5
                 """
                 This prints `2` and then `Round 3`.
 
-                - At the top level, `Round(2.5)` finds nothing closer, so it's `Math.Round`. Halfway values round to the even neighbour by default (lesson 1.5.7), so 2.5 becomes 2.
+                - At the top level, `Round(2.5)` finds nothing closer, so it's `Math.Round`. Halfway values round to the even neighbour by default (lesson 1.10.8), so 2.5 becomes 2.
                 - Inside `Combat`, the compiler finds `Combat`'s own `Round` first, a round of combat, and stops looking. `Math.Round` is never considered there.
 
                 Two meanings of one word, each settled by where it's used. That's correct, but it's also a warning: if you're ever surprised by which method a bare name calls, check for a closer one.

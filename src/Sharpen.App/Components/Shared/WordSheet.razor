@@ -1,0 +1,47 @@
+@implements IDisposable
+@inject IJSRuntime JS
+@inject CourseGlossary Glossary
+@inject CurriculumCatalog Catalog
+
+@* What a word means. Glossary words are bold in lesson text, and tapping one anywhere opens this sheet. *@
+@if (_entry is { } entry)
+{
+    <div class="sheet-backdrop" @onclick="Close"></div>
+    <div class="sheet word-sheet" role="dialog" aria-modal="true" aria-labelledby="word-title">
+        <h2 id="word-title" class="sheet-title">@entry.Word.Term</h2>
+        <p class="word-meaning">@entry.Word.Meaning</p>
+        @if (Catalog.Locate(entry.LessonId) is { } taught)
+        {
+            <a class="word-lesson" href="@($"lesson/{taught.Lesson.Id}")" @onclick="Close">Taught in lesson @taught.Lesson.Id, @taught.Lesson.Title</a>
+        }
+        <div class="sheet-actions">
+            <a class="btn btn-secondary" href="glossary" @onclick="Close">All words</a>
+            <button type="button" class="btn btn-primary" @onclick="Close">Got it</button>
+        </div>
+    </div>
+}
+
+@code {
+    private GlossaryEntry? _entry;
+    private DotNetObjectReference<WordSheet>? _self;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("Sharpen.ui.onTermTap", _self);
+        }
+    }
+
+    [JSInvokable]
+    public Task Open(string term) => InvokeAsync(() =>
+    {
+        _entry = Glossary.Find(term);
+        StateHasChanged();
+    });
+
+    private void Close() => _entry = null;
+
+    public void Dispose() => _self?.Dispose();
+}

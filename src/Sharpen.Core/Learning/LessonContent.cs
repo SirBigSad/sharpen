@@ -46,6 +46,12 @@ public sealed record LessonContent
     public required IReadOnlyList<QuizQuestion> Quiz { get; init; }
 
     public required IReadOnlyList<RecapCard> RecapCards { get; init; }
+
+    /// <summary>
+    /// New words this lesson teaches that aren't in the course glossary (<c>Glossary/Glossary_{part}.cs</c>), each bolded
+    /// in the lesson where it's first explained. Tapping a bold word anywhere shows its meaning.
+    /// </summary>
+    public IReadOnlyList<GlossaryWord> Words { get; init; } = [];
 }
 
 /// <summary>Runnable code with a line-by-line walkthrough.</summary>

@@ -68,13 +68,13 @@ internal static class Unit_2_11
         UnderTheHood = """
             **Operators are named methods.** Each operator compiles to a static method with a special name: `op_Addition` for `+`, `op_Subtraction` for `-`, `op_Multiply`, `op_Division`, `op_UnaryNegation` for `-x`, `op_LessThan` for `<`, and so on. `a + b` on two `Coins` becomes a call to `Coins.op_Addition(a, b)`. Other .NET languages without operator syntax can call those methods by name.
 
-            **How the compiler picks one.** For `a + b`, the compiler gathers the `operator +` declarations of both operands' types, adds the built-in ones for numbers and strings, and picks the best match by overload resolution, exactly like a method call (lesson 1.9.6). If none fits, it's CS0019. The choice is made when the program compiles, from the types it can see, just like `==` (lesson 2.10.4).
+            **How the compiler picks one.** For `a + b`, the compiler gathers the `operator +` declarations of both operands' types, adds the built-in ones for numbers and strings, and picks the best match by overload resolution, exactly like a method call (lesson 1.13.2). If none fits, it's CS0019. The choice is made when the program compiles, from the types it can see, just like `==` (lesson 2.10.4).
 
-            **Precedence doesn't change.** Your `*` still binds tighter than your `+`, and `+` tighter than `==`: an operator keeps the precedence and associativity of its symbol (lesson 1.4.3). `share * 4 + leftover == total` means `((share * 4) + leftover) == total`, whatever the types.
+            **Precedence doesn't change.** Your `*` still binds tighter than your `+`, and `+` tighter than `==`: an operator keeps the precedence and associativity of its symbol (lesson 1.10.2). `share * 4 + leftover == total` means `((share * 4) + leftover) == total`, whatever the types.
 
             **Compound assignment.** `purse += reward;` compiles to `purse = purse + reward;`, calling your `operator +`. For a struct or a record, that makes a new value and stores it back in the variable; the old value is simply replaced.
 
-            **checked versions.** Since C# 11, a type can also declare a `checked` version of an arithmetic operator, which runs inside a `checked` block (lesson 1.5.5) and can throw on overflow. Lesson 2.11.5 covers it.
+            **checked versions.** Since C# 11, a type can also declare a `checked` version of an arithmetic operator, which runs inside a `checked` block (lesson 1.10.7) and can throw on overflow. Lesson 2.11.5 covers it.
             """,
         Examples =
         [
@@ -826,7 +826,7 @@ internal static class Unit_2_11
     {
         LessonId = "2.11.2",
         Concept = """
-            Lesson 1.5.1 showed C#'s built-in conversions. An `int` slips into a `long` without a word from you, but a `double` going into an `int` needs a cast, because the fraction is lost. **Conversion operators** give your own types the same two kinds of conversion.
+            Lesson 1.11.3 showed C#'s built-in conversions. An `int` slips into a `long` without a word from you, but a `double` going into an `int` needs a cast, because the fraction is lost. **Conversion operators** give your own types the same two kinds of conversion.
 
             Think of a moneychanger at the market. Gold into silver is safe: every gold piece is exactly 100 silver, so nobody signs anything. Silver into gold is different: 275 silver makes 2 gold, and the 75 left over doesn't fit. The changer makes you sign for that loss. In C#, the signature is the cast.
 
@@ -881,7 +881,7 @@ internal static class Unit_2_11
 
             **Arithmetic through a conversion.** When a type has no operator of its own, the compiler tries the built-in operators, and an implicit conversion lets your type in. That's how `level * 14` works for a `Level` with an implicit conversion to `int`: it becomes `(int)level * 14`. Lesson 2.11.6 shows the catch: every other `int` operator works on levels too.
 
-            **They're all over .NET.** `System.Index`, the type behind `^1` (lesson 1.11.5), has an implicit conversion from `int`, which is why a method that takes an `Index` happily accepts `2`. `DateTimeOffset` has an implicit conversion from `DateTime` (lesson 1.13.4).
+            **They're all over .NET.** `System.Index`, the type behind `^1` (lesson 1.15.2), has an implicit conversion from `int`, which is why a method that takes an `Index` happily accepts `2`. `DateTimeOffset` has an implicit conversion from `DateTime` (lesson 1.17.4).
             """,
         Examples =
         [
@@ -1242,7 +1242,7 @@ internal static class Unit_2_11
                 Tier = ExerciseTier.Stretch,
                 Title = "Positions from pairs",
                 Prompt = """
-                    Writing `new GridPos(2, 3)` everywhere gets tiring. Add `public static implicit operator GridPos((int X, int Y) pair)` so a tuple (lesson 1.14.4) turns into a `GridPos`, both in the assignment and in the call. It should print:
+                    Writing `new GridPos(2, 3)` everywhere gets tiring. Add `public static implicit operator GridPos((int X, int Y) pair)` so a tuple (lesson 1.16.5) turns into a `GridPos`, both in the assignment and in the call. It should print:
 
                     ```
                     Camp at (2, 3)
@@ -1581,11 +1581,11 @@ internal static class Unit_2_11
 
             - It needs at least one parameter, of any type: `int` for positions, `string` for names, an enum for stats.
             - Several parameters work too: `this[int row, int column]`, used as `map[3, 4]`.
-            - Indexers can be overloaded by their parameter types, like methods (lesson 1.9.6): `this[int position]` and `this[string name]` can sit side by side.
+            - Indexers can be overloaded by their parameter types, like methods (lesson 1.13.2): `this[int position]` and `this[string name]` can sit side by side.
             - Leave out `set` for a read-only indexer. A get-only one can be expression-bodied: `public Companion this[int position] => _members[position];`.
             - Indexers are always instance members, never static (**CS0106**).
 
-            **`^` for free.** Lesson 1.11.5 used `^1` on arrays. Your type gets it too, as long as it has an `int` indexer and a `Count` or `Length` property: the compiler turns `party[^1]` into `party[party.Count - 1]`.
+            **`^` for free.** Lesson 1.15.2 used `^1` on arrays. Your type gets it too, as long as it has an `int` indexer and a `Count` or `Length` property: the compiler turns `party[^1]` into `party[party.Count - 1]`.
 
             **What it's for.** Use an indexer when a type really is a collection of things, and looking one up is quick. If finding an item is slow, or has side effects, a method with a name says more (lesson 2.11.6).
 
@@ -1600,7 +1600,7 @@ internal static class Unit_2_11
 
             **The name others see.** The compiler also marks the class with a `[DefaultMember("Item")]` attribute, which tells other .NET languages and reflection which property the brackets mean. The `[IndexerName("Slot")]` attribute, from `System.Runtime.CompilerServices`, changes `Item` to another name. `string` does this: its indexer is called `Chars`, which is what other languages see when they read `name[0]`.
 
-            **Arrays are different.** An array's brackets aren't an indexer at all: the compiler turns them into special IL instructions for reading and writing elements. That's why arrays are a little faster, and why an array element can be passed with `ref` (lesson 1.9.11) while an ordinary indexer's result can't (**CS0206**): an indexer is a method call that hands back a value, not a variable you could change in place. Indexers that return by `ref`, like `Span<T>`'s, are the exception.
+            **Arrays are different.** An array's brackets aren't an indexer at all: the compiler turns them into special IL instructions for reading and writing elements. That's why arrays are a little faster, and why an array element can be passed with `ref` (lesson 1.13.3) while an ordinary indexer's result can't (**CS0206**): an indexer is a method call that hands back a value, not a variable you could change in place. Indexers that return by `ref`, like `Span<T>`'s, are the exception.
 
             **How `^1` works on your type.** When the compiler sees `party[^1]` and `Party` has no indexer that takes an `Index`, it looks for a `Count` or `Length` property and an `int` indexer. If both are there, it evaluates `party` once and rewrites the access to `party[party.Count - 1]`. Ranges, such as `party[1..3]`, also need a `Slice(int start, int length)` method.
 
@@ -1736,7 +1736,7 @@ internal static class Unit_2_11
                 Is 2, 2 a wall? True
                 ```
 
-                - `this[int row, int column]` takes two parameters, so callers write `map[1, 3]`, just like a multidimensional array (lesson 1.11.6).
+                - `this[int row, int column]` takes two parameters, so callers write `map[1, 3]`, just like a multidimensional array (lesson 1.15.3).
                 - Inside, `rows[row]` is a string and `[column]` uses `string`'s own indexer to pick one character.
 
                 Try making the indexer return `'#'` when `row` or `column` is off the map, so the edge of the world is always a wall.
@@ -1893,7 +1893,7 @@ internal static class Unit_2_11
                 Id = "2.11.3.e3",
                 Tier = ExerciseTier.Core,
                 Title = "Stats by name",
-                Prompt = "A stat sheet stores five stats in an array, in the order of the `Stat` enum. Add `public int this[Stat stat]` with a `get` and a `set`, using `(int)stat` as the array index (lesson 1.14.2). It should print `Might 16, Finesse 0, Vigour 11`.",
+                Prompt = "A stat sheet stores five stats in an array, in the order of the `Stat` enum. Add `public int this[Stat stat]` with a `get` and a `set`, using `(int)stat` as the array index (lesson 1.16.3). It should print `Might 16, Finesse 0, Vigour 11`.",
                 StarterCode = """
                     var sheet = new StatSheet();
                     sheet[Stat.Might] = 14;
@@ -2409,7 +2409,7 @@ internal static class Unit_2_11
             - The extension is outside the type, so it can only use what the type makes accessible. A private field is **CS0122**, the same as anywhere else.
             - The type's own indexer always comes first. An extension can add brackets, but it can never replace or change ones the type already has.
             - Arrays have brackets built into the language, and `string` has its own indexer. Extension indexers are never used for either.
-            - The static class has to be in scope: in the same namespace, or brought in with a `using` (lesson 1.2.5). In a one-file program, it always is.
+            - The static class has to be in scope: in the same namespace, or brought in with a `using` (lesson 1.18.5). In a one-file program, it always is.
 
             **When to use one.** Reach for an extension indexer when you can't, or shouldn't, change the type, and the brackets would read naturally. If the type is yours and looking things up is part of what it is, give it an ordinary indexer.
 
@@ -2956,7 +2956,7 @@ internal static class Unit_2_11
                 Tier = ExerciseTier.Stretch,
                 Title = "Waystones in the save file",
                 Prompt = """
-                    The save-file code stores which waystones you've found as bits in one `int` (lesson 1.4.8): bit 0 for the first waystone, bit 1 for the second, and so on. Add an extension indexer for `Waystones`, `public bool this[int index]`, that's true when that bit is set: `(waystones.Bits & (1 << index)) != 0`. It should print:
+                    The save-file code stores which waystones you've found as bits in one `int` (lesson 1.10.10): bit 0 for the first waystone, bit 1 for the second, and so on. Add an extension indexer for `Waystones`, `public bool this[int index]`, that's true when that bit is set: `(waystones.Bits & (1 << index)) != 0`. It should print:
 
                     ```
                     Emberwick: found
@@ -3282,7 +3282,7 @@ internal static class Unit_2_11
     {
         LessonId = "2.11.5",
         Concept = """
-            In lesson 1.5.5, `checked` turned integer overflow from a silent wrap into an **OverflowException**. Your own operators don't join in by themselves. `checked(quiver + bundle)` calls your `+`, but the maths inside your `+` isn't written inside the `checked` brackets, so it wraps exactly as if `checked` weren't there.
+            In lesson 1.10.7, `checked` turned integer overflow from a silent wrap into an **OverflowException**. Your own operators don't join in by themselves. `checked(quiver + bundle)` calls your `+`, but the maths inside your `+` isn't written inside the `checked` brackets, so it wraps exactly as if `checked` weren't there.
 
             Remember the mileage counter that rolls from 99,999 back to 00,000. `checked` is the caller asking for a warning light. Your type has its own counter, and unless you build it a warning light of its own, there's nothing for `checked` to switch on.
 
@@ -3311,7 +3311,7 @@ internal static class Unit_2_11
 
             `+=` and `++` follow along: inside a `checked` block, `quiver += bundle` uses your checked `+`.
 
-            **When to bother.** Most game types don't need this. As lesson 1.5.5 said, the usual fix is a bigger type, or keeping values inside their limits with `Math.Clamp`. Checked operators matter for types that wrap a small number with real overflow, such as a `byte` stack count or a money type in a fixed number of bits, and for numeric types other people will use in checked code.
+            **When to bother.** Most game types don't need this. As lesson 1.10.7 said, the usual fix is a bigger type, or keeping values inside their limits with `Math.Clamp`. Checked operators matter for types that wrap a small number with real overflow, such as a `byte` stack count or a money type in a fixed number of bits, and for numeric types other people will use in checked code.
 
             **Errors to know:**
 
@@ -3322,7 +3322,7 @@ internal static class Unit_2_11
         UnderTheHood = """
             **More special names.** Checked operators compile to static methods with their own names: `op_CheckedAddition`, `op_CheckedSubtraction`, `op_CheckedMultiply`, `op_CheckedDivision`, `op_CheckedUnaryNegation`, `op_CheckedIncrement`, `op_CheckedDecrement` and `op_CheckedExplicit`. The regular ones keep their names, such as `op_Addition`.
 
-            **How the compiler chooses.** In unchecked code, it only considers regular operators. In checked code, it considers the checked operators, plus any regular operator that has no checked partner. The choice is made while compiling, from where the expression is *written*: `checked` is about the text inside its brackets (lesson 1.5.5). A method called from inside a `checked` block runs the code in its own body, whichever kind that is.
+            **How the compiler chooses.** In unchecked code, it only considers regular operators. In checked code, it considers the checked operators, plus any regular operator that has no checked partner. The choice is made while compiling, from where the expression is *written*: `checked` is about the text inside its brackets (lesson 1.10.7). A method called from inside a `checked` block runs the code in its own body, whichever kind that is.
 
             **The body keeps its own context.** The `checked` keyword in the declaration doesn't make the body checked. The body is compiled with the context around the declaration, which is unchecked unless the project says otherwise. That's why the checked `+` above wraps its sum in `checked(...)`: without it, the checked version would wrap too, and nobody would notice.
 

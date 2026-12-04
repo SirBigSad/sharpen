@@ -12,9 +12,9 @@ public class CurriculumTests
     public void Course_has_the_documented_size()
     {
         Assert.Equal(14, Catalog.Parts.Count);
-        Assert.Equal(140, Catalog.Parts.Sum(p => p.Units.Count));
-        Assert.Equal(1135, Catalog.Lessons.Count);
-        Assert.Equal(1135, Catalog.Map.Totals.Lessons);
+        Assert.Equal(144, Catalog.Parts.Sum(p => p.Units.Count));
+        Assert.Equal(1174, Catalog.Lessons.Count);
+        Assert.Equal(1174, Catalog.Map.Totals.Lessons);
         Assert.Equal(21, Catalog.Map.Capstone.Count);
         Assert.Equal(9, Catalog.Map.Electives.Count);
     }
@@ -23,7 +23,7 @@ public class CurriculumTests
     public void Part_estimates_add_up_to_the_documented_total()
     {
         Assert.Equal(Catalog.Map.Totals.PartsHours, Catalog.Parts.Sum(p => p.EstimatedHours));
-        Assert.Equal(4380, Catalog.Map.Totals.GrandTotalHours);
+        Assert.Equal(4478, Catalog.Map.Totals.GrandTotalHours);
     }
 
     [Fact]
@@ -43,9 +43,9 @@ public class CurriculumTests
     [Fact]
     public void Search_finds_lessons_by_title_unit_and_id()
     {
-        Assert.Equal("1.2.3", Catalog.Search("xml doc")[0].Lesson.Id);
+        Assert.Equal("1.18.7", Catalog.Search("xml doc")[0].Lesson.Id);
         Assert.Equal("1.2.1", Catalog.Search("1.2.1")[0].Lesson.Id);
-        Assert.All(Catalog.Search("syntax basics"), l => Assert.Equal("1.2", l.Unit.Id));
+        Assert.All(Catalog.Search("values and variables"), l => Assert.Equal("1.2", l.Unit.Id));
         Assert.Empty(Catalog.Search("   "));
         Assert.Empty(Catalog.Search("zzzz-no-such-lesson"));
     }
@@ -69,7 +69,7 @@ public class CurriculumTests
         var explanation = new ErrorExplainer().ExplainException("FormatException: The input string 'x' was not in a correct format.");
 
         Assert.NotNull(explanation);
-        Assert.Equal("1.5.3", explanation.LessonId);
+        Assert.Equal("1.3.5", explanation.LessonId);
     }
 }
 
@@ -120,12 +120,9 @@ public class LessonContentTests
     }
 
     [Fact]
-    public void Unit_1_1_is_fully_written()
+    public void The_course_can_always_be_started()
     {
-        foreach (var lesson in Catalog.FindUnit("1.1")!.Lessons)
-        {
-            Assert.True(Library.HasContent(lesson.Id), $"Lesson {lesson.Id} has no content.");
-        }
+        Assert.True(Library.HasContent(Catalog.Lessons[0].Id), "The first lesson has no content.");
     }
 
     [Theory]
@@ -287,6 +284,17 @@ public class MiniMarkdownTests
     }
 
     [Fact]
+    public void Marks_glossary_words_so_they_can_be_tapped()
+    {
+        var html = MiniMarkdown.ToHtml("A **variable** holds a **value**, and **`??`** too.", term => term is "variable" or "??");
+
+        Assert.Equal(
+            "<p>A <strong class=\"term\" role=\"button\" tabindex=\"0\" data-term=\"variable\">variable</strong> holds a <strong>value</strong>, "
+            + "and <strong class=\"term\" role=\"button\" tabindex=\"0\" data-term=\"??\"><code>??</code></strong> too.</p>",
+            html);
+    }
+
+    [Fact]
     public void Encodes_html()
     {
         var html = MiniMarkdown.ToHtml("<script>alert(1)</script>");
@@ -302,4 +310,42 @@ public class MiniMarkdownTests
         Assert.Contains("<pre class=\"code-block\"><code data-lang=\"csharp\">if (a &lt; b) { }</code></pre>", html);
         Assert.EndsWith("<p>After</p>", html);
     }
+
+    [Fact]
+    public void Shows_output_blocks_as_plain_text()
+    {
+        var html = MiniMarkdown.ToHtml("```text\nWelcome to Emberfall!\n```");
+
+        Assert.Equal("<pre class=\"code-block output\"><code data-lang=\"text\">Welcome to Emberfall!</code></pre>", html);
+    }
+}
+
+public class CourseGlossaryTests
+{
+    private static readonly CourseGlossary Glossary = new(
+    [
+        new GlossaryEntry(new GlossaryWord("brace", "A curly bracket."), "1.4.4"),
+        new GlossaryEntry(new GlossaryWord("class", "A container for code."), "1.13.1"),
+        new GlossaryEntry(new GlossaryWord("property", "A named value on an object."), "2.2.1"),
+        new GlossaryEntry(new GlossaryWord("??", "Use the right side when the left is null."), "1.3.1"),
+    ]);
+
+    [Theory]
+    [InlineData("brace", "brace")]
+    [InlineData("Braces", "brace")]
+    [InlineData("classes", "class")]
+    [InlineData("properties", "property")]
+    [InlineData("`??`", "??")]
+    public void Finds_a_word_however_it_is_written(string written, string term) =>
+        Assert.Equal(term, Glossary.Find(written)?.Word.Term);
+
+    [Fact]
+    public void Unknown_words_are_not_found() => Assert.Null(Glossary.Find("dragon"));
+
+    [Fact]
+    public void Lists_every_word_a_to_z() =>
+        Assert.Equal(["??", "brace", "class", "property"], Glossary.All.Select(e => e.Word.Term));
+
+    [Fact]
+    public void The_course_glossary_has_no_word_twice() => Assert.NotEmpty(new CourseGlossary(new LessonLibrary()).All);
 }

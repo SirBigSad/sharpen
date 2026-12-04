@@ -22,7 +22,7 @@ internal static class Unit_2_14
     {
         LessonId = "2.14.1",
         Concept = """
-            You've already used generics, perhaps without the name: `IComparable<Hero>` (lesson 2.10.5), `Enum.GetValues<Rarity>()` (lesson 1.14.2) and `Describe<Wolf>()` (lesson 2.8.6). The best-known one of all, `List<T>`, arrives in unit 3.1. This unit is about writing your own, and this lesson is about why they exist.
+            You've already used generics, perhaps without the name: `IComparable<Hero>` (lesson 2.10.5), `Enum.GetValues<Rarity>()` (lesson 1.16.3) and `Describe<Wolf>()` (lesson 2.8.6). The best-known one of all, `List<T>`, arrives in unit 3.1. This unit is about writing your own, and this lesson is about why they exist.
 
             **The problem.** Say you want a slot that holds one thing: a socket for a gem, a hook for a trophy, a purse for gold. Without generics there are two bad choices:
 
@@ -68,7 +68,7 @@ internal static class Unit_2_14
         UnderTheHood = """
             **Generics are real at run time.** Some languages throw the type arguments away after compiling. .NET keeps them: `Slot<Gem>` and `Slot<int>` are different types while the program runs, each with its own `GetType()`. In the compiled program the class itself is named `Slot`, then a backtick, then `1`: the number counts its type parameters, which is how `Slot` and `Slot<T>` could both exist side by side.
 
-            **One definition, many types.** The compiled program holds `Slot<T>` once, as IL with `T` left open. The first time the program uses `Slot<int>`, the JIT compiler (lesson 1.1.2) makes machine code for it with `int` filled in. Each value type gets its own machine code, built for its size, which is why a `Slot<int>` holds a plain `int` with no box. All reference types share one copy, because every reference is the same size, so `Slot<Gem>` and `Slot<Trophy>` run the same machine code.
+            **One definition, many types.** The compiled program holds `Slot<T>` once, as IL with `T` left open. The first time the program uses `Slot<int>`, the JIT compiler (lesson 1.18.1) makes machine code for it with `int` filled in. Each value type gets its own machine code, built for its size, which is why a `Slot<int>` holds a plain `int` with no box. All reference types share one copy, because every reference is the same size, so `Slot<Gem>` and `Slot<Trophy>` run the same machine code.
 
             **Why `object` boxes and generics don't.** A field of type `object` can only hold a reference. To store an `int` there, the runtime copies it into a new object on the heap, a box (lesson 2.9.10), and unboxes it again with a cast. In `Slot<int>`, the field really is an `int`.
 
@@ -1907,7 +1907,7 @@ internal static class Unit_2_14
 
             **The same machine code rules.** As with generic classes, the JIT makes a separate copy of a generic method for each value type it's used with, and one shared copy for all reference types. `Last<int>` and `Last<double>` are separate machine code; `Last<string>` and `Last<Hero>` share.
 
-            **Generic local functions** compile into ordinary generic methods with hidden names, inside the class the compiler makes for top-level statements (lesson 1.2.4). That's why they behave exactly like generic methods in a class, apart from overloading.
+            **Generic local functions** compile into ordinary generic methods with hidden names, inside the class the compiler makes for top-level statements (lesson 1.18.3). That's why they behave exactly like generic methods in a class, apart from overloading.
             """,
         Examples =
         [
@@ -2332,7 +2332,7 @@ internal static class Unit_2_14
                     """,
                 ExpectedOutput = "Round 1: Ayla, Grey wolf, Bram\nRound 2: Grey wolf, Bram, Ayla\nRound 3: Bram, Ayla, Grey wolf\n12, 4, 17",
                 MustContain = ["public static T[] Rotate<T>(T[] order)"],
-                Hint = "order[1..] is everything after the first element (lesson 1.11.5). Spread it, then add order[0]: [.. order[1..], order[0]].",
+                Hint = "order[1..] is everything after the first element (lesson 1.15.2). Spread it, then add order[0]: [.. order[1..], order[0]].",
                 Solution = """
                     string[] turns = ["Ayla", "Grey wolf", "Bram"];
                     for (int round = 1; round <= 3; round++)
@@ -3609,7 +3609,7 @@ internal static class Unit_2_14
 
             **Order matters.** `Bounty<string, int>` and `Bounty<int, string>` are different types. The first type argument fills the first type parameter, and the second fills the second, just like a method's arguments.
 
-            **You've used one already.** A tuple type such as `(string, int)` (lesson 1.14.4) is short for `ValueTuple<string, int>`, a generic struct with two type parameters. .NET has `ValueTuple`s with from one to eight type parameters, side by side, because the number of type parameters is part of each type's identity.
+            **You've used one already.** A tuple type such as `(string, int)` (lesson 1.16.5) is short for `ValueTuple<string, int>`, a generic struct with two type parameters. .NET has `ValueTuple`s with from one to eight type parameters, side by side, because the number of type parameters is part of each type's identity.
 
             **Constraints: one clause each.** Every type parameter that needs a promise gets its own `where` clause, and the others get none:
 
@@ -3635,7 +3635,7 @@ internal static class Unit_2_14
 
             **Inference, one parameter at a time.** The compiler works out each type parameter separately, from the arguments whose types mention it. In `Best(party, kills)`, `TItem` comes from `party` and `TScore` from `kills`. If any one of them can't be found, the whole call is CS0411. C# has no way to write "this one is `int`, guess the other", so the compiler never mixes the two.
 
-            **Tuple names don't exist at run time.** A `(string Name, int Level)` is a `ValueTuple<string, int>` with fields `Item1` and `Item2` (lesson 1.14.5). The names are a note for the compiler, which is why a tuple's type arguments are just its two types, in order.
+            **Tuple names don't exist at run time.** A `(string Name, int Level)` is a `ValueTuple<string, int>` with fields `Item1` and `Item2` (lesson 1.16.6). The names are a note for the compiler, which is why a tuple's type arguments are just its two types, in order.
             """,
         Examples =
         [
@@ -6717,7 +6717,7 @@ internal static class Unit_2_14
     {
         LessonId = "2.14.8",
         Concept = """
-            Every type has a **default value**: what a variable of that type holds before anything is put in it. You've seen them in new arrays (lesson 1.11.1) and in fields you never set:
+            Every type has a **default value**: what a variable of that type holds before anything is put in it. You've seen them in new arrays (lesson 1.8.1) and in fields you never set:
 
             - numbers: `0` (`0.0` for a `double`, `0m` for a `decimal`)
             - `bool`: `false`
@@ -6735,7 +6735,7 @@ internal static class Unit_2_14
 
             **`T?` on a plain `T`.** Lesson 2.14.4 promised to explain this. With no constraint, `T?` doesn't mean `Nullable<T>`. It means "a `T`, or the default". For a `string` that's a nullable `string?`, but for an `int` it's just `int`, and the "nothing" it hands back is `0`. So `static T? LastOrDefault<T>(T[] items)` gives `null` for an empty array of strings, and `0` for an empty array of ints.
 
-            **The trap.** For value types, the default is a real value. `0` could mean "nothing found", or it could be a roll of zero. When the difference matters, use the **Try pattern** (lesson 1.5.3): return a `bool` saying whether something was found, and hand the value out through an `out` parameter. In generic code, mark it `[MaybeNullWhen(false)] out T value`, from `System.Diagnostics.CodeAnalysis`: "when this returns false, the value may be null". It's the generic cousin of lesson 2.13.8's `[NotNullWhen(true)]`, and it's how `TryGetValue` on dictionaries (unit 3.2) is declared.
+            **The trap.** For value types, the default is a real value. `0` could mean "nothing found", or it could be a roll of zero. When the difference matters, use the **Try pattern** (lesson 1.11.5): return a `bool` saying whether something was found, and hand the value out through an `out` parameter. In generic code, mark it `[MaybeNullWhen(false)] out T value`, from `System.Diagnostics.CodeAnalysis`: "when this returns false, the value may be null". It's the generic cousin of lesson 2.13.8's `[NotNullWhen(true)]`, and it's how `TryGetValue` on dictionaries (unit 3.2) is declared.
 
             **Make zero mean something.** An enum's default is the value `0`, so make `0` your safe choice. Put it first, as in `enum Orders { Follow, Guard, Hold }`, or add `None = 0`. Otherwise a fresh field holds a number that isn't any member at all, and prints as `0`.
 
@@ -7651,7 +7651,7 @@ internal static class Unit_2_14
             - `T.Min(a, b)`, `T.Max(a, b)`, `T.Clamp(value, min, max)` and `T.Abs(value)`.
             - Conversions from other numbers. `T.CreateChecked(count)` turns an `int` into a `T`, and throws an **OverflowException** if it doesn't fit. `T.CreateSaturating` clamps to the nearest value that fits instead, and `T.CreateTruncating` keeps the part that fits and drops the rest.
 
-            Division follows the type. An `Average` of `int`s divides like `int`s (lesson 1.4.2) and drops the fraction; an `Average` of `double`s keeps it.
+            Division follows the type. An `Average` of `int`s divides like `int`s (lesson 1.10.1) and drops the fraction; an `Average` of `double`s keeps it.
 
             **Ask for as little as you need.** `INumber<T>` is built from smaller interfaces, one per ability. `IAdditionOperators<TSelf, TOther, TResult>` is just `+`. `IAdditiveIdentity<TSelf, TResult>` is just the value adding starts from, `T.AdditiveIdentity`, which is zero for numbers. A `Sum` that asks only for those two works for every number, and also for your own types that can be added, such as `Gold`, without them having to be full numbers. Two narrower families are worth knowing by name: `IBinaryInteger<T>` for whole numbers, and `IFloatingPoint<T>` for numbers with fractions.
 
@@ -8431,7 +8431,7 @@ internal static class Unit_2_14
     {
         LessonId = "2.14.10",
         Concept = """
-            You've met attributes already: `[Flags]` on an enum (lesson 1.14.3), `[SetsRequiredMembers]` on a constructor (lesson 2.3.8) and `[NotNullWhen(true)]` on a parameter (lesson 2.13.8). An **attribute** is a label in square brackets, stored in the compiled program with whatever it's on. It doesn't change what the code does by itself: the compiler, .NET or your own code reads it and acts on it.
+            You've met attributes already: `[Flags]` on an enum (lesson 1.16.4), `[SetsRequiredMembers]` on a constructor (lesson 2.3.8) and `[NotNullWhen(true)]` on a parameter (lesson 2.13.8). An **attribute** is a label in square brackets, stored in the compiled program with whatever it's on. It doesn't change what the code does by itself: the compiler, .NET or your own code reads it and acts on it.
 
             **Your own attributes.** An attribute is a class that derives from `System.Attribute`, with `Attribute` at the end of its name:
 

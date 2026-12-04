@@ -11,12 +11,15 @@ public static class ProgressMerger
 {
     /// <summary>
     /// Everything finished on either device stays finished. Starting over wins: if one side started the
-    /// course over more recently, the other side's older progress is dropped.
+    /// course over more recently, the other side's older progress is dropped. Both sides are brought up to the
+    /// current edition of the course first, so a device still on an old edition can't bring rebuilt lessons back.
     /// </summary>
     public static ProgressData Merge(ProgressData a, ProgressData b)
     {
         ArgumentNullException.ThrowIfNull(a);
         ArgumentNullException.ThrowIfNull(b);
+        a = CourseEditions.Upgrade(a);
+        b = CourseEditions.Upgrade(b);
 
         if (a.ResetAt != b.ResetAt)
         {
@@ -61,6 +64,7 @@ public static class ProgressMerger
             PracticeByDay = practice,
             Notes = notes,
             ResetAt = a.ResetAt,
+            CourseEdition = CourseEditions.Current,
         });
     }
 
@@ -77,6 +81,7 @@ public static class ProgressMerger
             PracticeByDay = data.PracticeByDay.OrderBy(p => p.Key, StringComparer.Ordinal).ToDictionary(StringComparer.Ordinal),
             Notes = data.Notes.OrderBy(p => p.Key, StringComparer.Ordinal).ToDictionary(StringComparer.Ordinal),
             ResetAt = data.ResetAt,
+            CourseEdition = data.CourseEdition,
         };
     }
 

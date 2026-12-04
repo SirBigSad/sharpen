@@ -45,9 +45,9 @@ internal static class Unit_2_9
 
             **null.** A value type always holds a value, so it can't be null: `int bonus = null;` is error **CS0037**. (Lesson 2.13.2 shows `int?`, for when "no value" is a real answer.)
 
-            **Strings** are reference types that behave like values: they never change (lesson 1.12.1), and `==` compares their text, so sharing one is harmless.
+            **Strings** are reference types that behave like values: they never change (lesson 1.9.6), and `==` compares their text, so sharing one is harmless.
 
-            **Methods.** A method that receives a value type gets its own copy, so changing it changes nothing outside; that's why lesson 1.9.11 needed `ref`. A method that receives a reference can change the shared object, but assigning a new reference to the parameter only changes the method's own copy of it.
+            **Methods.** A method that receives a value type gets its own copy, so changing it changes nothing outside; that's why lesson 1.13.3 needed `ref`. A method that receives a reference can change the shared object, but assigning a new reference to the parameter only changes the method's own copy of it.
 
             **Errors and traps:**
 
@@ -124,7 +124,7 @@ internal static class Unit_2_9
                 - `SpendFromArray` gets a copy of the reference to the array. It's the same array, so the change sticks, even though the elements are ints. The array is the reference type here.
                 - `SpendFromHero` works the same way: one hero, reached through a copied reference.
 
-                To make `SpendInt` work, return the new value (`int Spend(int amount) => amount - 30;` and `gold = Spend(gold);`), or pass it with `ref` (lesson 1.9.11).
+                To make `SpendInt` work, return the new value (`int Spend(int amount) => amount - 30;` and `gold = Spend(gold);`), or pass it with `ref` (lesson 1.13.3).
                 """),
             new WorkedExample(
                 "Asking a type which family it's in",
@@ -456,7 +456,7 @@ internal static class Unit_2_9
                     Bram: 70 -> 20
                     ```
 
-                    Returning `party` gives back the same array, and even a new array, such as `[.. party]`, isn't enough: it's a shallow copy (lesson 1.11.9), holding references to the same heroes. Write `Snapshot` so it returns a new array of new `Hero` objects with the same names and health.
+                    Returning `party` gives back the same array, and even a new array, such as `[.. party]`, isn't enough: it's a shallow copy (lesson 1.15.5), holding references to the same heroes. Write `Snapshot` so it returns a new array of new `Hero` objects with the same names and health.
                     """,
                 StarterCode = """
                     Hero[] party = [new Hero { Name = "Ayla", Health = 90 }, new Hero { Name = "Bram", Health = 70 }];
@@ -548,7 +548,7 @@ internal static class Unit_2_9
                     Console.WriteLine($"Mage: {string.Join(", ", mage)}");
                     """,
                 ExpectedOutput = "Warrior: 15, 10, 10\nMage: 10, 10, 15",
-                Hint = "An array is a reference type, so assigning it shares it. Spread the base stats into a new array for each class: [.. baseStats] (lesson 1.11.8).",
+                Hint = "An array is a reference type, so assigning it shares it. Spread the base stats into a new array for each class: [.. baseStats] (lesson 1.15.1).",
                 Solution = """
                     int[] baseStats = [10, 10, 10];
                     int[] warrior = [.. baseStats];
@@ -1267,7 +1267,7 @@ internal static class Unit_2_9
                     """,
                 ExpectedOutput = "North: (1, 0)\nNorth: blocked at (1, 0)\nEast: (2, 0)\nEast: (3, 0)\nEast: blocked at (3, 0)\nSouth: (3, 1)\nWest: (2, 1)\nEnded at (2, 1) after 5 steps",
                 MustContain = ["struct GridPos", "public GridPos Step(Direction direction)", "public bool IsInside(int width, int height)"],
-                Hint = "Step is a switch expression on the direction (lesson 1.7.6), with each arm making a new GridPos: Direction.North => new GridPos(X, Y - 1). Add _ => this for any other value.",
+                Hint = "Step is a switch expression on the direction (lesson 1.12.2), with each arm making a new GridPos: Direction.North => new GridPos(X, Y - 1). Add _ => this for any other value.",
                 Solution = """
                     const int Width = 4;
                     const int Height = 3;
@@ -1469,7 +1469,7 @@ internal static class Unit_2_9
             }
             ```
 
-            To "change" a readonly struct, you make a new one. `Add` doesn't touch either purse: it returns a third. You've used this style since unit 1.13, where `AddDays` hands back a new `DateTime`. `DateTime` and `TimeSpan` are readonly structs.
+            To "change" a readonly struct, you make a new one. `Add` doesn't touch either purse: it returns a third. You've used this style since unit 1.17, where `AddDays` hands back a new `DateTime`. `DateTime` and `TimeSpan` are readonly structs.
 
             Think of a minted coin. Nobody scratches a new number onto a coin; you hand it over and get different coins back.
 
@@ -1487,7 +1487,7 @@ internal static class Unit_2_9
             **Why it matters:**
 
             1. **No vanishing changes.** A copy of something that can't change is as good as the original, so the copy trap of lesson 2.9.2 disappears.
-            2. **No hidden copies.** When a struct is stored in a `readonly` field, or passed as an `in` parameter (lesson 1.9.11), C# must make sure it never changes. For a struct that isn't readonly, it does that by calling methods on a hidden **defensive copy**, so a method that tries to change the value changes the copy instead, silently. For a readonly struct it knows nothing can change, so no copy is needed.
+            2. **No hidden copies.** When a struct is stored in a `readonly` field, or passed as an `in` parameter (lesson 1.13.5), C# must make sure it never changes. For a struct that isn't readonly, it does that by calling methods on a hidden **defensive copy**, so a method that tries to change the value changes the copy instead, silently. For a readonly struct it knows nothing can change, so no copy is needed.
             3. **Safe to share.** Values that never change can be shared between threads without locks (lesson 8.6.8).
 
             Records (lesson 2.9.4) and `with` expressions (lesson 2.9.6) make immutable types even quicker to write.
@@ -2342,7 +2342,7 @@ internal static class Unit_2_9
             - `Equals(Reward? other)`, which makes the record implement `IEquatable<Reward>` (lesson 2.8.8), and an override of `Equals(object?)` that calls it.
             - An override of `GetHashCode`, built from the same values, so equal records always give equal hash codes.
             - The operators `==` and `!=`, which call `Equals`.
-            - An override of `ToString`, which calls a method called `PrintMembers` to add `Name = value` for each public field and property to a `StringBuilder` (lesson 1.12.8).
+            - An override of `ToString`, which calls a method called `PrintMembers` to add `Name = value` for each public field and property to a `StringBuilder` (lesson 1.9.12).
             - A protected property called `EqualityContract`, which holds the record's real type.
             - A **copy constructor**, `Reward(Reward original)`, which copies every field, and a hidden clone method that `with` uses (lesson 2.9.6).
 
@@ -2373,7 +2373,7 @@ internal static class Unit_2_9
                 """
                 It prints `offered == wanted: True`, `Same object: False` and `Reward { Item = Wolf pelt, Gold = 12 }`.
 
-                - `new` runs twice, so there are two separate objects on the heap: `object.ReferenceEquals` (lesson 1.12.1) says so.
+                - `new` runs twice, so there are two separate objects on the heap: `object.ReferenceEquals` (lesson 1.9.6) says so.
                 - `==` still says `True`, because a record's `==` compares the values, and both rewards hold a wolf pelt and 12 gold.
                 - Printing the record calls its generated `ToString`, which lists every public property by name.
 
@@ -2399,7 +2399,7 @@ internal static class Unit_2_9
                 """
                 It prints `QuestDefinition { Id = Z04-Q012, Title = The Sunken Lantern, Xp = 450 }`, then `The Sunken Lantern is in zone 4`.
 
-                - Emberfall's quest IDs tell the truth: `Z04-Q012` is zone 4, quest 12. `Id[1..3]` slices out `"04"` (lesson 1.11.5), and `int.Parse` turns it into 4.
+                - Emberfall's quest IDs tell the truth: `Z04-Q012` is zone 4, quest 12. `Id[1..3]` slices out `"04"` (lesson 1.15.2), and `int.Parse` turns it into 4.
                 - A record holds methods just like a class. Only fields and properties appear when it's printed; `Zone` is a method, so it doesn't.
                 - `Id` and `Title` are `required`, so a quest can't be made without them, and every property is `init`, so a finished quest definition never changes.
 
@@ -3040,14 +3040,14 @@ internal static class Unit_2_9
             - a `Deconstruct` method (lesson 2.3.7), so `var (name, health, hit) = wolf;` unpacks one;
             - everything every record gets: value equality, a readable `ToString` and support for `with` (lesson 2.9.6).
 
-            You've met this exact `Foe` before, in the preview in lesson 1.14.7.
+            You've met this exact `Foe` before, in the preview in lesson 1.16.7.
 
             Think of a rubber stamp for bestiary cards, with blanks for the name, the health and the hit. Press it, fill in the blanks in order, and you have a finished card. The stamp settles the layout once, so every card is filled in the same way and reads the same way.
 
             **The rules:**
 
             - Name the parameters in PascalCase, `Health` rather than `health`. They become public properties, and properties use PascalCase.
-            - Arguments go in parameter order. Named arguments (lesson 1.9.7) work too, and help when two values of the same type could be swapped: `new Foe("Cave bear", Health: 110, Hit: 15)`.
+            - Arguments go in parameter order. Named arguments (lesson 1.7.10) work too, and help when two values of the same type could be swapped: `new Foe("Cave bear", Health: 110, Hit: 15)`.
             - Parameters can have default values: `record Potion(string Name, int Heal = 25);` lets `new Potion("Minor Healing")` heal 25.
             - Add a body in braces, in place of the semicolon, for methods, computed properties and extra properties.
             - To check or tidy a value as it comes in, declare the property yourself, with the parameter's name, and set it from the parameter: `public int Health { get; init; } = Math.Max(1, Health);`. Inside that initializer, `Health` means the parameter.
@@ -3066,7 +3066,7 @@ internal static class Unit_2_9
             **What the one line becomes.** `record Foe(string Name, int Health, int Hit);` compiles to the same kind of class as lesson 2.9.4's records, with three things added:
 
             - A constructor whose parameters are exactly your list. Each generated property is initialised from the parameter with the same name, as if you'd written `public int Health { get; init; } = Health;`.
-            - `public void Deconstruct(out string Name, out int Health, out int Hit)`, which copies each property into an out parameter (lesson 1.9.11).
+            - `public void Deconstruct(out string Name, out int Health, out int Hit)`, which copies each property into an out parameter (lesson 1.13.4).
             - The usual record members, with `ToString` listing the properties in parameter order.
 
             **Order is the contract.** The constructor, `Deconstruct` and the printout all follow the parameter order. Swap two parameters of different types and the compiler catches every call that no longer fits. Swap two of the same type, like `Health` and `Hit`, and every call still compiles, with the numbers in the wrong places. That's when named arguments earn their keep.
@@ -3075,7 +3075,7 @@ internal static class Unit_2_9
 
             **Inherited properties are reused.** In `record Boss(string Name, int Health, int Hit, int Phases) : Foe(Name, Health, Hit);`, the compiler finds `Name`, `Health` and `Hit` already on `Foe`, so it doesn't make new ones. It passes those three values up to `Foe`'s constructor and generates only `Phases`. `Boss` still gets its own `Deconstruct`, with all four out parameters.
 
-            **Not a tuple.** A positional record reads a little like a named tuple (lesson 1.14.5), and both deconstruct. But a tuple is a value type with no name of its own, so any `(string, int)` fits any other. A record is a real type: a method that takes a `Foe` can't be handed a hero's tuple by mistake.
+            **Not a tuple.** A positional record reads a little like a named tuple (lesson 1.16.6), and both deconstruct. But a tuple is a value type with no name of its own, so any `(string, int)` fits any other. A record is a real type: a method that takes a `Foe` can't be handed a hero's tuple by mistake.
             """,
         Examples =
         [
@@ -3099,7 +3099,7 @@ internal static class Unit_2_9
 
                 - The wolf is made with plain arguments, in order. The bear names its two numbers, so nobody has to remember which comes first.
                 - `bear.Name` and `bear.Hit` are the generated properties.
-                - The generated `Deconstruct` unpacks the bear. The discard `_` skips the hit (lesson 1.14.6).
+                - The generated `Deconstruct` unpacks the bear. The discard `_` skips the hit (lesson 1.16.6).
                 - A new wolf with the same three values is equal to the first, as with any record.
 
                 Try `wolf.Health = 30;` and read the CS8852 error: positional properties are init-only.
@@ -3271,7 +3271,7 @@ internal static class Unit_2_9
                 ExpectedOutput = "Potion { Name = Minor Healing, Heal = 25 }\nPotion { Name = Troll Draught, Heal = 60 }",
                 MustContain = ["int Heal = 25"],
                 MustNotContain = ["new Potion(\"Minor Healing\", 25)"],
-                Hint = "A record's parameters take defaults just like a method's (lesson 1.9.7).",
+                Hint = "A record's parameters take defaults just like a method's (lesson 1.7.10).",
                 Solution = """
                     var minor = new Potion("Minor Healing");
                     var troll = new Potion("Troll Draught", 60);
@@ -3496,7 +3496,7 @@ internal static class Unit_2_9
                 ExpectedOutput = "Ashwood Staff: Rare Weapon, level 15, budget 43\nWolfhide Gloves: Uncommon Hands, level 8, budget 8\nEmber Circlet: Epic Head, level 20, budget 48\nGravewood Charm: Common Trinket, level 12, budget 7\nAshwood Staff: Rare Weapon, level 15, budget 43\nRow 5 repeats row 1",
                 MustContain = ["record ItemTemplate(string Name, int Level, Rarity Rarity, Slot Slot)", "public int Budget()"],
                 MustNotContain = [".Name ==", ".Level ==", "Row 5", "budget 43"],
-                Hint = "Two private methods with switch expressions (lesson 1.7.6) can turn the rarity and the slot into decimals, ending with _ => 1.0m. Budget casts Level * multiplier * weight to int. For the repeats, loop i over the rows and j over the rows before it, and print when table[i] == table[j], counting rows from 1.",
+                Hint = "Two private methods with switch expressions (lesson 1.12.2) can turn the rarity and the slot into decimals, ending with _ => 1.0m. Budget casts Level * multiplier * weight to int. For the repeats, loop i over the rows and j over the rows before it, and print when table[i] == table[j], counting rows from 1.",
                 Solution = """
                     ItemTemplate[] table =
                     [
@@ -3753,7 +3753,7 @@ internal static class Unit_2_9
 
                 - `ayla with { Name = "Bram" }` copies the reference to Ayla's bag, not the bag. There's one array, so Bram's lantern lands in Ayla's bag too.
                 - The record itself can't change, but the array it points at can. Immutable on the outside isn't immutable all the way down (lesson 2.4.6).
-                - `Bag = [.. ayla.Bag]` gives Cara a new array with the same items (lesson 1.11.8), so her map stays hers.
+                - `Bag = [.. ayla.Bag]` gives Cara a new array with the same items (lesson 1.15.1), so her map stays hers.
 
                 Try printing `ayla == bram` before the lantern line. It's `False`, because their names differ, even though they share a bag.
                 """),
@@ -4832,7 +4832,7 @@ internal static class Unit_2_9
                     """,
                 ExpectedOutput = "Step 2: Mill Road unlocked at GridPos { X = 2, Y = 0 }\nStep 5: Old Bridge unlocked at GridPos { X = 3, Y = 2 }\nEnded at GridPos { X = 3, Y = 1 }\nWaystones unlocked: 2 of 3",
                 MustContain = ["readonly record struct GridPos(int X, int Y)", "readonly record struct Waystone(string Name, GridPos Position)", "public GridPos Step(char direction)", " with { "],
-                Hint = "Step is a switch expression on the direction (lesson 1.7.6). Each arm makes a moved copy of this square: 'N' => this with { Y = Y - 1 }. End with _ => this.",
+                Hint = "Step is a switch expression on the direction (lesson 1.12.2). Each arm makes a moved copy of this square: 'N' => this with { Y = Y - 1 }. End with _ => this.",
                 Solution = """
                     string route = "EESSEN";
                     Waystone[] waystones =
@@ -4977,7 +4977,7 @@ internal static class Unit_2_9
             - **A record**: `==`, `!=` and `Equals` compare the record's type and every field. This is **value equality**.
             - **A record struct**: the same, without the type check, since record structs can't inherit (lesson 2.9.7).
 
-            **Asking about identity.** For classes and records, `object.ReferenceEquals(a, b)` asks "are these one object?", whatever `==` has been taught to do. You met it with strings in lesson 1.12.1.
+            **Asking about identity.** For classes and records, `object.ReferenceEquals(a, b)` asks "are these one object?", whatever `==` has been taught to do. You met it with strings in lesson 1.9.6.
 
             **Each field uses its own equality.** A record compares field by field, and each field compares the way its own type does:
 
@@ -4992,7 +4992,7 @@ internal static class Unit_2_9
 
             **Hash codes follow.** Equal values always give equal **hash codes**, the numbers `GetHashCode()` returns. Dictionaries and sets (unit 3.2) use the hash code to decide where to look, and `Equals` to confirm. The numbers can change from one run to the next, so never save or print them.
 
-            **What uses equality.** `Array.IndexOf` (lesson 1.11.4) finds the first element that's equal to the one you give it, so with records it finds a match by value. Unit 2.10 shows how to give your own classes value equality.
+            **What uses equality.** `Array.IndexOf` (lesson 1.8.8) finds the first element that's equal to the one you give it, so with records it finds a match by value. Unit 2.10 shows how to give your own classes value equality.
 
             **Errors and traps:**
 
@@ -5630,7 +5630,7 @@ internal static class Unit_2_9
     {
         LessonId = "2.9.9",
         Concept = """
-            Some values are only safe while a method is running. A **ref struct** is a struct that C# guarantees will only ever live on the stack (lesson 2.1.9): in a local variable or a parameter, never inside an object on the heap. The best-known ref structs are .NET's **`Span<T>`** and **`ReadOnlySpan<T>`**, which you met as `params ReadOnlySpan<int>` in lesson 1.9.12.
+            Some values are only safe while a method is running. A **ref struct** is a struct that C# guarantees will only ever live on the stack (lesson 2.1.9): in a local variable or a parameter, never inside an object on the heap. The best-known ref structs are .NET's **`Span<T>`** and **`ReadOnlySpan<T>`**, which you met as `params ReadOnlySpan<int>` in lesson 1.13.5.
 
             **What a span is.** A **span** is a window onto a run of elements that already exist somewhere: a whole array, part of one, or the characters of a string. It doesn't copy them. Read through the window and you read the array; write through it and you change the array.
 
@@ -5648,9 +5648,9 @@ internal static class Unit_2_9
             - `span.Slice(1, 3)` (a start and a length) and ranges such as `span[1..3]` cut a smaller window from a span, still without copying.
             - `span[i]`, `span.Length` and `foreach` work just as they do for arrays.
             - `span.ToArray()` copies the elements into a new array, for when you really do want a copy.
-            - A string gives a `ReadOnlySpan<char>`: `"Z04-Q012".AsSpan(1, 2)` is the two characters `04`. A read-only span can't be written through, which keeps strings unchangeable (lesson 1.12.1). Its `ToString()` makes a new string from its characters, and `int.Parse` reads a number straight from it.
+            - A string gives a `ReadOnlySpan<char>`: `"Z04-Q012".AsSpan(1, 2)` is the two characters `04`. A read-only span can't be written through, which keeps strings unchangeable (lesson 1.9.6). Its `ToString()` makes a new string from its characters, and `int.Parse` reads a number straight from it.
 
-            Compare an array range: `rolls[1..4]` makes a **new array** holding copies (lesson 1.11.5). A span makes nothing new, so it's cheaper, and nothing is left for the garbage collector to clean up.
+            Compare an array range: `rolls[1..4]` makes a **new array** holding copies (lesson 1.15.2). A span makes nothing new, so it's cheaper, and nothing is left for the garbage collector to clean up.
 
             **Why spans must stay on the stack.** A span can point into the middle of an array, or at memory inside a method's stack frame. If one could be stored in an object, it could outlive the memory it points at. So .NET declares spans as `ref struct`s, and C# enforces these rules on every ref struct:
 
@@ -5670,7 +5670,7 @@ internal static class Unit_2_9
         UnderTheHood = """
             **What a span holds.** A `Span<T>` is tiny: a reference to its first element, and a length. For `rolls.AsSpan(1, 3)`, that's a reference to `rolls[1]` and the number 3. Reading `middle[0]` follows the reference. There's no array object involved in the span itself, which is why a span can just as well point at a string's characters.
 
-            **A reference into the middle of something.** An ordinary object reference always leads to the start of an object. A span's reference is a **managed pointer**, the kind `ref` parameters use (lesson 1.9.11), and it can lead into the middle of an array. The garbage collector can keep track of managed pointers only while they're on the stack. That's the real reason for `ref struct`: a type that holds a managed pointer must never reach the heap.
+            **A reference into the middle of something.** An ordinary object reference always leads to the start of an object. A span's reference is a **managed pointer**, the kind `ref` parameters use (lesson 1.13.3), and it can lead into the middle of an array. The garbage collector can keep track of managed pointers only while they're on the stack. That's the real reason for `ref struct`: a type that holds a managed pointer must never reach the heap.
 
             **The compiler is the guard.** Nothing checks this while the program runs. The C# compiler refuses every way a ref struct could escape to the heap: fields of classes, array elements, boxing, being captured by a lambda (unit 3.6), and being kept alive across an `await` (unit 8.2). The same rules stop a method from returning a span over memory that disappears when the method returns.
 
@@ -6339,7 +6339,7 @@ internal static class Unit_2_9
             **Where boxing hides.** You rarely write `object` yourself, but boxing happens whenever a value meets something that takes objects:
 
             - a method with an `object` parameter, or an `object[]` array;
-            - `Console.WriteLine("{0} gold", gold)`, whose values are objects (lesson 1.6.5);
+            - `Console.WriteLine("{0} gold", gold)`, whose values are objects (lesson 1.9.11);
             - a struct stored in an interface variable;
             - calling `GetType()` on a struct, or a `ToString`, `Equals` or `GetHashCode` the struct doesn't override.
 

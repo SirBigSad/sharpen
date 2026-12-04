@@ -20,7 +20,7 @@ internal static class Unit_2_15
     {
         LessonId = "2.15.1",
         Concept = """
-            This unit is about **patterns**: small descriptions of a value's shape that C# can test for you. You've used a few already: constants and ranges (lesson 1.7.7), and `is Dragon dragon` and type switches (lessons 2.7.4 and 2.7.5). The unit covers every kind, starting with the one you'll use most, the **type pattern**.
+            This unit is about **patterns**: small descriptions of a value's shape that C# can test for you. You've used a few already: constants and ranges (lesson 1.12.3), and `is Dragon dragon` and type switches (lessons 2.7.4 and 2.7.5). The unit covers every kind, starting with the one you'll use most, the **type pattern**.
 
             A type pattern asks "is this value of that type?", and it's written as just the type:
 
@@ -81,7 +81,7 @@ internal static class Unit_2_15
 
             **Value types: unbox.** For `loot is int gold` with `loot` an `object`, the compiled code checks that the box holds exactly an `int`, then copies the number out of the box into `gold`. Unboxing never converts, it only copies out what's there, which is why a boxed `int` doesn't match `long`.
 
-            **Switches become decision trees.** A switch with type patterns is compiled into type tests in order, each jumping to its arm when it passes. The compiler builds the same kind of decision tree as for constants (lesson 1.7.7), and it uses the type hierarchy to spot arms that can never be reached: if `Item` comes first, every `Weapon` has already gone that way.
+            **Switches become decision trees.** A switch with type patterns is compiled into type tests in order, each jumping to its arm when it passes. The compiler builds the same kind of decision tree as for constants (lesson 1.12.3), and it uses the type hierarchy to spot arms that can never be reached: if `Item` comes first, every `Weapon` has already gone that way.
 
             **Why null never matches.** `isinst` gives back null for a null reference, and the pattern treats that as "no match". So a declaration pattern's variable is never null, and the nullable checker (lesson 2.13.3) knows it.
 

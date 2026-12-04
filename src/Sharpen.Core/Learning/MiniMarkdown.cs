@@ -6,14 +6,20 @@ namespace Sharpen.Core.Learning;
 
 /// <summary>
 /// Renders the small Markdown subset lessons are written in: paragraphs, <c>- </c> bullet lists,
-/// <c>1. </c> numbered lists, <c>**bold**</c>, <c>`code`</c> and fenced code blocks.
+/// <c>1. </c> numbered lists, <c>**bold**</c>, <c>`code`</c> and fenced code blocks: C# in a plain fence, and what a
+/// program prints in a <c>```text</c> fence, which is shown as it is rather than coloured as code.
 /// Everything is HTML-encoded first, so lesson text can never inject markup.
 /// </summary>
 public static partial class MiniMarkdown
 {
-    public static string ToHtml(string markdown)
+    /// <summary>
+    /// The HTML for some lesson text. Bold text that <paramref name="isTerm"/> recognises as a glossary word is marked
+    /// with the class <c>term</c> and its word in <c>data-term</c>, so tapping it can show what it means.
+    /// </summary>
+    public static string ToHtml(string markdown, Func<string, bool>? isTerm = null)
     {
         ArgumentNullException.ThrowIfNull(markdown);
+        string Inline(string text) => InlineHtml(text, isTerm);
 
         var html = new StringBuilder();
         var lines = markdown.Replace("\r\n", "\n").Split('\n');
@@ -46,13 +52,14 @@ public static partial class MiniMarkdown
             {
                 FlushParagraph();
                 CloseList();
+                var isText = line[3..].Trim() == "text";
                 var code = new List<string>();
                 for (i++; i < lines.Length && !lines[i].TrimEnd().StartsWith("```", StringComparison.Ordinal); i++)
                 {
                     code.Add(lines[i]);
                 }
 
-                html.Append("<pre class=\"code-block\"><code data-lang=\"csharp\">")
+                html.Append(isText ? "<pre class=\"code-block output\"><code data-lang=\"text\">" : "<pre class=\"code-block\"><code data-lang=\"csharp\">")
                     .Append(WebUtility.HtmlEncode(string.Join("\n", code)))
                     .Append("</code></pre>");
                 continue;
@@ -92,11 +99,17 @@ public static partial class MiniMarkdown
         return html.ToString();
     }
 
-    private static string Inline(string text)
+    private static string InlineHtml(string text, Func<string, bool>? isTerm)
     {
-        var encoded = WebUtility.HtmlEncode(text);
-        encoded = CodePattern().Replace(encoded, "<code>$1</code>");
-        return BoldPattern().Replace(encoded, "<strong>$1</strong>");
+        var encoded = CodePattern().Replace(WebUtility.HtmlEncode(text), "<code>$1</code>");
+        return BoldPattern().Replace(encoded, bold =>
+        {
+            var inner = bold.Groups[1].Value;
+            var term = WebUtility.HtmlDecode(TagPattern().Replace(inner, string.Empty));
+            return isTerm?.Invoke(term) == true
+                ? $"<strong class=\"term\" role=\"button\" tabindex=\"0\" data-term=\"{WebUtility.HtmlEncode(term)}\">{inner}</strong>"
+                : $"<strong>{inner}</strong>";
+        });
     }
 
     [GeneratedRegex(@"^\s*[-*]\s+(.*)$")]
@@ -110,4 +123,7 @@ public static partial class MiniMarkdown
 
     [GeneratedRegex(@"\*\*(.+?)\*\*")]
     private static partial Regex BoldPattern();
+
+    [GeneratedRegex("<[^>]+>")]
+    private static partial Regex TagPattern();
 }

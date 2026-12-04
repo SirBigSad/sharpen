@@ -46,7 +46,7 @@ internal static class Unit_2_12
 
             - The class must be static, not generic, and not inside another class (**CS1106**, **CS1109**). With top-level statements, put it after the statements.
             - `this` can only go on the first parameter (**CS1100**).
-            - The class must be in scope: in the same namespace, or brought in with a `using` (lesson 1.2.5). That's why LINQ's methods need `using System.Linq;`, which Sharpen adds for you.
+            - The class must be in scope: in the same namespace, or brought in with a `using` (lesson 1.18.5). That's why LINQ's methods need `using System.Linq;`, which Sharpen adds for you.
             - The type's own methods win. If the type already has a method that fits the call, the extension is never used.
             - An extension only sees what the type makes accessible: no private members.
             - Extending an interface extends everything that implements it. A method for `IEnumerable<int>` works on every array of `int`.
@@ -481,7 +481,7 @@ internal static class Unit_2_12
                 Tier = ExerciseTier.Stretch,
                 Title = "Names in a sentence",
                 Prompt = """
-                    Write `public static string AsList(this string[] names)` for the party screen. One name is just the name. Two or more are joined with commas, except the last, which gets `and`. Use a switch expression on `names.Length`, with `string.Join` and the ranges of lesson 1.11.5. An empty array gives `""`. It should print:
+                    Write `public static string AsList(this string[] names)` for the party screen. One name is just the name. Two or more are joined with commas, except the last, which gets `and`. Use a switch expression on `names.Length`, with `string.Join` and the ranges of lesson 1.15.2. An empty array gives `""`. It should print:
 
                     ```
                     Ayla, Bram and Isolde
@@ -1273,7 +1273,7 @@ internal static class Unit_2_12
                     """,
                 ExpectedOutput = "14 Jan: winter\n2 Apr: spring\n30 Jul: summer\n9 Oct: autumn",
                 MustContain = ["extension(DateOnly date)", "public string Season =>"],
-                Hint = "Switch on date.Month with the patterns of lesson 1.7.7: 12 or 1 or 2 => \"winter\", >= 3 and <= 5 => \"spring\", and so on.",
+                Hint = "Switch on date.Month with the patterns of lesson 1.12.3: 12 or 1 or 2 => \"winter\", >= 3 and <= 5 => \"spring\", and so on.",
                 Solution = """
                     DateOnly[] days = [new(2026, 1, 14), new(2026, 4, 2), new(2026, 7, 30), new(2026, 10, 9)];
                     foreach (var day in days)
@@ -1433,7 +1433,7 @@ internal static class Unit_2_12
                     }
                     """,
                 ExpectedOutput = "Rest: 100 rounds",
-                Hint = "Seconds is only the seconds part of the time, from 0 to 59, which is 0 for exactly ten minutes (lesson 1.13.3). You want the whole length in seconds.",
+                Hint = "Seconds is only the seconds part of the time, from 0 to 59, which is 0 for exactly ten minutes (lesson 1.17.3). You want the whole length in seconds.",
                 Solution = """
                     var rest = TimeSpan.FromMinutes(10);
                     Console.WriteLine($"Rest: {rest.Rounds} rounds");
@@ -2101,7 +2101,7 @@ internal static class Unit_2_12
                     """,
                 ExpectedOutput = "Bought a lantern.\nToo poor for a horse.\nGold left: 75",
                 MustContain = ["public bool Spend(int amount)", "_gold -= amount"],
-                Hint = "A guard clause first (lesson 1.7.8): if (amount > _gold) return false;. The private field is shared by every piece.",
+                Hint = "A guard clause first (lesson 1.12.5): if (amount > _gold) return false;. The private field is shared by every piece.",
                 Solution = """
                     var ledger = new Ledger();
                     ledger.Earn(120);
@@ -3277,7 +3277,7 @@ internal static class Unit_2_12
     {
         LessonId = "2.12.5",
         Concept = """
-            You met **static local functions** in lesson 1.9.9: a local function marked `static` can't capture the variables of the method around it, so everything it uses comes in through its brackets. Now that your methods live inside classes, there's something else a local function can capture: the object itself.
+            You met **static local functions** in lesson 1.13.6: a local function marked `static` can't capture the variables of the method around it, so everything it uses comes in through its brackets. Now that your methods live inside classes, there's something else a local function can capture: the object itself.
 
             Inside an instance method, a local function can use the object's fields, properties and methods, just as the method can:
 
@@ -3315,12 +3315,12 @@ internal static class Unit_2_12
             - The class's static members: static fields and properties, constants and static methods.
             - Other static local functions, and any type.
 
-            **What it can't use:** the method's local variables and parameters (**CS8421**, lesson 1.9.9), and anything that belongs to the object: its fields, properties and methods, `this` and `base` (**CS8422**).
+            **What it can't use:** the method's local variables and parameters (**CS8421**, lesson 1.13.6), and anything that belongs to the object: its fields, properties and methods, `this` and `base` (**CS8422**).
 
             **Three patterns you'll use:**
 
             1. **A formula with a name.** `static int Mitigate(int damage, int armour)` inside the method that resolves a hit. The name explains the maths, and the header lists its inputs.
-            2. **A recursive worker.** The public method checks its input once, then hands over to a static local function that does the recursion (unit 1.10). The check isn't repeated on every call, and nothing else can skip it by calling the worker directly.
+            2. **A recursive worker.** The public method checks its input once, then hands over to a static local function that does the recursion (unit 1.14). The check isn't repeated on every call, and nothing else can skip it by calling the worker directly.
             3. **Several small steps.** A method that resolves a combat round keeps each step (does it hit, how hard, which verb) as its own static local function, so the method itself reads like a summary.
 
             **Where should a helper live?**
@@ -3336,7 +3336,7 @@ internal static class Unit_2_12
             - **CS8421**: A static local function cannot contain a reference to 'damage'. It used a local variable or parameter of the method around it.
             """,
         UnderTheHood = """
-            **What the compiler makes.** The runtime has no idea what a local function is (lesson 1.9.9). The compiler turns each one into a private method of the class, and the kind of method depends on what the function captures:
+            **What the compiler makes.** The runtime has no idea what a local function is (lesson 1.13.6). The compiler turns each one into a private method of the class, and the kind of method depends on what the function captures:
 
             - **Nothing:** a static method.
             - **Only `this`:** an instance method of the class. It reaches the object through the hidden `this` parameter that every instance method gets.
@@ -3346,9 +3346,9 @@ internal static class Unit_2_12
 
             **Static methods have no `this`.** Inside a static method there's no object to capture, so only CS8421 can come up there. Inside an instance method, both can.
 
-            **Recursion costs nothing extra.** A recursive static local function calls itself directly, exactly like a recursive static method. Each call gets its own stack frame with its own parameters (lesson 1.10.3), so passing `place` down through `Count(place)` is all the bookkeeping there is.
+            **Recursion costs nothing extra.** A recursive static local function calls itself directly, exactly like a recursive static method. Each call gets its own stack frame with its own parameters (lesson 1.14.3), so passing `place` down through `Count(place)` is all the bookkeeping there is.
 
-            **Lambdas, later.** Unit 3.6 brings the same `static` keyword to lambdas. There, capturing has a real cost: a lambda can outlive the method that made it, so the variables it captures move to the heap (lesson 1.9.10).
+            **Lambdas, later.** Unit 3.6 brings the same `static` keyword to lambdas. There, capturing has a real cost: a lambda can outlive the method that made it, so the variables it captures move to the heap (lesson 1.13.7).
             """,
         Examples =
         [
@@ -3565,7 +3565,7 @@ internal static class Unit_2_12
                 "What does this print?",
                 ["5, then 40", "20, then 40", "5, then 5", "Error CS0136: damage is already declared"],
                 0,
-                "Since C# 8, a local function's parameter may reuse a name from outside (lesson 1.9.10). Inside Halve, damage means the parameter, and the outer damage is untouched."),
+                "Since C# 8, a local function's parameter may reuse a name from outside (lesson 1.13.7). Inside Halve, damage means the parameter, and the outer damage is untouched."),
         ],
         Exercises =
         [
@@ -4229,7 +4229,7 @@ internal static class Unit_2_12
                     }
                     """,
                 ExpectedOutput = "Ayla rests: 97/150",
-                Hint = "A static local function's header lists everything it works from. Read the header, then read the call: are the arguments in the same order? Named arguments (lesson 1.9.7) make the call impossible to get wrong.",
+                Hint = "A static local function's header lists everything it works from. Read the header, then read the call: are the arguments in the same order? Named arguments (lesson 1.7.10) make the call impossible to get wrong.",
                 Solution = """
                     var ayla = new Hero("Ayla", 60, 150);
                     Console.WriteLine(ayla.Rest());
@@ -4319,14 +4319,14 @@ internal static class Unit_2_12
 
             **What a file boundary changes, and what it doesn't.** All the files in a project are compiled together, as one program, in no particular order, so a type in one file can use a type in any other. But a few things belong to a single file:
 
-            - **using directives** apply only to the file they're in. Add `using Emberfall.Items;` to each file that needs it, or write `global using Emberfall.Items;` once (lesson 1.2.6) for the namespaces nearly every file uses.
+            - **using directives** apply only to the file they're in. Add `using Emberfall.Items;` to each file that needs it, or write `global using Emberfall.Items;` once (lesson 1.18.6) for the namespaces nearly every file uses.
             - A **file-scoped namespace** covers only its own file.
             - A `file` type (lesson 2.4.3) can only be used in its own file.
             - Only one file can have **top-level statements**, usually `Program.cs`.
 
             **Bigger types, more files.** A partial class can be split across files (lesson 2.12.3): `Hero.cs` for its data, `Hero.Combat.cs` for its combat members. The dot in the second name is a convention meaning "another piece of `Hero`". Every piece must be in the same namespace, or it's a different class.
 
-            **Same name, two namespaces.** `Emberfall.Items.Shield` is a piece of gear and `Emberfall.Spells.Shield` is a spell. A file that brings in both namespaces can't say plain `Shield`. Write the full name, or give one an alias (lesson 1.2.5): `using Ward = Emberfall.Spells.Shield;`.
+            **Same name, two namespaces.** `Emberfall.Items.Shield` is a piece of gear and `Emberfall.Spells.Shield` is a spell. A file that brings in both namespaces can't say plain `Shield`. Write the full name, or give one an alias (lesson 1.18.5): `using Ward = Emberfall.Spells.Shield;`.
 
             **Projects and solutions.** A **project** (a `.csproj` file and the folder around it) builds one assembly. Big programs are several projects grouped in a **solution**: perhaps `Emberfall.Core` for the rules, with no screens at all, and `Emberfall.App` for the pages. That's unit 10.8.
 
@@ -4348,7 +4348,7 @@ internal static class Unit_2_12
 
             **Where namespaces come from.** A project's `RootNamespace` setting (by default, the project's name) is the namespace new files start with, and editors add the folder path to it. IDE0130 compares a file's namespace with that same root-plus-folders rule.
 
-            **Implicit usings.** In a .NET project, the implicit usings of lesson 1.2.6 are a hidden file of `global using` lines that the build writes when the project file says `<ImplicitUsings>enable</ImplicitUsings>`. Sharpen does the same: every program is compiled together with a file of its own that holds those `global using` lines.
+            **Implicit usings.** In a .NET project, the implicit usings of lesson 1.18.6 are a hidden file of `global using` lines that the build writes when the project file says `<ImplicitUsings>enable</ImplicitUsings>`. Sharpen does the same: every program is compiled together with a file of its own that holds those `global using` lines.
 
             **Style checkers.** Many teams turn the conventions into rules. The StyleCop analyzers, for example, can warn when a file holds more than one type (SA1402) or when its name doesn't match its first type (SA1649).
             """,
@@ -4466,7 +4466,7 @@ internal static class Unit_2_12
                 It prints `The waystone at Ashen ridge hums. 3 charges left.`
 
                 - `namespace Emberfall.Travel;` is file-scoped: it covers everything below it, with no braces and one less level of indentation. Most files in a real project start like this, after their usings.
-                - A file-scoped namespace can't share a file with top-level statements (lesson 1.2.5), so this program starts in `Main` instead.
+                - A file-scoped namespace can't share a file with top-level statements (lesson 1.18.4), so this program starts in `Main` instead.
                 - In a project, `Waystone` would have its own file, `Travel/Waystone.cs`, beginning with the same namespace line.
 
                 Remove the semicolon from the first line and wrap everything below it in braces. It runs the same: the block form and the file-scoped form mean exactly the same thing.

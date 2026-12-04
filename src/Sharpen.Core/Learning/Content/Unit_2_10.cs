@@ -35,13 +35,13 @@ internal static class Unit_2_10
             - **Plain structs**: `Equals` compares the fields; there's no `==` (**CS0019**).
             - **Records and record structs**: `==` and `Equals` compare the values. This is **value equality**.
             - **Strings**: `==` and `Equals` compare the text, character by character, even though strings are objects.
-            - **Numbers, `bool`, `char`, enums and tuples**: compare by value. Tuples compare element by element (lesson 1.14.4).
+            - **Numbers, `bool`, `char`, enums and tuples**: compare by value. Tuples compare element by element (lesson 1.16.5).
             - **Arrays**: compare by reference. Two arrays with the same elements are still two arrays.
             - **Boxed values** in `object` variables: `==` compares the boxes, `Equals` the values inside (lesson 2.9.10).
 
             **Equal is a decision.** For your own types, you decide what equal means, and lesson 2.9.11 gave the test: if two with the same values would be interchangeable, it's a value, and it should have value equality. A hero, a companion or a wolf in a fight has an identity, so leave it with reference equality. Some types sit in between. A quest loaded twice from a save file is two objects, but with one ID, `Z04-Q012`, they're the same quest. Lesson 2.10.2 shows how to let the ID decide.
 
-            **One-off comparisons.** Sometimes one piece of code needs its own idea of equal, such as typed commands that should match whatever their case. Don't change the type for that. Compare what that code cares about: `string.Equals(typed, "rest", StringComparison.OrdinalIgnoreCase)` (lesson 1.12.6), or one property, such as `foe.Name == bounty.Name`.
+            **One-off comparisons.** Sometimes one piece of code needs its own idea of equal, such as typed commands that should match whatever their case. Don't change the type for that. Compare what that code cares about: `string.Equals(typed, "rest", StringComparison.OrdinalIgnoreCase)` (lesson 1.9.7), or one property, such as `foe.Name == bounty.Name`.
 
             **Errors and traps:**
 
@@ -1553,7 +1553,7 @@ internal static class Unit_2_10
 
             **Who uses it.** .NET's standard equality comparer, `EqualityComparer<T>.Default`, checks whether `T` implements `IEquatable<T>`, and if it does, calls the typed `Equals`. `Array.IndexOf` uses it, and so do lists (unit 3.1) and dictionaries and sets (unit 3.2).
 
-            **Which one the compiler calls.** Your type now has two `Equals` methods: an **overload** pair (lesson 1.9.6). `coins.Equals(otherCoins)` picks the typed one, because a `Coins` argument matches `Coins?` better than `object?`. Pass something whose type is `object`, and the object version runs.
+            **Which one the compiler calls.** Your type now has two `Equals` methods: an **overload** pair (lesson 1.13.2). `coins.Equals(otherCoins)` picks the typed one, because a `Coins` argument matches `Coins?` better than `object?`. Pass something whose type is `object`, and the object version runs.
 
             **Records already do this.** A record or record struct implements `IEquatable<T>` for you, with all three members. Write the set by hand for a class or struct that can't be a record, or that compares only some of its values, such as an ID.
 
@@ -2298,7 +2298,7 @@ internal static class Unit_2_10
             - `==` and `!=` come as a pair. Write one without the other and you get **CS0216**.
             - Overloading them without overriding `Equals` and `GetHashCode` gives warnings **CS0660** and **CS0661**: write the whole set.
 
-            **Use `is null` inside.** Inside your `==`, never write `left == null`. That calls your own `==`, which calls itself again, forever, until the program dies of a stack overflow (lesson 1.10.4), which can close Sharpen too. `is null` always checks the reference directly. Outside, `x is null` is also the safest way to test for null, because no type's `==` can change what it means (as lesson 1.7.7 promised).
+            **Use `is null` inside.** Inside your `==`, never write `left == null`. That calls your own `==`, which calls itself again, forever, until the program dies of a stack overflow (lesson 1.14.4), which can close Sharpen too. `is null` always checks the reference directly. Outside, `x is null` is also the safest way to test for null, because no type's `==` can change what it means (as lesson 1.12.3 promised).
 
             **Structs.** A struct can't be null, so its operators take the struct itself and just ask `Equals`:
 
@@ -2320,7 +2320,7 @@ internal static class Unit_2_10
             - **CS0660** and **CS0661** (warnings): the type defines operator == or operator != but doesn't override `Equals` or `GetHashCode`.
             """,
         UnderTheHood = """
-            **Operators are methods.** `operator ==` compiles to a static method named `op_Equality`, and `!=` to `op_Inequality`. When the compiler meets `a == b`, it looks for `op_Equality` methods on the types of `a` and `b`, picks the best by overload resolution (lesson 1.9.6), and emits an ordinary method call. When there's none, `==` on two references compiles to a direct comparison of the two addresses.
+            **Operators are methods.** `operator ==` compiles to a static method named `op_Equality`, and `!=` to `op_Inequality`. When the compiler meets `a == b`, it looks for `op_Equality` methods on the types of `a` and `b`, picks the best by overload resolution (lesson 1.13.2), and emits an ordinary method call. When there's none, `==` on two references compiles to a direct comparison of the two addresses.
 
             **Why `is null` is safe.** `x is null` compiles to a plain check of the reference, never to a call to `op_Equality`, and so does `is not null`. That makes it the standard way to test for null in code that might meet a type with its own `==`, and the only safe way inside that `==`.
 
@@ -3145,7 +3145,7 @@ internal static class Unit_2_10
 
             **End with a tie-breaker.** `Array.Sort` is **unstable**: items that compare as zero can come out in any order, not necessarily the order they went in. If two items can tie on everything you compare, finish with something unique, such as a name or an ID, so the order never depends on luck.
 
-            **Never subtract.** `return Level - other.Level;` looks neat, and works for small numbers, but a subtraction can overflow (lesson 1.5.5): for a very large and a very negative value it wraps round and gives the wrong sign. `Level.CompareTo(other.Level)` is always right.
+            **Never subtract.** `return Level - other.Level;` looks neat, and works for small numbers, but a subtraction can overflow (lesson 1.10.7): for a very large and a very negative value it wraps round and gives the wrong sign. `Level.CompareTo(other.Level)` is always right.
 
             **Agree with Equals, for values.** For a value such as an amount of coins, `CompareTo` should return zero exactly when `Equals` says true. Sorting doesn't need this (two heroes can share a level without being the same hero), but a sorted set (lesson 3.2.6) treats zero as "already here".
 
@@ -3166,7 +3166,7 @@ internal static class Unit_2_10
 
             **Why subtraction overflows.** An `int` holds about −2.1 billion to +2.1 billion. `2,000,000,000 - (-2,000,000,000)` is 4 billion, which doesn't fit, so unchecked arithmetic wraps it round to −294,967,296. The bigger value would "come first". `int.CompareTo` uses `<` and `>`, which can't overflow.
 
-            **Enums compare by their numbers.** An enum's `CompareTo` compares the underlying values. Members are numbered 0, 1, 2 in the order you declare them, unless you give them numbers yourself (lesson 1.14.1), so declare rarities from least to most rare.
+            **Enums compare by their numbers.** An enum's `CompareTo` compares the underlying values. Members are numbered 0, 1, 2 in the order you declare them, unless you give them numbers yourself (lesson 1.16.1), so declare rarities from least to most rare.
 
             **Binary search needs the same order.** `Array.BinarySearch(sorted, item)` finds an item in a sorted array by halving the range at each step, using `CompareTo` to decide which half. It only works if the array was sorted in the same order it searches by.
             """,
@@ -4203,7 +4203,7 @@ internal static class Unit_2_10
 
             **The format provider.** `IFormatProvider` carries culture information, such as which character separates thousands. Pass it on when your `ToString` formats numbers, as in `Gold.ToString("N0", formatProvider)`, so a caller who asks for a culture gets it. A null provider means the current culture.
 
-            **Debuggers call it.** Sharpen's debugger (lesson 1.15.6) shows an object through its own `ToString` when it has one, and so do the debuggers in other editors. A `ToString` that changed the object, or took seconds, would make debugging misleading or slow.
+            **Debuggers call it.** Sharpen's debugger (lesson 1.6.4) shows an object through its own `ToString` when it has one, and so do the debuggers in other editors. A `ToString` that changed the object, or took seconds, would make debugging misleading or slow.
             """,
         Examples =
         [
@@ -4467,7 +4467,7 @@ internal static class Unit_2_10
                     """,
                 ExpectedOutput = "Healing draught: moss, water, ember salt",
                 MustContain = ["public override string ToString()", "string.Join("],
-                Hint = "string.Join (lesson 1.12.4) puts the separator between the items. Put the whole call inside the interpolation.",
+                Hint = "string.Join (lesson 1.9.5) puts the separator between the items. Put the whole call inside the interpolation.",
                 Solution = """
                     var draught = new Recipe("Healing draught", ["moss", "water", "ember salt"]);
                     Console.WriteLine(draught);

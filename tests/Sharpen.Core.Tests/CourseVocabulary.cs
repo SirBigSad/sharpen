@@ -1,0 +1,260 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace Sharpen.Core.Tests;
+
+/// <summary>A piece of C# and the lesson that teaches it. No lesson before that one may use it in any of its code.</summary>
+public sealed record CourseFeature(string Name, string LessonId, Func<SyntaxNode, bool>? Node = null, Func<SyntaxTrivia, bool>? Trivia = null);
+
+/// <summary>
+/// The C# the course teaches, and where. It's what lets lessons be written in parallel without one using something a
+/// learner hasn't met yet: a writer checks here what's been taught by their lesson, and the tests check every program
+/// and code block against it. Anything not listed is free to use once a lesson has explained it.
+/// </summary>
+public static class CourseVocabulary
+{
+    public static IReadOnlyList<CourseFeature> Features { get; } =
+    [
+        // 1.1 First steps
+        new("Console.WriteLine", "1.1.1", Node: Call("Console", "WriteLine")),
+        new("Console.Write", "1.1.3", Node: Call("Console", "Write")),
+        new("/* */ comments", "1.1.5", Trivia: t => t.IsKind(SyntaxKind.MultiLineCommentTrivia)),
+
+        // 1.2 Values and variables
+        new("number literals", "1.2.1", Node: n => n.IsKind(SyntaxKind.NumericLiteralExpression)),
+        new("arithmetic: + - * /", "1.2.2", Node: n => IsArithmetic(n) || n.IsKind(SyntaxKind.UnaryMinusExpression)),
+        new("declaring a variable", "1.2.3", Node: n => n.IsKind(SyntaxKind.LocalDeclarationStatement)),
+        new("string", "1.2.3", Node: Keyword(SyntaxKind.StringKeyword)),
+        new("int", "1.2.4", Node: Keyword(SyntaxKind.IntKeyword)),
+        new("assignment with =", "1.2.5", Node: n => n.IsKind(SyntaxKind.SimpleAssignmentExpression)),
+        new("joining text with +", "1.2.7", Node: n => n is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.AddExpression } add && (IsText(add.Left) || IsText(add.Right))),
+        new("string interpolation", "1.2.8", Node: n => n.IsKind(SyntaxKind.InterpolatedStringExpression)),
+        new("+=, -=, *= and /=", "1.2.9", Node: Kinds(SyntaxKind.AddAssignmentExpression, SyntaxKind.SubtractAssignmentExpression, SyntaxKind.MultiplyAssignmentExpression, SyntaxKind.DivideAssignmentExpression)),
+        new("++ and --", "1.2.9", Node: Kinds(SyntaxKind.PreIncrementExpression, SyntaxKind.PostIncrementExpression, SyntaxKind.PreDecrementExpression, SyntaxKind.PostDecrementExpression)),
+
+        // 1.3 Talking to the player
+        new("Console.ReadLine", "1.3.1", Node: Call("Console", "ReadLine")),
+        new("??", "1.3.1", Node: n => n.IsKind(SyntaxKind.CoalesceExpression)),
+        new("int.Parse", "1.3.2", Node: Call("int", "Parse")),
+        new("double", "1.3.3", Node: n => Keyword(SyntaxKind.DoubleKeyword)(n) || IsLiteralOf<double>(n) || Call("double", "Parse")(n)),
+        new("format specifiers: {x:F2}", "1.3.4", Node: n => n.IsKind(SyntaxKind.InterpolationFormatClause)),
+
+        // 1.4 Making decisions
+        new("bool, true and false", "1.4.1", Node: n => Keyword(SyntaxKind.BoolKeyword)(n) || n.IsKind(SyntaxKind.TrueLiteralExpression) || n.IsKind(SyntaxKind.FalseLiteralExpression)),
+        new("comparison operators", "1.4.2", Node: Kinds(SyntaxKind.EqualsExpression, SyntaxKind.NotEqualsExpression, SyntaxKind.LessThanExpression, SyntaxKind.GreaterThanExpression, SyntaxKind.LessThanOrEqualExpression, SyntaxKind.GreaterThanOrEqualExpression)),
+        new("if", "1.4.3", Node: n => n.IsKind(SyntaxKind.IfStatement)),
+        new("else", "1.4.5", Node: n => n.IsKind(SyntaxKind.ElseClause)),
+        new("else if", "1.4.6", Node: n => n is ElseClauseSyntax { Statement: IfStatementSyntax }),
+        new("&&, || and !", "1.4.7", Node: Kinds(SyntaxKind.LogicalAndExpression, SyntaxKind.LogicalOrExpression, SyntaxKind.LogicalNotExpression)),
+        new("int.TryParse and out arguments", "1.4.8", Node: n => Call("int", "TryParse")(n) || n is ArgumentSyntax { RefKindKeyword.RawKind: (int)SyntaxKind.OutKeyword }),
+        new("ToUpper and ToLower", "1.4.9", Node: Member("ToUpper", "ToLower", "ToUpperInvariant", "ToLowerInvariant")),
+        new("switch statements", "1.4.10", Node: n => n.IsKind(SyntaxKind.SwitchStatement) || (n is BreakStatementSyntax && Breaks(n) is SwitchSectionSyntax)),
+
+        // 1.5 Repeating with loops
+        new("while", "1.5.1", Node: n => n.IsKind(SyntaxKind.WhileStatement)),
+        new("for", "1.5.3", Node: n => n.IsKind(SyntaxKind.ForStatement)),
+        new("break out of a loop", "1.5.6", Node: n => n is BreakStatementSyntax && Breaks(n) is not SwitchSectionSyntax),
+        new("continue", "1.5.6", Node: n => n.IsKind(SyntaxKind.ContinueStatement)),
+        new("do-while", "1.5.7", Node: n => n.IsKind(SyntaxKind.DoStatement)),
+
+        // 1.7 Methods: your own commands
+        new("writing a method", "1.7.2", Node: n => n.IsKind(SyntaxKind.LocalFunctionStatement)),
+        new("parameters", "1.7.3", Node: n => n is LocalFunctionStatementSyntax { ParameterList.Parameters.Count: > 0 }),
+        new("return", "1.7.5", Node: n => n.IsKind(SyntaxKind.ReturnStatement)),
+        new("methods with =>", "1.7.9", Node: n => n is LocalFunctionStatementSyntax { ExpressionBody: not null }),
+        new("optional parameters and named arguments", "1.7.10", Node: n => n is ParameterSyntax { Default: not null } or ArgumentSyntax { NameColon: not null }),
+
+        // 1.8 Arrays: many values, one name
+        new("arrays and collection expressions", "1.8.1", Node: Kinds(SyntaxKind.ArrayType, SyntaxKind.CollectionExpression)),
+        new("indexing with [ ] and new arrays", "1.8.2", Node: Kinds(SyntaxKind.ElementAccessExpression, SyntaxKind.ArrayCreationExpression, SyntaxKind.ImplicitArrayCreationExpression)),
+        new("Length", "1.8.3", Node: Member("Length")),
+        new("foreach", "1.8.5", Node: n => n.IsKind(SyntaxKind.ForEachStatement) || n.IsKind(SyntaxKind.ForEachVariableStatement)),
+        new("Array.Sort, Reverse and IndexOf", "1.8.8", Node: Call("Array", null)),
+
+        // 1.9 Working with text
+        new("char", "1.9.1", Node: n => Keyword(SyntaxKind.CharKeyword)(n) || n.IsKind(SyntaxKind.CharacterLiteralExpression)),
+        new("Trim", "1.9.2", Node: Member("Trim", "TrimStart", "TrimEnd")),
+        new("Contains, StartsWith, EndsWith and IndexOf", "1.9.3", Node: Member("Contains", "StartsWith", "EndsWith", "IndexOf", "LastIndexOf")),
+        new("Substring", "1.9.4", Node: Member("Substring")),
+        new("Split and string.Join", "1.9.5", Node: n => Member("Split")(n) || Call("string", "Join")(n)),
+        new("Replace", "1.9.6", Node: Member("Replace")),
+        new("StringComparison", "1.9.7", Node: Name("StringComparison")),
+        new("char methods", "1.9.8", Node: Call("char", null)),
+        new("escape sequences", "1.9.9", Node: HasEscapeSequence),
+        new("verbatim and raw strings", "1.9.10", Node: IsVerbatimOrRaw),
+        new("padding and alignment", "1.9.11", Node: n => Member("PadLeft", "PadRight")(n) || n.IsKind(SyntaxKind.InterpolationAlignmentClause)),
+        new("new and StringBuilder", "1.9.12", Node: n => Kinds(SyntaxKind.ObjectCreationExpression, SyntaxKind.ImplicitObjectCreationExpression)(n) || Name("StringBuilder")(n)),
+
+        // 1.10 Numbers in depth
+        new("% and %=", "1.10.1", Node: Kinds(SyntaxKind.ModuloExpression, SyntaxKind.ModuloAssignmentExpression)),
+        new("Math", "1.10.3", Node: Name("Math")),
+        new("long, short, byte and the other whole-number types", "1.10.4", Node: n =>
+            Keywords(SyntaxKind.LongKeyword, SyntaxKind.ShortKeyword, SyntaxKind.ByteKeyword, SyntaxKind.SByteKeyword, SyntaxKind.UIntKeyword, SyntaxKind.ULongKeyword, SyntaxKind.UShortKeyword)(n)
+            || IsLiteralOf<long>(n) || IsLiteralOf<uint>(n) || IsLiteralOf<ulong>(n)),
+        new("float and decimal", "1.10.5", Node: n => Keywords(SyntaxKind.FloatKeyword, SyntaxKind.DecimalKeyword)(n) || IsLiteralOf<float>(n) || IsLiteralOf<decimal>(n)),
+        new("checked and unchecked", "1.10.7", Node: Kinds(SyntaxKind.CheckedExpression, SyntaxKind.UncheckedExpression, SyntaxKind.CheckedStatement, SyntaxKind.UncheckedStatement)),
+        new("MidpointRounding", "1.10.8", Node: Name("MidpointRounding")),
+        new("const", "1.10.9", Node: n => n is LocalDeclarationStatementSyntax { IsConst: true } || (n is FieldDeclarationSyntax field && HasModifier(field.Modifiers, SyntaxKind.ConstKeyword))),
+        new("hex, binary and digit separators", "1.10.9", Node: n => n is LiteralExpressionSyntax { RawKind: (int)SyntaxKind.NumericLiteralExpression } literal
+            && (literal.Token.Text.Contains('_') || literal.Token.Text.StartsWith("0x", StringComparison.OrdinalIgnoreCase) || literal.Token.Text.StartsWith("0b", StringComparison.OrdinalIgnoreCase))),
+        new("bitwise and shift operators", "1.10.10", Node: Kinds(SyntaxKind.BitwiseAndExpression, SyntaxKind.BitwiseOrExpression, SyntaxKind.ExclusiveOrExpression, SyntaxKind.BitwiseNotExpression,
+            SyntaxKind.LeftShiftExpression, SyntaxKind.RightShiftExpression, SyntaxKind.UnsignedRightShiftExpression, SyntaxKind.AndAssignmentExpression, SyntaxKind.OrAssignmentExpression,
+            SyntaxKind.ExclusiveOrAssignmentExpression, SyntaxKind.LeftShiftAssignmentExpression, SyntaxKind.RightShiftAssignmentExpression, SyntaxKind.UnsignedRightShiftAssignmentExpression)),
+
+        // 1.11 Types and conversions
+        new("var", "1.11.2", Node: n => n is IdentifierNameSyntax { IsVar: true } name && name.Parent is VariableDeclarationSyntax or ForEachStatementSyntax or DeclarationExpressionSyntax),
+        new("casts", "1.11.4", Node: n => n.IsKind(SyntaxKind.CastExpression)),
+        new("Parse and TryParse on other types", "1.11.5", Node: n => n is InvocationExpressionSyntax
+            {
+                Expression: MemberAccessExpressionSyntax { Expression: PredefinedTypeSyntax type, Name.Identifier.Text: "Parse" or "TryParse" } access,
+            }
+            && !(type.Keyword.IsKind(SyntaxKind.IntKeyword) || (type.Keyword.IsKind(SyntaxKind.DoubleKeyword) && access.Name.Identifier.Text == "Parse"))),
+        new("Convert", "1.11.6", Node: Name("Convert")),
+        new("Encoding", "1.11.8", Node: Name("Encoding")),
+        new("ToString with a format", "1.11.9", Node: n => n is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.Text: "ToString" }, ArgumentList.Arguments.Count: > 0 }),
+        new("CultureInfo", "1.11.10", Node: Name("CultureInfo")),
+
+        // 1.12 More ways to decide
+        new("?:", "1.12.1", Node: n => n.IsKind(SyntaxKind.ConditionalExpression)),
+        new("switch expressions", "1.12.2", Node: n => n.IsKind(SyntaxKind.SwitchExpression)),
+        new("is, and relational, and, or and not patterns", "1.12.3", Node: Kinds(SyntaxKind.IsPatternExpression, SyntaxKind.RelationalPattern, SyntaxKind.AndPattern, SyntaxKind.OrPattern, SyntaxKind.NotPattern)),
+
+        // 1.13 Methods in depth
+        new("static classes, static and public", "1.13.1", Node: n => n is MemberDeclarationSyntax member
+            && (HasModifier(member.Modifiers, SyntaxKind.PublicKeyword) || HasModifier(member.Modifiers, SyntaxKind.StaticKeyword))),
+        new("ref", "1.13.3", Node: n => n is ArgumentSyntax { RefKindKeyword.RawKind: (int)SyntaxKind.RefKeyword } || (n is ParameterSyntax parameter && HasModifier(parameter.Modifiers, SyntaxKind.RefKeyword))),
+        new("out parameters", "1.13.4", Node: n => n is ParameterSyntax parameter && HasModifier(parameter.Modifiers, SyntaxKind.OutKeyword)),
+        new("in and params", "1.13.5", Node: n => n is ParameterSyntax parameter && (HasModifier(parameter.Modifiers, SyntaxKind.InKeyword) || HasModifier(parameter.Modifiers, SyntaxKind.ParamsKeyword))),
+        new("methods inside methods", "1.13.6", Node: n => n is LocalFunctionStatementSyntax && n.Ancestors().Any(a => a is LocalFunctionStatementSyntax or BaseMethodDeclarationSyntax)),
+
+        // 1.15 Arrays in depth
+        new("spreads: ..", "1.15.1", Node: n => n.IsKind(SyntaxKind.SpreadElement)),
+        new("^ and ranges", "1.15.2", Node: Kinds(SyntaxKind.IndexExpression, SyntaxKind.RangeExpression)),
+        new("multidimensional arrays", "1.15.3", Node: n => n is ArrayRankSpecifierSyntax { Rank: > 1 }),
+        new("jagged arrays", "1.15.4", Node: n => n is ArrayTypeSyntax { RankSpecifiers.Count: > 1 }),
+
+        // 1.16 Enums and tuples
+        new("enum", "1.16.1", Node: n => n.IsKind(SyntaxKind.EnumDeclaration)),
+        new("[Flags]", "1.16.4", Node: n => n is AttributeSyntax { Name: IdentifierNameSyntax { Identifier.Text: "Flags" } }),
+        new("tuples", "1.16.5", Node: Kinds(SyntaxKind.TupleType, SyntaxKind.TupleExpression)),
+        new("deconstruction", "1.16.6", Node: n => n is DeclarationExpressionSyntax { Designation: ParenthesizedVariableDesignationSyntax }
+            || n is AssignmentExpressionSyntax { Left: TupleExpressionSyntax }),
+
+        // 1.17 Dates and times
+        new("DateTime", "1.17.1", Node: Name("DateTime")),
+        new("DateOnly and TimeOnly", "1.17.2", Node: Name("DateOnly", "TimeOnly")),
+        new("TimeSpan", "1.17.3", Node: Name("TimeSpan")),
+        new("DateTimeOffset", "1.17.4", Node: Name("DateTimeOffset")),
+        new("TimeZoneInfo", "1.17.5", Node: Name("TimeZoneInfo")),
+        new("TimeProvider", "1.17.7", Node: Name("TimeProvider")),
+
+        // 1.18 How C# programs are built
+        new("Main", "1.18.3", Node: n => n is MethodDeclarationSyntax { Identifier.Text: "Main" }),
+        new("namespaces", "1.18.4", Node: Kinds(SyntaxKind.NamespaceDeclaration, SyntaxKind.FileScopedNamespaceDeclaration)),
+        new("using directives", "1.18.5", Node: n => n.IsKind(SyntaxKind.UsingDirective)),
+        new("global using", "1.18.6", Node: n => n is UsingDirectiveSyntax { GlobalKeyword.RawKind: (int)SyntaxKind.GlobalKeyword }),
+        new("/// doc comments", "1.18.7", Trivia: t => t.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia) || t.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia)),
+
+        // Later Parts: none of these may appear before their lesson.
+        // A class that only holds Main is how 1.18.3 shows what top-level statements become, not a class of your own.
+        new("classes of your own", "2.1.2", Node: n => n is ClassDeclarationSyntax klass && !HasModifier(klass.Modifiers, SyntaxKind.StaticKeyword)
+            && !klass.Members.Any(m => m is MethodDeclarationSyntax { Identifier.Text: "Main" })),
+        new("this", "2.1.6", Node: n => n.IsKind(SyntaxKind.ThisExpression)),
+        new("properties", "2.2.1", Node: n => n.IsKind(SyntaxKind.PropertyDeclaration)),
+        new("constructors", "2.3.1", Node: n => n.IsKind(SyntaxKind.ConstructorDeclaration)),
+        new("inheritance", "2.6.1", Node: n => n is ClassDeclarationSyntax { BaseList: not null }),
+        new("is with a type, and as", "2.7.4", Node: Kinds(SyntaxKind.DeclarationPattern, SyntaxKind.TypePattern, SyntaxKind.AsExpression)),
+        new("interfaces", "2.8.1", Node: n => n.IsKind(SyntaxKind.InterfaceDeclaration)),
+        new("structs", "2.9.2", Node: n => n.IsKind(SyntaxKind.StructDeclaration)),
+        new("records", "2.9.4", Node: Kinds(SyntaxKind.RecordDeclaration, SyntaxKind.RecordStructDeclaration)),
+        new("with", "2.9.6", Node: n => n.IsKind(SyntaxKind.WithExpression)),
+        new("operator overloading", "2.11.1", Node: Kinds(SyntaxKind.OperatorDeclaration, SyntaxKind.ConversionOperatorDeclaration)),
+        new("indexers", "2.11.3", Node: n => n.IsKind(SyntaxKind.IndexerDeclaration)),
+        new("extension methods", "2.12.1", Node: n => n is ParameterSyntax parameter && HasModifier(parameter.Modifiers, SyntaxKind.ThisKeyword)),
+        new("nullable types: T?", "2.13.2", Node: n => n.IsKind(SyntaxKind.NullableType)),
+        new("?. and ?[]", "2.13.4", Node: n => n.IsKind(SyntaxKind.ConditionalAccessExpression)),
+        new("??=", "2.13.5", Node: n => n.IsKind(SyntaxKind.CoalesceAssignmentExpression)),
+        new("the ! operator", "2.13.7", Node: n => n.IsKind(SyntaxKind.SuppressNullableWarningExpression)),
+        new("generic types and methods of your own", "2.14.2", Node: n => n.IsKind(SyntaxKind.TypeParameterList)),
+        new("property and positional patterns", "2.15.4", Node: n => n.IsKind(SyntaxKind.RecursivePattern)),
+        new("list patterns", "2.15.7", Node: n => n.IsKind(SyntaxKind.ListPattern)),
+        new("List<T>", "3.1.1", Node: Name("List")),
+        new("Dictionary", "3.2.1", Node: Name("Dictionary")),
+        new("yield", "3.4.4", Node: Kinds(SyntaxKind.YieldReturnStatement, SyntaxKind.YieldBreakStatement)),
+        new("delegates", "3.5.2", Node: n => n.IsKind(SyntaxKind.DelegateDeclaration)),
+        new("lambdas", "3.6.1", Node: Kinds(SyntaxKind.SimpleLambdaExpression, SyntaxKind.ParenthesizedLambdaExpression, SyntaxKind.AnonymousMethodExpression)),
+        new("events", "3.7.2", Node: Kinds(SyntaxKind.EventFieldDeclaration, SyntaxKind.EventDeclaration)),
+        new("LINQ query syntax", "3.8.2", Node: n => n.IsKind(SyntaxKind.QueryExpression)),
+        new("try and catch", "4.1.2", Node: n => n.IsKind(SyntaxKind.TryStatement)),
+        new("throw", "4.1.5", Node: Kinds(SyntaxKind.ThrowStatement, SyntaxKind.ThrowExpression)),
+        new("using statements and declarations", "4.6.3", Node: n => n.IsKind(SyntaxKind.UsingStatement) || n is LocalDeclarationStatementSyntax { UsingKeyword.RawKind: (int)SyntaxKind.UsingKeyword }),
+        new("async and await", "8.2.2", Node: n => n.IsKind(SyntaxKind.AwaitExpression)),
+    ];
+
+    /// <summary>The features a piece of code uses. It needn't compile: a fragment from a lesson's text works too.</summary>
+    public static IReadOnlyList<CourseFeature> Used(string code)
+    {
+        var root = CSharpSyntaxTree.ParseText(code, new CSharpParseOptions(LanguageVersion.Preview)).GetRoot();
+        var nodes = root.DescendantNodesAndSelf().ToList();
+        var trivia = root.DescendantTrivia(descendIntoTrivia: true).ToList();
+        return Features
+            .Where(f => (f.Node is { } node && nodes.Any(node)) || (f.Trivia is { } kind && trivia.Any(kind)))
+            .ToList();
+    }
+
+    private static Func<SyntaxNode, bool> Kinds(params SyntaxKind[] kinds) => node => kinds.Any(node.IsKind);
+
+    private static Func<SyntaxNode, bool> Keyword(SyntaxKind keyword) => node => node is PredefinedTypeSyntax type && type.Keyword.IsKind(keyword);
+
+    private static Func<SyntaxNode, bool> Keywords(params SyntaxKind[] keywords) => node => keywords.Any(k => Keyword(k)(node));
+
+    /// <summary>A call like Console.WriteLine(...): the type or variable before the dot, and the method after it (any, if null).</summary>
+    private static Func<SyntaxNode, bool> Call(string target, string? method) => node =>
+        node is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax access }
+        && access.Expression.ToString() == target
+        && (method is null || access.Name.Identifier.Text == method);
+
+    /// <summary>A member used after a dot, such as .Length, on anything but the Array class, whose methods are their own feature.</summary>
+    private static Func<SyntaxNode, bool> Member(params string[] names) => node =>
+        node is MemberAccessExpressionSyntax access
+        && names.Contains(access.Name.Identifier.Text)
+        && access.Expression.ToString() != "Array";
+
+    private static Func<SyntaxNode, bool> Name(params string[] names) => node =>
+        node is SimpleNameSyntax name && names.Contains(name.Identifier.Text);
+
+    private static bool HasModifier(SyntaxTokenList modifiers, SyntaxKind kind) => modifiers.Any(m => m.IsKind(kind));
+
+    private static bool IsLiteralOf<T>(SyntaxNode node) =>
+        node is LiteralExpressionSyntax { RawKind: (int)SyntaxKind.NumericLiteralExpression } literal && literal.Token.Value is T;
+
+    private static bool IsText(ExpressionSyntax expression) =>
+        expression.IsKind(SyntaxKind.StringLiteralExpression) || expression.IsKind(SyntaxKind.InterpolatedStringExpression);
+
+    private static bool IsArithmetic(SyntaxNode node) => node switch
+    {
+        BinaryExpressionSyntax { RawKind: (int)SyntaxKind.AddExpression } add => !IsText(add.Left) && !IsText(add.Right),
+        _ => node.IsKind(SyntaxKind.SubtractExpression) || node.IsKind(SyntaxKind.MultiplyExpression) || node.IsKind(SyntaxKind.DivideExpression),
+    };
+
+    /// <summary>What a break leaves: the nearest loop or switch section around it.</summary>
+    private static SyntaxNode? Breaks(SyntaxNode node) =>
+        node.Ancestors().FirstOrDefault(a => a is SwitchSectionSyntax or WhileStatementSyntax or DoStatementSyntax or ForStatementSyntax or CommonForEachStatementSyntax);
+
+    /// <summary>A backslash in an ordinary string or char, where it starts an escape sequence; in verbatim and raw strings it doesn't.</summary>
+    private static bool HasEscapeSequence(SyntaxNode node) => node switch
+    {
+        LiteralExpressionSyntax literal => (literal.Token.IsKind(SyntaxKind.StringLiteralToken) || literal.Token.IsKind(SyntaxKind.CharacterLiteralToken))
+            && !literal.Token.Text.StartsWith('@') && literal.Token.Text.Contains('\\'),
+        InterpolatedStringTextSyntax text => text.Parent is InterpolatedStringExpressionSyntax { StringStartToken.Text: "$\"" } && text.TextToken.Text.Contains('\\'),
+        _ => false,
+    };
+
+    private static bool IsVerbatimOrRaw(SyntaxNode node) => node switch
+    {
+        LiteralExpressionSyntax literal => literal.Token.Text.StartsWith('@') || literal.Token.IsKind(SyntaxKind.SingleLineRawStringLiteralToken) || literal.Token.IsKind(SyntaxKind.MultiLineRawStringLiteralToken),
+        InterpolatedStringExpressionSyntax interpolated => interpolated.StringStartToken.Text.Contains('@') || interpolated.StringStartToken.Text.Contains("\"\"\"", StringComparison.Ordinal),
+        _ => false,
+    };
+}

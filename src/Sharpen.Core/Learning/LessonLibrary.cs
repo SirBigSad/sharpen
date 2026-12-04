@@ -9,6 +9,9 @@ public interface ILessonLibrary
     bool HasContent(string lessonId);
 
     int WrittenLessonCount { get; }
+
+    /// <summary>Every written lesson, in course order.</summary>
+    IReadOnlyList<LessonContent> All { get; }
 }
 
 /// <summary>

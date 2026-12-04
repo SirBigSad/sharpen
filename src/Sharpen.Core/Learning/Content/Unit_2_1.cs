@@ -67,14 +67,14 @@ internal static class Unit_2_1
             - Rules in one place: `TakeDamage` is the only code that needs to know how damage works.
             - A path to bigger ideas, often called the four pillars: **encapsulation** (unit 2.4), **abstraction** (units 2.6 and 2.8), **inheritance** (unit 2.6) and **polymorphism** (unit 2.7).
 
-            OOP isn't the answer to everything. A quick calculation is still best as a plain method, and a throwaway pair of values can be a tuple (unit 1.14). Reach for a class when something has data that belongs together and behaviour that goes with it, like a hero, a monster or a quest.
+            OOP isn't the answer to everything. A quick calculation is still best as a plain method, and a throwaway pair of values can be a tuple (unit 1.16). Reach for a class when something has data that belongs together and behaviour that goes with it, like a hero, a monster or a quest.
 
             **Errors you'll meet:** **CS0246** means the compiler can't find a class with the name you typed, and **CS1061** means a type doesn't have the member you asked for. Both are usually spelling or capital letters.
             """,
         UnderTheHood = """
             C# has been object-oriented since its first version, and .NET is built the same way. Every type, from `int` to `string` to the classes you write, belongs to one family tree whose root is a type called `object`. Lesson 2.6.9 looks at that root closely.
 
-            Even your top-level statements live inside a class. As lesson 1.2.4 showed, the compiler wraps them in a hidden class called `Program`, and the local functions you write among them become methods of that class. In compiled .NET code, every method belongs to a type.
+            Even your top-level statements live inside a class. As lesson 1.18.3 showed, the compiler wraps them in a hidden class called `Program`, and the local functions you write among them become methods of that class. In compiled .NET code, every method belongs to a type.
 
             When you declare a class, the compiler writes a description of it into the assembly's **metadata**: its name, the name and type of each field, and each method with its IL code. When your program first needs the class, the runtime reads that description and works out how much memory one object takes.
 
@@ -213,7 +213,7 @@ internal static class Unit_2_1
                 "What does this print?",
                 ["ayla AYLA", "AYLA AYLA", "ayla ayla", "An error, because strings aren't objects"],
                 0,
-                "ToUpper is behaviour that every string object has. It hands back a new string and leaves the original alone, because strings never change (lesson 1.12.1)."),
+                "ToUpper is behaviour that every string object has. It hands back a new string and leaves the original alone, because strings never change (lesson 1.9.6)."),
         ],
         Exercises =
         [
@@ -2482,7 +2482,7 @@ internal static class Unit_2_1
 
             **An analogy.** A vending machine's buttons belong to that machine. Press B2 on the machine in the hall and the hall machine drops a snack, not the one in the library. The button does the same job on every machine, but it always acts on its own machine's stock.
 
-            **Everything from unit 1.9 still applies.** Instance methods take parameters, return values, can be overloaded and can be expression-bodied. Three common kinds:
+            **Everything from unit 1.7 still applies.** Instance methods take parameters, return values, can be overloaded and can be expression-bodied. Three common kinds:
 
             - Methods that **change state**: `TakeDamage`, `Heal`, `Spend`.
             - Methods that **answer questions**: `public bool IsAlive() => Health > 0;`
@@ -2492,7 +2492,7 @@ internal static class Unit_2_1
 
             **Why behaviour belongs in methods.** If every piece of code that damages a hero writes `hero.Health -= amount;` itself, the rule "health never drops below 0" has to be remembered everywhere. Put the rule in `TakeDamage`, and every caller follows it automatically. Name methods with verbs that say what happens: `TakeDamage`, `CanAfford`, `Describe`. (Code can still change public fields directly. Unit 2.4 shows how to stop that.)
 
-            **You've met static methods** in lesson 1.2.4's classes and in `Main`. A static method belongs to the class itself, not to any one object, and unit 2.5 covers them. For now, what matters is that an instance method needs an object to be called on.
+            **You've met static methods** in lesson 1.18.3's classes and in `Main`. A static method belongs to the class itself, not to any one object, and unit 2.5 covers them. For now, what matters is that an instance method needs an object to be called on.
 
             **Errors you'll meet:**
 
@@ -2576,7 +2576,7 @@ internal static class Unit_2_1
                 """
                 - `CanAfford` takes a price and compares it with this hero's `Gold`. With 7 gold, it's `True` for 5 and `False` for 12.
                 - `IsAlive` needs no parameters, because everything it needs is in the object's own fields.
-                - Both are expression-bodied (lesson 1.9.8): the `=>` returns the value on its right.
+                - Both are expression-bodied (lesson 1.7.9): the `=>` returns the value on its right.
 
                 It prints `True`, `False` and `True`. Methods like these read well in conditions: `if (hero.CanAfford(price))` almost says itself out loud.
                 """),
@@ -3306,7 +3306,7 @@ internal static class Unit_2_1
 
             `return this;` doesn't copy anything. It returns the same reference the method received, so the next call in a chain works on the same object.
 
-            Top-level statements compile into a static method, as lesson 1.2.4 showed. Static methods don't receive an object at all, so there's no `this` to use.
+            Top-level statements compile into a static method, as lesson 1.18.3 showed. Static methods don't receive an object at all, so there's no `this` to use.
             """,
         Examples =
         [
@@ -4086,7 +4086,7 @@ internal static class Unit_2_1
         Concept = """
             A variable of a class type doesn't hold the object itself. It holds a **reference**: a way of finding the object, like a pin on a map that marks where something is. That one fact explains most of the surprises in this unit.
 
-            **Copying a variable copies the pin, not the place.** After `var leader = ayla;`, both variables refer to the same hero. Change the hero through either name and both see the change. Two variables that refer to one object are called **aliases**. You saw the same thing with arrays in lesson 1.11.9.
+            **Copying a variable copies the pin, not the place.** After `var leader = ayla;`, both variables refer to the same hero. Change the hero through either name and both see the change. Two variables that refer to one object are called **aliases**. You saw the same thing with arrays in lesson 1.15.5.
 
             **Methods get a copy of the reference.** Pass a hero to a method, and the method can change that hero's fields. The caller sees the change, because there's only one hero. But if the method assigns a new object to its parameter, it only moves its own copy of the pin. The caller's variable still refers to the original.
 
@@ -5564,7 +5564,7 @@ internal static class Unit_2_1
         Concept = """
             Every object has to live somewhere in memory. .NET uses two main areas, the **stack** and the **heap**, and knowing which holds what explains everything you've seen about references.
 
-            **The stack** holds method calls. Each time a method is called, it gets a **stack frame**: a small block holding its parameters and local variables. When the method returns, its frame is thrown away, all at once. You met the call stack in unit 1.10, along with what happens when it grows too deep.
+            **The stack** holds method calls. Each time a method is called, it gets a **stack frame**: a small block holding its parameters and local variables. When the method returns, its frame is thrown away, all at once. You met the call stack in unit 1.14, along with what happens when it grows too deep.
 
             **The heap**, or **managed heap**, holds objects. Everything made with `new`, from heroes to arrays, lives there, and so do strings. An object on the heap doesn't belong to the method that created it. It stays for as long as something still refers to it.
 

@@ -2955,7 +2955,7 @@ internal static class Unit_2_8
 
             **No virtual either.** An explicit implementation can't be marked `virtual` or `abstract`, so a derived class can't override it. If derived classes need to change the behaviour, the usual pattern is to have the explicit implementation call a `protected virtual` method, which they can override.
 
-            **.NET does this too.** `int` implements an interface called `IConvertible`, with methods like `ToBoolean` and `ToDouble`. They're implemented explicitly, so they don't clutter every `int` variable: `5.ToBoolean(null)` doesn't even compile. Most code uses the `Convert` class (lesson 1.5.4) instead.
+            **.NET does this too.** `int` implements an interface called `IConvertible`, with methods like `ToBoolean` and `ToDouble`. They're implemented explicitly, so they don't clutter every `int` variable: `5.ToBoolean(null)` doesn't even compile. Most code uses the `Convert` class (lesson 1.11.6) instead.
             """,
         Examples =
         [

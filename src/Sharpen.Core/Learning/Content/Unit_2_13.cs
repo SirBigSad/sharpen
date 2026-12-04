@@ -30,7 +30,7 @@ internal static class Unit_2_13
 
             - A field or property of a class type with no starting value begins as null (lesson 2.1.4).
             - `new Hero[4]` makes four empty slots, and each one is null until you fill it.
-            - `Console.ReadLine()` returns null when there's no more input (lesson 1.6.2).
+            - `Console.ReadLine()` returns null when there's no more input (lesson 1.3.1).
             - `as` gives null when the object isn't the type you asked for (lesson 2.7.4).
             - Your own methods, when null is the honest answer: a `Find` that returns null for "not found".
             - And you can write `null` yourself, to mean "no target" or "nothing equipped".
@@ -49,7 +49,7 @@ internal static class Unit_2_13
             - Joining text with `+` treats null as empty: `"Hail, " + title + "!"` gives `Hail, !`.
             - Interpolation prints nothing for null: `$"[{title}]"` gives `[]`.
             - `Console.WriteLine(title)` prints an empty line.
-            - `string.IsNullOrEmpty` and `string.IsNullOrWhiteSpace` (lesson 1.12.2) are built to take null.
+            - `string.IsNullOrEmpty` and `string.IsNullOrWhiteSpace` (lesson 1.9.2) are built to take null.
             - Storing null, passing it to a method, returning it and comparing it with `is null` are all fine.
             - An extension method can be called on null (lesson 2.12.1). It only crashes if its body reaches through the value.
 
@@ -291,7 +291,7 @@ internal static class Unit_2_13
                     """,
                 ExpectedOutput = "You attack the Grey wolf.\nYou swing at empty air.",
                 MustContain = ["target is null"],
-                Hint = "A guard clause (lesson 1.7.8): if (target is null) { print the miss; return; }. After it, the compiler knows target isn't null.",
+                Hint = "A guard clause (lesson 1.12.5): if (target is null) { print the miss; return; }. After it, the compiler knows target isn't null.",
                 Solution = """
                     Foe? first = new Foe("Grey wolf", 30);
                     Foe? second = null;
@@ -903,7 +903,7 @@ internal static class Unit_2_13
                 null,
                 ["When there's no more input to read", "When the player presses Enter on an empty line", "When the player types the word null", "Never: it always returns a string"],
                 0,
-                "An empty line gives \"\". Null means the input has run out, which is why lesson 1.6.2 wrote Console.ReadLine() ?? \"\"."),
+                "An empty line gives \"\". Null means the input has run out, which is why lesson 1.3.1 wrote Console.ReadLine() ?? \"\"."),
             new QuizQuestion(
                 "Why can't an `int` variable hold null?",
                 null,
@@ -961,7 +961,7 @@ internal static class Unit_2_13
 
             **Conversions.** An `int` goes into an `int?` without fuss, because every int fits. The other way, you have to say how: `int copy = timeLimit;` is **CS0266**. A cast, `(int)timeLimit`, compiles, but it throws the same InvalidOperationException when there's no value.
 
-            **The conditional operator.** Lesson 1.7.4 promised this one. Since C# 9, when the two sides of `?:` have no type in common, it uses the type you're storing into, so this works:
+            **The conditional operator.** Lesson 1.12.1 promised this one. Since C# 9, when the two sides of `?:` have no type in common, it uses the type you're storing into, so this works:
 
             ```
             int? bonus = isBoss ? 150 : null;
@@ -1306,7 +1306,7 @@ internal static class Unit_2_13
                 Tier = ExerciseTier.Stretch,
                 Title = "Only bosses give a bonus",
                 Prompt = """
-                    Ordinary foes give no bonus at all, which isn't the same as a bonus of 0. Make `bonus` an `int?` with the conditional operator, `int? bonus = isBoss ? 150 : null;`, as lesson 1.7.4 promised. Then unwrap it with a pattern to print the sum, or `no bonus`. It should print:
+                    Ordinary foes give no bonus at all, which isn't the same as a bonus of 0. Make `bonus` an `int?` with the conditional operator, `int? bonus = isBoss ? 150 : null;`, as lesson 1.12.1 promised. Then unwrap it with a pattern to print the sum, or `no bonus`. It should print:
 
                     ```
                     Grey wolf: 40 XP, no bonus
@@ -1351,7 +1351,7 @@ internal static class Unit_2_13
                 Tier = ExerciseTier.Stretch,
                 Title = "Days since you rested",
                 Prompt = """
-                    `lastRest` is a `DateOnly?`: null for a hero who has never rested at an inn. Fill in `Describe`. When `lastRest.HasValue`, work out the days since with `DayNumber` (lesson 1.13.2), reaching the date inside through `lastRest.Value`, and print the date as `d MMM`. Otherwise print that the hero has never rested. It should print:
+                    `lastRest` is a `DateOnly?`: null for a hero who has never rested at an inn. Fill in `Describe`. When `lastRest.HasValue`, work out the days since with `DayNumber` (lesson 1.17.2), reaching the date inside through `lastRest.Value`, and print the date as `d MMM`. Otherwise print that the hero has never rested. It should print:
 
                     ```
                     Ayla last rested on 14 Mar, 6 days ago.
@@ -3010,7 +3010,7 @@ internal static class Unit_2_13
                 ExpectedOutput = "Ayla: level 4, 150 health\nNo hero loaded.",
                 MustContain = ["if (hero is null)"],
                 MustNotContain = ["hero?."],
-                Hint = "A guard clause (lesson 1.7.8) first. After it, the compiler knows hero isn't null, so plain dots are safe and warning-free.",
+                Hint = "A guard clause (lesson 1.12.5) first. After it, the compiler knows hero isn't null, so plain dots are safe and warning-free.",
                 Solution = """
                     Console.WriteLine(StatusLine(new Hero("Ayla", 4, 150)));
                     Console.WriteLine(StatusLine(null));
@@ -3246,7 +3246,7 @@ internal static class Unit_2_13
             string shown = title ?? "the Wanderer";
             ```
 
-            Read it as "`title`, or if that's null, `the Wanderer`". You've used it since lesson 1.6.2, in `Console.ReadLine() ?? ""`. This lesson covers the whole family: `??` itself, chains of fallbacks, `?? throw`, and the assignment `??=`.
+            Read it as "`title`, or if that's null, `the Wanderer`". You've used it since lesson 1.3.1, in `Console.ReadLine() ?? ""`. This lesson covers the whole family: `??` itself, chains of fallbacks, `?? throw`, and the assignment `??=`.
 
             Think of asking the way in a village. You ask the innkeeper first. If she's out, you ask the blacksmith. If he's out too, you read the signpost. You only walk to the forge when the inn is empty, and the signpost never lets you down.
 
@@ -3280,7 +3280,7 @@ internal static class Unit_2_13
             **Two traps.**
 
             - **Precedence.** `??` binds more loosely than arithmetic and comparisons, so `bonus ?? 0 + basePower` means `bonus ?? (0 + basePower)`. Whenever there's a bonus, the base power vanishes. Write `(bonus ?? 0) + basePower`. (`??` does bind more tightly than `?:` and `=`.)
-            - **Only null counts.** `??` doesn't care about empty text or zero. `"" ?? "Stranger"` is `""`. For names a player types, `string.IsNullOrWhiteSpace` (lesson 1.12.2) is the right test.
+            - **Only null counts.** `??` doesn't care about empty text or zero. `"" ?? "Stranger"` is `""`. For names a player types, `string.IsNullOrWhiteSpace` (lesson 1.9.2) is the right test.
 
             **The long way round.** `title ?? "the Wanderer"` does the same job as `title is not null ? title : "the Wanderer"`, but reads `title` only once. For an `int?`, `bonus ?? 0` matches `bonus.GetValueOrDefault(0)`. Professionals reach for `??`, because it says "or else" in two characters and works for every kind of nullable value.
 
@@ -5917,7 +5917,7 @@ internal static class Unit_2_13
             - `TryFind(den, name, out Foe? foe)` returns `true` with a real foe, or `false` with null. One `?` can't say "null only when it returns false".
             - `IsArmed(hero)` checks the hero's weapon, but the caller can't see that, which is why lesson 2.13.7 needed a `!`.
 
-            **Nullable attributes** fill the gap. They're labels from the namespace `System.Diagnostics.CodeAnalysis` that describe a method's null promises in more detail. You met attributes in lessons 1.14.3 and 2.3.8. These ones are read only by the nullable analysis, and they change nothing when the program runs.
+            **Nullable attributes** fill the gap. They're labels from the namespace `System.Diagnostics.CodeAnalysis` that describe a method's null promises in more detail. You met attributes in lessons 1.16.4 and 2.3.8. These ones are read only by the nullable analysis, and they change nothing when the program runs.
 
             Think of a dungeon map with notes in the margin: "This door is locked unless the lever is pulled." The door's symbol alone can't say that. The note can, and anyone reading the map plans better.
 
@@ -7018,7 +7018,7 @@ internal static class Unit_2_13
 
             **How .NET is designed.** The base library follows the same habits you've just read. `string.Split` always returns an array, never null. `Console.ReadLine` returns `string?`, because input can run out. `int.TryParse` is the Try pattern. `Array.Find` returns null, or the default, when nothing matches. And collections use `Get`-style indexers that throw for a missing key. Reading .NET's signatures is a good way to learn API design.
 
-            **An empty array costs nothing.** For an array, `return [];` becomes `Array.Empty<T>()` (lesson 1.11.8), one shared empty array per element type. Returning "none" this way allocates nothing, so there's no reason to return null to save memory.
+            **An empty array costs nothing.** For an array, `return [];` becomes `Array.Empty<T>()` (lesson 1.15.1), one shared empty array per element type. Returning "none" this way allocates nothing, so there's no reason to return null to save memory.
 
             **Where the checks go.** A check at the door runs once per call, and it's cheap: one comparison with zero (lesson 2.13.1). Checks scattered through the inside of a class run again and again, and each one is a place to forget. Checking once and letting the types carry the promise is faster and safer.
 
@@ -7199,7 +7199,7 @@ internal static class Unit_2_13
                 ```
 
                 - A quest has three states, and the enum names all of them. A `bool? IsDone` would squeeze "never taken" into null, and every caller would need to know that.
-                - `_active` and `_done` start as empty arrays, so `Array.IndexOf` and the spreads (lesson 1.11.8) never meet a null.
+                - `_active` and `_done` start as empty arrays, so `Array.IndexOf` and the spreads (lesson 1.15.1) never meet a null.
                 - `StateOf` always returns a real answer. There's nothing for a caller to check.
 
                 Add `log.Complete("Z04-Q013");` before the loop. Nothing changes, because a quest that was never taken can't be completed: `Complete` checks for that itself.
