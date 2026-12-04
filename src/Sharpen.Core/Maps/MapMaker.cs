@@ -20,6 +20,9 @@ public static class MapMaker
     public const int MaxPlaces = 500;
 
     private const int Wall = 2;
+
+    /// <summary>The squares between places laid out side by side, leaving room for names and exits.</summary>
+    private const int LayoutGap = 6;
     private const double Snap = 0.5;
     private const double Smallest = 1;
 
@@ -84,7 +87,7 @@ public static class MapMaker
         var place = new MapPlace(UniqueId(world, name), name.Trim(), NewMapSize, NewMapSize)
         {
             Kind = KindAt(depth),
-            X = siblings.Select(sibling => sibling.X + LayoutWidth(sibling) + Wall).DefaultIfEmpty(0).Max(),
+            X = siblings.Select(sibling => sibling.X + LayoutWidth(sibling) + LayoutGap).DefaultIfEmpty(0).Max(),
         };
 
         if (depth > 0)

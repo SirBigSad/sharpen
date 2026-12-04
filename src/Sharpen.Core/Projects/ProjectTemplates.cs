@@ -526,7 +526,7 @@ public static class ProjectTemplates
                             return ways.Count switch
                             {
                                 0 => "There's no way out.",
-                                1 => $"Exits: {ways[0]}.",
+                                1 => $"The only way out is {ways[0]}.",
                                 _ => $"Exits: {string.Join(", ", ways.Take(ways.Count - 1))} and {ways[^1]}.",
                             };
                         }
@@ -820,7 +820,7 @@ public static class ProjectTemplates
                               "kind": "Area",
                               "description": "The gate is barred for the night. A guard dozes by a brazier.",
                               "x": 0,
-                              "y": -26,
+                              "y": -30,
                               "width": 24,
                               "height": 24,
                               "floor": [
@@ -889,7 +889,7 @@ public static class ProjectTemplates
                               "name": "Market Street",
                               "kind": "Area",
                               "description": "Empty stalls line the street. Someone has forgotten a basket of apples.",
-                              "x": 26,
+                              "x": 30,
                               "y": 0,
                               "width": 24,
                               "height": 24,
@@ -968,7 +968,7 @@ public static class ProjectTemplates
                               "kind": "Area",
                               "description": "Moss covers the stones of an old well. Its rope is long gone.",
                               "x": 0,
-                              "y": 26,
+                              "y": 30,
                               "width": 24,
                               "height": 24,
                               "floor": [
@@ -1029,7 +1029,7 @@ public static class ProjectTemplates
                           "name": "Wolfwood",
                           "kind": "Zone",
                           "description": "Old pine forest west of Ashvale. Nobody goes in after dark.",
-                          "x": 14,
+                          "x": 18,
                           "y": 0,
                           "width": 24,
                           "height": 24,

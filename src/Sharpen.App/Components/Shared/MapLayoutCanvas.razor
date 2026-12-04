@@ -1,7 +1,8 @@
 @inherits MapCanvasBase
 
 @* The places inside a world, zone or room, laid out where they sit: each one's map as a game draws it, or a card for
-   one without a map, its name above, and dashed links between exits that join them. Drag a place to move it, and
+   one without a map, its name above its top-left corner, clear of exits in the middle, and dashed links between
+   exits that join them. Drag a place to move it, and
    double-tap it to open it. *@
 <div class="mm-canvas">
     <svg @ref="Svg" class="mm-svg" viewBox="@Fit" data-fit="@Fit" data-margin="0" data-snap="1" data-tool="select"
@@ -26,7 +27,7 @@
                 <g class="mm-card-text"><text x="@N(place.X + width / 2.0)" y="@N(place.Y + height / 2.0)" font-size="1">@InsideText(place)</text></g>
             }
 
-            <g class="mm-name"><text x="@N(place.X + width / 2.0)" y="@N(place.Y - 1.6)" font-size="1.4">@place.Name</text></g>
+            <g class="mm-name"><text x="@place.X" y="@N(place.Y - 1.4)" font-size="1.4">@place.Name</text></g>
             <rect class="mm-hit @(MapSelection.OfPlace(place) == Selected ? "mm-selected" : null)" data-hit="@MapSelection.OfPlace(place)"
                   x="@place.X" y="@place.Y" width="@width" height="@height" />
         }

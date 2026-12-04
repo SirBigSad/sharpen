@@ -454,7 +454,7 @@ body.keyboard-open .tab-bar { display: none; }
 /* A trail of where you are: each step, then a chevron, with the last step picked out. */
 .ui-breadcrumbs ol { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 1.3rem; color: var(--muted); }
 .ui-breadcrumbs li { display: flex; align-items: center; gap: 6px; }
-.ui-breadcrumbs li + li::before { content: "›"; color: var(--faint); }
+.ui-breadcrumbs li + li::before { content: "\203A"; color: var(--faint); }
 .ui-breadcrumbs li[aria-current] { color: var(--accent-soft); font-weight: 600; }
 /* Columns: each takes its share of a row. Too narrow for them all, such as a phone held upright, and they stack. A log
    in a column, such as a game's console, fills the height left, with the newest line at the bottom. */
@@ -491,10 +491,11 @@ body.keyboard-open .tab-bar { display: none; }
 .map-maker { display: flex; flex-direction: column; min-height: 0; background: var(--bg); }
 .map-problem { padding: 20px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
 .map-bar { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; border-bottom: 1px solid var(--divider); background: var(--bar); }
-.map-trail { flex: 1; min-width: 0; display: flex; align-items: center; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
-.map-crumb { flex-shrink: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 1.3rem; padding: 8px 2px; cursor: pointer; display: inline-flex; align-items: center; }
-.map-crumb + .map-crumb::before { content: "›"; color: var(--faint); margin: 0 6px; }
-.map-crumb[aria-current] { color: var(--accent-soft); font-weight: 600; }
+/* On a narrow screen the steps before the last shorten, so where you are always shows in full. */
+.map-trail { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; }
+.map-crumb { flex: 0 1 auto; min-width: 2.4rem; border: 0; background: none; color: var(--muted); font: inherit; font-size: 1.3rem; padding: 8px 2px; cursor: pointer; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.map-crumb + .map-crumb::before { content: "\203A"; color: var(--faint); margin: 0 6px; }
+.map-crumb[aria-current] { flex-shrink: 0; color: var(--accent-soft); font-weight: 600; }
 .map-bar-actions { flex-shrink: 0; display: flex; }
 .map-tools { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 8px 10px 4px; overflow-x: auto; scrollbar-width: none; }
 .map-tools .chip { flex-shrink: 0; min-height: 34px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
@@ -522,7 +523,7 @@ line.mm-ghost { stroke-width: 4px; }
 .mm-link { stroke: var(--accent); stroke-width: 2px; stroke-dasharray: 6 5; opacity: 0.8; vector-effect: non-scaling-stroke; }
 .mm-card { fill: var(--surface-2); stroke: var(--border); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 .mm-card-text text { fill: var(--muted); }
-.mm-name text { fill: var(--text); font-weight: 650; }
+.mm-name text { fill: var(--text); font-weight: 650; text-anchor: start; }
 .mm-empty { position: absolute; left: 0; right: 0; top: 45%; margin: 0; text-align: center; pointer-events: none; }
 .map-selection { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--divider); background: var(--bar); animation: fade-in 0.15s var(--ease-out); }
 .map-selection-name { flex: 1; min-width: 0; font-size: 1.4rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

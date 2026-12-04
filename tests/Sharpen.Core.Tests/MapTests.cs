@@ -115,7 +115,7 @@ public class MapTests
         var room = MapMaker.AddPlace(world, first, "Cellar");
 
         Assert.Equal(("town-square", "town-square-2"), (first.Id, second.Id));
-        Assert.Equal((26, 52), (first.X, second.X));
+        Assert.Equal((30, 60), (first.X, second.X));
         Assert.Equal("Room", room.Kind);
 
         MapMaker.ChangeId(world, first, "The Square");
