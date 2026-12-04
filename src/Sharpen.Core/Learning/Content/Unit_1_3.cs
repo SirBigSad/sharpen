@@ -115,7 +115,11 @@ internal static class Unit_1_3
                 Ayla the ranger sets out at dawn.
                 ```
 
-                On this page, with nobody typing, both answers are empty text.
+                On this page nobody types, so both answers are empty text, and nothing breaks the line after each Write. The Run button shows it all on one line:
+
+                ```text
+                Name your hero: Choose a class:  the  sets out at dawn.
+                ```
 
                 **Try this:** add a third question, `Home town: `, and put the answer at the end of the last line.
                 """),
