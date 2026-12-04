@@ -4,8 +4,9 @@
 
 @* Sharpen's map maker, for a .map.json file. A world holds zones, zones hold areas, and any place can hold places
    inside it, as deep as you like. Each place has a map, painted square by square, with exits, buildings, people,
-   quests and landmarks on it. The trail at the top moves between levels, and Inside lays out the places in a place
-   and shows how their exits join. Every change is written straight back to the file, and can be undone. *@
+   quests and landmarks on it. The map fills the screen, with the controls floating over it: where you are and undo
+   along the top, the tools along the bottom. Inside lays out the places in a place and shows how their exits join.
+   Every change is written straight back to the file, and can be undone. *@
 <div class="map-maker @Class">
     @if (_world is null)
     {
@@ -16,85 +17,131 @@
     }
     else
     {
-        <div class="map-bar">
-            @Leading
-            <nav class="map-trail" aria-label="Where you are in the world">
-                @for (var depth = 0; depth <= Path.Count; depth++)
-                {
-                    var step = depth;
-                    var isCurrent = step == Path.Count;
-                    <button type="button" class="map-crumb" aria-current="@(isCurrent ? "location" : null)" title="@(isCurrent ? SettingsLabel : null)" @onclick="() => OnCrumb(step)">
-                        @(step == 0 ? _world.Name : Path[step - 1].Name)
-                        @if (isCurrent)
-                        {
-                            <Icon Name="edit" Size="12" Class="map-crumb-edit" />
-                        }
-                    </button>
-                }
-            </nav>
-            <div class="map-bar-actions">
-                <button type="button" class="icon-btn small" title="Undo" aria-label="Undo" disabled="@(_undo.Count == 0)" @onclick="UndoAsync">
-                    <Icon Name="undo" Size="18" />
-                </button>
-                <button type="button" class="icon-btn small" title="Redo" aria-label="Redo" disabled="@(_redo.Count == 0)" @onclick="RedoAsync">
-                    <Icon Name="redo" Size="18" />
-                </button>
-                @Trailing
-            </div>
+        @* Each place gets a canvas of its own, so opening one always starts with all of it in view. *@
+        <div class="map-stage" data-map-stage>
+            @if (ShowsLayout)
+            {
+                <MapLayoutCanvas @key="_hereId" @ref="_canvas" Places="Children" Selected="_selected" Gestures="_gestures!" />
+            }
+            else
+            {
+                <MapPlaceCanvas @key="_hereId" @ref="_canvas" Place="Here!" Tool="@_tool.Key" Selected="_selected" Gestures="_gestures!" />
+            }
+            <div class="map-clear" data-map-clear aria-hidden="true"></div>
         </div>
 
-        <div class="map-tools" role="toolbar" aria-label="Map tools">
+        <header class="map-top">
+            <div class="map-bar map-float">
+                @Leading
+                <div class="map-heading">
+                    <button type="button" class="map-title" title="@DetailsLabel" @onclick="OpenDetails">
+                        <span class="map-title-text">@HereName</span>
+                        <Icon Name="edit" Size="13" Class="map-title-edit" />
+                    </button>
+                    <nav class="map-trail" aria-label="Where this is in the world">
+                        @if (Path.Count == 0)
+                        {
+                            <span class="map-trail-note">The whole world</span>
+                        }
+                        @for (var depth = 0; depth < Path.Count; depth++)
+                        {
+                            var step = depth;
+                            <button type="button" class="map-crumb" @onclick="() => GoUpTo(step)">@StepName(step)</button>
+                        }
+                    </nav>
+                </div>
+                <button type="button" class="icon-btn map-bar-btn" title="Undo" aria-label="Undo" disabled="@(_undo.Count == 0)" @onclick="UndoAsync">
+                    <Icon Name="undo" Size="20" />
+                </button>
+                <button type="button" class="icon-btn map-bar-btn" title="Redo" aria-label="Redo" disabled="@(_redo.Count == 0)" @onclick="RedoAsync">
+                    <Icon Name="redo" Size="20" />
+                </button>
+            </div>
             @if (Here is { } here)
             {
-                <div class="segmented map-view-switch" role="tablist" aria-label="Show">
+                <div class="segmented map-view-switch map-float" role="tablist" aria-label="Show">
                     <button type="button" role="tab" aria-selected="@(_inside ? "false" : "true")" class="@(_inside ? null : "active")" @onclick="() => ShowInside(false)">Map</button>
                     <button type="button" role="tab" aria-selected="@(_inside ? "true" : "false")" class="@(_inside ? "active" : null)" @onclick="() => ShowInside(true)">Inside (@here.Places.Count)</button>
                 </div>
             }
-            @if (ShowsLayout)
-            {
-                <button type="button" class="chip" @onclick="AddPlaceAsync">
-                    <Icon Name="plus" Size="15" StrokeWidth="2.2" />
-                    Add @(Article(NewKind)) @NewKind.ToLowerInvariant()
-                </button>
-            }
-            else
-            {
-                foreach (var tool in MapTool.All)
-                {
-                    <button type="button" class="chip @(tool == _tool ? "selected" : null)" aria-pressed="@(tool == _tool ? "true" : "false")" @onclick="() => _tool = tool">@tool.Label</button>
-                }
-            }
-        </div>
-        <p class="map-hint muted small">@(ShowsLayout ? "Drag places to arrange them. Double-tap one to open it." : _tool.Hint)</p>
+            <p class="map-hint map-float" role="status" @key="Hint">@Hint</p>
+        </header>
 
-        <div class="map-stage">
-            @if (ShowsLayout)
-            {
-                <MapLayoutCanvas @ref="_canvas" Places="Children" Selected="_selected" Gestures="_gestures!" />
-            }
-            else
-            {
-                <MapPlaceCanvas @ref="_canvas" Place="Here!" Tool="@_tool.Key" Selected="_selected" Gestures="_gestures!" />
-            }
-            <button type="button" class="map-fit" title="Show it all" aria-label="Show it all" @onclick="FitAsync">
-                <Icon Name="expand" Size="17" />
+        <footer class="map-bottom">
+            <button type="button" class="map-round map-float" title="Show it all" aria-label="Show it all" @onclick="FitAsync">
+                <Icon Name="fit" Size="20" />
             </button>
-        </div>
-
-        if (Chosen is { } chosen)
-        {
-            <div class="map-selection" role="status">
-                <span class="map-selection-name">@Describe(chosen)</span>
-                @if (CanGoInto(chosen) is { } inside)
-                {
-                    <button type="button" class="btn btn-secondary btn-small" @onclick="() => GoTo(inside)">Open</button>
-                }
-                <button type="button" class="btn btn-secondary btn-small" @onclick="() => _editing = chosen">Edit</button>
-                <button type="button" class="icon-btn small" title="Delete" aria-label="Delete" @onclick="() => DeleteAsync(chosen)">
-                    <Icon Name="trash" Size="17" />
-                </button>
+            @if (Chosen is { } chosen)
+            {
+                var title = TitleOf(chosen);
+                var about = AboutOf(chosen);
+                <div class="map-selection map-float" role="status">
+                    <span class="map-selection-glyph" aria-hidden="true"><Icon Name="@IconOf(chosen)" Size="18" /></span>
+                    <div class="map-selection-text">
+                        <span class="map-selection-name">@title</span>
+                        @if (about != title)
+                        {
+                            <span class="map-selection-about">@about</span>
+                        }
+                    </div>
+                    @if (CanGoInto(chosen) is { } inside)
+                    {
+                        <button type="button" class="btn btn-accent btn-small" @onclick="() => GoTo(inside)">Open</button>
+                    }
+                    <button type="button" class="btn btn-secondary btn-small" @onclick="() => _editing = chosen">Edit</button>
+                    <button type="button" class="icon-btn small" title="Delete" aria-label="Delete" @onclick="() => DeleteAsync(chosen)">
+                        <Icon Name="trash" Size="18" />
+                    </button>
+                </div>
+            }
+            <div class="map-dock">
+                <div class="map-tools">
+                    <div class="map-toolbar map-float" role="toolbar" aria-label="Map tools">
+                        @if (ShowsLayout)
+                        {
+                            <button type="button" class="map-tool map-tool-wide" @onclick="AddPlaceAsync">
+                                <span class="map-tool-glyph"><Icon Name="plus" Size="20" StrokeWidth="2.2" /></span>
+                                <span class="map-tool-label">Add @(Article(NewKind)) @NewKind.ToLowerInvariant()</span>
+                            </button>
+                        }
+                        else
+                        {
+                            foreach (var tool in MapTool.Modes)
+                            {
+                                <button type="button" class="map-tool" aria-pressed="@(tool == _tool ? "true" : "false")" @onclick="() => Use(tool)">
+                                    <span class="map-tool-glyph"><Icon Name="@tool.Icon" Size="20" /></span>
+                                    <span class="map-tool-label">@tool.Label</span>
+                                </button>
+                            }
+                            <button type="button" class="map-tool" aria-pressed="@(Adding ? "true" : "false")" aria-haspopup="menu" aria-expanded="@(_addMenuOpen ? "true" : "false")"
+                                    @onclick="() => _addMenuOpen = !_addMenuOpen">
+                                <span class="map-tool-glyph"><Icon Name="@(Adding ? _tool.Icon : "plus")" Size="20" StrokeWidth="@(Adding ? 2 : 2.2)" /></span>
+                                <span class="map-tool-label">@(Adding ? _tool.Label : "Add")</span>
+                            </button>
+                        }
+                    </div>
+                    @if (_addMenuOpen && !ShowsLayout)
+                    {
+                        <div class="menu-backdrop map-menu-backdrop" @onclick="() => _addMenuOpen = false"></div>
+                        <div class="map-add-menu map-float" role="menu" aria-label="Add to the map">
+                            @foreach (var tool in MapTool.Additions)
+                            {
+                                <button type="button" role="menuitemradio" class="map-add-item" aria-checked="@(tool == _tool ? "true" : "false")" @onclick="() => Use(tool)">
+                                    <Icon Name="@tool.Icon" Size="19" />
+                                    <span>@tool.Label</span>
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+                @Trailing
             </div>
+        </footer>
+
+        if (CanStepBack)
+        {
+            @* Android's back button presses this when nothing is open on top. *@
+            <button type="button" hidden data-back @onclick="StepBack"></button>
         }
 
         <MapPropertiesSheet Visible="_editing is not null" World="_world" Place="Here" Target="_editing" Change="ChangeAsync"
@@ -118,6 +165,7 @@
     private MapTool _tool = MapTool.Select;
     private string? _selected;
     private object? _editing;
+    private bool _addMenuOpen;
 
     /// <summary>The map file's text.</summary>
     [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
@@ -127,10 +175,10 @@
 
     [Parameter] public string? Class { get; set; }
 
-    /// <summary>What goes before the trail, such as a way back.</summary>
+    /// <summary>What goes first in the top bar, such as a way back.</summary>
     [Parameter] public RenderFragment? Leading { get; set; }
 
-    /// <summary>What goes after the buttons, such as Play.</summary>
+    /// <summary>What goes beside the tools at the bottom, such as Play.</summary>
     [Parameter] public RenderFragment? Trailing { get; set; }
 
     /// <summary>The place open on screen, or null at the top, where the world's zones are laid out.</summary>
@@ -147,7 +195,17 @@
     /// <summary>What a place added here is: a zone at the top, an area in a zone, a room below that.</summary>
     private string NewKind => MapMaker.KindAt(Path.Count);
 
-    private string SettingsLabel => (Here is { } here) ? $"About this {here.Kind.ToLowerInvariant()}" : "About the world";
+    private string HereName => Here?.Name ?? _world!.Name;
+
+    private string DetailsLabel => (Here is { } here) ? $"About this {here.Kind.ToLowerInvariant()}" : "About the world";
+
+    private string Hint => ShowsLayout ? "Drag places to arrange them. Double-tap one to open it." : _tool.Hint;
+
+    /// <summary>Whether a tool from the Add menu is ready to put something on the map.</summary>
+    private bool Adding => _tool.Adds is not null;
+
+    /// <summary>Whether back has something to do here: let go of the selection, or go up a level.</summary>
+    private bool CanStepBack => _selected is not null || Here is not null;
 
     /// <summary>The selected place, or the selected building, marker or exit on the open place.</summary>
     private object? Chosen =>
@@ -442,26 +500,42 @@
         _inside = place is not null && !place.HasMap;
         _selected = null;
         _editing = null;
+        _addMenuOpen = false;
         _tool = MapTool.Select;
     }
 
-    /// <summary>A step of the trail: an earlier one goes back up there; the last, where you are, opens its details.</summary>
-    private void OnCrumb(int depth)
+    /// <summary>The name of a step of the trail above the open place: the world, then each place on the way down.</summary>
+    private string StepName(int depth) => depth == 0 ? _world!.Name : Path[depth - 1].Name;
+
+    /// <summary>Goes back up the trail to a step above the open place.</summary>
+    private void GoUpTo(int depth) => GoTo(depth == 0 ? null : Path[depth - 1]);
+
+    private void OpenDetails() => _editing = (object?)Here ?? _world;
+
+    /// <summary>Back lets go of the selection first, then goes up a level.</summary>
+    private void StepBack()
     {
-        if (depth == Path.Count)
+        if (_selected is not null)
         {
-            _editing = (object?)Here ?? _world;
+            _selected = null;
         }
-        else
+        else if (Here is not null)
         {
-            GoTo(depth == 0 ? null : Path[depth - 1]);
+            GoUpTo(Path.Count - 1);
         }
+    }
+
+    private void Use(MapTool tool)
+    {
+        _tool = tool;
+        _addMenuOpen = false;
     }
 
     private void ShowInside(bool inside)
     {
         _inside = inside;
         _selected = null;
+        _addMenuOpen = false;
     }
 
     private async Task FitAsync()
@@ -479,6 +553,44 @@
         MapBuilding { Enter: { } enter } => _world?.FindPlace(enter),
         MapExit { To: { } to } => _world?.FindPlace(to),
         _ => null,
+    };
+
+    private static string IconOf(object part) => part switch
+    {
+        MapBuilding => MapTool.Building.Icon,
+        MapMarker { Kind: MarkerKind.Quest } => MapTool.Quest.Icon,
+        MapMarker { Kind: MarkerKind.Landmark } => MapTool.Landmark.Icon,
+        MapMarker => MapTool.Person.Icon,
+        MapExit => MapTool.Exit.Icon,
+        _ => "map",
+    };
+
+    /// <summary>The selected part's name, or what it is when it has none.</summary>
+    private static string TitleOf(object part) => part switch
+    {
+        MapThing { Name.Length: > 0 } thing => thing.Name,
+        MapExit { Name.Length: > 0 } exit => char.ToUpperInvariant(exit.Name[0]) + exit.Name[1..],
+        MapPlace place => place.Name,
+        _ => KindOf(part),
+    };
+
+    /// <summary>What the selected part is, and where it leads.</summary>
+    private string AboutOf(object part) => (part, part is MapPlace ? null : CanGoInto(part)) switch
+    {
+        (MapExit, { } target) => $"Exit to {target.Name}",
+        (MapExit, null) => "Exit, not joined to a place yet",
+        (MapBuilding, { } inside) => $"Leads inside to {inside.Name}",
+        (MapPlace { Places.Count: > 0 } place, _) => $"{place.Kind}, with {Display.Plural(place.Places.Count, "place")} inside",
+        _ => KindOf(part),
+    };
+
+    private static string KindOf(object part) => part switch
+    {
+        MapBuilding => "Building",
+        MapMarker marker => marker.Kind.ToString(),
+        MapExit => "Exit",
+        MapPlace place => place.Kind,
+        _ => string.Empty,
     };
 
     private static string Describe(object part) => part switch

@@ -38,6 +38,11 @@
   --scrim: rgba(0, 0, 0, 0.55);
   --shadow-pop: 0 10px 28px rgba(0, 0, 0, 0.45);
   --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --shadow-float: 0 6px 20px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.35);
+  --glass: rgba(24, 26, 33, 0.8);
+  --glass-line: rgba(255, 255, 255, 0.07);
+  --glass-hover: rgba(255, 255, 255, 0.06);
+  --glass-solid: rgba(28, 31, 39, 0.97);
   --selection: rgba(167, 139, 250, 0.35);
   --highlight: rgba(251, 191, 36, 0.2);
   --highlight-strong: rgba(251, 191, 36, 0.42);
@@ -98,6 +103,9 @@ strong, b { font-weight: 600; }
    its own layout in desktop.css. */
 /* Without the tab bar, a full-screen screen keeps clear of the phone's gesture bar itself. */
 .app-shell.full-screen:not(.desktop) { padding-bottom: env(safe-area-inset-bottom, 0px); }
+/* The map maker and a game played full screen go edge to edge, under the phone's bars and round its camera: each of
+   their parts keeps clear of those itself. */
+.app-shell.full-screen:has(.map-screen, .run-full) { padding: 0; }
 @media (min-width: 1000px) {
   .app-shell:not(.desktop):not(.full-screen) { max-width: 960px; margin-inline: auto; border-inline: 1px solid var(--divider); }
 }
@@ -377,6 +385,7 @@ body.keyboard-open .tab-bar { display: none; }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes sheet-up { from { opacity: 0.6; transform: translateY(32px); } }
 @keyframes pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+@keyframes pop-up { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
 
 /* Motion is for following what changed; people who ask their device for less get none. */
 @media (prefers-reduced-motion: reduce) {
@@ -386,17 +395,33 @@ body.keyboard-open .tab-bar { display: none; }
 /* The Run screen's one slim bar: back, how the run is going, problems and Hierarchy when there are any, and Stop. */
 .run-header { gap: 4px; }
 .run-status { display: flex; align-items: center; gap: 6px; }
-.run-toggle { flex-shrink: 0; min-height: 32px; padding: 0 10px; font-size: 1.25rem; display: inline-flex; align-items: center; gap: 6px; }
-/* Full screen: the program edge to edge, with Stop and Leave full screen small in the corner. */
+/* Problems and Hierarchy: icon buttons that light up while their view is open, Problems with a count on it. */
+.run-toggle { position: relative; }
+.run-toggle[aria-pressed="true"] { background: var(--accent-bg); color: var(--accent-soft); }
+.icon-badge { position: absolute; top: 5px; right: 3px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--bad); color: #1A0A0B; font-size: 1.05rem; font-weight: 700; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px var(--bar); }
+.icon-badge.warn { background: var(--warn); color: #1F1604; }
+/* Full screen: the program edge to edge, its own colours reaching under the camera, and one small see-through menu
+   button in the corner that fades back once the game is going. Nothing the program shows sits under the button. */
 .run-output.run-full { padding: 0; gap: 0; }
 .run-full > .ui-page, .run-full > .console { border: 0; border-radius: 0; }
-.run-full > .ui-page > :first-child { padding-right: 92px; }
 .run-full .ui-body { padding: 10px; }
+.run-full > .ui-page > * { padding-left: calc(12px + env(safe-area-inset-left, 0px)); padding-right: calc(12px + env(safe-area-inset-right, 0px)); }
+.run-full > .ui-page > :first-child { padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-right: calc(60px + env(safe-area-inset-right, 0px)); }
+.run-full > .ui-page > :last-child { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
 .run-full .ui-body > .eyebrow { display: none; }
-.play-corner { position: fixed; top: calc(var(--viewport-top, 0px) + env(safe-area-inset-top, 0px) + 8px); right: calc(env(safe-area-inset-right, 0px) + 8px); z-index: 20; display: flex; gap: 6px; opacity: 0.6; transition: opacity 0.15s var(--ease-out); }
-.play-corner:hover, .play-corner:focus-within { opacity: 1; }
-.play-corner-btn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-.play-corner-btn:disabled { opacity: 0.5; cursor: default; }
+.run-full > .console { padding: calc(14px + env(safe-area-inset-top, 0px)) calc(14px + env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) calc(14px + env(safe-area-inset-left, 0px)); }
+.run-full > .console::before { content: ""; float: right; width: 46px; height: 34px; }
+.run-full > :not(.ui-page, .console) { margin: 8px calc(10px + env(safe-area-inset-right, 0px)) 0 calc(10px + env(safe-area-inset-left, 0px)); }
+.run-full > :last-child:not(.ui-page, .console) { margin-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+.play-menu-btn {
+  position: fixed; z-index: 9; top: calc(var(--viewport-top, 0px) + env(safe-area-inset-top, 0px) + 4px); right: calc(env(safe-area-inset-right, 0px) + 8px);
+  width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--glass-line); background: var(--glass); color: var(--text); box-shadow: var(--shadow-float);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  animation: settle-back 0.5s ease-out 3s forwards;
+}
+.play-menu-btn:hover, .play-menu-btn:focus-visible, .play-menu-btn:active { animation: none; opacity: 1; }
+@keyframes settle-back { to { opacity: 0.45; } }
+.play-sheet-head { display: flex; flex-direction: column; gap: 2px; }
 .banner { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; font-size: 1.3rem; text-align: left; cursor: pointer; border: 1px solid; }
 .banner-error { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad-soft); }
 .banner-warning { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-soft); }
@@ -512,26 +537,104 @@ body.keyboard-open .tab-bar { display: none; }
 .ui-spot:not([aria-disabled="true"]):hover, .ui-spot:focus-visible { fill: var(--selection); stroke: var(--accent); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 .ui-spot:not([aria-disabled="true"]):active { fill: var(--highlight-strong); }
 .ui-spot[aria-disabled="true"] { cursor: default; }
-/* The map maker: the trail and undo along the top, the tools, then the map filling the rest. The map is drawn with
-   the shapes above, so it looks just as it will in a game; the mm- parts are the map maker's own. */
-.map-maker { display: flex; flex-direction: column; min-height: 0; background: var(--bg); }
+/* The map maker: the map fills the screen, edge to edge under the phone's status bar, and the controls float over it
+   in see-through bars, as a maps app's do. Where you are and undo sit along the top; the tools, what's selected and
+   Play along the bottom. .map-clear marks the part of the screen they leave clear, where showing it all puts the map.
+   The map is drawn with the shapes above, so it looks just as it will in a game; the mm- parts are the map maker's own. */
+.map-maker { position: relative; display: flex; flex-direction: column; min-height: 0; overflow: hidden; background: var(--bg); }
 .map-screen { flex: 1; }
-.map-play { flex-shrink: 0; margin-left: 4px; display: inline-flex; align-items: center; gap: 6px; }
-.map-problem { padding: 20px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
-.map-bar { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; border-bottom: 1px solid var(--divider); background: var(--bar); }
-/* On a narrow screen the steps before the last shorten, so where you are always shows in full. */
-.map-trail { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; }
-.map-crumb { flex: 0 1 auto; min-width: 2.4rem; border: 0; background: none; color: var(--muted); font: inherit; font-size: 1.3rem; padding: 8px 2px; cursor: pointer; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.map-crumb + .map-crumb::before { content: "\203A"; color: var(--faint); margin: 0 6px; }
-.map-crumb[aria-current] { flex-shrink: 0; color: var(--accent-soft); font-weight: 600; }
-.map-crumb-edit { margin-left: 5px; vertical-align: -1px; opacity: 0.8; }
-.map-bar-actions { flex-shrink: 0; display: flex; }
-.map-tools { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 8px 10px 4px; overflow-x: auto; scrollbar-width: none; }
-.map-tools .chip { flex-shrink: 0; min-height: 34px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
-.map-view-switch { flex-shrink: 0; grid-auto-columns: auto; padding: 3px; }
-.map-view-switch button { height: 28px; padding: 0 12px; white-space: nowrap; }
-.map-hint { flex-shrink: 0; margin: 0; padding: 2px 12px 6px; }
-.map-stage { flex: 1; min-height: 12rem; position: relative; overflow: hidden; }
+.map-problem { padding: calc(20px + env(safe-area-inset-top, 0px)) 20px 20px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.map-stage { position: absolute; inset: 0; }
+.map-clear {
+  position: absolute; visibility: hidden; pointer-events: none;
+  top: calc(env(safe-area-inset-top, 0px) + 128px); bottom: calc(env(safe-area-inset-bottom, 0px) + 92px);
+  left: calc(env(safe-area-inset-left, 0px) + 16px); right: calc(env(safe-area-inset-right, 0px) + 16px);
+}
+.map-float { background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--shadow-float); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
+/* The bars keep to a comfortable width in the middle of a wide screen, and clear of the camera on a phone on its side. */
+.map-top, .map-bottom {
+  position: absolute; left: 0; right: 0; display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+  padding-left: max(calc(env(safe-area-inset-left, 0px) + 10px), calc((100% - 64rem) / 2));
+  padding-right: max(calc(env(safe-area-inset-right, 0px) + 10px), calc((100% - 64rem) / 2));
+}
+.map-top > *, .map-bottom > * { position: relative; pointer-events: auto; }
+.map-top { top: 0; padding-top: calc(env(safe-area-inset-top, 0px) + 8px); }
+/* A soft shade behind the status bar, so its clock and icons read over the map. */
+.map-top::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(env(safe-area-inset-top, 0px) + 24px); background: linear-gradient(rgba(14, 15, 19, 0.9), rgba(14, 15, 19, 0)); pointer-events: none; }
+.map-bar { min-height: 60px; display: flex; align-items: center; gap: 2px; padding: 6px; border-radius: 30px; }
+.map-bar-btn { width: 44px; height: 44px; border-radius: 50%; color: var(--text-soft); }
+.map-bar-btn:hover:not(:disabled) { background: var(--glass-hover); }
+.map-heading { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0 4px; }
+.map-title { align-self: flex-start; max-width: 100%; display: inline-flex; align-items: center; gap: 6px; padding: 1px 0; border: 0; background: none; color: var(--text); font-size: 1.7rem; font-weight: 650; line-height: 1.3; cursor: pointer; }
+.map-title-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.map-title-edit { flex-shrink: 0; color: var(--muted); }
+/* The places above this one. On a narrow screen the furthest up shorten first, so the nearest always shows. */
+.map-trail { display: flex; align-items: center; min-width: 0; overflow: hidden; }
+.map-crumb { flex: 0 1 auto; min-width: 2.4rem; padding: 3px 0; border: 0; background: none; color: var(--muted); font-size: 1.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.map-crumb:last-child { flex-shrink: 0; max-width: 70%; }
+.map-crumb + .map-crumb::before { content: "\203A"; margin: 0 5px; color: var(--faint); }
+.map-trail-note { padding: 3px 0; font-size: 1.25rem; color: var(--muted); }
+.map-view-switch { align-self: flex-start; grid-auto-columns: auto; padding: 3px; border-radius: 20px; }
+.map-view-switch button { height: 32px; padding: 0 14px; border-radius: 16px; white-space: nowrap; }
+.map-view-switch button.active { background: var(--accent-bg); color: var(--accent-soft); }
+/* What the tool does, for a few seconds after it's picked. */
+.map-top > .map-hint { align-self: center; max-width: min(100%, 44rem); margin: 0; padding: 8px 14px; border-radius: 18px; font-size: 1.3rem; line-height: 1.4; color: var(--text-soft); text-align: center; text-wrap: balance; pointer-events: none; animation: hint-life 5s var(--ease-out) forwards; }
+@keyframes hint-life { from { opacity: 0; transform: translateY(-6px); } 6%, 80% { opacity: 1; transform: none; } to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .map-top > .map-hint { animation: none; } }
+.map-bottom { bottom: 0; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
+.map-round { align-self: flex-end; width: 48px; height: 48px; border-radius: 50%; color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.map-selection { display: flex; align-items: center; gap: 8px; padding: 8px 6px 8px 8px; border-radius: 24px; animation: pop-up 0.18s var(--ease-out); }
+.map-selection-glyph { width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; background: var(--accent-bg); color: var(--accent-soft); display: inline-flex; align-items: center; justify-content: center; }
+.map-selection-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.map-selection-name { font-size: 1.5rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.map-selection-about { font-size: 1.2rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.map-dock { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.map-tools { position: relative; min-width: 0; }
+/* The tools, each an icon over its name; the one in use is picked out behind its icon. */
+.map-toolbar { display: flex; gap: 2px; padding: 5px; border-radius: 32px; }
+.map-tool { width: 54px; height: 54px; flex-shrink: 0; border: 0; border-radius: 27px; background: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; }
+.map-tool-glyph { width: 46px; height: 28px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; transition: background-color 0.15s var(--ease-out), color 0.15s var(--ease-out); }
+.map-tool-label { font-size: 1.1rem; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.map-tool:hover .map-tool-glyph { background: var(--glass-hover); }
+.map-tool[aria-pressed="true"] { color: var(--text); }
+.map-tool[aria-pressed="true"] .map-tool-glyph { background: var(--accent-bg); color: var(--accent-soft); }
+.map-tool-wide { width: auto; flex-direction: row; gap: 4px; padding: 0 18px 0 8px; color: var(--text); }
+.map-tool-wide .map-tool-glyph { width: 32px; color: var(--accent-soft); }
+.map-tool-wide .map-tool-label { font-size: 1.4rem; }
+.map-menu-backdrop { position: fixed; inset: 0; z-index: 20; }
+.map-add-menu { position: absolute; z-index: 21; right: 0; bottom: calc(100% + 8px); min-width: 19rem; padding: 6px; border-radius: 22px; background: var(--glass-solid); display: flex; flex-direction: column; animation: pop-up 0.16s var(--ease-out); }
+.map-add-item { min-height: 46px; padding: 0 16px 0 14px; border: 0; border-radius: 16px; background: none; color: var(--text); font-size: 1.45rem; text-align: left; display: flex; align-items: center; gap: 14px; cursor: pointer; }
+.map-add-item > .icon { color: var(--muted); }
+.map-add-item:hover { background: var(--glass-hover); }
+.map-add-item[aria-checked="true"] { background: var(--accent-tint); color: var(--accent-soft); }
+.map-add-item[aria-checked="true"] > .icon { color: var(--accent-soft); }
+/* Play, the map maker's main action: a floating button, round with just its triangle where the screen is narrow. */
+.map-fab { flex-shrink: 0; height: 56px; padding: 0 22px 0 18px; border: 0; border-radius: 18px; background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow-float); font-size: 1.5rem; font-weight: 650; display: inline-flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; }
+.map-fab:active { transform: scale(0.97); }
+@media (max-width: 379px) {
+  .map-fab { width: 56px; padding: 0; }
+  .map-fab-label { display: none; }
+}
+/* A phone on its side has little height to spare: the tools stand down the left as a rail, the top bar shares its row
+   with Map and Inside, and what's selected sits beside Play along the bottom. */
+@media (max-height: 560px) {
+  .map-top, .map-bottom { padding-left: calc(env(safe-area-inset-left, 0px) + 10px); padding-right: calc(env(safe-area-inset-right, 0px) + 10px); }
+  .map-top { display: grid; grid-template-columns: minmax(0, 48rem) auto; justify-content: start; align-items: center; }
+  .map-top > .map-hint { grid-column: 1 / -1; justify-self: center; }
+  .map-view-switch { align-self: center; }
+  .map-bottom { flex-direction: row; align-items: flex-end; padding-left: calc(env(safe-area-inset-left, 0px) + 90px); }
+  .map-selection { order: 1; flex: 0 1 46rem; min-width: 0; }
+  .map-round { order: 2; margin-left: auto; }
+  .map-dock { order: 3; position: static; }
+  .map-tools { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 10px); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
+  .map-toolbar { flex-direction: column; }
+  .map-tool-wide { width: 64px; height: auto; min-height: 64px; padding: 6px 2px; flex-direction: column; gap: 3px; }
+  .map-tool-wide .map-tool-label { font-size: 1.1rem; white-space: normal; text-align: center; }
+  .map-add-menu { right: auto; left: calc(100% + 8px); bottom: 0; }
+  .map-clear { top: calc(env(safe-area-inset-top, 0px) + 84px); bottom: calc(env(safe-area-inset-bottom, 0px) + 80px); left: calc(env(safe-area-inset-left, 0px) + 92px); }
+}
+/* Messages appear under the top bar, not over it. */
+.app-shell:has(.map-screen) .toast-region { top: calc(var(--viewport-top, 0px) + env(safe-area-inset-top, 0px) + 76px); }
 .mm-canvas { position: absolute; inset: 0; }
 .mm-svg, .mm-overlay { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
 .mm-overlay { pointer-events: none; }
@@ -553,10 +656,7 @@ line.mm-ghost { stroke-width: 4px; }
 .mm-card { fill: var(--surface-2); stroke: var(--border); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 .mm-card-text text { fill: var(--muted); }
 .mm-name text { fill: var(--text); font-weight: 650; text-anchor: start; }
-.map-fit { position: absolute; right: 12px; bottom: 12px; z-index: 2; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: var(--shadow-card); }
 .mm-empty { position: absolute; left: 0; right: 0; top: 45%; margin: 0; text-align: center; pointer-events: none; }
-.map-selection { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--divider); background: var(--bar); animation: fade-in 0.15s var(--ease-out); }
-.map-selection-name { flex: 1; min-width: 0; font-size: 1.4rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .map-field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .map-field-pair > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .map-sheet-row { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -721,7 +821,9 @@ body.keyboard-open .lesson-body { padding-bottom: 80px; }
 
 /* ---------- Sheets and fields ---------- */
 .sheet-backdrop { position: fixed; inset: 0; background: var(--scrim); z-index: 10; animation: fade-in 0.16s ease-out; }
-.sheet { animation: sheet-up 0.22s var(--ease-out); position: fixed; left: 0; right: 0; bottom: var(--keyboard-gap, 0px); z-index: 11; background: var(--surface); border-top: 1px solid var(--border); border-radius: 20px 20px 0 0; padding: 20px 20px calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; max-height: 85vh; overflow-y: auto; }
+.sheet { animation: sheet-up 0.22s var(--ease-out); position: fixed; left: 0; right: 0; bottom: var(--keyboard-gap, 0px); z-index: 11; background: var(--surface); border-top: 1px solid var(--border); border-radius: 20px 20px 0 0; padding: 20px calc(20px + env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) calc(20px + env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 12px; max-height: 85vh; overflow-y: auto; }
+/* On a wide screen, such as a phone on its side, a sheet keeps to a comfortable width in the middle. */
+@media (min-width: 700px) { .app-shell:not(.desktop) .sheet { max-width: 640px; margin-inline: auto; padding-inline: 20px; border-inline: 1px solid var(--border); } }
 .sheet-title { margin: 0; font-size: 1.8rem; font-weight: 650; }
 .sheet-list { display: flex; flex-direction: column; }
 .sheet-item { min-height: 50px; padding: 0 4px; border: 0; border-bottom: 1px solid var(--surface-3); background: none; text-align: left; font-size: 1.5rem; cursor: pointer; display: flex; align-items: center; gap: 14px; }

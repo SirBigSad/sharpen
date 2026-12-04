@@ -13,14 +13,14 @@
 {
     <MapMakerView Text="@file.Text" OnChanged="SaveAsync" Class="map-screen">
         <Leading>
-            <a class="icon-btn small" href="@CodeLink" title="Back to the code" aria-label="Back to the code">
-                <Icon Name="back" Size="20" StrokeWidth="2.2" />
+            <a class="icon-btn map-bar-btn" href="@CodeLink" title="Back to the code" aria-label="Back to the code">
+                <Icon Name="back" Size="22" StrokeWidth="2.2" />
             </a>
         </Leading>
         <Trailing>
-            <button type="button" class="btn btn-primary btn-small map-play" @onclick="PlayAsync">
-                <Icon Name="play" Size="12" />
-                Play
+            <button type="button" class="map-fab" title="Play" @onclick="PlayAsync">
+                <Icon Name="play" Size="18" />
+                <span class="map-fab-label">Play</span>
             </button>
         </Trailing>
     </MapMakerView>

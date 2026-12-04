@@ -1948,7 +1948,8 @@
   };
 
   // Android's back button: closes whatever is open on top, an editor's suggestions or find bar first, then the top
-  // menu or sheet, the way tapping outside it would. False when nothing was open, so back goes back a screen.
+  // menu or sheet, the way tapping outside it would. With nothing open, a screen can take back for itself by marking a
+  // button data-back, as a game played full screen does to open its menu. False when back is left to go back a screen.
   ui.back = function () {
     let closed = false;
     editors.forEach(function (state) {
@@ -1962,9 +1963,16 @@
     });
     if (closed) return true;
     const dismissers = document.querySelectorAll('.sheet-backdrop, .menu-backdrop');
-    if (dismissers.length === 0) return false;
-    dismissers[dismissers.length - 1].click();
-    return true;
+    if (dismissers.length > 0) {
+      dismissers[dismissers.length - 1].click();
+      return true;
+    }
+    const own = document.querySelector('[data-back]');
+    if (own) {
+      own.click();
+      return true;
+    }
+    return false;
   };
 
   ui.clearValue = function (input) {

@@ -4,7 +4,9 @@
 // which only the page needs to know about.
 //
 // The map is an <svg> whose user units are squares, moved in by data-margin, with data-width and data-height squares
-// of map and data-snap for how finely things move (a part can have its own). Pressable parts carry data-hit
+// of map, data-fit for the box that shows it all, and data-snap for how finely things move (a part can have its own).
+// The map can fill the screen under floating bars: a [data-map-clear] element in the [data-map-stage] around the svg
+// marks the part they leave clear, and showing it all fits the map in there. Pressable parts carry data-hit
 // ("building:2", "exit:0", "place:inn"); resize handles carry data-handle ("se", "size", "start"...), data-for (the part) and data-rect (its
 // box in user units), and data-axis ("x" or "y") on an exit says which way it runs. C# hears Paint, Place, Select,
 // Open, Move and Resize, always in squares.
@@ -35,7 +37,18 @@
     Object.keys(state.handlers).forEach(function (name) {
       svg.addEventListener(name, state.handlers[name], name === 'wheel' ? { passive: false } : false);
     });
+    // A new map, or one made bigger or smaller, is shown whole; so is a map on a screen that changes size, such as a
+    // phone turned on its side, unless it's been zoomed or moved since.
+    state.refit = new MutationObserver(function () { showWhole(state); });
+    state.refit.observe(svg, { attributes: true, attributeFilter: ['data-fit'] });
+    state.resized = new ResizeObserver(function () {
+      if (state.whole) {
+        showWhole(state);
+      }
+    });
+    state.resized.observe(svg);
     canvases.set(svg, state);
+    showWhole(state);
   }
 
   function detach(svg) {
@@ -47,6 +60,8 @@
     Object.keys(state.handlers).forEach(function (name) {
       svg.removeEventListener(name, state.handlers[name]);
     });
+    state.refit.disconnect();
+    state.resized.disconnect();
     clearPreview(state);
     canvases.delete(svg);
   }
@@ -58,11 +73,11 @@
     }
   }
 
-  // Back to the whole map, as Blazor first drew it.
+  // Back to the whole map.
   function fit(svg) {
     const state = canvases.get(svg);
     if (state) {
-      setView(state, fitOf(state));
+      showWhole(state);
     }
   }
 
@@ -342,10 +357,35 @@
     return { x: box[0], y: box[1], width: box[2], height: box[3] };
   }
 
+  // The view that shows the whole map as large as it goes, in the middle of the part of the svg the floating bars
+  // leave clear. Its shape matches the svg's, so the map lands exactly there.
+  function wholeView(state) {
+    const whole = fitOf(state);
+    const frame = state.svg.getBoundingClientRect();
+    const stage = state.svg.closest('[data-map-stage]');
+    const marker = stage ? stage.querySelector('[data-map-clear]') : null;
+    const clear = marker ? marker.getBoundingClientRect() : frame;
+    if (frame.width <= 0 || frame.height <= 0 || clear.width <= 0 || clear.height <= 0) {
+      return whole;
+    }
+
+    const scale = Math.min(clear.width / whole.width, clear.height / whole.height);
+    const left = clear.left - frame.left + (clear.width - whole.width * scale) / 2;
+    const top = clear.top - frame.top + (clear.height - whole.height * scale) / 2;
+    return { x: whole.x - left / scale, y: whole.y - top / scale, width: frame.width / scale, height: frame.height / scale };
+  }
+
+  function showWhole(state) {
+    setView(state, wholeView(state));
+    state.whole = true;
+  }
+
+  // Any other view is one the finger or the mouse chose, and stays as it is.
   function setView(state, box) {
     const value = [box.x, box.y, box.width, box.height].join(' ');
     state.svg.setAttribute('viewBox', value);
     state.overlay.setAttribute('viewBox', value);
+    state.whole = false;
   }
 
   function panBy(state, gesture, dx, dy) {

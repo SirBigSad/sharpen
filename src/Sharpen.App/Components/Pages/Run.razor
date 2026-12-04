@@ -6,45 +6,63 @@
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 @inject IFullScreen FullScreen
+@inject Toasts Toasts
 
 @* A running program, with the screen to itself: one slim bar for going back, how the run is going, its problems,
    a Sharpen Engine game's Hierarchy, and Stop. Full screen hides even that, and the phone's own bars, leaving the
-   program and two small buttons in the corner. *@
+   program edge to edge and one small menu button, which the back button opens too, as a game's pause menu. *@
 @if (Immersive)
 {
-    <div class="play-corner" role="toolbar" aria-label="Program">
-        @if (Runs.Phase == RunPhase.Running)
-        {
-            <button type="button" class="play-corner-btn" title="Stop" aria-label="Stop" @onclick="Runs.Stop"><Icon Name="stop" Size="14" /></button>
-        }
-        else
-        {
-            <button type="button" class="play-corner-btn" title="Run again" aria-label="Run again" disabled="@Runs.IsActive" @onclick="RunAgainAsync"><Icon Name="refresh" Size="16" /></button>
-        }
-        <button type="button" class="play-corner-btn" title="Leave full screen" aria-label="Leave full screen" @onclick="() => SetFullScreen(false)">
-            <Icon Name="shrink" Size="16" />
-        </button>
-    </div>
+    <button type="button" class="play-menu-btn" title="Menu" aria-label="Menu" aria-haspopup="dialog" data-back @onclick="() => _menuOpen = true">
+        <Icon Name="more-vertical" Size="20" />
+    </button>
+    if (_menuOpen)
+    {
+        <div class="sheet-backdrop" @onclick="() => _menuOpen = false"></div>
+        <div class="sheet play-sheet" role="dialog" aria-modal="true" aria-labelledby="play-menu-title">
+            <div class="play-sheet-head">
+                <h2 id="play-menu-title" class="sheet-title">@Title</h2>
+                <span class="run-status muted small"><span class="dot dot-@Status.Tone" aria-hidden="true"></span>@Status.Text</span>
+            </div>
+            <div class="sheet-list">
+                @if (Runs.Phase == RunPhase.Running)
+                {
+                    <SheetItem IconName="stop" Label="Stop" Danger="true" OnClick="StopFromMenu" />
+                }
+                else
+                {
+                    <SheetItem IconName="refresh" Label="Run again" Disabled="@Runs.IsActive" OnClick="RunAgainFromMenuAsync" />
+                }
+                <SheetItem IconName="copy" Label="Copy the output" OnClick="CopyOutputAsync" />
+                <SheetItem IconName="shrink" Label="Leave full screen" OnClick="() => SetFullScreen(false)" />
+                <SheetItem IconName="@(BacksToMap ? "map" : "code")" Label="@(BacksToMap ? "Back to the map" : "Back to the code")"
+                           OnClick="() => Navigation.NavigateTo(BackLink)" />
+            </div>
+        </div>
+    }
 }
 else
 {
     <header class="page-header compact run-header">
         <a class="icon-btn" href="@BackLink" aria-label="Back"><Icon Name="back" Size="22" StrokeWidth="2.2" /></a>
         <div class="header-text">
-            <span class="header-title">@(Runs.IsTestRun && IsMine ? "Tests" : Runs.ProjectName ?? "Project")</span>
+            <span class="header-title">@Title</span>
             <span class="header-sub run-status"><span class="dot dot-@Status.Tone" aria-hidden="true"></span>@Status.Text</span>
         </div>
         @if (ProblemCount > 0)
         {
-            <button type="button" class="chip run-toggle @(_view == View.Problems ? "selected" : null)" aria-pressed="@(_view == View.Problems ? "true" : "false")"
-                    @onclick="() => Toggle(View.Problems)">
-                Problems <span class="count">@ProblemCount</span>
+            <button type="button" class="icon-btn run-toggle" title="Problems" aria-label="@(Display.Plural(ProblemCount, "problem"))"
+                    aria-pressed="@(_view == View.Problems ? "true" : "false")" @onclick="() => Toggle(View.Problems)">
+                <Icon Name="alert" Size="20" />
+                <span class="icon-badge @(HasErrors ? null : "warn")" aria-hidden="true">@(ProblemCount > 99 ? "99+" : ProblemCount.ToString(CultureInfo.InvariantCulture))</span>
             </button>
         }
         @if (HasHierarchy)
         {
-            <button type="button" class="chip run-toggle @(_view == View.Hierarchy ? "selected" : null)" aria-pressed="@(_view == View.Hierarchy ? "true" : "false")"
-                    @onclick="() => Toggle(View.Hierarchy)">Hierarchy</button>
+            <button type="button" class="icon-btn run-toggle" title="Hierarchy" aria-label="Hierarchy"
+                    aria-pressed="@(_view == View.Hierarchy ? "true" : "false")" @onclick="() => Toggle(View.Hierarchy)">
+                <Icon Name="tree" Size="20" />
+            </button>
         }
         @if (IsMine && Runs.Session is not null && _view == View.Output)
         {
@@ -119,6 +137,7 @@ else
     private bool _autoSwitched;
     private bool _fullScreen;
     private bool _barsHidden;
+    private bool _menuOpen;
     private RenderThrottle? _throttle;
 
     [Parameter] public string ProjectId { get; set; } = string.Empty;
@@ -129,7 +148,11 @@ else
     /// <summary>Starts in full screen, as the desktop's Full screen button asks.</summary>
     [SupplyParameterFromQuery(Name = "full")] public bool StartFullScreen { get; set; }
 
-    private string BackLink => Back is { } back && back.StartsWith("map/", StringComparison.Ordinal) ? back : $"editor/{ProjectId}";
+    private bool BacksToMap => Back?.StartsWith("map/", StringComparison.Ordinal) == true;
+
+    private string BackLink => BacksToMap ? Back! : $"editor/{ProjectId}";
+
+    private string Title => Runs.IsTestRun && IsMine ? "Tests" : Runs.ProjectName ?? "Project";
 
     /// <summary>Full screen is for a program running or finished, not tests, problems or a stop in the debugger.</summary>
     private bool CanGoFullScreen => IsMine && !Runs.IsTestRun && _view == View.Output && Runs.Debugger?.Stopped is null;
@@ -144,6 +167,8 @@ else
     private bool HasHierarchy => IsMine && Runs.Session?.Engine.IsAvailable == true;
 
     private int ProblemCount => IsMine ? Runs.LastCompile?.Diagnostics.Count ?? 0 : 0;
+
+    private bool HasErrors => Runs.LastCompile is { ErrorCount: > 0 };
 
     protected override void OnInitialized()
     {
@@ -167,6 +192,7 @@ else
         }
         else
         {
+            _menuOpen = false;
             FullScreen.Leave();
         }
     }
@@ -174,7 +200,27 @@ else
     private void SetFullScreen(bool on)
     {
         _fullScreen = on;
+        _menuOpen = false;
         Preferences.Default.Set(FullScreenKey, on);
+    }
+
+    private void StopFromMenu()
+    {
+        _menuOpen = false;
+        Runs.Stop();
+    }
+
+    private Task RunAgainFromMenuAsync()
+    {
+        _menuOpen = false;
+        return RunAgainAsync();
+    }
+
+    private async Task CopyOutputAsync()
+    {
+        _menuOpen = false;
+        await Microsoft.Maui.ApplicationModel.DataTransfer.Clipboard.Default.SetTextAsync(Runs.OutputText);
+        Toasts.Show("Copied the output.", ToastKind.Done);
     }
 
     /// <summary>Problems and Hierarchy open over the output, and close back to it.</summary>
