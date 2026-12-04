@@ -526,7 +526,7 @@ public static class ProjectTemplates
                             return ways.Count switch
                             {
                                 0 => "There's no way out.",
-                                1 => $"The only way out is {ways[0]}.",
+                                1 => $"Exits: {ways[0]}.",
                                 _ => $"Exits: {string.Join(", ", ways.Take(ways.Count - 1))} and {ways[^1]}.",
                             };
                         }
