@@ -527,7 +527,7 @@ internal static class Unit_1_7
 
             The statements at the top of your file are really inside a method too: one the compiler writes for you, where every program starts. Lesson 1.18.3 shows it. When that method reaches its last statement, the program is over. That's why the methods underneath only ever run when something calls them.
 
-            The debugger from unit 1.6 knows about methods. When a program is paused on a line that calls one, Step over runs the whole call in one go and stops at the next line, while Step into goes inside the method body so you can step through it line by line. Once you're inside, Step out runs the rest of the method and stops back where it was called.
+            Lesson 1.6.3 said the debugger's Step into and Step out buttons were for methods of your own, and now you have one. When a program is paused on a line that calls a method, Step over runs the whole call in one go and stops at the next line, while Step into goes inside the method body so you can step through it line by line. Once you're inside, Step out runs the rest of the method and stops back where it was called.
             """,
         Examples =
         [
