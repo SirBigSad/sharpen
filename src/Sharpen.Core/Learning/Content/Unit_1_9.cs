@@ -4258,21 +4258,21 @@ internal static class Unit_1_9
                 Tier = ExerciseTier.Core,
                 Title = "Fix the speech",
                 Prompt = """
-                    This program won't compile: the quotes round `Halt!` end the string too early. Use `\"` so it prints:
+                    This program won't compile: the quotes round `Halt` end the string too early. Use `\"` so it prints:
 
                     ```text
-                    The guard shouts "Halt!" and draws his sword.
+                    The guard shouts "Halt" and draws his sword.
                     ```
                     """,
                 StarterCode = """
-                    Console.WriteLine("The guard shouts "Halt!" and draws his sword.");
+                    Console.WriteLine("The guard shouts "Halt" and draws his sword.");
                     """,
                 ExpectedOutput = """
-                    The guard shouts "Halt!" and draws his sword.
+                    The guard shouts "Halt" and draws his sword.
                     """,
                 Hint = "Only the two quotes inside the text need a backslash. The first and last quotes start and end the string.",
                 Solution = """
-                    Console.WriteLine("The guard shouts \"Halt!\" and draws his sword.");
+                    Console.WriteLine("The guard shouts \"Halt\" and draws his sword.");
                     """,
             },
             new Exercise
