@@ -4619,13 +4619,13 @@ internal static class Unit_1_9
                     """;
                 Console.WriteLine(sign);
                 """",
-                """
+                """"
                 This prints the sign exactly as it's laid out in the code: four lines, 24 characters wide, with the quotes round `No dragons inside`.
 
                 The quotes need no backslashes, and the line breaks are real ones. The four spaces in front of each line in the code are removed, because the closing `"""` has four spaces in front of it too.
 
                 **Try this:** add two more spaces in front of the closing `"""` only. Now it's further in than the text, and the compiler reports CS8999.
-                """),
+                """"),
             new WorkedExample(
                 "Values in a raw string",
                 """"
