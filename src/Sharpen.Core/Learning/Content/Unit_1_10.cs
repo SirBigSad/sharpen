@@ -26,13 +26,11 @@ internal static class Unit_1_10
     {
         LessonId = "1.10.1",
         Concept = """
-            Share 17 gold coins between 5 heroes. Each hero gets 3 coins, and 2 are left in the pot. Nobody gets 3.4 coins, because you can't cut a coin into pieces. C# divides whole numbers the same way, and this lesson shows both halves of the answer: the share, and what's left over.
+            Share 17 gold coins between 5 heroes. Each hero gets 3 coins, and 2 are left in the pot: nobody gets 3.4 coins, because you can't cut a coin into pieces. C# divides whole numbers the same way, and gives you both halves of the answer: the share, and what's left over.
 
             **Dividing whole numbers.** When both sides of `/` are ints, C# does **integer division**: the answer is a whole number too, and anything left over is thrown away. Lesson 1.2.2 showed that `7 / 2` is 3.
 
-            **What's left over.** The `%` operator gives the **remainder**: what's left after dividing whole numbers. `7 % 2` is 1, because 2 goes into 7 three times, which makes 6, and 1 is left. You'll also hear % called **modulo**, or mod for short. It's written with a percent sign, but it has nothing to do with percentages.
-
-            Think of dealing out coins one round at a time: one to each hero, then another to each, until there aren't enough for a full round. The number of rounds is the `/` answer, and the coins still in your hand are the `%` answer.
+            **What's left over.** The `%` operator gives the **remainder**: what's left after dividing whole numbers. `7 % 2` is 1, because two 2s make 6, and 1 is left. You'll also hear % called **modulo**, or mod for short. It's written with a percent sign, but it has nothing to do with percentages.
 
             **A program that shares the loot:**
 
@@ -50,32 +48,29 @@ internal static class Unit_1_10
 
             **Piece by piece:**
 
-            - `coins / heroes` is 17 / 5. Five goes into 17 three whole times, so the answer is 3, and the 2 left over is thrown away.
-            - `coins % heroes` is 17 % 5: the 2 that `/` threw away.
-            - Check it: 3 shares of 5 make 15, and 15 + 2 is 17. The share times the heroes, plus the remainder, always gives back what you started with.
+            - `coins / heroes` is 17 / 5. Five goes into 17 three whole times, so it's 3.
+            - `coins % heroes` is 17 % 5: the 2 left over.
+            - Check it: 3 × 5 + 2 is 17. The share times the heroes, plus the remainder, always gives back what you started with.
 
             **The rules:**
 
-            1. An int divided by an int gives an int. The fraction is dropped, never rounded: `19 / 10` is 1, not 2.
-            2. `%` gives what's left: `19 % 10` is 9.
-            3. When the left number is the smaller one, `/` gives 0 and `%` gives the left number back: `3 / 5` is 0, and `3 % 5` is 3.
-            4. To keep the fraction, make either side a double: `17.0 / 5` is 3.4. Storing the answer in a double isn't enough. In `double share = 17 / 5;` the two ints are divided first, so share is 3.
-            5. `%=` is a shortcut like `+=`: `turn %= 4;` means `turn = turn % 4;`.
+            1. An int divided by an int gives an int. The fraction is dropped, never rounded: `19 / 10` is 1, and `19 % 10` is 9.
+            2. When the left number is the smaller one, `/` gives 0 and `%` gives the left number back: `3 / 5` is 0, and `3 % 5` is 3.
+            3. To keep the fraction, make either side a double: `17.0 / 5` is 3.4. Storing the answer in a double isn't enough: in `double share = 17 / 5;` the two ints are divided first, so share is 3.
+            4. `%=` is a shortcut like `+=`: `turn %= 4;` means `turn = turn % 4;`.
+            5. With negative numbers, the answer moves towards zero: `-7 / 2` is -3, not -4, and `-7 % 2` is -1.
 
             **What % is good for:**
 
             - Every so often: `level % 5 == 0` is true at levels 5, 10, 15 and so on.
-            - Even or odd: `number % 2 == 0` is true when the number is even.
-            - Splitting units: 135 minutes is `135 / 60` hours and `135 % 60` minutes, so 2 hours and 15 minutes.
-            - Going round in a circle: `(hour + 5) % 24` keeps a clock between 0 and 23, so 5 hours after 22:00 is 3:00, not 27:00.
-
-            **Negative numbers.** The `/` answer moves towards zero, so `-7 / 2` is -3, not -4. The remainder takes the sign of the left number, so `-7 % 2` is -1. Game numbers are nearly always positive, so this rarely comes up.
+            - Even or odd: `number % 2 == 0` is true for even numbers.
+            - Splitting units: 135 minutes is `135 / 60` hours and `135 % 60` minutes.
+            - Going round in a circle: `(hour + 5) % 24` keeps a clock between 0 and 23.
 
             **Common mistakes:**
 
-            - Dividing by zero. `10 / 0` stops the compiler with **CS0020**, `Division by constant zero`. Dividing by a variable that holds 0 gets past the compiler, but stops the program when it runs, with `DivideByZeroException: Attempted to divide by zero.` The same goes for `%`. If a number could be 0, check it with `if` before you divide by it.
-            - An average that loses its fraction. With two ints, `total / count` is a whole number. Keep the total in a double, and the answer keeps its fraction.
-            - Mixing up the two: `/` is how many times it fits, `%` is what's left over.
+            - Dividing by zero. `10 / 0` is **CS0020**, `Division by constant zero`. Dividing by a variable that holds 0 gets past the compiler, but stops the program when it runs, with `DivideByZeroException: Attempted to divide by zero.` The same goes for `%`. If a number could be 0, check it with `if` first.
+            - An average that loses its fraction: with two ints, `total / count` is a whole number. Keep the total in a double, and the answer keeps its fraction.
             """,
         UnderTheHood = """
             Division and remainder are two halves of one sum. For any two ints, as long as the right one isn't 0, `(a / b) * b + a % b` gives back `a` exactly. With 17 and 5, that's 3 × 5 + 2, which is 17.
