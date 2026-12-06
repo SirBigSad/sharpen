@@ -4770,7 +4770,7 @@ internal static class Unit_1_5
 
             How does Stop work, then? When Sharpen runs your program, it quietly adds a tiny check at the start of every loop's block, in the copy of your code that runs, not the one you see. When you tap Stop, the next check ends the program. Your code, and its line numbers, stay exactly as you wrote them.
 
-            Real games are full of loops that are meant to run for a long time. The game loop itself keeps going until the player quits, and unit 5.1 builds one.
+            Real games are full of loops that are meant to run for a long time. The game loop itself keeps going until the player quits, and unit 6.1 builds one.
             """,
         Examples =
         [
