@@ -1439,7 +1439,7 @@ internal static class Unit_1_14
 
             The debugger shows the stack at work. Put a breakpoint on the `Coming up` line in Dive, and run. Each time it pauses, the variables show a different depth, 1, then 2, then 3, because each pause is in a different frame. While a program is paused inside a method, Step out (lesson 1.6.3) runs the rest of the frame on top and stops in the one underneath. With recursion, that's the same method, one call further out.
 
-            Lesson 1.7.7 said each call gets its own small area of memory for its parameters and local variables. That area is its stack frame. Lesson 2.1.9 comes back to the stack, and to the other place a program keeps its data.
+            Lessons 1.7.7 and 1.13.7 said each call gets its own small area of memory for its parameters and local variables, made when the call starts and cleared away when it ends. That area is its stack frame. So a local variable's lifetime is its frame's: from when the frame goes on the stack until it comes off. Lesson 2.1.9 comes back to the stack, and to the other place a program keeps its data.
             """,
         Examples =
         [
@@ -3489,7 +3489,7 @@ internal static class Unit_1_14
 
             **Counting Fibonacci's calls.** The two-call `Fib(n)` makes 2 × `Fib(n + 1)` - 1 calls in all, so its work grows as fast as its answers do. Each step up multiplies the work by about 1.6: `Fib(30)` makes 2,692,537 calls, and `Fib(40)` over 330 million.
 
-            **Remembering answers.** Another cure keeps each answer in an array the first time it's worked out, and looks it up every time after that, so each `Fib(k)` is worked out only once. Trading a little memory for a lot of time like this is one of the most common moves in programming, and lesson 14.3.11 builds it into a technique.
+            **Remembering answers.** Another cure keeps each answer in an array the first time it's worked out, and looks it up every time after that, so each `Fib(k)` is worked out only once. Trading a little memory for a lot of time like this is one of the most common moves in programming, and lesson 15.3.11 builds it into a technique.
 
             **Trees are usually shallow.** A folder tree is only as deep as its folders are nested, which is usually a handful of levels, so recursion is safe for it, even when the tree is huge. What uses up the stack is how far down a tree goes, not how many folders it has.
             """,
@@ -4179,7 +4179,7 @@ internal static class Unit_1_14
 
             When an answer comes out wrong, trace a small branch by hand (lesson 1.6.1), writing down each call and what it gives back. Or put a breakpoint inside the method, and watch the chamber change from stop to stop.
 
-            Exploring a tree like this, going all the way down one passage before trying the next, is called depth-first search. Lesson 14.3.8 comes back to it, along with maps whose passages loop back on themselves, where an explorer has to remember where it's already been.
+            Exploring a tree like this, going all the way down one passage before trying the next, is called depth-first search. Lesson 15.3.8 comes back to it, along with maps whose passages loop back on themselves, where an explorer has to remember where it's already been.
             """,
         Examples =
         [
