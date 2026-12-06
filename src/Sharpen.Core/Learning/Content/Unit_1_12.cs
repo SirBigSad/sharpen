@@ -4468,14 +4468,14 @@ internal static class Unit_1_12
                     ```
                     """,
                 BrokenCode = """
-                    bool isNight = true;
-                    isNight ? Console.WriteLine("Owls hoot in the dark.") : Console.WriteLine("Birds sing.");
+                    int hour = 22;
+                    hour >= 20 ? Console.WriteLine("Owls hoot in the dark.") : Console.WriteLine("Birds sing.");
                     """,
                 ExpectedOutput = "Owls hoot in the dark.",
                 Hint = "Let ?: choose the text, and call Console.WriteLine once, with that choice inside its brackets.",
                 Solution = """
-                    bool isNight = true;
-                    Console.WriteLine(isNight ? "Owls hoot in the dark." : "Birds sing.");
+                    int hour = 22;
+                    Console.WriteLine(hour >= 20 ? "Owls hoot in the dark." : "Birds sing.");
                     """,
             },
             new DebugDrill
