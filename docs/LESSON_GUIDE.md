@@ -155,7 +155,8 @@ An exercise passes when the program compiles, runs within 10 seconds, prints exa
   `using`, which is worth teaching when it comes up.
 - Culture is `en-US`, so `1234.5.ToString("N2")` is `1,234.50` and dates format the US way.
   Prefer explicit formats when output must be exact.
-- Sharpen UI (`using Sharpen.UI;`, taught from unit 5.5) gives programs pages. In checks, pages are
+- Sharpen UI (`using Sharpen.UI;`) gives programs pages. The course no longer teaches it, because Emberfall's
+  screens are Unity UI, but a lesson may use it where a page helps. In checks, pages are
   printed as text: `== Title ==`, `-- Heading --`, text as it is, bars as `Health [########------------] 12/30`
   (20 characters, rounded down), buttons and text boxes numbered in order as `[1] Rest` and `[2] Name: Ayla`
   (a turned-off button shows `[-]` and takes no number), tables with columns two spaces apart under a dashed
@@ -179,6 +180,13 @@ An exercise passes when the program compiles, runs within 10 seconds, prints exa
   randomness with `Random.InitState(42)`. In checks each `Input` line is one key press, read one a frame.
   `Debug.LogWarning` and `LogError` print their text as it is; the colour isn't checked. Use it in Unity lessons and
   wherever a unit's plan says so.
+- From Part 5 the course teaches Unity 7 or later, the first Unity built on .NET 10 like Sharpen (Unity 6 is on Mono
+  and C# 9). Check Unity's own docs before saying a C# feature works in Unity. Practise Unity code in
+  Sharpen Engine, so it's checked like any other program, and keep the game's rules in plain C# classes that
+  don't need Unity. Two kinds of lesson can't be written yet, because the app can't check them: Unity UI (units
+  5.8 and 13.2), which needs Sharpen Engine's own copy of Unity's UI first, and steps done in the Unity Editor
+  (such as units 5.1, 5.9 and 5.11), which need an "at your PC" lesson format. Don't write those units until
+  the app supports them.
 - A lesson whose programs need NuGet packages lists them in `Packages`, such as
   `Packages = [new PackageReference("Microsoft.Data.Sqlite", "10.0.0")]` (with `using Sharpen.Core.Packages;` in
   the unit file): every example, exercise and drill
@@ -203,8 +211,9 @@ An exercise passes when the program compiles, runs within 10 seconds, prints exa
   debugging 1.6, methods 1.7, arrays 1.8, text 1.9, numbers in depth 1.10, types and conversions 1.11, switch
   expressions and patterns 1.12, methods in depth 1.13, recursion 1.14, arrays in depth 1.15, enums and tuples 1.16,
   dates 1.17, how programs are built 1.18, problem solving 1.19, classes 2.1, static members 2.5, null 2.13, `List`
-  3.1, LINQ 3.8, exceptions 4.1, JSON 4.8, the game loop 5.1, pages 5.5, randomness 5.6, combat 6.5, loot 7.3,
-  async 8.2, scripting 11.6. Check `curriculum.json` for others.
+  3.1, LINQ 3.8, exceptions 4.1, JSON 4.8, Unity 5.1, MonoBehaviour 5.3, ScriptableObjects 5.6, Unity UI 5.8, the
+  game loop 6.1, randomness 6.5, combat 7.5, loot 8.3, async 9.2, saves 10.1, scripting 12.6. Check
+  `curriculum.json` for others.
 - **The course builds towards RPGs.** The learner's goal is to make RPG systems and, in the end,
   Emberfall, a big single-player RPG with systems as deep as a world like World of Warcraft's. It's
   offline: never teach or theme examples around online play, servers or multiplayer. Theme examples

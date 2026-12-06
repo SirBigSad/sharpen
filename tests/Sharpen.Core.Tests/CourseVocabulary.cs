@@ -189,7 +189,7 @@ public static class CourseVocabulary
         new("try and catch", "4.1.2", Node: n => n.IsKind(SyntaxKind.TryStatement)),
         new("throw", "4.1.5", Node: Kinds(SyntaxKind.ThrowStatement, SyntaxKind.ThrowExpression)),
         new("using statements and declarations", "4.6.3", Node: n => n.IsKind(SyntaxKind.UsingStatement) || n is LocalDeclarationStatementSyntax { UsingKeyword.RawKind: (int)SyntaxKind.UsingKeyword }),
-        new("async and await", "8.2.2", Node: n => n.IsKind(SyntaxKind.AwaitExpression)),
+        new("async and await", "9.2.2", Node: n => n.IsKind(SyntaxKind.AwaitExpression)),
     ];
 
     /// <summary>The features a piece of code uses. It needn't compile: a fragment from a lesson's text works too.</summary>

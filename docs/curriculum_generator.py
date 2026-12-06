@@ -1,4 +1,4 @@
-"""Sharpen C# curriculum, from your first line of code to a big single-player RPG: single source of truth.
+"""Sharpen C# curriculum, from your first line of code to a big single-player RPG in Unity: single source of truth.
 
 Generates curriculum.json (seed data for the app's Learn section) and the
 markdown for each Part of the curriculum doc, and checks the totals.
@@ -57,11 +57,11 @@ PARTS = [
             ("Nullability", "What null is · Nullable value types · Nullable reference types · ?. and ?[] · ?? and ??= · Null-conditional assignment · The ! operator and when not to use it · Nullable attributes · Designing null-safe APIs"),
             ("Generics", "Why generics · Generic classes · Generic methods · Constraints · Multiple type parameters · Generic interfaces · Covariance and contravariance · default values · Generic math · Generic attributes · Generic pitfalls"),
             ("Pattern matching mastery", "Type patterns · Constant and relational patterns · and, or, not · Property patterns · Extended property patterns · Positional patterns · List patterns · var and discard patterns · Exhaustiveness · Patterns in real code"),
-            ("Union types and closed hierarchies", "The problem unions solve · Declaring union types · Exhaustive switches over unions · Closed hierarchies · Modelling results and errors · Unions vs inheritance vs enums"),
+            ("Modelling choices with types", "A value that is one of several kinds · Records as cases · Exhaustive switches over cases · Modelling results and errors · Enums, inheritance or record cases"),
             ("SOLID and object design", "Single responsibility · Open/closed · Liskov substitution · Interface segregation · Dependency inversion · Composition over inheritance · Tell, don't ask · Refactoring a messy class"),
         ],
         "project": ("Character creator and arena duel: three classes, each with its own resource", 30),
-        "rpg": "Model races, classes, stats, abilities and items as classes, records and unions: every class with a fantasy, a resource and a weakness.",
+        "rpg": "Model races, classes, stats, abilities and items as classes, records and interfaces: every class with a fantasy, a resource and a weakness.",
     },
     {
         "n": 3, "title": "Collections, LINQ and functional C#", "band": "Intermediate",
@@ -69,7 +69,7 @@ PARTS = [
             ("Lists", "List<T> basics · Adding, inserting, removing · Contains, Find, IndexOf · Sorting with comparisons · Capacity and performance · Changing a list while looping · Read-only views · List vs array"),
             ("Dictionaries and sets", "Dictionary<TKey, TValue> · TryGetValue and safe lookups · Counting and grouping with dictionaries · HashSet<T> · Set operations · SortedDictionary and SortedSet · Custom keys and comparers · Lookup tables in practice · How hashing performs"),
             ("Other collections", "Queue<T> · Stack<T> · PriorityQueue · LinkedList<T> · Immutable collections · Frozen collections · ObservableCollection · Choosing a collection"),
-            ("Collection interfaces and iterators", "IEnumerable<T> · ICollection<T> and IList<T> · Read-only interfaces · yield return · Lazy sequences · Custom iterators · Collection expression arguments · Spread elements"),
+            ("Collection interfaces and iterators", "IEnumerable<T> · ICollection<T> and IList<T> · Read-only interfaces · yield return · Lazy sequences · Custom iterators · Spread elements"),
             ("Delegates", "What a delegate is · Declaring delegates · Func and Action · Predicate · Multicast delegates · Delegates as parameters · Callbacks"),
             ("Lambdas and closures", "Lambda expressions · Parameter modifiers and defaults · Closures and captured variables · Static lambdas · Method groups · Natural lambda types · Closure gotchas"),
             ("Events", "Events and the observer pattern · Declaring events · EventHandler and EventArgs · Subscribing and unsubscribing · Event memory leaks · Custom event accessors · Events in UI apps"),
@@ -90,31 +90,50 @@ PARTS = [
             ("Test doubles and TDD", "Dependencies and testability · Fakes, stubs and mocks · Mocking libraries · Testing time and randomness · Test-driven development · Red, green, refactor · Integration tests · Snapshot tests"),
             ("IDisposable and resources", "Managed vs unmanaged resources · IDisposable · using statements and declarations · The dispose pattern · IAsyncDisposable · Finalizers"),
             ("Files and folders", "The File class · Directory and DirectoryInfo · Path · Reading text files · Writing text files · Streams · StreamReader and StreamWriter · Binary files · Watching for file changes"),
-            ("Serialization", "What serialization is · JSON basics · System.Text.Json · Naming and options · Custom converters · Source-generated JSON · JsonNode and JsonDocument · XML · CSV files · Saving app settings"),
-            ("Configuration and logging", "appsettings.json · Environment variables · The options pattern · Keeping secrets out of code · ILogger · Log levels and structured logging · Logging providers"),
+            ("Serialization", "What serialization is · JSON basics · System.Text.Json · Naming and options · Custom converters · Source-generated JSON · JsonNode and JsonDocument · XML · CSV files · Saving player settings"),
+            ("Logging", "Why log · Logging what happened · Log levels · Messages you can search · Writing a log file · Reading a log to find a bug"),
         ],
         "project": ("Saves you can trust: named saves, rotating autosaves and backups, fully tested", 25),
         "rpg": "Save games as JSON with versions and backups, load game content from files, and cover the combat formulas with tests.",
     },
     {
-        "n": 5, "title": "Game programming fundamentals", "band": "Intermediate",
+        "n": 5, "title": "Unity fundamentals", "band": "Intermediate",
         "units": [
-            ("The game loop", "Turns, ticks and frames · The classic game loop · Fixed time steps · Delta time · Pausing and time scale · Turn-based loops · Separating simulation from display · Measuring game time"),
-            ("Game state and state machines", "Why games need states · Finite state machines · States as classes · Transitions and guards · Hierarchical state machines · State stacks for menus · Saving a state machine · Debugging state"),
-            ("Commands and text parsing", "Reading commands · Tokenising input · Verbs and nouns · Synonyms and abbreviations · Ambiguity and disambiguation · The command pattern · Undo and replays · Help and error messages · Suggesting commands · Menus and commands together · A parser you can extend"),
-            ("Text on the screen", "Text wrapping · Padding and columns · Tables and boxes · ASCII maps · Health bars and gauges · The state line · Menus and choices · Colour with meaning · Pacing text for drama"),
-            ("Pages with Sharpen UI", "Your first page · Text, titles and colour · Buttons and actions · Moving between pages · A status strip on every page · Bars, tables and panels · Columns and tabs · Drawing maps and pictures · Text boxes and settings · A page is a function of state · Testing pages · Organising a game's pages"),
-            ("Randomness and probability", "Random and seeds · Generators per system · Dice notation · Probability basics · Expected value · Weighted random choice · Shuffling · Distributions and bell curves · Bad-luck protection · Testing random code"),
-            ("Game maths", "Integers and floats in games · Grids and coordinates · Manhattan, Chebyshev and Euclidean distance · Vectors · Direction and normalising · Angles and facing · Interpolation and easing · Growth curves · Clamping and remapping"),
-            ("Events and messaging", "Why systems need to talk · C# events in games · An event bus · Queued and deferred events · Event ordering · Avoiding event spaghetti · Observers for achievements and stats"),
-            ("Data-driven design", "Hard-coded vs data-driven · Content as JSON · A template for every kind of content · IDs that tell the truth · References between content · Loading and validating content · One source of truth · A status on every row · Hot reload · Modding basics"),
-            ("Entity component systems", "The limits of inheritance trees · Composition with components · Entities as IDs · Systems that process components · Queries · Storage and performance · Events in an ECS · When an ECS is worth it"),
+            # From here Emberfall is built in Unity on a PC. Unity's way of working is practised on the phone with
+            # Sharpen Engine, then done for real in the Unity Editor.
+            ("Meet Unity", "What Unity is · Installing Unity · Your first project · The Editor's windows · Play mode · Your first script and Debug.Log · Your code editor and Unity · Sharpen Engine: Unity on your phone"),
+            ("GameObjects and components", "Everything is a GameObject · Components: what a thing can do · Transform and parents · Adding components · GetComponent and RequireComponent · Active and enabled · Finding objects, and why to avoid it"),
+            ("MonoBehaviour scripts", "A script is a component · Awake and Start · Update and Time.deltaTime · OnEnable and OnDisable · OnDestroy · The order Unity calls things · Why scripts have no constructors · Unity's null: destroyed objects · Scripts that talk to each other"),
+            ("The Inspector and serialization", "Fields the Inspector shows · [SerializeField] on private fields · What Unity can save · Properties and [field: SerializeField] · Header, Tooltip, Range and Space · Linking objects in the Inspector · OnValidate: checking values in the Editor · Inspector pitfalls"),
+            ("Prefabs and scenes", "Prefabs: reusable objects · Instantiate and Destroy · Prefab variants and overrides · Scenes · Loading scenes · Objects that outlive a scene · A bootstrap scene"),
+            ("ScriptableObjects", "Data that lives in an asset · CreateAssetMenu · Content as ScriptableObjects · Using assets from scripts · Changing assets while playing: the trap · ScriptableObjects or JSON · Event channels as assets"),
+            ("Coroutines and timing", "Coroutines: methods that wait · yield return null and WaitForSeconds · Stopping coroutines · Coroutines or Update · A typewriter effect · Timers without coroutines"),
+            ("Unity UI basics", "The Canvas · Text with TextMeshPro · Buttons and onClick · Rows and columns: layout groups · A scrolling text log · Menus that open and close · Keyboard shortcuts · Screens that fit any window"),
+            ("Testing in Unity", "The Unity Test Framework · NUnit: [Test] and Assert · Edit mode tests · Play mode tests · Rules in plain C#, easy to test · Running the tests often"),
+            ("Organising a Unity project", "Folders that stay tidy · Assembly definitions · Plain C# rules, Unity on top · Packages and the Package Manager · Moving Emberfall into Unity"),
+            ("Git and version control", "Why version control · Commits · Branches · Merging and conflicts · Remotes and GitHub · Git for Unity: meta files and .gitignore · Large files and Git LFS · Good commit messages"),
         ],
-        "project": ("A roguelike with pages: procedural floors, monsters, a character page and an iron mode", 30),
-        "rpg": "Build Emberfall's engine core: a turn loop, an event bus, content loaded from JSON with IDs that tell the truth, menus and commands together, and its first pages.",
+        "project": ("Emberfall comes to Unity: a title screen, a menu, a room with exits and a scrolling log, kept in Git", 30),
+        "rpg": "Start Emberfall's Unity project: a bootstrap scene, a screen with a scrolling log and buttons, the game's rules in their own plain C# assembly with tests, and the whole project in Git.",
     },
     {
-        "n": 6, "title": "RPG systems: characters and combat", "band": "Intermediate",
+        "n": 6, "title": "Game programming in Unity", "band": "Intermediate",
+        "units": [
+            ("Turns and the game loop", "Frames and Update · Turn-based games in Unity · A turn loop driven by buttons · Pausing and time scale · Simulation apart from display · Game time and real time"),
+            ("Game state and state machines", "Why games need states · Finite state machines · States as classes · Transitions and guards · Hierarchical state machines · State stacks for menus · Saving a state machine · Debugging state"),
+            ("Commands and menus", "Actions as commands · The command pattern · Menus built from commands · Context first: what you can do here · Undo and replays · Typed commands as an extra · Verbs, nouns and synonyms · Help and suggestions"),
+            ("Text on the screen", "Rich text tags · Colour with meaning · Wrapping and pages of text · Columns and tables in text · Bars and gauges · The state line · Pacing text for drama · Keeping a long log fast"),
+            ("Randomness and probability", "System.Random and UnityEngine.Random · Seeds and a generator per system · Dice notation · Probability basics · Expected value · Weighted random choice · Shuffling · Distributions and bell curves · Bad-luck protection · Testing random code"),
+            ("Game maths", "Integers and floats in games · Grids and coordinates · Distances on a grid · Mathf · Interpolation and easing · Growth curves · Clamping and remapping"),
+            ("Events and messaging", "Why systems need to talk · C# events in games · UnityEvent and the Inspector · An event bus · Queued and deferred events · Event ordering · Avoiding event spaghetti · Observers for achievements and stats"),
+            ("Data-driven design", "Hard-coded vs data-driven · Content as ScriptableObjects · Content as JSON · A template for every kind of content · IDs that tell the truth · References between content · Loading and validating content · One source of truth · A status on every row · Modding basics"),
+            ("Composition and components", "The limits of inheritance trees · Building things from parts · Components in Unity and in plain C# · Systems that process components · When Unity's ECS is worth it"),
+        ],
+        "project": ("A roguelike in Unity: procedural floors, monsters, a character screen and an iron mode", 30),
+        "rpg": "Build Emberfall's game core in Unity: a turn loop, game states, commands and menus, an event bus, and content from ScriptableObjects and JSON with IDs that tell the truth.",
+    },
+    {
+        "n": 7, "title": "RPG systems: characters and combat", "band": "Intermediate",
         "units": [
             ("Attributes and stats", "Primary and secondary stats · Derived stats · Stat blocks as types · Base, bonus and final values · Recalculating efficiently · Caps and floors · Stats in plain words · Showing stats to players"),
             ("Modifiers and buffs", "Flat and percentage modifiers · Order of operations · Stacking rules · Durations and ticks · Sources and removal · Auras · Diminishing returns · A modifier pipeline"),
@@ -132,17 +151,17 @@ PARTS = [
         "rpg": "Give Emberfall its races, classes, specs, talents and abilities, and a turn-based combat round with a state line, tells, range, fleeing and auto-resolve.",
     },
     {
-        "n": 7, "title": "RPG systems: items, worlds and stories", "band": "Intermediate",
+        "n": 8, "title": "RPG systems: items, worlds and stories", "band": "Intermediate",
         "units": [
             ("Items and inventory", "Item definitions vs item instances · Stacking · Slots and bags · Weight and capacity · Equipment slots · Durability · Bind rules · Salvage: nothing is worthless · Sorting and searching inventories"),
             ("Item design", "Rarity tiers · The item budget formula · Spending a budget on stats · Slot weights · Upgrades that feel right · The coverage grid · Generated names that sound written · Flavour text · Set bonuses"),
             ("Loot", "Loot tables · Loot that makes sense · Rarity rolls · Weighted and nested tables · Random affixes · Quest drops with a pity timer · Bad-luck protection · The first-kill bonus · Duplicates as refunds · Simulating drop rates"),
             ("Economy", "Currencies · Secondary currencies · Vendors and prices · Price anchors · Faucets and sinks · The gold ledger per level band · Vendor purses · Training, repairs and mounts as sinks · Simulating three play styles"),
             ("Crafting and professions", "Gathering nodes · Rare nodes and events · Recipes · Recipes as loot and rewards · Experimenting to learn recipes · Skill-ups · Quality tiers · Crafting chains · Profession quests"),
-            ("Worlds and maps", "Rooms and exits · Compass words you can trust · First visits and return visits · Zones and level bands · Continents and regions · Maps as graphs · Tile maps · Maps from the map maker · Doors, keys and locks · A map revealed by exploring · Persistent world state"),
+            ("Worlds and maps", "Rooms and exits · Compass words you can trust · First visits and return visits · Zones and level bands · Continents and regions · Maps as graphs · Maps from the map maker · Doors, keys and locks · A map revealed by exploring · Persistent world state"),
             ("Travel and mounts", "Travel layers · Roads and road events · Caravans, ferries and flight paths · Waystones and unlocking travel · Going home · Mounts with temperaments · Terrain and travel time"),
             ("Time, weather and the calendar", "A world clock · Day and night · Weather tables with teeth · Seasons · A calendar of festivals · World events announced by rumour"),
-            ("Pathfinding", "Graphs and grids · Breadth-first search · Dijkstra's algorithm · A* · Heuristics · Smoothing paths · Navigation meshes · Pathfinding for many units"),
+            ("Pathfinding", "Graphs and grids · Breadth-first search · Dijkstra's algorithm · A* · Heuristics · Routes for travel and companions"),
             ("NPCs and AI", "What game AI is · State machine AI · Behaviour trees · Utility AI · Goal-oriented action planning · Perception and memory · Group behaviour · Schedules in two states · Fun over perfect"),
             ("Towns, inns and gossip", "Settlements by tier · NPCs with a want, a wound and a tie · Vendors, trainers and notice boards · Gossip pools: true, dangerous and false · Rumours that lead somewhere · The inn: rest, letters and tomorrow · NPCs that change with the story"),
             ("Quests", "How quests are built · The quest template · Nine quest types · Objectives and tracking · Chains and prerequisites · Flags and world state · Turn-ins that react to how · Rewards shown honestly · The journal and next steps · Failing and walking away · Dynamic quests"),
@@ -156,111 +175,107 @@ PARTS = [
         "rpg": "Fill Emberfall's first zone: items with budgets, fair loot, a gold ledger, professions, a town with an inn and gossip, quests with receipts, dialogue, travel and weather.",
     },
     {
-        "n": 8, "title": "Async, concurrency and parallelism", "band": "Advanced",
+        "n": 9, "title": "Async, concurrency and parallelism", "band": "Advanced",
         "units": [
-            ("Why async", "Blocking vs non-blocking · Threads and the thread pool · CPU-bound vs I/O-bound · The limits of synchronous code · The UI thread · A mental model for async"),
-            ("Tasks and async/await", "Task and Task<T> · async and await · Async all the way · Returning values · Why to avoid async void · Exceptions in async code · Task.WhenAll · Task.WhenAny · Delays and timeouts · ValueTask · ConfigureAwait"),
-            ("Cancellation and progress", "CancellationToken · Cancelling tasks · Timeouts with CancellationTokenSource · Linked tokens · IProgress<T> · Graceful shutdown"),
+            ("Why async", "Blocking vs non-blocking · Threads and the thread pool · CPU-bound vs I/O-bound · The limits of synchronous code · Unity's main thread · A mental model for async"),
+            ("Tasks and async/await", "Task and Task<T> · async and await · Async all the way · Returning values · Why to avoid async void · Exceptions in async code · Task.WhenAll · Task.WhenAny · Delays and timeouts · ValueTask · Awaitable: async in Unity"),
+            ("Cancellation and progress", "CancellationToken · Cancelling tasks · Timeouts with CancellationTokenSource · Linked tokens · Cancelling when an object is destroyed · IProgress<T> · Graceful shutdown"),
             ("Async streams and channels", "IAsyncEnumerable · await foreach · Channels · Producer/consumer · Backpressure · Pipelines"),
             ("Parallel programming", "Parallel.For and ForEach · Parallel.ForEachAsync · PLINQ · Partitioning work · Measuring speed-up · When parallel is slower · Data vs task parallelism"),
             ("Thread safety", "Race conditions · lock and the Lock type · Interlocked · Monitor · SemaphoreSlim · ReaderWriterLockSlim · Concurrent collections · Immutable data for safety · Deadlocks · Thread-local storage"),
-            ("Timers and background work", "Timers · PeriodicTimer · Background services · Scheduling jobs · A world tick on a background thread"),
+            ("Background work in a Unity game", "Work off the main thread · Handing results back to the main thread · Timers and PeriodicTimer · A world tick on a background thread · Stopping cleanly when the game quits"),
         ],
         "project": ("A living world: hundreds of NPCs acting on their own, safely and in parallel", 25),
-        "rpg": "Run Emberfall's world clock on a steady background tick, with NPC schedules, respawns and world events acting concurrently.",
+        "rpg": "Run Emberfall's world clock on a steady background tick, with NPC schedules, respawns and world events acting concurrently, while Unity's main thread only draws.",
     },
     {
-        "n": 9, "title": "Data and databases", "band": "Advanced",
+        "n": 10, "title": "Saves and game data", "band": "Advanced",
         "units": [
-            ("Relational databases", "Tables, rows and columns · Primary and foreign keys · One-to-many and many-to-many · Normalization · Indexes · Transactions and ACID"),
-            ("SQL", "SELECT and WHERE · ORDER BY and LIMIT · INSERT, UPDATE, DELETE · Aggregates and GROUP BY · HAVING · INNER JOIN · LEFT JOIN · Subqueries · Views · Constraints · Reading query plans · SQL injection and parameters"),
-            ("SQLite in C#", "SQLite on Android and desktop · Microsoft.Data.Sqlite · Connections and commands · Parameters · Data readers · Transactions · Migrations by hand"),
-            ("Dapper", "What a micro-ORM is · Querying with Dapper · Mapping results · Multi-mapping · Dapper vs EF Core"),
-            ("Entity Framework Core basics", "What an ORM is · DbContext and DbSet · Entities and conventions · Attributes and the Fluent API · Migrations · Querying with LINQ · Add, update, delete · Change tracking and SaveChanges · Loading related data · No-tracking queries"),
-            ("EF Core in depth", "One-to-many relationships · Many-to-many · Owned types and value objects · Complex types · Inheritance mapping · Concurrency tokens · Global query filters · Raw SQL · Performance and N+1 queries · Interceptors"),
-            ("Game data design", "Schemas for characters and save games · Item instances and ownership · Quest and world state · The master tables in a database · Seeding game content · Saving often without slowing the game"),
-            ("Save systems", "Save slots and named saves · Autosaves at the right moments · Rotating autosaves · Chapter bookmarks · Iron mode as a separate save · Save versions and migrations · Backups you can restore · A chronicle the player can read"),
+            ("Save systems", "Save slots and named saves · Autosaves at the right moments · Rotating autosaves · Chapter bookmarks · Iron mode as a separate save · Where Unity keeps files · A chronicle the player can read"),
+            ("Save data design", "Schemas for characters and save games · Item instances and ownership · Quest and world state · What not to save · Saving often without slowing the game · Saving in the background"),
+            ("Saves that never break", "Save versions · Migrations step by step · Testing old saves · Backups you can restore · Checksums and hashing · Recovering corrupted saves · Validating loaded data"),
+            ("SQLite for game data", "Tables, rows and keys · SELECT and WHERE · INSERT, UPDATE and DELETE · Joins · SQLite in C# · Parameters and SQL injection · Transactions · A database or JSON?"),
         ],
-        "project": ("A save-game database: characters, inventories, world state, quest progress and a readable chronicle", 30),
-        "rpg": "Store Emberfall's saves and content in SQLite, with versioned saves that upgrade themselves.",
+        "project": ("Saves that never break: slots, autosaves, versions, backups and a readable chronicle, in your Unity game", 25),
+        "rpg": "Give Emberfall saves that upgrade themselves, recover from damage and never slow the game, and try its master tables in SQLite.",
     },
     {
-        "n": 10, "title": "Architecture, patterns and tooling", "band": "Advanced",
+        "n": 11, "title": "Architecture, patterns and tooling", "band": "Advanced",
         "units": [
             ("Clean code", "Meaningful names · Small functions · Comments that help · Formatting · Code smells · Refactoring safely · DRY, KISS, YAGNI · Reviewing code"),
-            ("Creational patterns", "What design patterns are · Factory method · Abstract factory · Builder · Prototype · Singleton, and DI instead"),
+            ("Creational patterns", "What design patterns are · Factory method · Abstract factory · Builder · Prototype · Singleton, and better choices"),
             ("Structural patterns", "Adapter · Decorator · Facade · Composite · Proxy · Bridge"),
             ("Behavioural patterns", "Strategy · Observer · Command · State · Template method · Chain of responsibility · Mediator · Iterator · Visitor"),
             ("Game programming patterns", "Update method · Component · Type object · Flyweight · Object pool · Spatial partition · Dirty flag · Double buffer · Service locator"),
-            ("Dependency injection", "Coupling and why DI helps · Constructor injection · Lifetimes: transient, scoped, singleton · Microsoft.Extensions.DependencyInjection · Registering services · Keyed services · The generic host · Captive dependencies · Testing with DI"),
-            ("Engine and game architecture", "Engines, frameworks and games · Layers in a game · Simulation vs presentation · Modules and plugins · Scripting layers · Architecture for testability · Choosing an architecture"),
-            ("Projects, packages and tooling", "Solutions and projects · Class libraries · Project references · NuGet packages · Versioning · The dotnet CLI · Analyzers and .editorconfig · Directory.Build.props"),
-            ("Git and version control", "Why version control · Commits · Branches · Merging and conflicts · Remotes and GitHub · Pull requests · Good commit messages · Git from your phone"),
+            ("Wiring a game together", "Coupling and why it hurts · Constructor injection in plain C# · A composition root in Unity · Service locators and their cost · ScriptableObjects as services · DI containers for Unity · Testing with fakes"),
+            ("Engine and game architecture", "Unity as the engine, your code as the game · Layers in a game · Simulation and presentation · Modules and plugins · Scripting layers · Architecture for testability · Choosing an architecture"),
+            ("Projects, packages and tooling", "Assemblies and assembly definitions · Class libraries Unity can use · NuGet packages in Unity · Versioning · The dotnet CLI · Analyzers and .editorconfig · Shared build settings"),
         ],
-        "project": ("Turn your RPG into a reusable engine with content as data", 30),
-        "rpg": "Split Emberfall into Engine, Content, Game and Tools projects with dependency injection.",
+        "project": ("Turn Emberfall's rules into a library that Unity uses, with content as data", 30),
+        "rpg": "Split Emberfall into a Core library, Content, the Unity game and Editor tools, wired together through a composition root.",
     },
     {
-        "n": 11, "title": "Big worlds and living simulations", "band": "Professional",
+        "n": 12, "title": "Big worlds and living simulations", "band": "Professional",
         "units": [
             ("World simulation at scale", "Simulating thousands of entities · Spatial grids · Quadtrees · Update rates and level of detail · Simulating what the player can't see · Tick budgets · Time skips and fast-forwarding"),
-            ("Streaming a large world", "Chunks and regions · Loading and unloading zones · Seamless travel · Memory budgets and caching · Saving a world in pieces"),
+            ("Loading a large world", "Regions and chunks · Loading and unloading zones · Loading content on demand · Memory budgets and caching · Saving a world in pieces"),
             ("Living worlds", "NPC needs and goals · Daily schedules at scale · Ecosystems and spawning · Factions at war · Dynamic world events · Rumours that spread · Consequences that last"),
             ("Companions and the company", "Recruiting companions · Doctrine: stances and priorities · Orders in a fight · Downed and rescued · Loyalty earned by witnessed choices · Companions who disagree · Camp conversations and banter · Personal questlines · Leaving, returning and goodbyes"),
             ("Dungeons and solo raids", "Dungeon structure: spine and wings · Trash that teaches · Bosses as company problems · Failure as a scene · Places that change after victory · Raids saved between wings · Attunement through the story · Hard modes and affixes · Marks: a visible end to farming"),
             ("Scripting and modding", "Why games embed scripts · Tokenising a script language · Parsing into a syntax tree · Writing an interpreter · Exposing game objects to scripts · Sandboxing scripts · Loading mods · Load order and conflicts"),
             ("The long game", "Endgame pillars · Collections and curators · Achievements at scale · Oaths and burdens · New Game+ · Alts and a shared legacy · Retirement and an epilogue from deeds"),
             ("Housing and pets", "A home that grows · Storage and workshops · Trophies with stories · Visitors · Pets with behaviours · A stable of mounts"),
-            ("Tools and content pipelines", "Tools for designers · A text-based quest editor · Validating content automatically · Checking templates and IDs · Content in version control · Localising a large game"),
+            ("Editor tools", "Why build tools · Custom Inspectors · Editor windows · A quest editor in Unity · Validating content automatically · Menu items and shortcuts · Localising a large game"),
         ],
         "project": ("A living region: a town that runs itself, a companion company, a solo dungeon and your first mod", 50),
-        "rpg": "Grow Emberfall into a large living world: streamed regions, simulated towns, a companion company, dungeons and solo raids, the long game and scriptable content.",
+        "rpg": "Grow Emberfall into a large living world: regions loaded as you travel, simulated towns, a companion company, dungeons and solo raids, the long game, scriptable content and Editor tools for building it.",
     },
     {
-        "n": 12, "title": "Interfaces, polish and release", "band": "Professional",
+        "n": 13, "title": "Unity UI, polish and release", "band": "Professional",
         "units": [
             ("The cockpit", "The permanent cockpit · The status strip · The scene panel and exits · Actions: context first · The journal and what changed · The character sheet · The codex and unread markers · The map · The log and the recap on loading"),
-            ("Pages in depth", "Designing a game's pages · Layouts for phone and PC · Reusable page parts · Dialogs and confirmations · Long lists · Keyboard and touch · Themes and colours with meaning"),
-            ("Accessibility and settings", "Text size and contrast · Screen readers and reading order · Reading speed and auto-scroll · Content warnings and gentler prose · Remembering player settings · Help that lives in the game"),
-            ("Balancing and playtesting", "Balance passes with names · Time to kill from fight logs · The income pass · Death maps · The receipt pass · The prose pass · The five playtests · Play statistics on the device · Feedback triage and the balance diary"),
-            ("Sharing your game", "Exporting a game from Sharpen · Release builds and trimming · Updates that keep old saves working · Publishing on itch.io · Versions and changelogs"),
+            ("Unity UI in depth", "Designing a game's screens · Layouts that fit any window · Reusable UI prefabs · Dialogs and confirmations · Long lists that stay fast · Mouse, keyboard and controller · Themes and colours with meaning · UI Toolkit: the other way"),
+            ("Accessibility and settings", "Text size and contrast · Readable fonts and spacing · Reading speed and auto-scroll · Content warnings and gentler prose · Rebinding keys · Remembering player settings · Help that lives in the game"),
+            ("Balancing and playtesting", "Balance passes with names · Time to kill from fight logs · The income pass · Death maps · The receipt pass · The prose pass · The five playtests · Play statistics you can read · Feedback triage and the balance diary"),
+            ("Shipping a PC game", "Build profiles and a Windows build · Testing the build, not the Editor · Release builds · Updates that keep old saves working · Publishing on itch.io · A Steam page for a single-player game · Versions and changelogs"),
         ],
-        "project": ("Ship a finished, polished text RPG with pages, settings and saves you can trust", 40),
-        "rpg": "Give Emberfall its cockpit and pages, accessibility settings, named balance passes and playtests, and package it to share.",
+        "project": ("Ship a finished, polished text RPG for PC, with clear screens, settings and saves you can trust", 40),
+        "rpg": "Give Emberfall its cockpit and screens in Unity UI, accessibility settings, named balance passes and playtests, and a Windows build to share.",
     },
     {
-        "n": 13, "title": "Advanced C# and performance", "band": "Professional",
+        "n": 14, "title": "Advanced C# and performance", "band": "Professional",
         "units": [
-            ("How .NET runs your code", "The CLR · IL and the JIT · Tiered compilation · Native AOT · Assemblies and metadata · Type loading · Trimming · CoreCLR and Mono on Android"),
-            ("Memory and the garbage collector", "Stack vs heap revisited · Generations · The large object heap · Allocations and GC pressure · Weak references · Managed memory leaks · Diagnosing memory · GC settings and pauses"),
+            ("How .NET runs your code", "The CLR · IL and the JIT · Tiered compilation · Assemblies and metadata · Type loading · Unity's runtimes: CoreCLR and IL2CPP · Native AOT and trimming"),
+            ("Memory and the garbage collector", "Stack vs heap revisited · Generations · The large object heap · Allocations and GC pressure · Weak references · Managed memory leaks · Diagnosing memory · Garbage collection in Unity"),
             ("High-performance C#", "Span<T> · ReadOnlySpan<T> · Memory<T> · stackalloc · ref returns and ref locals · ref fields and scoped · ref struct interfaces · ArrayPool and object pooling · Inline arrays · SearchValues · UTF-8 and string performance"),
-            ("Benchmarking and profiling", "BenchmarkDotNet · Measuring allocations · Profilers · dotnet-counters and dotnet-trace · An optimisation workflow"),
+            ("Benchmarking and profiling", "BenchmarkDotNet · Measuring allocations · The Unity Profiler · Profiling a build · dotnet-counters and dotnet-trace · An optimisation workflow"),
             ("Reflection and attributes", "Reflection basics · Reading types and members · Invoking members dynamically · Attributes · Custom attributes · Caller info attributes · dynamic and the DLR · Reflection costs and AOT"),
-            ("Metaprogramming", "Source generators · Incremental generators · Roslyn analyzers · Code fixes · Interceptors · Generating content loaders"),
-            ("Unsafe code and interop", "Pointers and unsafe code · The new memory-safety model · fixed and pinning · Function pointers · P/Invoke · Marshalling · Native libraries on Android"),
+            ("Metaprogramming", "Source generators · Incremental generators · Roslyn analyzers · Code fixes · Interceptors · Generators and analyzers in Unity · Generating content loaders"),
+            ("Unsafe code and interop", "Pointers and unsafe code · fixed and pinning · Function pointers · P/Invoke · Marshalling · Native plugins in Unity"),
+            # C# 15 ships with .NET 11. Unity 7 moves to .NET 10, so these come last and say so.
+            ("What's new in C# 15", "C# 15 and .NET 11 · Union types · Closed hierarchies · Collection expression arguments · Extension indexers · Labeled break and continue · The new unsafe model · New C# in Unity: checking what works"),
         ],
         "project": ("Make your world simulation ten times faster and generate its content loaders", 30),
-        "rpg": "Profile Emberfall's world tick, cut its allocations, and generate its content loaders.",
+        "rpg": "Profile Emberfall with the Unity Profiler, cut its allocations, and generate its content loaders.",
     },
     {
-        "n": 14, "title": "Algorithms, design and the craft", "band": "Professional",
+        "n": 15, "title": "Algorithms, design and the craft", "band": "Professional",
         "units": [
             ("Algorithmic thinking", "Big-O notation · Time vs space · Analysing loops · Best, average and worst case · Amortised cost · Choosing data structures · Problem-solving patterns"),
             ("Data structures from scratch", "Dynamic arrays · Linked lists · Stacks and queues · Hash tables · Binary trees · Binary search trees · Heaps · Tries · Graphs · Disjoint sets"),
             ("Algorithms", "Linear and binary search · Simple sorts · Merge sort · Quicksort · Two pointers and sliding window · Backtracking · Breadth-first search · Depth-first search · Dijkstra's shortest path · Greedy algorithms · Dynamic programming · Dynamic programming practice"),
             ("Game design for programmers", "What makes games fun · Pillars as tie-breakers · The three core loops · Player motivation · Scope and horizons · Cut lines and risks · Difficulty and fairness · Writing a game design document"),
-            ("Robust saves and safe data", "Validating loaded data · Checksums and hashing · Recovering corrupted saves · Encrypting save files · Loading mods safely"),
-            ("Working in game development", "Reading documentation · Asking good questions · Estimating work · Writing specs · Code review · How game teams work · Keeping up with C# and .NET"),
+            ("Working in game development", "Reading documentation · Asking good questions · Estimating work · Writing specs · Code review · How game teams work · Keeping up with C#, .NET and Unity"),
         ],
         "project": ("An algorithm set and a balanced class roster, proven by simulation", 40),
-        "rpg": "Balance Emberfall's classes and economy with simulations, and make its saves impossible to lose.",
+        "rpg": "Balance Emberfall's classes and economy with simulations, and write the design document for what comes next.",
     },
 ]
 
 CAPSTONE = [
     ("Design bible", "pillars, the promise, the world bible, the master tables and the promise ledger", 15),
-    ("Prototype", "one fight and one conversation, playable in ten minutes", 15),
-    ("Engine core", "turn loop, entities and components, events, content from JSON, menus and commands", 30),
+    ("Prototype", "one fight and one conversation in Unity, playable in ten minutes", 15),
+    ("Game core", "turn loop, game states, events, content from ScriptableObjects and JSON, menus and commands", 30),
     ("World", "continents, zones, rooms and maps, travel, the world clock and weather", 30),
     ("Characters", "races, classes, specs, talents and levelling", 30),
     ("Combat", "the combat round, abilities, effects, tells, range, fleeing and auto-resolve", 40),
@@ -273,24 +288,21 @@ CAPSTONE = [
     ("Dungeons and solo raids", "dungeons with wings, raids with a company, and hard modes", 30),
     ("Vertical slice", "one zone for levels 1 to 10, finished and playtested", 20),
     ("Living world", "factions, world events, festivals and rumours", 30),
-    ("Interface", "the cockpit and every page, with accessibility settings", 30),
+    ("Interface", "the cockpit and every screen in Unity UI, with accessibility settings", 30),
     ("Saves and difficulty", "autosaves, named saves, chapters, iron mode and difficulty settings", 20),
     ("The long game", "collections, achievements, housing, New Game+ and alts", 30),
     ("Scripting and mods", "a quest scripting language and mod support", 30),
     ("Starter game", "levels 1 to 20, four or five zones and a raid finale, balanced by the named passes", 40),
-    ("Polish and release", "a big world that runs smoothly on a phone, exporting, and updates that keep saves", 20),
+    ("Polish and release", "a big world that runs smoothly on a PC, a Windows build, and updates that keep saves", 20),
 ]
 
 ELECTIVES = [
-    ("Android apps with .NET MAUI", "XAML, data binding and MVVM; Emberfall as its own Android app (needs a PC)", 40),
-    ("Godot with C#", "scenes, nodes and signals; a 2D front end for Emberfall", 60),
-    ("Unity scripting", "MonoBehaviours, coroutines, prefabs, ScriptableObjects and scenes, practised with Sharpen Engine; how big studios structure RPGs", 60),
-    ("MonoGame", "sprites, tile maps and cameras, written from the ground up", 40),
-    ("3D maths for games", "vectors, matrices, quaternions and transforms", 40),
-    ("Graphics and shaders", "the rendering pipeline, lighting and shader basics", 40),
+    ("Art for a text game", "portraits, icons and a simple map in Unity, kept small", 20),
+    ("UI Toolkit in depth", "UXML, USS, data binding and the UI Builder", 20),
+    ("Game audio in Unity", "sound effects, music and audio events", 20),
     ("Advanced game AI", "Monte Carlo tree search, influence maps and opponents that adapt", 30),
-    ("Game audio", "sound effects, music and audio events", 20),
-    ("Publishing games", "Steam, itch.io and Google Play, store pages and updates", 20),
+    ("3D maths for games", "vectors, matrices, quaternions and transforms, for when Emberfall grows beyond text", 40),
+    ("Databases in depth", "SQL, Dapper and Entity Framework Core, for apps beyond games", 40),
 ]
 
 def part_stats(p):
@@ -318,19 +330,21 @@ def part_markdown(p):
 def full_markdown():
     t = totals()
     out = [
-        "# C# Mastery Curriculum: From Zero to Your Own RPG",
+        "# C# Mastery Curriculum: From Zero to Your Own RPG in Unity",
         "",
         f"{t['lessons']:,} lessons in {t['units']} units across {len(PARTS)} Parts, then a {len(CAPSTONE)}-stage capstone that builds "
-        f"Emberfall, a big single-player text RPG, and {len(ELECTIVES)} electives: about "
+        f"Emberfall, a big single-player text RPG made in Unity for PC, and {len(ELECTIVES)} electives: about "
         f"{t['grand_total_hours']:,.0f} hours with every exercise and project.",
         "",
         "**The goal.** Learn C# properly, then every major system behind a big RPG, with the depth of a world like "
         "World of Warcraft's but made for one player: stats, classes and a combat round you can read, abilities, "
         "effects and bosses, items, loot and an economy, professions, quests with receipts, dialogue and story, "
-        "towns, inns and travel, companions, solo dungeons and raids, the long game, saves and difficulty, pages "
-        "for every screen, scripting and mods. The systems follow the owner's design bible, summarised in "
-        "`docs/EMBERFALL_DESIGN.md`. Everything is built as text and pages, so it all runs on your phone, and it all "
-        "runs offline. Graphics engines need a computer, so they're electives.",
+        "towns, inns and travel, companions, solo dungeons and raids, the long game, saves and difficulty, a clear "
+        "screen for everything, scripting and mods. The systems follow the owner's design bible, summarised in "
+        "`docs/EMBERFALL_DESIGN.md`. Parts 1 to 4 teach C# on your phone. From Part 5, Emberfall is a Unity "
+        "project on your PC: you practise Unity's way of working on your phone with Sharpen Engine, then build it "
+        "for real in the Unity Editor. It's a text game with simple Unity menus and buttons, made for PC, and it "
+        "runs offline. The game's rules stay in plain C#, so they're written and tested the same way everywhere.",
         "",
         "Every lesson has eight steps: Concept, Under the hood, Worked examples, Predict, Practice (8-15 auto-checked "
         "exercises in Core, Stretch and Challenge tiers), Debug drill, Quick check, Recap card. About 2 hours each. "
@@ -346,7 +360,7 @@ def full_markdown():
         out.append("")
     out.append("## The capstone: Emberfall")
     out.append("")
-    out.append("A big single-player text RPG, built from an empty project to a finished starter game, through the "
+    out.append("A big single-player text RPG for PC, built in Unity from an empty project to a finished starter game, through the "
                "design bible's horizons: a prototype, a vertical slice and a starter game you could release.")
     out.append("")
     for i, (title, scope, hours) in enumerate(CAPSTONE, 1):
@@ -364,7 +378,9 @@ def full_markdown():
         f"({t['unit_build_hours']:,.0f} h) · Part projects: {t['part_project_hours']:,} h · Capstone: {t['capstone_hours']:,} h "
         f"· Electives: {t['elective_hours']:,} h")
     out.append(f"- Total: {t['grand_total_hours']:,.0f} h; without electives: {t['grand_total_hours'] - t['elective_hours']:,.0f} h")
-    out.append("- Targets C# 15 / .NET 11 (released 10 Nov 2026). The app currently runs programs on .NET 10.")
+    out.append("- Targets C# 14 and .NET 10: what Sharpen runs programs on, and the runtime Unity moves to in Unity 7 (in alpha "
+               "in December 2026; Unity 6 is still on Mono and C# 9). C# 15 and .NET 11 (released 10 Nov 2026) come in unit "
+               "14.8, marked where Unity doesn't support them yet.")
     out.append("")
     return "\n".join(out)
 

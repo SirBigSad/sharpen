@@ -794,7 +794,7 @@
         "title": "Character creator and arena duel: three classes, each with its own resource",
         "hours": 30
       },
-      "rpgThread": "Model races, classes, stats, abilities and items as classes, records and unions: every class with a fantasy, a resource and a weakness.",
+      "rpgThread": "Model races, classes, stats, abilities and items as classes, records and interfaces: every class with a fantasy, a resource and a weakness.",
       "units": [
         {
           "id": "2.1",
@@ -1388,31 +1388,27 @@
         },
         {
           "id": "2.16",
-          "title": "Union types and closed hierarchies",
+          "title": "Modelling choices with types",
           "lessons": [
             {
               "id": "2.16.1",
-              "title": "The problem unions solve"
+              "title": "A value that is one of several kinds"
             },
             {
               "id": "2.16.2",
-              "title": "Declaring union types"
+              "title": "Records as cases"
             },
             {
               "id": "2.16.3",
-              "title": "Exhaustive switches over unions"
+              "title": "Exhaustive switches over cases"
             },
             {
               "id": "2.16.4",
-              "title": "Closed hierarchies"
-            },
-            {
-              "id": "2.16.5",
               "title": "Modelling results and errors"
             },
             {
-              "id": "2.16.6",
-              "title": "Unions vs inheritance vs enums"
+              "id": "2.16.5",
+              "title": "Enums, inheritance or record cases"
             }
           ]
         },
@@ -1614,10 +1610,6 @@
             },
             {
               "id": "3.4.7",
-              "title": "Collection expression arguments"
-            },
-            {
-              "id": "3.4.8",
               "title": "Spread elements"
             }
           ]
@@ -2190,41 +2182,37 @@
             },
             {
               "id": "4.8.10",
-              "title": "Saving app settings"
+              "title": "Saving player settings"
             }
           ]
         },
         {
           "id": "4.9",
-          "title": "Configuration and logging",
+          "title": "Logging",
           "lessons": [
             {
               "id": "4.9.1",
-              "title": "appsettings.json"
+              "title": "Why log"
             },
             {
               "id": "4.9.2",
-              "title": "Environment variables"
+              "title": "Logging what happened"
             },
             {
               "id": "4.9.3",
-              "title": "The options pattern"
+              "title": "Log levels"
             },
             {
               "id": "4.9.4",
-              "title": "Keeping secrets out of code"
+              "title": "Messages you can search"
             },
             {
               "id": "4.9.5",
-              "title": "ILogger"
+              "title": "Writing a log file"
             },
             {
               "id": "4.9.6",
-              "title": "Log levels and structured logging"
-            },
-            {
-              "id": "4.9.7",
-              "title": "Logging providers"
+              "title": "Reading a log to find a bug"
             }
           ]
         }
@@ -2232,439 +2220,393 @@
     },
     {
       "number": 5,
-      "title": "Game programming fundamentals",
+      "title": "Unity fundamentals",
       "band": "Intermediate",
       "project": {
-        "title": "A roguelike with pages: procedural floors, monsters, a character page and an iron mode",
+        "title": "Emberfall comes to Unity: a title screen, a menu, a room with exits and a scrolling log, kept in Git",
         "hours": 30
       },
-      "rpgThread": "Build Emberfall's engine core: a turn loop, an event bus, content loaded from JSON with IDs that tell the truth, menus and commands together, and its first pages.",
+      "rpgThread": "Start Emberfall's Unity project: a bootstrap scene, a screen with a scrolling log and buttons, the game's rules in their own plain C# assembly with tests, and the whole project in Git.",
       "units": [
         {
           "id": "5.1",
-          "title": "The game loop",
+          "title": "Meet Unity",
           "lessons": [
             {
               "id": "5.1.1",
-              "title": "Turns, ticks and frames"
+              "title": "What Unity is"
             },
             {
               "id": "5.1.2",
-              "title": "The classic game loop"
+              "title": "Installing Unity"
             },
             {
               "id": "5.1.3",
-              "title": "Fixed time steps"
+              "title": "Your first project"
             },
             {
               "id": "5.1.4",
-              "title": "Delta time"
+              "title": "The Editor's windows"
             },
             {
               "id": "5.1.5",
-              "title": "Pausing and time scale"
+              "title": "Play mode"
             },
             {
               "id": "5.1.6",
-              "title": "Turn-based loops"
+              "title": "Your first script and Debug.Log"
             },
             {
               "id": "5.1.7",
-              "title": "Separating simulation from display"
+              "title": "Your code editor and Unity"
             },
             {
               "id": "5.1.8",
-              "title": "Measuring game time"
+              "title": "Sharpen Engine: Unity on your phone"
             }
           ]
         },
         {
           "id": "5.2",
-          "title": "Game state and state machines",
+          "title": "GameObjects and components",
           "lessons": [
             {
               "id": "5.2.1",
-              "title": "Why games need states"
+              "title": "Everything is a GameObject"
             },
             {
               "id": "5.2.2",
-              "title": "Finite state machines"
+              "title": "Components: what a thing can do"
             },
             {
               "id": "5.2.3",
-              "title": "States as classes"
+              "title": "Transform and parents"
             },
             {
               "id": "5.2.4",
-              "title": "Transitions and guards"
+              "title": "Adding components"
             },
             {
               "id": "5.2.5",
-              "title": "Hierarchical state machines"
+              "title": "GetComponent and RequireComponent"
             },
             {
               "id": "5.2.6",
-              "title": "State stacks for menus"
+              "title": "Active and enabled"
             },
             {
               "id": "5.2.7",
-              "title": "Saving a state machine"
-            },
-            {
-              "id": "5.2.8",
-              "title": "Debugging state"
+              "title": "Finding objects, and why to avoid it"
             }
           ]
         },
         {
           "id": "5.3",
-          "title": "Commands and text parsing",
+          "title": "MonoBehaviour scripts",
           "lessons": [
             {
               "id": "5.3.1",
-              "title": "Reading commands"
+              "title": "A script is a component"
             },
             {
               "id": "5.3.2",
-              "title": "Tokenising input"
+              "title": "Awake and Start"
             },
             {
               "id": "5.3.3",
-              "title": "Verbs and nouns"
+              "title": "Update and Time.deltaTime"
             },
             {
               "id": "5.3.4",
-              "title": "Synonyms and abbreviations"
+              "title": "OnEnable and OnDisable"
             },
             {
               "id": "5.3.5",
-              "title": "Ambiguity and disambiguation"
+              "title": "OnDestroy"
             },
             {
               "id": "5.3.6",
-              "title": "The command pattern"
+              "title": "The order Unity calls things"
             },
             {
               "id": "5.3.7",
-              "title": "Undo and replays"
+              "title": "Why scripts have no constructors"
             },
             {
               "id": "5.3.8",
-              "title": "Help and error messages"
+              "title": "Unity's null: destroyed objects"
             },
             {
               "id": "5.3.9",
-              "title": "Suggesting commands"
-            },
-            {
-              "id": "5.3.10",
-              "title": "Menus and commands together"
-            },
-            {
-              "id": "5.3.11",
-              "title": "A parser you can extend"
+              "title": "Scripts that talk to each other"
             }
           ]
         },
         {
           "id": "5.4",
-          "title": "Text on the screen",
+          "title": "The Inspector and serialization",
           "lessons": [
             {
               "id": "5.4.1",
-              "title": "Text wrapping"
+              "title": "Fields the Inspector shows"
             },
             {
               "id": "5.4.2",
-              "title": "Padding and columns"
+              "title": "[SerializeField] on private fields"
             },
             {
               "id": "5.4.3",
-              "title": "Tables and boxes"
+              "title": "What Unity can save"
             },
             {
               "id": "5.4.4",
-              "title": "ASCII maps"
+              "title": "Properties and [field: SerializeField]"
             },
             {
               "id": "5.4.5",
-              "title": "Health bars and gauges"
+              "title": "Header, Tooltip, Range and Space"
             },
             {
               "id": "5.4.6",
-              "title": "The state line"
+              "title": "Linking objects in the Inspector"
             },
             {
               "id": "5.4.7",
-              "title": "Menus and choices"
+              "title": "OnValidate: checking values in the Editor"
             },
             {
               "id": "5.4.8",
-              "title": "Colour with meaning"
-            },
-            {
-              "id": "5.4.9",
-              "title": "Pacing text for drama"
+              "title": "Inspector pitfalls"
             }
           ]
         },
         {
           "id": "5.5",
-          "title": "Pages with Sharpen UI",
+          "title": "Prefabs and scenes",
           "lessons": [
             {
               "id": "5.5.1",
-              "title": "Your first page"
+              "title": "Prefabs: reusable objects"
             },
             {
               "id": "5.5.2",
-              "title": "Text, titles and colour"
+              "title": "Instantiate and Destroy"
             },
             {
               "id": "5.5.3",
-              "title": "Buttons and actions"
+              "title": "Prefab variants and overrides"
             },
             {
               "id": "5.5.4",
-              "title": "Moving between pages"
+              "title": "Scenes"
             },
             {
               "id": "5.5.5",
-              "title": "A status strip on every page"
+              "title": "Loading scenes"
             },
             {
               "id": "5.5.6",
-              "title": "Bars, tables and panels"
+              "title": "Objects that outlive a scene"
             },
             {
               "id": "5.5.7",
-              "title": "Columns and tabs"
-            },
-            {
-              "id": "5.5.8",
-              "title": "Drawing maps and pictures"
-            },
-            {
-              "id": "5.5.9",
-              "title": "Text boxes and settings"
-            },
-            {
-              "id": "5.5.10",
-              "title": "A page is a function of state"
-            },
-            {
-              "id": "5.5.11",
-              "title": "Testing pages"
-            },
-            {
-              "id": "5.5.12",
-              "title": "Organising a game's pages"
+              "title": "A bootstrap scene"
             }
           ]
         },
         {
           "id": "5.6",
-          "title": "Randomness and probability",
+          "title": "ScriptableObjects",
           "lessons": [
             {
               "id": "5.6.1",
-              "title": "Random and seeds"
+              "title": "Data that lives in an asset"
             },
             {
               "id": "5.6.2",
-              "title": "Generators per system"
+              "title": "CreateAssetMenu"
             },
             {
               "id": "5.6.3",
-              "title": "Dice notation"
+              "title": "Content as ScriptableObjects"
             },
             {
               "id": "5.6.4",
-              "title": "Probability basics"
+              "title": "Using assets from scripts"
             },
             {
               "id": "5.6.5",
-              "title": "Expected value"
+              "title": "Changing assets while playing: the trap"
             },
             {
               "id": "5.6.6",
-              "title": "Weighted random choice"
+              "title": "ScriptableObjects or JSON"
             },
             {
               "id": "5.6.7",
-              "title": "Shuffling"
-            },
-            {
-              "id": "5.6.8",
-              "title": "Distributions and bell curves"
-            },
-            {
-              "id": "5.6.9",
-              "title": "Bad-luck protection"
-            },
-            {
-              "id": "5.6.10",
-              "title": "Testing random code"
+              "title": "Event channels as assets"
             }
           ]
         },
         {
           "id": "5.7",
-          "title": "Game maths",
+          "title": "Coroutines and timing",
           "lessons": [
             {
               "id": "5.7.1",
-              "title": "Integers and floats in games"
+              "title": "Coroutines: methods that wait"
             },
             {
               "id": "5.7.2",
-              "title": "Grids and coordinates"
+              "title": "yield return null and WaitForSeconds"
             },
             {
               "id": "5.7.3",
-              "title": "Manhattan, Chebyshev and Euclidean distance"
+              "title": "Stopping coroutines"
             },
             {
               "id": "5.7.4",
-              "title": "Vectors"
+              "title": "Coroutines or Update"
             },
             {
               "id": "5.7.5",
-              "title": "Direction and normalising"
+              "title": "A typewriter effect"
             },
             {
               "id": "5.7.6",
-              "title": "Angles and facing"
-            },
-            {
-              "id": "5.7.7",
-              "title": "Interpolation and easing"
-            },
-            {
-              "id": "5.7.8",
-              "title": "Growth curves"
-            },
-            {
-              "id": "5.7.9",
-              "title": "Clamping and remapping"
+              "title": "Timers without coroutines"
             }
           ]
         },
         {
           "id": "5.8",
-          "title": "Events and messaging",
+          "title": "Unity UI basics",
           "lessons": [
             {
               "id": "5.8.1",
-              "title": "Why systems need to talk"
+              "title": "The Canvas"
             },
             {
               "id": "5.8.2",
-              "title": "C# events in games"
+              "title": "Text with TextMeshPro"
             },
             {
               "id": "5.8.3",
-              "title": "An event bus"
+              "title": "Buttons and onClick"
             },
             {
               "id": "5.8.4",
-              "title": "Queued and deferred events"
+              "title": "Rows and columns: layout groups"
             },
             {
               "id": "5.8.5",
-              "title": "Event ordering"
+              "title": "A scrolling text log"
             },
             {
               "id": "5.8.6",
-              "title": "Avoiding event spaghetti"
+              "title": "Menus that open and close"
             },
             {
               "id": "5.8.7",
-              "title": "Observers for achievements and stats"
+              "title": "Keyboard shortcuts"
+            },
+            {
+              "id": "5.8.8",
+              "title": "Screens that fit any window"
             }
           ]
         },
         {
           "id": "5.9",
-          "title": "Data-driven design",
+          "title": "Testing in Unity",
           "lessons": [
             {
               "id": "5.9.1",
-              "title": "Hard-coded vs data-driven"
+              "title": "The Unity Test Framework"
             },
             {
               "id": "5.9.2",
-              "title": "Content as JSON"
+              "title": "NUnit: [Test] and Assert"
             },
             {
               "id": "5.9.3",
-              "title": "A template for every kind of content"
+              "title": "Edit mode tests"
             },
             {
               "id": "5.9.4",
-              "title": "IDs that tell the truth"
+              "title": "Play mode tests"
             },
             {
               "id": "5.9.5",
-              "title": "References between content"
+              "title": "Rules in plain C#, easy to test"
             },
             {
               "id": "5.9.6",
-              "title": "Loading and validating content"
-            },
-            {
-              "id": "5.9.7",
-              "title": "One source of truth"
-            },
-            {
-              "id": "5.9.8",
-              "title": "A status on every row"
-            },
-            {
-              "id": "5.9.9",
-              "title": "Hot reload"
-            },
-            {
-              "id": "5.9.10",
-              "title": "Modding basics"
+              "title": "Running the tests often"
             }
           ]
         },
         {
           "id": "5.10",
-          "title": "Entity component systems",
+          "title": "Organising a Unity project",
           "lessons": [
             {
               "id": "5.10.1",
-              "title": "The limits of inheritance trees"
+              "title": "Folders that stay tidy"
             },
             {
               "id": "5.10.2",
-              "title": "Composition with components"
+              "title": "Assembly definitions"
             },
             {
               "id": "5.10.3",
-              "title": "Entities as IDs"
+              "title": "Plain C# rules, Unity on top"
             },
             {
               "id": "5.10.4",
-              "title": "Systems that process components"
+              "title": "Packages and the Package Manager"
             },
             {
               "id": "5.10.5",
-              "title": "Queries"
+              "title": "Moving Emberfall into Unity"
+            }
+          ]
+        },
+        {
+          "id": "5.11",
+          "title": "Git and version control",
+          "lessons": [
+            {
+              "id": "5.11.1",
+              "title": "Why version control"
             },
             {
-              "id": "5.10.6",
-              "title": "Storage and performance"
+              "id": "5.11.2",
+              "title": "Commits"
             },
             {
-              "id": "5.10.7",
-              "title": "Events in an ECS"
+              "id": "5.11.3",
+              "title": "Branches"
             },
             {
-              "id": "5.10.8",
-              "title": "When an ECS is worth it"
+              "id": "5.11.4",
+              "title": "Merging and conflicts"
+            },
+            {
+              "id": "5.11.5",
+              "title": "Remotes and GitHub"
+            },
+            {
+              "id": "5.11.6",
+              "title": "Git for Unity: meta files and .gitignore"
+            },
+            {
+              "id": "5.11.7",
+              "title": "Large files and Git LFS"
+            },
+            {
+              "id": "5.11.8",
+              "title": "Good commit messages"
             }
           ]
         }
@@ -2672,6 +2614,352 @@
     },
     {
       "number": 6,
+      "title": "Game programming in Unity",
+      "band": "Intermediate",
+      "project": {
+        "title": "A roguelike in Unity: procedural floors, monsters, a character screen and an iron mode",
+        "hours": 30
+      },
+      "rpgThread": "Build Emberfall's game core in Unity: a turn loop, game states, commands and menus, an event bus, and content from ScriptableObjects and JSON with IDs that tell the truth.",
+      "units": [
+        {
+          "id": "6.1",
+          "title": "Turns and the game loop",
+          "lessons": [
+            {
+              "id": "6.1.1",
+              "title": "Frames and Update"
+            },
+            {
+              "id": "6.1.2",
+              "title": "Turn-based games in Unity"
+            },
+            {
+              "id": "6.1.3",
+              "title": "A turn loop driven by buttons"
+            },
+            {
+              "id": "6.1.4",
+              "title": "Pausing and time scale"
+            },
+            {
+              "id": "6.1.5",
+              "title": "Simulation apart from display"
+            },
+            {
+              "id": "6.1.6",
+              "title": "Game time and real time"
+            }
+          ]
+        },
+        {
+          "id": "6.2",
+          "title": "Game state and state machines",
+          "lessons": [
+            {
+              "id": "6.2.1",
+              "title": "Why games need states"
+            },
+            {
+              "id": "6.2.2",
+              "title": "Finite state machines"
+            },
+            {
+              "id": "6.2.3",
+              "title": "States as classes"
+            },
+            {
+              "id": "6.2.4",
+              "title": "Transitions and guards"
+            },
+            {
+              "id": "6.2.5",
+              "title": "Hierarchical state machines"
+            },
+            {
+              "id": "6.2.6",
+              "title": "State stacks for menus"
+            },
+            {
+              "id": "6.2.7",
+              "title": "Saving a state machine"
+            },
+            {
+              "id": "6.2.8",
+              "title": "Debugging state"
+            }
+          ]
+        },
+        {
+          "id": "6.3",
+          "title": "Commands and menus",
+          "lessons": [
+            {
+              "id": "6.3.1",
+              "title": "Actions as commands"
+            },
+            {
+              "id": "6.3.2",
+              "title": "The command pattern"
+            },
+            {
+              "id": "6.3.3",
+              "title": "Menus built from commands"
+            },
+            {
+              "id": "6.3.4",
+              "title": "Context first: what you can do here"
+            },
+            {
+              "id": "6.3.5",
+              "title": "Undo and replays"
+            },
+            {
+              "id": "6.3.6",
+              "title": "Typed commands as an extra"
+            },
+            {
+              "id": "6.3.7",
+              "title": "Verbs, nouns and synonyms"
+            },
+            {
+              "id": "6.3.8",
+              "title": "Help and suggestions"
+            }
+          ]
+        },
+        {
+          "id": "6.4",
+          "title": "Text on the screen",
+          "lessons": [
+            {
+              "id": "6.4.1",
+              "title": "Rich text tags"
+            },
+            {
+              "id": "6.4.2",
+              "title": "Colour with meaning"
+            },
+            {
+              "id": "6.4.3",
+              "title": "Wrapping and pages of text"
+            },
+            {
+              "id": "6.4.4",
+              "title": "Columns and tables in text"
+            },
+            {
+              "id": "6.4.5",
+              "title": "Bars and gauges"
+            },
+            {
+              "id": "6.4.6",
+              "title": "The state line"
+            },
+            {
+              "id": "6.4.7",
+              "title": "Pacing text for drama"
+            },
+            {
+              "id": "6.4.8",
+              "title": "Keeping a long log fast"
+            }
+          ]
+        },
+        {
+          "id": "6.5",
+          "title": "Randomness and probability",
+          "lessons": [
+            {
+              "id": "6.5.1",
+              "title": "System.Random and UnityEngine.Random"
+            },
+            {
+              "id": "6.5.2",
+              "title": "Seeds and a generator per system"
+            },
+            {
+              "id": "6.5.3",
+              "title": "Dice notation"
+            },
+            {
+              "id": "6.5.4",
+              "title": "Probability basics"
+            },
+            {
+              "id": "6.5.5",
+              "title": "Expected value"
+            },
+            {
+              "id": "6.5.6",
+              "title": "Weighted random choice"
+            },
+            {
+              "id": "6.5.7",
+              "title": "Shuffling"
+            },
+            {
+              "id": "6.5.8",
+              "title": "Distributions and bell curves"
+            },
+            {
+              "id": "6.5.9",
+              "title": "Bad-luck protection"
+            },
+            {
+              "id": "6.5.10",
+              "title": "Testing random code"
+            }
+          ]
+        },
+        {
+          "id": "6.6",
+          "title": "Game maths",
+          "lessons": [
+            {
+              "id": "6.6.1",
+              "title": "Integers and floats in games"
+            },
+            {
+              "id": "6.6.2",
+              "title": "Grids and coordinates"
+            },
+            {
+              "id": "6.6.3",
+              "title": "Distances on a grid"
+            },
+            {
+              "id": "6.6.4",
+              "title": "Mathf"
+            },
+            {
+              "id": "6.6.5",
+              "title": "Interpolation and easing"
+            },
+            {
+              "id": "6.6.6",
+              "title": "Growth curves"
+            },
+            {
+              "id": "6.6.7",
+              "title": "Clamping and remapping"
+            }
+          ]
+        },
+        {
+          "id": "6.7",
+          "title": "Events and messaging",
+          "lessons": [
+            {
+              "id": "6.7.1",
+              "title": "Why systems need to talk"
+            },
+            {
+              "id": "6.7.2",
+              "title": "C# events in games"
+            },
+            {
+              "id": "6.7.3",
+              "title": "UnityEvent and the Inspector"
+            },
+            {
+              "id": "6.7.4",
+              "title": "An event bus"
+            },
+            {
+              "id": "6.7.5",
+              "title": "Queued and deferred events"
+            },
+            {
+              "id": "6.7.6",
+              "title": "Event ordering"
+            },
+            {
+              "id": "6.7.7",
+              "title": "Avoiding event spaghetti"
+            },
+            {
+              "id": "6.7.8",
+              "title": "Observers for achievements and stats"
+            }
+          ]
+        },
+        {
+          "id": "6.8",
+          "title": "Data-driven design",
+          "lessons": [
+            {
+              "id": "6.8.1",
+              "title": "Hard-coded vs data-driven"
+            },
+            {
+              "id": "6.8.2",
+              "title": "Content as ScriptableObjects"
+            },
+            {
+              "id": "6.8.3",
+              "title": "Content as JSON"
+            },
+            {
+              "id": "6.8.4",
+              "title": "A template for every kind of content"
+            },
+            {
+              "id": "6.8.5",
+              "title": "IDs that tell the truth"
+            },
+            {
+              "id": "6.8.6",
+              "title": "References between content"
+            },
+            {
+              "id": "6.8.7",
+              "title": "Loading and validating content"
+            },
+            {
+              "id": "6.8.8",
+              "title": "One source of truth"
+            },
+            {
+              "id": "6.8.9",
+              "title": "A status on every row"
+            },
+            {
+              "id": "6.8.10",
+              "title": "Modding basics"
+            }
+          ]
+        },
+        {
+          "id": "6.9",
+          "title": "Composition and components",
+          "lessons": [
+            {
+              "id": "6.9.1",
+              "title": "The limits of inheritance trees"
+            },
+            {
+              "id": "6.9.2",
+              "title": "Building things from parts"
+            },
+            {
+              "id": "6.9.3",
+              "title": "Components in Unity and in plain C#"
+            },
+            {
+              "id": "6.9.4",
+              "title": "Systems that process components"
+            },
+            {
+              "id": "6.9.5",
+              "title": "When Unity's ECS is worth it"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 7,
       "title": "RPG systems: characters and combat",
       "band": "Intermediate",
       "project": {
@@ -2681,427 +2969,427 @@
       "rpgThread": "Give Emberfall its races, classes, specs, talents and abilities, and a turn-based combat round with a state line, tells, range, fleeing and auto-resolve.",
       "units": [
         {
-          "id": "6.1",
+          "id": "7.1",
           "title": "Attributes and stats",
           "lessons": [
             {
-              "id": "6.1.1",
+              "id": "7.1.1",
               "title": "Primary and secondary stats"
             },
             {
-              "id": "6.1.2",
+              "id": "7.1.2",
               "title": "Derived stats"
             },
             {
-              "id": "6.1.3",
+              "id": "7.1.3",
               "title": "Stat blocks as types"
             },
             {
-              "id": "6.1.4",
+              "id": "7.1.4",
               "title": "Base, bonus and final values"
             },
             {
-              "id": "6.1.5",
+              "id": "7.1.5",
               "title": "Recalculating efficiently"
             },
             {
-              "id": "6.1.6",
+              "id": "7.1.6",
               "title": "Caps and floors"
             },
             {
-              "id": "6.1.7",
+              "id": "7.1.7",
               "title": "Stats in plain words"
             },
             {
-              "id": "6.1.8",
+              "id": "7.1.8",
               "title": "Showing stats to players"
             }
           ]
         },
         {
-          "id": "6.2",
+          "id": "7.2",
           "title": "Modifiers and buffs",
           "lessons": [
             {
-              "id": "6.2.1",
+              "id": "7.2.1",
               "title": "Flat and percentage modifiers"
             },
             {
-              "id": "6.2.2",
+              "id": "7.2.2",
               "title": "Order of operations"
             },
             {
-              "id": "6.2.3",
+              "id": "7.2.3",
               "title": "Stacking rules"
             },
             {
-              "id": "6.2.4",
+              "id": "7.2.4",
               "title": "Durations and ticks"
             },
             {
-              "id": "6.2.5",
+              "id": "7.2.5",
               "title": "Sources and removal"
             },
             {
-              "id": "6.2.6",
+              "id": "7.2.6",
               "title": "Auras"
             },
             {
-              "id": "6.2.7",
+              "id": "7.2.7",
               "title": "Diminishing returns"
             },
             {
-              "id": "6.2.8",
+              "id": "7.2.8",
               "title": "A modifier pipeline"
             }
           ]
         },
         {
-          "id": "6.3",
+          "id": "7.3",
           "title": "Levels and progression",
           "lessons": [
             {
-              "id": "6.3.1",
+              "id": "7.3.1",
               "title": "Experience points"
             },
             {
-              "id": "6.3.2",
+              "id": "7.3.2",
               "title": "XP curves"
             },
             {
-              "id": "6.3.3",
+              "id": "7.3.3",
               "title": "Checking a curve for walls"
             },
             {
-              "id": "6.3.4",
+              "id": "7.3.4",
               "title": "Where XP comes from"
             },
             {
-              "id": "6.3.5",
+              "id": "7.3.5",
               "title": "Rested XP"
             },
             {
-              "id": "6.3.6",
+              "id": "7.3.6",
               "title": "Level-up rewards and no dead levels"
             },
             {
-              "id": "6.3.7",
+              "id": "7.3.7",
               "title": "Level bands"
             },
             {
-              "id": "6.3.8",
+              "id": "7.3.8",
               "title": "Power curves and pacing"
             }
           ]
         },
         {
-          "id": "6.4",
+          "id": "7.4",
           "title": "Classes, specs and talents",
           "lessons": [
             {
-              "id": "6.4.1",
+              "id": "7.4.1",
               "title": "Class fantasies as data"
             },
             {
-              "id": "6.4.2",
+              "id": "7.4.2",
               "title": "Resources that differ: rage, energy, mana and debt"
             },
             {
-              "id": "6.4.3",
+              "id": "7.4.3",
               "title": "Specs as playstyles"
             },
             {
-              "id": "6.4.4",
+              "id": "7.4.4",
               "title": "Talent rows of three"
             },
             {
-              "id": "6.4.5",
+              "id": "7.4.5",
               "title": "Skill points and respecs"
             },
             {
-              "id": "6.4.6",
+              "id": "7.4.6",
               "title": "Racial traits"
             },
             {
-              "id": "6.4.7",
+              "id": "7.4.7",
               "title": "Designed weaknesses"
             },
             {
-              "id": "6.4.8",
+              "id": "7.4.8",
               "title": "Horizontal vs vertical progression"
             }
           ]
         },
         {
-          "id": "6.5",
+          "id": "7.5",
           "title": "Combat foundations",
           "lessons": [
             {
-              "id": "6.5.1",
+              "id": "7.5.1",
               "title": "The combat round"
             },
             {
-              "id": "6.5.2",
+              "id": "7.5.2",
               "title": "The state line"
             },
             {
-              "id": "6.5.3",
+              "id": "7.5.3",
               "title": "Turn order and initiative"
             },
             {
-              "id": "6.5.4",
+              "id": "7.5.4",
               "title": "Hit chance and the accuracy floor"
             },
             {
-              "id": "6.5.5",
+              "id": "7.5.5",
               "title": "Damage formulas"
             },
             {
-              "id": "6.5.6",
+              "id": "7.5.6",
               "title": "Armour you can see in the log"
             },
             {
-              "id": "6.5.7",
+              "id": "7.5.7",
               "title": "Critical hits"
             },
             {
-              "id": "6.5.8",
+              "id": "7.5.8",
               "title": "Dodge, parry and block"
             },
             {
-              "id": "6.5.9",
+              "id": "7.5.9",
               "title": "Damage types and resistances"
             },
             {
-              "id": "6.5.10",
+              "id": "7.5.10",
               "title": "Combat logs with prose and numbers"
             },
             {
-              "id": "6.5.11",
+              "id": "7.5.11",
               "title": "Time-to-kill budgets"
             },
             {
-              "id": "6.5.12",
+              "id": "7.5.12",
               "title": "Simulating thousands of fights"
             }
           ]
         },
         {
-          "id": "6.6",
+          "id": "7.6",
           "title": "Abilities and resources",
           "lessons": [
             {
-              "id": "6.6.1",
+              "id": "7.6.1",
               "title": "Abilities as data"
             },
             {
-              "id": "6.6.2",
+              "id": "7.6.2",
               "title": "Ranks and scaling"
             },
             {
-              "id": "6.6.3",
+              "id": "7.6.3",
               "title": "Costs and cooldowns"
             },
             {
-              "id": "6.6.4",
+              "id": "7.6.4",
               "title": "Wind-ups and interrupts"
             },
             {
-              "id": "6.6.5",
+              "id": "7.6.5",
               "title": "Targeting rules"
             },
             {
-              "id": "6.6.6",
+              "id": "7.6.6",
               "title": "Area effects"
             },
             {
-              "id": "6.6.7",
+              "id": "7.6.7",
               "title": "Healing budgets and overhealing"
             },
             {
-              "id": "6.6.8",
+              "id": "7.6.8",
               "title": "Prose for hit, miss and crit"
             },
             {
-              "id": "6.6.9",
+              "id": "7.6.9",
               "title": "Scripted abilities"
             }
           ]
         },
         {
-          "id": "6.7",
+          "id": "7.7",
           "title": "Status effects",
           "lessons": [
             {
-              "id": "6.7.1",
+              "id": "7.7.1",
               "title": "Damage and healing over time"
             },
             {
-              "id": "6.7.2",
+              "id": "7.7.2",
               "title": "Stuns, roots and silences"
             },
             {
-              "id": "6.7.3",
+              "id": "7.7.3",
               "title": "Prose states"
             },
             {
-              "id": "6.7.4",
+              "id": "7.7.4",
               "title": "Stacking and refreshing effects"
             },
             {
-              "id": "6.7.5",
+              "id": "7.7.5",
               "title": "Immunities"
             },
             {
-              "id": "6.7.6",
+              "id": "7.7.6",
               "title": "Cures and cleanses"
             },
             {
-              "id": "6.7.7",
+              "id": "7.7.7",
               "title": "Effect timelines"
             }
           ]
         },
         {
-          "id": "6.8",
+          "id": "7.8",
           "title": "Tactics in text",
           "lessons": [
             {
-              "id": "6.8.1",
+              "id": "7.8.1",
               "title": "Range bands: engaged, near and far"
             },
             {
-              "id": "6.8.2",
+              "id": "7.8.2",
               "title": "Repositioning"
             },
             {
-              "id": "6.8.3",
+              "id": "7.8.3",
               "title": "Telegraphs and tells"
             },
             {
-              "id": "6.8.4",
+              "id": "7.8.4",
               "title": "Defending and using items"
             },
             {
-              "id": "6.8.5",
+              "id": "7.8.5",
               "title": "Fleeing and what it costs"
             },
             {
-              "id": "6.8.6",
+              "id": "7.8.6",
               "title": "Parley"
             },
             {
-              "id": "6.8.7",
+              "id": "7.8.7",
               "title": "Auto-resolving easy fights"
             }
           ]
         },
         {
-          "id": "6.9",
+          "id": "7.9",
           "title": "Enemies and the bestiary",
           "lessons": [
             {
-              "id": "6.9.1",
+              "id": "7.9.1",
               "title": "Enemy sheets as data"
             },
             {
-              "id": "6.9.2",
+              "id": "7.9.2",
               "title": "Families and shared rules"
             },
             {
-              "id": "6.9.3",
+              "id": "7.9.3",
               "title": "Variants: elite, aged and named"
             },
             {
-              "id": "6.9.4",
+              "id": "7.9.4",
               "title": "Patterns and exploitable habits"
             },
             {
-              "id": "6.9.5",
+              "id": "7.9.5",
               "title": "Spawning and respawning"
             },
             {
-              "id": "6.9.6",
+              "id": "7.9.6",
               "title": "Threat and aggro"
             },
             {
-              "id": "6.9.7",
+              "id": "7.9.7",
               "title": "Level as a lens"
             },
             {
-              "id": "6.9.8",
+              "id": "7.9.8",
               "title": "Rares and rumoured foes"
             },
             {
-              "id": "6.9.9",
+              "id": "7.9.9",
               "title": "Non-combat solutions"
             },
             {
-              "id": "6.9.10",
+              "id": "7.9.10",
               "title": "Balancing encounters"
             }
           ]
         },
         {
-          "id": "6.10",
+          "id": "7.10",
           "title": "Bosses",
           "lessons": [
             {
-              "id": "6.10.1",
+              "id": "7.10.1",
               "title": "Boss sheets"
             },
             {
-              "id": "6.10.2",
+              "id": "7.10.2",
               "title": "Entrances and death scenes"
             },
             {
-              "id": "6.10.3",
+              "id": "7.10.3",
               "title": "Phases announced in prose"
             },
             {
-              "id": "6.10.4",
+              "id": "7.10.4",
               "title": "Mechanics taught safely"
             },
             {
-              "id": "6.10.5",
+              "id": "7.10.5",
               "title": "Enrage as a story"
             },
             {
-              "id": "6.10.6",
+              "id": "7.10.6",
               "title": "Bosses that remember you"
             },
             {
-              "id": "6.10.7",
+              "id": "7.10.7",
               "title": "Bosses that adapt after a defeat"
             }
           ]
         },
         {
-          "id": "6.11",
+          "id": "7.11",
           "title": "Defeat and difficulty",
           "lessons": [
             {
-              "id": "6.11.1",
+              "id": "7.11.1",
               "title": "Death that costs time, not progress"
             },
             {
-              "id": "6.11.2",
+              "id": "7.11.2",
               "title": "Defeat as a story"
             },
             {
-              "id": "6.11.3",
+              "id": "7.11.3",
               "title": "Durability and repairs"
             },
             {
-              "id": "6.11.4",
+              "id": "7.11.4",
               "title": "Difficulty as maths"
             },
             {
-              "id": "6.11.5",
+              "id": "7.11.5",
               "title": "Story, Classic, Heroic and Custom"
             },
             {
-              "id": "6.11.6",
+              "id": "7.11.6",
               "title": "Changing difficulty mid-game"
             }
           ]
@@ -3109,7 +3397,7 @@
       ]
     },
     {
-      "number": 7,
+      "number": 8,
       "title": "RPG systems: items, worlds and stories",
       "band": "Intermediate",
       "project": {
@@ -3119,671 +3407,659 @@
       "rpgThread": "Fill Emberfall's first zone: items with budgets, fair loot, a gold ledger, professions, a town with an inn and gossip, quests with receipts, dialogue, travel and weather.",
       "units": [
         {
-          "id": "7.1",
+          "id": "8.1",
           "title": "Items and inventory",
           "lessons": [
             {
-              "id": "7.1.1",
+              "id": "8.1.1",
               "title": "Item definitions vs item instances"
             },
             {
-              "id": "7.1.2",
+              "id": "8.1.2",
               "title": "Stacking"
             },
             {
-              "id": "7.1.3",
+              "id": "8.1.3",
               "title": "Slots and bags"
             },
             {
-              "id": "7.1.4",
+              "id": "8.1.4",
               "title": "Weight and capacity"
             },
             {
-              "id": "7.1.5",
+              "id": "8.1.5",
               "title": "Equipment slots"
             },
             {
-              "id": "7.1.6",
+              "id": "8.1.6",
               "title": "Durability"
             },
             {
-              "id": "7.1.7",
+              "id": "8.1.7",
               "title": "Bind rules"
             },
             {
-              "id": "7.1.8",
+              "id": "8.1.8",
               "title": "Salvage: nothing is worthless"
             },
             {
-              "id": "7.1.9",
+              "id": "8.1.9",
               "title": "Sorting and searching inventories"
             }
           ]
         },
         {
-          "id": "7.2",
+          "id": "8.2",
           "title": "Item design",
           "lessons": [
             {
-              "id": "7.2.1",
+              "id": "8.2.1",
               "title": "Rarity tiers"
             },
             {
-              "id": "7.2.2",
+              "id": "8.2.2",
               "title": "The item budget formula"
             },
             {
-              "id": "7.2.3",
+              "id": "8.2.3",
               "title": "Spending a budget on stats"
             },
             {
-              "id": "7.2.4",
+              "id": "8.2.4",
               "title": "Slot weights"
             },
             {
-              "id": "7.2.5",
+              "id": "8.2.5",
               "title": "Upgrades that feel right"
             },
             {
-              "id": "7.2.6",
+              "id": "8.2.6",
               "title": "The coverage grid"
             },
             {
-              "id": "7.2.7",
+              "id": "8.2.7",
               "title": "Generated names that sound written"
             },
             {
-              "id": "7.2.8",
+              "id": "8.2.8",
               "title": "Flavour text"
             },
             {
-              "id": "7.2.9",
+              "id": "8.2.9",
               "title": "Set bonuses"
             }
           ]
         },
         {
-          "id": "7.3",
+          "id": "8.3",
           "title": "Loot",
           "lessons": [
             {
-              "id": "7.3.1",
+              "id": "8.3.1",
               "title": "Loot tables"
             },
             {
-              "id": "7.3.2",
+              "id": "8.3.2",
               "title": "Loot that makes sense"
             },
             {
-              "id": "7.3.3",
+              "id": "8.3.3",
               "title": "Rarity rolls"
             },
             {
-              "id": "7.3.4",
+              "id": "8.3.4",
               "title": "Weighted and nested tables"
             },
             {
-              "id": "7.3.5",
+              "id": "8.3.5",
               "title": "Random affixes"
             },
             {
-              "id": "7.3.6",
+              "id": "8.3.6",
               "title": "Quest drops with a pity timer"
             },
             {
-              "id": "7.3.7",
+              "id": "8.3.7",
               "title": "Bad-luck protection"
             },
             {
-              "id": "7.3.8",
+              "id": "8.3.8",
               "title": "The first-kill bonus"
             },
             {
-              "id": "7.3.9",
+              "id": "8.3.9",
               "title": "Duplicates as refunds"
             },
             {
-              "id": "7.3.10",
+              "id": "8.3.10",
               "title": "Simulating drop rates"
             }
           ]
         },
         {
-          "id": "7.4",
+          "id": "8.4",
           "title": "Economy",
           "lessons": [
             {
-              "id": "7.4.1",
+              "id": "8.4.1",
               "title": "Currencies"
             },
             {
-              "id": "7.4.2",
+              "id": "8.4.2",
               "title": "Secondary currencies"
             },
             {
-              "id": "7.4.3",
+              "id": "8.4.3",
               "title": "Vendors and prices"
             },
             {
-              "id": "7.4.4",
+              "id": "8.4.4",
               "title": "Price anchors"
             },
             {
-              "id": "7.4.5",
+              "id": "8.4.5",
               "title": "Faucets and sinks"
             },
             {
-              "id": "7.4.6",
+              "id": "8.4.6",
               "title": "The gold ledger per level band"
             },
             {
-              "id": "7.4.7",
+              "id": "8.4.7",
               "title": "Vendor purses"
             },
             {
-              "id": "7.4.8",
+              "id": "8.4.8",
               "title": "Training, repairs and mounts as sinks"
             },
             {
-              "id": "7.4.9",
+              "id": "8.4.9",
               "title": "Simulating three play styles"
             }
           ]
         },
         {
-          "id": "7.5",
+          "id": "8.5",
           "title": "Crafting and professions",
           "lessons": [
             {
-              "id": "7.5.1",
+              "id": "8.5.1",
               "title": "Gathering nodes"
             },
             {
-              "id": "7.5.2",
+              "id": "8.5.2",
               "title": "Rare nodes and events"
             },
             {
-              "id": "7.5.3",
+              "id": "8.5.3",
               "title": "Recipes"
             },
             {
-              "id": "7.5.4",
+              "id": "8.5.4",
               "title": "Recipes as loot and rewards"
             },
             {
-              "id": "7.5.5",
+              "id": "8.5.5",
               "title": "Experimenting to learn recipes"
             },
             {
-              "id": "7.5.6",
+              "id": "8.5.6",
               "title": "Skill-ups"
             },
             {
-              "id": "7.5.7",
+              "id": "8.5.7",
               "title": "Quality tiers"
             },
             {
-              "id": "7.5.8",
+              "id": "8.5.8",
               "title": "Crafting chains"
             },
             {
-              "id": "7.5.9",
+              "id": "8.5.9",
               "title": "Profession quests"
             }
           ]
         },
         {
-          "id": "7.6",
+          "id": "8.6",
           "title": "Worlds and maps",
           "lessons": [
             {
-              "id": "7.6.1",
+              "id": "8.6.1",
               "title": "Rooms and exits"
             },
             {
-              "id": "7.6.2",
+              "id": "8.6.2",
               "title": "Compass words you can trust"
             },
             {
-              "id": "7.6.3",
+              "id": "8.6.3",
               "title": "First visits and return visits"
             },
             {
-              "id": "7.6.4",
+              "id": "8.6.4",
               "title": "Zones and level bands"
             },
             {
-              "id": "7.6.5",
+              "id": "8.6.5",
               "title": "Continents and regions"
             },
             {
-              "id": "7.6.6",
+              "id": "8.6.6",
               "title": "Maps as graphs"
             },
             {
-              "id": "7.6.7",
-              "title": "Tile maps"
-            },
-            {
-              "id": "7.6.8",
+              "id": "8.6.7",
               "title": "Maps from the map maker"
             },
             {
-              "id": "7.6.9",
+              "id": "8.6.8",
               "title": "Doors, keys and locks"
             },
             {
-              "id": "7.6.10",
+              "id": "8.6.9",
               "title": "A map revealed by exploring"
             },
             {
-              "id": "7.6.11",
+              "id": "8.6.10",
               "title": "Persistent world state"
             }
           ]
         },
         {
-          "id": "7.7",
+          "id": "8.7",
           "title": "Travel and mounts",
           "lessons": [
             {
-              "id": "7.7.1",
+              "id": "8.7.1",
               "title": "Travel layers"
             },
             {
-              "id": "7.7.2",
+              "id": "8.7.2",
               "title": "Roads and road events"
             },
             {
-              "id": "7.7.3",
+              "id": "8.7.3",
               "title": "Caravans, ferries and flight paths"
             },
             {
-              "id": "7.7.4",
+              "id": "8.7.4",
               "title": "Waystones and unlocking travel"
             },
             {
-              "id": "7.7.5",
+              "id": "8.7.5",
               "title": "Going home"
             },
             {
-              "id": "7.7.6",
+              "id": "8.7.6",
               "title": "Mounts with temperaments"
             },
             {
-              "id": "7.7.7",
+              "id": "8.7.7",
               "title": "Terrain and travel time"
             }
           ]
         },
         {
-          "id": "7.8",
+          "id": "8.8",
           "title": "Time, weather and the calendar",
           "lessons": [
             {
-              "id": "7.8.1",
+              "id": "8.8.1",
               "title": "A world clock"
             },
             {
-              "id": "7.8.2",
+              "id": "8.8.2",
               "title": "Day and night"
             },
             {
-              "id": "7.8.3",
+              "id": "8.8.3",
               "title": "Weather tables with teeth"
             },
             {
-              "id": "7.8.4",
+              "id": "8.8.4",
               "title": "Seasons"
             },
             {
-              "id": "7.8.5",
+              "id": "8.8.5",
               "title": "A calendar of festivals"
             },
             {
-              "id": "7.8.6",
+              "id": "8.8.6",
               "title": "World events announced by rumour"
             }
           ]
         },
         {
-          "id": "7.9",
+          "id": "8.9",
           "title": "Pathfinding",
           "lessons": [
             {
-              "id": "7.9.1",
+              "id": "8.9.1",
               "title": "Graphs and grids"
             },
             {
-              "id": "7.9.2",
+              "id": "8.9.2",
               "title": "Breadth-first search"
             },
             {
-              "id": "7.9.3",
+              "id": "8.9.3",
               "title": "Dijkstra's algorithm"
             },
             {
-              "id": "7.9.4",
+              "id": "8.9.4",
               "title": "A*"
             },
             {
-              "id": "7.9.5",
+              "id": "8.9.5",
               "title": "Heuristics"
             },
             {
-              "id": "7.9.6",
-              "title": "Smoothing paths"
-            },
-            {
-              "id": "7.9.7",
-              "title": "Navigation meshes"
-            },
-            {
-              "id": "7.9.8",
-              "title": "Pathfinding for many units"
+              "id": "8.9.6",
+              "title": "Routes for travel and companions"
             }
           ]
         },
         {
-          "id": "7.10",
+          "id": "8.10",
           "title": "NPCs and AI",
           "lessons": [
             {
-              "id": "7.10.1",
+              "id": "8.10.1",
               "title": "What game AI is"
             },
             {
-              "id": "7.10.2",
+              "id": "8.10.2",
               "title": "State machine AI"
             },
             {
-              "id": "7.10.3",
+              "id": "8.10.3",
               "title": "Behaviour trees"
             },
             {
-              "id": "7.10.4",
+              "id": "8.10.4",
               "title": "Utility AI"
             },
             {
-              "id": "7.10.5",
+              "id": "8.10.5",
               "title": "Goal-oriented action planning"
             },
             {
-              "id": "7.10.6",
+              "id": "8.10.6",
               "title": "Perception and memory"
             },
             {
-              "id": "7.10.7",
+              "id": "8.10.7",
               "title": "Group behaviour"
             },
             {
-              "id": "7.10.8",
+              "id": "8.10.8",
               "title": "Schedules in two states"
             },
             {
-              "id": "7.10.9",
+              "id": "8.10.9",
               "title": "Fun over perfect"
             }
           ]
         },
         {
-          "id": "7.11",
+          "id": "8.11",
           "title": "Towns, inns and gossip",
           "lessons": [
             {
-              "id": "7.11.1",
+              "id": "8.11.1",
               "title": "Settlements by tier"
             },
             {
-              "id": "7.11.2",
+              "id": "8.11.2",
               "title": "NPCs with a want, a wound and a tie"
             },
             {
-              "id": "7.11.3",
+              "id": "8.11.3",
               "title": "Vendors, trainers and notice boards"
             },
             {
-              "id": "7.11.4",
+              "id": "8.11.4",
               "title": "Gossip pools: true, dangerous and false"
             },
             {
-              "id": "7.11.5",
+              "id": "8.11.5",
               "title": "Rumours that lead somewhere"
             },
             {
-              "id": "7.11.6",
+              "id": "8.11.6",
               "title": "The inn: rest, letters and tomorrow"
             },
             {
-              "id": "7.11.7",
+              "id": "8.11.7",
               "title": "NPCs that change with the story"
             }
           ]
         },
         {
-          "id": "7.12",
+          "id": "8.12",
           "title": "Quests",
           "lessons": [
             {
-              "id": "7.12.1",
+              "id": "8.12.1",
               "title": "How quests are built"
             },
             {
-              "id": "7.12.2",
+              "id": "8.12.2",
               "title": "The quest template"
             },
             {
-              "id": "7.12.3",
+              "id": "8.12.3",
               "title": "Nine quest types"
             },
             {
-              "id": "7.12.4",
+              "id": "8.12.4",
               "title": "Objectives and tracking"
             },
             {
-              "id": "7.12.5",
+              "id": "8.12.5",
               "title": "Chains and prerequisites"
             },
             {
-              "id": "7.12.6",
+              "id": "8.12.6",
               "title": "Flags and world state"
             },
             {
-              "id": "7.12.7",
+              "id": "8.12.7",
               "title": "Turn-ins that react to how"
             },
             {
-              "id": "7.12.8",
+              "id": "8.12.8",
               "title": "Rewards shown honestly"
             },
             {
-              "id": "7.12.9",
+              "id": "8.12.9",
               "title": "The journal and next steps"
             },
             {
-              "id": "7.12.10",
+              "id": "8.12.10",
               "title": "Failing and walking away"
             },
             {
-              "id": "7.12.11",
+              "id": "8.12.11",
               "title": "Dynamic quests"
             }
           ]
         },
         {
-          "id": "7.13",
+          "id": "8.13",
           "title": "Dialogue",
           "lessons": [
             {
-              "id": "7.13.1",
+              "id": "8.13.1",
               "title": "Dialogue trees"
             },
             {
-              "id": "7.13.2",
+              "id": "8.13.2",
               "title": "Conditions and consequences"
             },
             {
-              "id": "7.13.3",
+              "id": "8.13.3",
               "title": "Variables in dialogue"
             },
             {
-              "id": "7.13.4",
+              "id": "8.13.4",
               "title": "Skill lines: class, profession and reputation"
             },
             {
-              "id": "7.13.5",
+              "id": "8.13.5",
               "title": "Player lines that keep their promise"
             },
             {
-              "id": "7.13.6",
+              "id": "8.13.6",
               "title": "Voice sheets"
             },
             {
-              "id": "7.13.7",
+              "id": "8.13.7",
               "title": "Barks and ambient text"
             },
             {
-              "id": "7.13.8",
+              "id": "8.13.8",
               "title": "Localisation"
             }
           ]
         },
         {
-          "id": "7.14",
+          "id": "8.14",
           "title": "Story systems",
           "lessons": [
             {
-              "id": "7.14.1",
+              "id": "8.14.1",
               "title": "Saga, campaign, zone arc and chain"
             },
             {
-              "id": "7.14.2",
+              "id": "8.14.2",
               "title": "Receipts: choices remembered"
             },
             {
-              "id": "7.14.3",
+              "id": "8.14.3",
               "title": "The promise ledger"
             },
             {
-              "id": "7.14.4",
+              "id": "8.14.4",
               "title": "The villain's calendar"
             },
             {
-              "id": "7.14.5",
+              "id": "8.14.5",
               "title": "Consequences that last"
             },
             {
-              "id": "7.14.6",
+              "id": "8.14.6",
               "title": "The codex"
             },
             {
-              "id": "7.14.7",
+              "id": "8.14.7",
               "title": "Lore read in any order"
             }
           ]
         },
         {
-          "id": "7.15",
+          "id": "8.15",
           "title": "Factions, reputation and achievements",
           "lessons": [
             {
-              "id": "7.15.1",
+              "id": "8.15.1",
               "title": "Factions"
             },
             {
-              "id": "7.15.2",
+              "id": "8.15.2",
               "title": "Reputation ranks"
             },
             {
-              "id": "7.15.3",
+              "id": "8.15.3",
               "title": "Spending reputation"
             },
             {
-              "id": "7.15.4",
+              "id": "8.15.4",
               "title": "Losing a faction and the road back"
             },
             {
-              "id": "7.15.5",
+              "id": "8.15.5",
               "title": "Achievements in families"
             },
             {
-              "id": "7.15.6",
+              "id": "8.15.6",
               "title": "Statistics and tracking"
             },
             {
-              "id": "7.15.7",
+              "id": "8.15.7",
               "title": "Titles and collections"
             }
           ]
         },
         {
-          "id": "7.16",
+          "id": "8.16",
           "title": "Prose systems",
           "lessons": [
             {
-              "id": "7.16.1",
+              "id": "8.16.1",
               "title": "Text templates"
             },
             {
-              "id": "7.16.2",
+              "id": "8.16.2",
               "title": "Rotating the five senses"
             },
             {
-              "id": "7.16.3",
+              "id": "8.16.3",
               "title": "Verb banks that never repeat in a fight"
             },
             {
-              "id": "7.16.4",
+              "id": "8.16.4",
               "title": "Length budgets"
             },
             {
-              "id": "7.16.5",
+              "id": "8.16.5",
               "title": "Name generators per culture"
             },
             {
-              "id": "7.16.6",
+              "id": "8.16.6",
               "title": "Never the same paragraph twice"
             },
             {
-              "id": "7.16.7",
+              "id": "8.16.7",
               "title": "Settings that rewrite text"
             }
           ]
         },
         {
-          "id": "7.17",
+          "id": "8.17",
           "title": "Procedural generation",
           "lessons": [
             {
-              "id": "7.17.1",
+              "id": "8.17.1",
               "title": "Seeds and reproducibility"
             },
             {
-              "id": "7.17.2",
+              "id": "8.17.2",
               "title": "Rooms-and-corridors dungeons"
             },
             {
-              "id": "7.17.3",
+              "id": "8.17.3",
               "title": "Binary space partitioning"
             },
             {
-              "id": "7.17.4",
+              "id": "8.17.4",
               "title": "Cellular automata caves"
             },
             {
-              "id": "7.17.5",
+              "id": "8.17.5",
               "title": "Noise for terrain"
             },
             {
-              "id": "7.17.6",
+              "id": "8.17.6",
               "title": "Name generators"
             },
             {
-              "id": "7.17.7",
+              "id": "8.17.7",
               "title": "Procedural quests"
             },
             {
-              "id": "7.17.8",
+              "id": "8.17.8",
               "title": "Keeping generated content fun"
             }
           ]
@@ -3791,574 +4067,262 @@
       ]
     },
     {
-      "number": 8,
+      "number": 9,
       "title": "Async, concurrency and parallelism",
       "band": "Advanced",
       "project": {
         "title": "A living world: hundreds of NPCs acting on their own, safely and in parallel",
         "hours": 25
       },
-      "rpgThread": "Run Emberfall's world clock on a steady background tick, with NPC schedules, respawns and world events acting concurrently.",
+      "rpgThread": "Run Emberfall's world clock on a steady background tick, with NPC schedules, respawns and world events acting concurrently, while Unity's main thread only draws.",
       "units": [
         {
-          "id": "8.1",
+          "id": "9.1",
           "title": "Why async",
           "lessons": [
             {
-              "id": "8.1.1",
+              "id": "9.1.1",
               "title": "Blocking vs non-blocking"
             },
             {
-              "id": "8.1.2",
+              "id": "9.1.2",
               "title": "Threads and the thread pool"
             },
             {
-              "id": "8.1.3",
+              "id": "9.1.3",
               "title": "CPU-bound vs I/O-bound"
             },
             {
-              "id": "8.1.4",
+              "id": "9.1.4",
               "title": "The limits of synchronous code"
             },
             {
-              "id": "8.1.5",
-              "title": "The UI thread"
+              "id": "9.1.5",
+              "title": "Unity's main thread"
             },
             {
-              "id": "8.1.6",
+              "id": "9.1.6",
               "title": "A mental model for async"
             }
           ]
         },
         {
-          "id": "8.2",
+          "id": "9.2",
           "title": "Tasks and async/await",
           "lessons": [
             {
-              "id": "8.2.1",
+              "id": "9.2.1",
               "title": "Task and Task<T>"
             },
             {
-              "id": "8.2.2",
+              "id": "9.2.2",
               "title": "async and await"
             },
             {
-              "id": "8.2.3",
+              "id": "9.2.3",
               "title": "Async all the way"
             },
             {
-              "id": "8.2.4",
+              "id": "9.2.4",
               "title": "Returning values"
             },
             {
-              "id": "8.2.5",
+              "id": "9.2.5",
               "title": "Why to avoid async void"
             },
             {
-              "id": "8.2.6",
+              "id": "9.2.6",
               "title": "Exceptions in async code"
             },
             {
-              "id": "8.2.7",
+              "id": "9.2.7",
               "title": "Task.WhenAll"
             },
             {
-              "id": "8.2.8",
+              "id": "9.2.8",
               "title": "Task.WhenAny"
             },
             {
-              "id": "8.2.9",
+              "id": "9.2.9",
               "title": "Delays and timeouts"
             },
             {
-              "id": "8.2.10",
+              "id": "9.2.10",
               "title": "ValueTask"
             },
             {
-              "id": "8.2.11",
-              "title": "ConfigureAwait"
-            }
-          ]
-        },
-        {
-          "id": "8.3",
-          "title": "Cancellation and progress",
-          "lessons": [
-            {
-              "id": "8.3.1",
-              "title": "CancellationToken"
-            },
-            {
-              "id": "8.3.2",
-              "title": "Cancelling tasks"
-            },
-            {
-              "id": "8.3.3",
-              "title": "Timeouts with CancellationTokenSource"
-            },
-            {
-              "id": "8.3.4",
-              "title": "Linked tokens"
-            },
-            {
-              "id": "8.3.5",
-              "title": "IProgress<T>"
-            },
-            {
-              "id": "8.3.6",
-              "title": "Graceful shutdown"
-            }
-          ]
-        },
-        {
-          "id": "8.4",
-          "title": "Async streams and channels",
-          "lessons": [
-            {
-              "id": "8.4.1",
-              "title": "IAsyncEnumerable"
-            },
-            {
-              "id": "8.4.2",
-              "title": "await foreach"
-            },
-            {
-              "id": "8.4.3",
-              "title": "Channels"
-            },
-            {
-              "id": "8.4.4",
-              "title": "Producer/consumer"
-            },
-            {
-              "id": "8.4.5",
-              "title": "Backpressure"
-            },
-            {
-              "id": "8.4.6",
-              "title": "Pipelines"
-            }
-          ]
-        },
-        {
-          "id": "8.5",
-          "title": "Parallel programming",
-          "lessons": [
-            {
-              "id": "8.5.1",
-              "title": "Parallel.For and ForEach"
-            },
-            {
-              "id": "8.5.2",
-              "title": "Parallel.ForEachAsync"
-            },
-            {
-              "id": "8.5.3",
-              "title": "PLINQ"
-            },
-            {
-              "id": "8.5.4",
-              "title": "Partitioning work"
-            },
-            {
-              "id": "8.5.5",
-              "title": "Measuring speed-up"
-            },
-            {
-              "id": "8.5.6",
-              "title": "When parallel is slower"
-            },
-            {
-              "id": "8.5.7",
-              "title": "Data vs task parallelism"
-            }
-          ]
-        },
-        {
-          "id": "8.6",
-          "title": "Thread safety",
-          "lessons": [
-            {
-              "id": "8.6.1",
-              "title": "Race conditions"
-            },
-            {
-              "id": "8.6.2",
-              "title": "lock and the Lock type"
-            },
-            {
-              "id": "8.6.3",
-              "title": "Interlocked"
-            },
-            {
-              "id": "8.6.4",
-              "title": "Monitor"
-            },
-            {
-              "id": "8.6.5",
-              "title": "SemaphoreSlim"
-            },
-            {
-              "id": "8.6.6",
-              "title": "ReaderWriterLockSlim"
-            },
-            {
-              "id": "8.6.7",
-              "title": "Concurrent collections"
-            },
-            {
-              "id": "8.6.8",
-              "title": "Immutable data for safety"
-            },
-            {
-              "id": "8.6.9",
-              "title": "Deadlocks"
-            },
-            {
-              "id": "8.6.10",
-              "title": "Thread-local storage"
-            }
-          ]
-        },
-        {
-          "id": "8.7",
-          "title": "Timers and background work",
-          "lessons": [
-            {
-              "id": "8.7.1",
-              "title": "Timers"
-            },
-            {
-              "id": "8.7.2",
-              "title": "PeriodicTimer"
-            },
-            {
-              "id": "8.7.3",
-              "title": "Background services"
-            },
-            {
-              "id": "8.7.4",
-              "title": "Scheduling jobs"
-            },
-            {
-              "id": "8.7.5",
-              "title": "A world tick on a background thread"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "number": 9,
-      "title": "Data and databases",
-      "band": "Advanced",
-      "project": {
-        "title": "A save-game database: characters, inventories, world state, quest progress and a readable chronicle",
-        "hours": 30
-      },
-      "rpgThread": "Store Emberfall's saves and content in SQLite, with versioned saves that upgrade themselves.",
-      "units": [
-        {
-          "id": "9.1",
-          "title": "Relational databases",
-          "lessons": [
-            {
-              "id": "9.1.1",
-              "title": "Tables, rows and columns"
-            },
-            {
-              "id": "9.1.2",
-              "title": "Primary and foreign keys"
-            },
-            {
-              "id": "9.1.3",
-              "title": "One-to-many and many-to-many"
-            },
-            {
-              "id": "9.1.4",
-              "title": "Normalization"
-            },
-            {
-              "id": "9.1.5",
-              "title": "Indexes"
-            },
-            {
-              "id": "9.1.6",
-              "title": "Transactions and ACID"
-            }
-          ]
-        },
-        {
-          "id": "9.2",
-          "title": "SQL",
-          "lessons": [
-            {
-              "id": "9.2.1",
-              "title": "SELECT and WHERE"
-            },
-            {
-              "id": "9.2.2",
-              "title": "ORDER BY and LIMIT"
-            },
-            {
-              "id": "9.2.3",
-              "title": "INSERT, UPDATE, DELETE"
-            },
-            {
-              "id": "9.2.4",
-              "title": "Aggregates and GROUP BY"
-            },
-            {
-              "id": "9.2.5",
-              "title": "HAVING"
-            },
-            {
-              "id": "9.2.6",
-              "title": "INNER JOIN"
-            },
-            {
-              "id": "9.2.7",
-              "title": "LEFT JOIN"
-            },
-            {
-              "id": "9.2.8",
-              "title": "Subqueries"
-            },
-            {
-              "id": "9.2.9",
-              "title": "Views"
-            },
-            {
-              "id": "9.2.10",
-              "title": "Constraints"
-            },
-            {
               "id": "9.2.11",
-              "title": "Reading query plans"
-            },
-            {
-              "id": "9.2.12",
-              "title": "SQL injection and parameters"
+              "title": "Awaitable: async in Unity"
             }
           ]
         },
         {
           "id": "9.3",
-          "title": "SQLite in C#",
+          "title": "Cancellation and progress",
           "lessons": [
             {
               "id": "9.3.1",
-              "title": "SQLite on Android and desktop"
+              "title": "CancellationToken"
             },
             {
               "id": "9.3.2",
-              "title": "Microsoft.Data.Sqlite"
+              "title": "Cancelling tasks"
             },
             {
               "id": "9.3.3",
-              "title": "Connections and commands"
+              "title": "Timeouts with CancellationTokenSource"
             },
             {
               "id": "9.3.4",
-              "title": "Parameters"
+              "title": "Linked tokens"
             },
             {
               "id": "9.3.5",
-              "title": "Data readers"
+              "title": "Cancelling when an object is destroyed"
             },
             {
               "id": "9.3.6",
-              "title": "Transactions"
+              "title": "IProgress<T>"
             },
             {
               "id": "9.3.7",
-              "title": "Migrations by hand"
+              "title": "Graceful shutdown"
             }
           ]
         },
         {
           "id": "9.4",
-          "title": "Dapper",
+          "title": "Async streams and channels",
           "lessons": [
             {
               "id": "9.4.1",
-              "title": "What a micro-ORM is"
+              "title": "IAsyncEnumerable"
             },
             {
               "id": "9.4.2",
-              "title": "Querying with Dapper"
+              "title": "await foreach"
             },
             {
               "id": "9.4.3",
-              "title": "Mapping results"
+              "title": "Channels"
             },
             {
               "id": "9.4.4",
-              "title": "Multi-mapping"
+              "title": "Producer/consumer"
             },
             {
               "id": "9.4.5",
-              "title": "Dapper vs EF Core"
+              "title": "Backpressure"
+            },
+            {
+              "id": "9.4.6",
+              "title": "Pipelines"
             }
           ]
         },
         {
           "id": "9.5",
-          "title": "Entity Framework Core basics",
+          "title": "Parallel programming",
           "lessons": [
             {
               "id": "9.5.1",
-              "title": "What an ORM is"
+              "title": "Parallel.For and ForEach"
             },
             {
               "id": "9.5.2",
-              "title": "DbContext and DbSet"
+              "title": "Parallel.ForEachAsync"
             },
             {
               "id": "9.5.3",
-              "title": "Entities and conventions"
+              "title": "PLINQ"
             },
             {
               "id": "9.5.4",
-              "title": "Attributes and the Fluent API"
+              "title": "Partitioning work"
             },
             {
               "id": "9.5.5",
-              "title": "Migrations"
+              "title": "Measuring speed-up"
             },
             {
               "id": "9.5.6",
-              "title": "Querying with LINQ"
+              "title": "When parallel is slower"
             },
             {
               "id": "9.5.7",
-              "title": "Add, update, delete"
-            },
-            {
-              "id": "9.5.8",
-              "title": "Change tracking and SaveChanges"
-            },
-            {
-              "id": "9.5.9",
-              "title": "Loading related data"
-            },
-            {
-              "id": "9.5.10",
-              "title": "No-tracking queries"
+              "title": "Data vs task parallelism"
             }
           ]
         },
         {
           "id": "9.6",
-          "title": "EF Core in depth",
+          "title": "Thread safety",
           "lessons": [
             {
               "id": "9.6.1",
-              "title": "One-to-many relationships"
+              "title": "Race conditions"
             },
             {
               "id": "9.6.2",
-              "title": "Many-to-many"
+              "title": "lock and the Lock type"
             },
             {
               "id": "9.6.3",
-              "title": "Owned types and value objects"
+              "title": "Interlocked"
             },
             {
               "id": "9.6.4",
-              "title": "Complex types"
+              "title": "Monitor"
             },
             {
               "id": "9.6.5",
-              "title": "Inheritance mapping"
+              "title": "SemaphoreSlim"
             },
             {
               "id": "9.6.6",
-              "title": "Concurrency tokens"
+              "title": "ReaderWriterLockSlim"
             },
             {
               "id": "9.6.7",
-              "title": "Global query filters"
+              "title": "Concurrent collections"
             },
             {
               "id": "9.6.8",
-              "title": "Raw SQL"
+              "title": "Immutable data for safety"
             },
             {
               "id": "9.6.9",
-              "title": "Performance and N+1 queries"
+              "title": "Deadlocks"
             },
             {
               "id": "9.6.10",
-              "title": "Interceptors"
+              "title": "Thread-local storage"
             }
           ]
         },
         {
           "id": "9.7",
-          "title": "Game data design",
+          "title": "Background work in a Unity game",
           "lessons": [
             {
               "id": "9.7.1",
-              "title": "Schemas for characters and save games"
+              "title": "Work off the main thread"
             },
             {
               "id": "9.7.2",
-              "title": "Item instances and ownership"
+              "title": "Handing results back to the main thread"
             },
             {
               "id": "9.7.3",
-              "title": "Quest and world state"
+              "title": "Timers and PeriodicTimer"
             },
             {
               "id": "9.7.4",
-              "title": "The master tables in a database"
+              "title": "A world tick on a background thread"
             },
             {
               "id": "9.7.5",
-              "title": "Seeding game content"
-            },
-            {
-              "id": "9.7.6",
-              "title": "Saving often without slowing the game"
-            }
-          ]
-        },
-        {
-          "id": "9.8",
-          "title": "Save systems",
-          "lessons": [
-            {
-              "id": "9.8.1",
-              "title": "Save slots and named saves"
-            },
-            {
-              "id": "9.8.2",
-              "title": "Autosaves at the right moments"
-            },
-            {
-              "id": "9.8.3",
-              "title": "Rotating autosaves"
-            },
-            {
-              "id": "9.8.4",
-              "title": "Chapter bookmarks"
-            },
-            {
-              "id": "9.8.5",
-              "title": "Iron mode as a separate save"
-            },
-            {
-              "id": "9.8.6",
-              "title": "Save versions and migrations"
-            },
-            {
-              "id": "9.8.7",
-              "title": "Backups you can restore"
-            },
-            {
-              "id": "9.8.8",
-              "title": "A chronicle the player can read"
+              "title": "Stopping cleanly when the game quits"
             }
           ]
         }
@@ -4366,345 +4330,147 @@
     },
     {
       "number": 10,
-      "title": "Architecture, patterns and tooling",
+      "title": "Saves and game data",
       "band": "Advanced",
       "project": {
-        "title": "Turn your RPG into a reusable engine with content as data",
-        "hours": 30
+        "title": "Saves that never break: slots, autosaves, versions, backups and a readable chronicle, in your Unity game",
+        "hours": 25
       },
-      "rpgThread": "Split Emberfall into Engine, Content, Game and Tools projects with dependency injection.",
+      "rpgThread": "Give Emberfall saves that upgrade themselves, recover from damage and never slow the game, and try its master tables in SQLite.",
       "units": [
         {
           "id": "10.1",
-          "title": "Clean code",
+          "title": "Save systems",
           "lessons": [
             {
               "id": "10.1.1",
-              "title": "Meaningful names"
+              "title": "Save slots and named saves"
             },
             {
               "id": "10.1.2",
-              "title": "Small functions"
+              "title": "Autosaves at the right moments"
             },
             {
               "id": "10.1.3",
-              "title": "Comments that help"
+              "title": "Rotating autosaves"
             },
             {
               "id": "10.1.4",
-              "title": "Formatting"
+              "title": "Chapter bookmarks"
             },
             {
               "id": "10.1.5",
-              "title": "Code smells"
+              "title": "Iron mode as a separate save"
             },
             {
               "id": "10.1.6",
-              "title": "Refactoring safely"
+              "title": "Where Unity keeps files"
             },
             {
               "id": "10.1.7",
-              "title": "DRY, KISS, YAGNI"
-            },
-            {
-              "id": "10.1.8",
-              "title": "Reviewing code"
+              "title": "A chronicle the player can read"
             }
           ]
         },
         {
           "id": "10.2",
-          "title": "Creational patterns",
+          "title": "Save data design",
           "lessons": [
             {
               "id": "10.2.1",
-              "title": "What design patterns are"
+              "title": "Schemas for characters and save games"
             },
             {
               "id": "10.2.2",
-              "title": "Factory method"
+              "title": "Item instances and ownership"
             },
             {
               "id": "10.2.3",
-              "title": "Abstract factory"
+              "title": "Quest and world state"
             },
             {
               "id": "10.2.4",
-              "title": "Builder"
+              "title": "What not to save"
             },
             {
               "id": "10.2.5",
-              "title": "Prototype"
+              "title": "Saving often without slowing the game"
             },
             {
               "id": "10.2.6",
-              "title": "Singleton, and DI instead"
+              "title": "Saving in the background"
             }
           ]
         },
         {
           "id": "10.3",
-          "title": "Structural patterns",
+          "title": "Saves that never break",
           "lessons": [
             {
               "id": "10.3.1",
-              "title": "Adapter"
+              "title": "Save versions"
             },
             {
               "id": "10.3.2",
-              "title": "Decorator"
+              "title": "Migrations step by step"
             },
             {
               "id": "10.3.3",
-              "title": "Facade"
+              "title": "Testing old saves"
             },
             {
               "id": "10.3.4",
-              "title": "Composite"
+              "title": "Backups you can restore"
             },
             {
               "id": "10.3.5",
-              "title": "Proxy"
+              "title": "Checksums and hashing"
             },
             {
               "id": "10.3.6",
-              "title": "Bridge"
+              "title": "Recovering corrupted saves"
+            },
+            {
+              "id": "10.3.7",
+              "title": "Validating loaded data"
             }
           ]
         },
         {
           "id": "10.4",
-          "title": "Behavioural patterns",
+          "title": "SQLite for game data",
           "lessons": [
             {
               "id": "10.4.1",
-              "title": "Strategy"
+              "title": "Tables, rows and keys"
             },
             {
               "id": "10.4.2",
-              "title": "Observer"
+              "title": "SELECT and WHERE"
             },
             {
               "id": "10.4.3",
-              "title": "Command"
+              "title": "INSERT, UPDATE and DELETE"
             },
             {
               "id": "10.4.4",
-              "title": "State"
+              "title": "Joins"
             },
             {
               "id": "10.4.5",
-              "title": "Template method"
+              "title": "SQLite in C#"
             },
             {
               "id": "10.4.6",
-              "title": "Chain of responsibility"
+              "title": "Parameters and SQL injection"
             },
             {
               "id": "10.4.7",
-              "title": "Mediator"
+              "title": "Transactions"
             },
             {
               "id": "10.4.8",
-              "title": "Iterator"
-            },
-            {
-              "id": "10.4.9",
-              "title": "Visitor"
-            }
-          ]
-        },
-        {
-          "id": "10.5",
-          "title": "Game programming patterns",
-          "lessons": [
-            {
-              "id": "10.5.1",
-              "title": "Update method"
-            },
-            {
-              "id": "10.5.2",
-              "title": "Component"
-            },
-            {
-              "id": "10.5.3",
-              "title": "Type object"
-            },
-            {
-              "id": "10.5.4",
-              "title": "Flyweight"
-            },
-            {
-              "id": "10.5.5",
-              "title": "Object pool"
-            },
-            {
-              "id": "10.5.6",
-              "title": "Spatial partition"
-            },
-            {
-              "id": "10.5.7",
-              "title": "Dirty flag"
-            },
-            {
-              "id": "10.5.8",
-              "title": "Double buffer"
-            },
-            {
-              "id": "10.5.9",
-              "title": "Service locator"
-            }
-          ]
-        },
-        {
-          "id": "10.6",
-          "title": "Dependency injection",
-          "lessons": [
-            {
-              "id": "10.6.1",
-              "title": "Coupling and why DI helps"
-            },
-            {
-              "id": "10.6.2",
-              "title": "Constructor injection"
-            },
-            {
-              "id": "10.6.3",
-              "title": "Lifetimes: transient, scoped, singleton"
-            },
-            {
-              "id": "10.6.4",
-              "title": "Microsoft.Extensions.DependencyInjection"
-            },
-            {
-              "id": "10.6.5",
-              "title": "Registering services"
-            },
-            {
-              "id": "10.6.6",
-              "title": "Keyed services"
-            },
-            {
-              "id": "10.6.7",
-              "title": "The generic host"
-            },
-            {
-              "id": "10.6.8",
-              "title": "Captive dependencies"
-            },
-            {
-              "id": "10.6.9",
-              "title": "Testing with DI"
-            }
-          ]
-        },
-        {
-          "id": "10.7",
-          "title": "Engine and game architecture",
-          "lessons": [
-            {
-              "id": "10.7.1",
-              "title": "Engines, frameworks and games"
-            },
-            {
-              "id": "10.7.2",
-              "title": "Layers in a game"
-            },
-            {
-              "id": "10.7.3",
-              "title": "Simulation vs presentation"
-            },
-            {
-              "id": "10.7.4",
-              "title": "Modules and plugins"
-            },
-            {
-              "id": "10.7.5",
-              "title": "Scripting layers"
-            },
-            {
-              "id": "10.7.6",
-              "title": "Architecture for testability"
-            },
-            {
-              "id": "10.7.7",
-              "title": "Choosing an architecture"
-            }
-          ]
-        },
-        {
-          "id": "10.8",
-          "title": "Projects, packages and tooling",
-          "lessons": [
-            {
-              "id": "10.8.1",
-              "title": "Solutions and projects"
-            },
-            {
-              "id": "10.8.2",
-              "title": "Class libraries"
-            },
-            {
-              "id": "10.8.3",
-              "title": "Project references"
-            },
-            {
-              "id": "10.8.4",
-              "title": "NuGet packages"
-            },
-            {
-              "id": "10.8.5",
-              "title": "Versioning"
-            },
-            {
-              "id": "10.8.6",
-              "title": "The dotnet CLI"
-            },
-            {
-              "id": "10.8.7",
-              "title": "Analyzers and .editorconfig"
-            },
-            {
-              "id": "10.8.8",
-              "title": "Directory.Build.props"
-            }
-          ]
-        },
-        {
-          "id": "10.9",
-          "title": "Git and version control",
-          "lessons": [
-            {
-              "id": "10.9.1",
-              "title": "Why version control"
-            },
-            {
-              "id": "10.9.2",
-              "title": "Commits"
-            },
-            {
-              "id": "10.9.3",
-              "title": "Branches"
-            },
-            {
-              "id": "10.9.4",
-              "title": "Merging and conflicts"
-            },
-            {
-              "id": "10.9.5",
-              "title": "Remotes and GitHub"
-            },
-            {
-              "id": "10.9.6",
-              "title": "Pull requests"
-            },
-            {
-              "id": "10.9.7",
-              "title": "Good commit messages"
-            },
-            {
-              "id": "10.9.8",
-              "title": "Git from your phone"
+              "title": "A database or JSON?"
             }
           ]
         }
@@ -4712,321 +4478,295 @@
     },
     {
       "number": 11,
-      "title": "Big worlds and living simulations",
-      "band": "Professional",
+      "title": "Architecture, patterns and tooling",
+      "band": "Advanced",
       "project": {
-        "title": "A living region: a town that runs itself, a companion company, a solo dungeon and your first mod",
-        "hours": 50
+        "title": "Turn Emberfall's rules into a library that Unity uses, with content as data",
+        "hours": 30
       },
-      "rpgThread": "Grow Emberfall into a large living world: streamed regions, simulated towns, a companion company, dungeons and solo raids, the long game and scriptable content.",
+      "rpgThread": "Split Emberfall into a Core library, Content, the Unity game and Editor tools, wired together through a composition root.",
       "units": [
         {
           "id": "11.1",
-          "title": "World simulation at scale",
+          "title": "Clean code",
           "lessons": [
             {
               "id": "11.1.1",
-              "title": "Simulating thousands of entities"
+              "title": "Meaningful names"
             },
             {
               "id": "11.1.2",
-              "title": "Spatial grids"
+              "title": "Small functions"
             },
             {
               "id": "11.1.3",
-              "title": "Quadtrees"
+              "title": "Comments that help"
             },
             {
               "id": "11.1.4",
-              "title": "Update rates and level of detail"
+              "title": "Formatting"
             },
             {
               "id": "11.1.5",
-              "title": "Simulating what the player can't see"
+              "title": "Code smells"
             },
             {
               "id": "11.1.6",
-              "title": "Tick budgets"
+              "title": "Refactoring safely"
             },
             {
               "id": "11.1.7",
-              "title": "Time skips and fast-forwarding"
+              "title": "DRY, KISS, YAGNI"
+            },
+            {
+              "id": "11.1.8",
+              "title": "Reviewing code"
             }
           ]
         },
         {
           "id": "11.2",
-          "title": "Streaming a large world",
+          "title": "Creational patterns",
           "lessons": [
             {
               "id": "11.2.1",
-              "title": "Chunks and regions"
+              "title": "What design patterns are"
             },
             {
               "id": "11.2.2",
-              "title": "Loading and unloading zones"
+              "title": "Factory method"
             },
             {
               "id": "11.2.3",
-              "title": "Seamless travel"
+              "title": "Abstract factory"
             },
             {
               "id": "11.2.4",
-              "title": "Memory budgets and caching"
+              "title": "Builder"
             },
             {
               "id": "11.2.5",
-              "title": "Saving a world in pieces"
+              "title": "Prototype"
+            },
+            {
+              "id": "11.2.6",
+              "title": "Singleton, and better choices"
             }
           ]
         },
         {
           "id": "11.3",
-          "title": "Living worlds",
+          "title": "Structural patterns",
           "lessons": [
             {
               "id": "11.3.1",
-              "title": "NPC needs and goals"
+              "title": "Adapter"
             },
             {
               "id": "11.3.2",
-              "title": "Daily schedules at scale"
+              "title": "Decorator"
             },
             {
               "id": "11.3.3",
-              "title": "Ecosystems and spawning"
+              "title": "Facade"
             },
             {
               "id": "11.3.4",
-              "title": "Factions at war"
+              "title": "Composite"
             },
             {
               "id": "11.3.5",
-              "title": "Dynamic world events"
+              "title": "Proxy"
             },
             {
               "id": "11.3.6",
-              "title": "Rumours that spread"
-            },
-            {
-              "id": "11.3.7",
-              "title": "Consequences that last"
+              "title": "Bridge"
             }
           ]
         },
         {
           "id": "11.4",
-          "title": "Companions and the company",
+          "title": "Behavioural patterns",
           "lessons": [
             {
               "id": "11.4.1",
-              "title": "Recruiting companions"
+              "title": "Strategy"
             },
             {
               "id": "11.4.2",
-              "title": "Doctrine: stances and priorities"
+              "title": "Observer"
             },
             {
               "id": "11.4.3",
-              "title": "Orders in a fight"
+              "title": "Command"
             },
             {
               "id": "11.4.4",
-              "title": "Downed and rescued"
+              "title": "State"
             },
             {
               "id": "11.4.5",
-              "title": "Loyalty earned by witnessed choices"
+              "title": "Template method"
             },
             {
               "id": "11.4.6",
-              "title": "Companions who disagree"
+              "title": "Chain of responsibility"
             },
             {
               "id": "11.4.7",
-              "title": "Camp conversations and banter"
+              "title": "Mediator"
             },
             {
               "id": "11.4.8",
-              "title": "Personal questlines"
+              "title": "Iterator"
             },
             {
               "id": "11.4.9",
-              "title": "Leaving, returning and goodbyes"
+              "title": "Visitor"
             }
           ]
         },
         {
           "id": "11.5",
-          "title": "Dungeons and solo raids",
+          "title": "Game programming patterns",
           "lessons": [
             {
               "id": "11.5.1",
-              "title": "Dungeon structure: spine and wings"
+              "title": "Update method"
             },
             {
               "id": "11.5.2",
-              "title": "Trash that teaches"
+              "title": "Component"
             },
             {
               "id": "11.5.3",
-              "title": "Bosses as company problems"
+              "title": "Type object"
             },
             {
               "id": "11.5.4",
-              "title": "Failure as a scene"
+              "title": "Flyweight"
             },
             {
               "id": "11.5.5",
-              "title": "Places that change after victory"
+              "title": "Object pool"
             },
             {
               "id": "11.5.6",
-              "title": "Raids saved between wings"
+              "title": "Spatial partition"
             },
             {
               "id": "11.5.7",
-              "title": "Attunement through the story"
+              "title": "Dirty flag"
             },
             {
               "id": "11.5.8",
-              "title": "Hard modes and affixes"
+              "title": "Double buffer"
             },
             {
               "id": "11.5.9",
-              "title": "Marks: a visible end to farming"
+              "title": "Service locator"
             }
           ]
         },
         {
           "id": "11.6",
-          "title": "Scripting and modding",
+          "title": "Wiring a game together",
           "lessons": [
             {
               "id": "11.6.1",
-              "title": "Why games embed scripts"
+              "title": "Coupling and why it hurts"
             },
             {
               "id": "11.6.2",
-              "title": "Tokenising a script language"
+              "title": "Constructor injection in plain C#"
             },
             {
               "id": "11.6.3",
-              "title": "Parsing into a syntax tree"
+              "title": "A composition root in Unity"
             },
             {
               "id": "11.6.4",
-              "title": "Writing an interpreter"
+              "title": "Service locators and their cost"
             },
             {
               "id": "11.6.5",
-              "title": "Exposing game objects to scripts"
+              "title": "ScriptableObjects as services"
             },
             {
               "id": "11.6.6",
-              "title": "Sandboxing scripts"
+              "title": "DI containers for Unity"
             },
             {
               "id": "11.6.7",
-              "title": "Loading mods"
-            },
-            {
-              "id": "11.6.8",
-              "title": "Load order and conflicts"
+              "title": "Testing with fakes"
             }
           ]
         },
         {
           "id": "11.7",
-          "title": "The long game",
+          "title": "Engine and game architecture",
           "lessons": [
             {
               "id": "11.7.1",
-              "title": "Endgame pillars"
+              "title": "Unity as the engine, your code as the game"
             },
             {
               "id": "11.7.2",
-              "title": "Collections and curators"
+              "title": "Layers in a game"
             },
             {
               "id": "11.7.3",
-              "title": "Achievements at scale"
+              "title": "Simulation and presentation"
             },
             {
               "id": "11.7.4",
-              "title": "Oaths and burdens"
+              "title": "Modules and plugins"
             },
             {
               "id": "11.7.5",
-              "title": "New Game+"
+              "title": "Scripting layers"
             },
             {
               "id": "11.7.6",
-              "title": "Alts and a shared legacy"
+              "title": "Architecture for testability"
             },
             {
               "id": "11.7.7",
-              "title": "Retirement and an epilogue from deeds"
+              "title": "Choosing an architecture"
             }
           ]
         },
         {
           "id": "11.8",
-          "title": "Housing and pets",
+          "title": "Projects, packages and tooling",
           "lessons": [
             {
               "id": "11.8.1",
-              "title": "A home that grows"
+              "title": "Assemblies and assembly definitions"
             },
             {
               "id": "11.8.2",
-              "title": "Storage and workshops"
+              "title": "Class libraries Unity can use"
             },
             {
               "id": "11.8.3",
-              "title": "Trophies with stories"
+              "title": "NuGet packages in Unity"
             },
             {
               "id": "11.8.4",
-              "title": "Visitors"
+              "title": "Versioning"
             },
             {
               "id": "11.8.5",
-              "title": "Pets with behaviours"
+              "title": "The dotnet CLI"
             },
             {
               "id": "11.8.6",
-              "title": "A stable of mounts"
-            }
-          ]
-        },
-        {
-          "id": "11.9",
-          "title": "Tools and content pipelines",
-          "lessons": [
-            {
-              "id": "11.9.1",
-              "title": "Tools for designers"
+              "title": "Analyzers and .editorconfig"
             },
             {
-              "id": "11.9.2",
-              "title": "A text-based quest editor"
-            },
-            {
-              "id": "11.9.3",
-              "title": "Validating content automatically"
-            },
-            {
-              "id": "11.9.4",
-              "title": "Checking templates and IDs"
-            },
-            {
-              "id": "11.9.5",
-              "title": "Content in version control"
-            },
-            {
-              "id": "11.9.6",
-              "title": "Localising a large game"
+              "id": "11.8.7",
+              "title": "Shared build settings"
             }
           ]
         }
@@ -5034,185 +4774,325 @@
     },
     {
       "number": 12,
-      "title": "Interfaces, polish and release",
+      "title": "Big worlds and living simulations",
       "band": "Professional",
       "project": {
-        "title": "Ship a finished, polished text RPG with pages, settings and saves you can trust",
-        "hours": 40
+        "title": "A living region: a town that runs itself, a companion company, a solo dungeon and your first mod",
+        "hours": 50
       },
-      "rpgThread": "Give Emberfall its cockpit and pages, accessibility settings, named balance passes and playtests, and package it to share.",
+      "rpgThread": "Grow Emberfall into a large living world: regions loaded as you travel, simulated towns, a companion company, dungeons and solo raids, the long game, scriptable content and Editor tools for building it.",
       "units": [
         {
           "id": "12.1",
-          "title": "The cockpit",
+          "title": "World simulation at scale",
           "lessons": [
             {
               "id": "12.1.1",
-              "title": "The permanent cockpit"
+              "title": "Simulating thousands of entities"
             },
             {
               "id": "12.1.2",
-              "title": "The status strip"
+              "title": "Spatial grids"
             },
             {
               "id": "12.1.3",
-              "title": "The scene panel and exits"
+              "title": "Quadtrees"
             },
             {
               "id": "12.1.4",
-              "title": "Actions: context first"
+              "title": "Update rates and level of detail"
             },
             {
               "id": "12.1.5",
-              "title": "The journal and what changed"
+              "title": "Simulating what the player can't see"
             },
             {
               "id": "12.1.6",
-              "title": "The character sheet"
+              "title": "Tick budgets"
             },
             {
               "id": "12.1.7",
-              "title": "The codex and unread markers"
-            },
-            {
-              "id": "12.1.8",
-              "title": "The map"
-            },
-            {
-              "id": "12.1.9",
-              "title": "The log and the recap on loading"
+              "title": "Time skips and fast-forwarding"
             }
           ]
         },
         {
           "id": "12.2",
-          "title": "Pages in depth",
+          "title": "Loading a large world",
           "lessons": [
             {
               "id": "12.2.1",
-              "title": "Designing a game's pages"
+              "title": "Regions and chunks"
             },
             {
               "id": "12.2.2",
-              "title": "Layouts for phone and PC"
+              "title": "Loading and unloading zones"
             },
             {
               "id": "12.2.3",
-              "title": "Reusable page parts"
+              "title": "Loading content on demand"
             },
             {
               "id": "12.2.4",
-              "title": "Dialogs and confirmations"
+              "title": "Memory budgets and caching"
             },
             {
               "id": "12.2.5",
-              "title": "Long lists"
-            },
-            {
-              "id": "12.2.6",
-              "title": "Keyboard and touch"
-            },
-            {
-              "id": "12.2.7",
-              "title": "Themes and colours with meaning"
+              "title": "Saving a world in pieces"
             }
           ]
         },
         {
           "id": "12.3",
-          "title": "Accessibility and settings",
+          "title": "Living worlds",
           "lessons": [
             {
               "id": "12.3.1",
-              "title": "Text size and contrast"
+              "title": "NPC needs and goals"
             },
             {
               "id": "12.3.2",
-              "title": "Screen readers and reading order"
+              "title": "Daily schedules at scale"
             },
             {
               "id": "12.3.3",
-              "title": "Reading speed and auto-scroll"
+              "title": "Ecosystems and spawning"
             },
             {
               "id": "12.3.4",
-              "title": "Content warnings and gentler prose"
+              "title": "Factions at war"
             },
             {
               "id": "12.3.5",
-              "title": "Remembering player settings"
+              "title": "Dynamic world events"
             },
             {
               "id": "12.3.6",
-              "title": "Help that lives in the game"
+              "title": "Rumours that spread"
+            },
+            {
+              "id": "12.3.7",
+              "title": "Consequences that last"
             }
           ]
         },
         {
           "id": "12.4",
-          "title": "Balancing and playtesting",
+          "title": "Companions and the company",
           "lessons": [
             {
               "id": "12.4.1",
-              "title": "Balance passes with names"
+              "title": "Recruiting companions"
             },
             {
               "id": "12.4.2",
-              "title": "Time to kill from fight logs"
+              "title": "Doctrine: stances and priorities"
             },
             {
               "id": "12.4.3",
-              "title": "The income pass"
+              "title": "Orders in a fight"
             },
             {
               "id": "12.4.4",
-              "title": "Death maps"
+              "title": "Downed and rescued"
             },
             {
               "id": "12.4.5",
-              "title": "The receipt pass"
+              "title": "Loyalty earned by witnessed choices"
             },
             {
               "id": "12.4.6",
-              "title": "The prose pass"
+              "title": "Companions who disagree"
             },
             {
               "id": "12.4.7",
-              "title": "The five playtests"
+              "title": "Camp conversations and banter"
             },
             {
               "id": "12.4.8",
-              "title": "Play statistics on the device"
+              "title": "Personal questlines"
             },
             {
               "id": "12.4.9",
-              "title": "Feedback triage and the balance diary"
+              "title": "Leaving, returning and goodbyes"
             }
           ]
         },
         {
           "id": "12.5",
-          "title": "Sharing your game",
+          "title": "Dungeons and solo raids",
           "lessons": [
             {
               "id": "12.5.1",
-              "title": "Exporting a game from Sharpen"
+              "title": "Dungeon structure: spine and wings"
             },
             {
               "id": "12.5.2",
-              "title": "Release builds and trimming"
+              "title": "Trash that teaches"
             },
             {
               "id": "12.5.3",
-              "title": "Updates that keep old saves working"
+              "title": "Bosses as company problems"
             },
             {
               "id": "12.5.4",
-              "title": "Publishing on itch.io"
+              "title": "Failure as a scene"
             },
             {
               "id": "12.5.5",
-              "title": "Versions and changelogs"
+              "title": "Places that change after victory"
+            },
+            {
+              "id": "12.5.6",
+              "title": "Raids saved between wings"
+            },
+            {
+              "id": "12.5.7",
+              "title": "Attunement through the story"
+            },
+            {
+              "id": "12.5.8",
+              "title": "Hard modes and affixes"
+            },
+            {
+              "id": "12.5.9",
+              "title": "Marks: a visible end to farming"
+            }
+          ]
+        },
+        {
+          "id": "12.6",
+          "title": "Scripting and modding",
+          "lessons": [
+            {
+              "id": "12.6.1",
+              "title": "Why games embed scripts"
+            },
+            {
+              "id": "12.6.2",
+              "title": "Tokenising a script language"
+            },
+            {
+              "id": "12.6.3",
+              "title": "Parsing into a syntax tree"
+            },
+            {
+              "id": "12.6.4",
+              "title": "Writing an interpreter"
+            },
+            {
+              "id": "12.6.5",
+              "title": "Exposing game objects to scripts"
+            },
+            {
+              "id": "12.6.6",
+              "title": "Sandboxing scripts"
+            },
+            {
+              "id": "12.6.7",
+              "title": "Loading mods"
+            },
+            {
+              "id": "12.6.8",
+              "title": "Load order and conflicts"
+            }
+          ]
+        },
+        {
+          "id": "12.7",
+          "title": "The long game",
+          "lessons": [
+            {
+              "id": "12.7.1",
+              "title": "Endgame pillars"
+            },
+            {
+              "id": "12.7.2",
+              "title": "Collections and curators"
+            },
+            {
+              "id": "12.7.3",
+              "title": "Achievements at scale"
+            },
+            {
+              "id": "12.7.4",
+              "title": "Oaths and burdens"
+            },
+            {
+              "id": "12.7.5",
+              "title": "New Game+"
+            },
+            {
+              "id": "12.7.6",
+              "title": "Alts and a shared legacy"
+            },
+            {
+              "id": "12.7.7",
+              "title": "Retirement and an epilogue from deeds"
+            }
+          ]
+        },
+        {
+          "id": "12.8",
+          "title": "Housing and pets",
+          "lessons": [
+            {
+              "id": "12.8.1",
+              "title": "A home that grows"
+            },
+            {
+              "id": "12.8.2",
+              "title": "Storage and workshops"
+            },
+            {
+              "id": "12.8.3",
+              "title": "Trophies with stories"
+            },
+            {
+              "id": "12.8.4",
+              "title": "Visitors"
+            },
+            {
+              "id": "12.8.5",
+              "title": "Pets with behaviours"
+            },
+            {
+              "id": "12.8.6",
+              "title": "A stable of mounts"
+            }
+          ]
+        },
+        {
+          "id": "12.9",
+          "title": "Editor tools",
+          "lessons": [
+            {
+              "id": "12.9.1",
+              "title": "Why build tools"
+            },
+            {
+              "id": "12.9.2",
+              "title": "Custom Inspectors"
+            },
+            {
+              "id": "12.9.3",
+              "title": "Editor windows"
+            },
+            {
+              "id": "12.9.4",
+              "title": "A quest editor in Unity"
+            },
+            {
+              "id": "12.9.5",
+              "title": "Validating content automatically"
+            },
+            {
+              "id": "12.9.6",
+              "title": "Menu items and shortcuts"
+            },
+            {
+              "id": "12.9.7",
+              "title": "Localising a large game"
             }
           ]
         }
@@ -5220,265 +5100,201 @@
     },
     {
       "number": 13,
-      "title": "Advanced C# and performance",
+      "title": "Unity UI, polish and release",
       "band": "Professional",
       "project": {
-        "title": "Make your world simulation ten times faster and generate its content loaders",
-        "hours": 30
+        "title": "Ship a finished, polished text RPG for PC, with clear screens, settings and saves you can trust",
+        "hours": 40
       },
-      "rpgThread": "Profile Emberfall's world tick, cut its allocations, and generate its content loaders.",
+      "rpgThread": "Give Emberfall its cockpit and screens in Unity UI, accessibility settings, named balance passes and playtests, and a Windows build to share.",
       "units": [
         {
           "id": "13.1",
-          "title": "How .NET runs your code",
+          "title": "The cockpit",
           "lessons": [
             {
               "id": "13.1.1",
-              "title": "The CLR"
+              "title": "The permanent cockpit"
             },
             {
               "id": "13.1.2",
-              "title": "IL and the JIT"
+              "title": "The status strip"
             },
             {
               "id": "13.1.3",
-              "title": "Tiered compilation"
+              "title": "The scene panel and exits"
             },
             {
               "id": "13.1.4",
-              "title": "Native AOT"
+              "title": "Actions: context first"
             },
             {
               "id": "13.1.5",
-              "title": "Assemblies and metadata"
+              "title": "The journal and what changed"
             },
             {
               "id": "13.1.6",
-              "title": "Type loading"
+              "title": "The character sheet"
             },
             {
               "id": "13.1.7",
-              "title": "Trimming"
+              "title": "The codex and unread markers"
             },
             {
               "id": "13.1.8",
-              "title": "CoreCLR and Mono on Android"
+              "title": "The map"
+            },
+            {
+              "id": "13.1.9",
+              "title": "The log and the recap on loading"
             }
           ]
         },
         {
           "id": "13.2",
-          "title": "Memory and the garbage collector",
+          "title": "Unity UI in depth",
           "lessons": [
             {
               "id": "13.2.1",
-              "title": "Stack vs heap revisited"
+              "title": "Designing a game's screens"
             },
             {
               "id": "13.2.2",
-              "title": "Generations"
+              "title": "Layouts that fit any window"
             },
             {
               "id": "13.2.3",
-              "title": "The large object heap"
+              "title": "Reusable UI prefabs"
             },
             {
               "id": "13.2.4",
-              "title": "Allocations and GC pressure"
+              "title": "Dialogs and confirmations"
             },
             {
               "id": "13.2.5",
-              "title": "Weak references"
+              "title": "Long lists that stay fast"
             },
             {
               "id": "13.2.6",
-              "title": "Managed memory leaks"
+              "title": "Mouse, keyboard and controller"
             },
             {
               "id": "13.2.7",
-              "title": "Diagnosing memory"
+              "title": "Themes and colours with meaning"
             },
             {
               "id": "13.2.8",
-              "title": "GC settings and pauses"
+              "title": "UI Toolkit: the other way"
             }
           ]
         },
         {
           "id": "13.3",
-          "title": "High-performance C#",
+          "title": "Accessibility and settings",
           "lessons": [
             {
               "id": "13.3.1",
-              "title": "Span<T>"
+              "title": "Text size and contrast"
             },
             {
               "id": "13.3.2",
-              "title": "ReadOnlySpan<T>"
+              "title": "Readable fonts and spacing"
             },
             {
               "id": "13.3.3",
-              "title": "Memory<T>"
+              "title": "Reading speed and auto-scroll"
             },
             {
               "id": "13.3.4",
-              "title": "stackalloc"
+              "title": "Content warnings and gentler prose"
             },
             {
               "id": "13.3.5",
-              "title": "ref returns and ref locals"
+              "title": "Rebinding keys"
             },
             {
               "id": "13.3.6",
-              "title": "ref fields and scoped"
+              "title": "Remembering player settings"
             },
             {
               "id": "13.3.7",
-              "title": "ref struct interfaces"
-            },
-            {
-              "id": "13.3.8",
-              "title": "ArrayPool and object pooling"
-            },
-            {
-              "id": "13.3.9",
-              "title": "Inline arrays"
-            },
-            {
-              "id": "13.3.10",
-              "title": "SearchValues"
-            },
-            {
-              "id": "13.3.11",
-              "title": "UTF-8 and string performance"
+              "title": "Help that lives in the game"
             }
           ]
         },
         {
           "id": "13.4",
-          "title": "Benchmarking and profiling",
+          "title": "Balancing and playtesting",
           "lessons": [
             {
               "id": "13.4.1",
-              "title": "BenchmarkDotNet"
+              "title": "Balance passes with names"
             },
             {
               "id": "13.4.2",
-              "title": "Measuring allocations"
+              "title": "Time to kill from fight logs"
             },
             {
               "id": "13.4.3",
-              "title": "Profilers"
+              "title": "The income pass"
             },
             {
               "id": "13.4.4",
-              "title": "dotnet-counters and dotnet-trace"
+              "title": "Death maps"
             },
             {
               "id": "13.4.5",
-              "title": "An optimisation workflow"
+              "title": "The receipt pass"
+            },
+            {
+              "id": "13.4.6",
+              "title": "The prose pass"
+            },
+            {
+              "id": "13.4.7",
+              "title": "The five playtests"
+            },
+            {
+              "id": "13.4.8",
+              "title": "Play statistics you can read"
+            },
+            {
+              "id": "13.4.9",
+              "title": "Feedback triage and the balance diary"
             }
           ]
         },
         {
           "id": "13.5",
-          "title": "Reflection and attributes",
+          "title": "Shipping a PC game",
           "lessons": [
             {
               "id": "13.5.1",
-              "title": "Reflection basics"
+              "title": "Build profiles and a Windows build"
             },
             {
               "id": "13.5.2",
-              "title": "Reading types and members"
+              "title": "Testing the build, not the Editor"
             },
             {
               "id": "13.5.3",
-              "title": "Invoking members dynamically"
+              "title": "Release builds"
             },
             {
               "id": "13.5.4",
-              "title": "Attributes"
+              "title": "Updates that keep old saves working"
             },
             {
               "id": "13.5.5",
-              "title": "Custom attributes"
+              "title": "Publishing on itch.io"
             },
             {
               "id": "13.5.6",
-              "title": "Caller info attributes"
+              "title": "A Steam page for a single-player game"
             },
             {
               "id": "13.5.7",
-              "title": "dynamic and the DLR"
-            },
-            {
-              "id": "13.5.8",
-              "title": "Reflection costs and AOT"
-            }
-          ]
-        },
-        {
-          "id": "13.6",
-          "title": "Metaprogramming",
-          "lessons": [
-            {
-              "id": "13.6.1",
-              "title": "Source generators"
-            },
-            {
-              "id": "13.6.2",
-              "title": "Incremental generators"
-            },
-            {
-              "id": "13.6.3",
-              "title": "Roslyn analyzers"
-            },
-            {
-              "id": "13.6.4",
-              "title": "Code fixes"
-            },
-            {
-              "id": "13.6.5",
-              "title": "Interceptors"
-            },
-            {
-              "id": "13.6.6",
-              "title": "Generating content loaders"
-            }
-          ]
-        },
-        {
-          "id": "13.7",
-          "title": "Unsafe code and interop",
-          "lessons": [
-            {
-              "id": "13.7.1",
-              "title": "Pointers and unsafe code"
-            },
-            {
-              "id": "13.7.2",
-              "title": "The new memory-safety model"
-            },
-            {
-              "id": "13.7.3",
-              "title": "fixed and pinning"
-            },
-            {
-              "id": "13.7.4",
-              "title": "Function pointers"
-            },
-            {
-              "id": "13.7.5",
-              "title": "P/Invoke"
-            },
-            {
-              "id": "13.7.6",
-              "title": "Marshalling"
-            },
-            {
-              "id": "13.7.7",
-              "title": "Native libraries on Android"
+              "title": "Versions and changelogs"
             }
           ]
         }
@@ -5486,243 +5302,521 @@
     },
     {
       "number": 14,
+      "title": "Advanced C# and performance",
+      "band": "Professional",
+      "project": {
+        "title": "Make your world simulation ten times faster and generate its content loaders",
+        "hours": 30
+      },
+      "rpgThread": "Profile Emberfall with the Unity Profiler, cut its allocations, and generate its content loaders.",
+      "units": [
+        {
+          "id": "14.1",
+          "title": "How .NET runs your code",
+          "lessons": [
+            {
+              "id": "14.1.1",
+              "title": "The CLR"
+            },
+            {
+              "id": "14.1.2",
+              "title": "IL and the JIT"
+            },
+            {
+              "id": "14.1.3",
+              "title": "Tiered compilation"
+            },
+            {
+              "id": "14.1.4",
+              "title": "Assemblies and metadata"
+            },
+            {
+              "id": "14.1.5",
+              "title": "Type loading"
+            },
+            {
+              "id": "14.1.6",
+              "title": "Unity's runtimes: CoreCLR and IL2CPP"
+            },
+            {
+              "id": "14.1.7",
+              "title": "Native AOT and trimming"
+            }
+          ]
+        },
+        {
+          "id": "14.2",
+          "title": "Memory and the garbage collector",
+          "lessons": [
+            {
+              "id": "14.2.1",
+              "title": "Stack vs heap revisited"
+            },
+            {
+              "id": "14.2.2",
+              "title": "Generations"
+            },
+            {
+              "id": "14.2.3",
+              "title": "The large object heap"
+            },
+            {
+              "id": "14.2.4",
+              "title": "Allocations and GC pressure"
+            },
+            {
+              "id": "14.2.5",
+              "title": "Weak references"
+            },
+            {
+              "id": "14.2.6",
+              "title": "Managed memory leaks"
+            },
+            {
+              "id": "14.2.7",
+              "title": "Diagnosing memory"
+            },
+            {
+              "id": "14.2.8",
+              "title": "Garbage collection in Unity"
+            }
+          ]
+        },
+        {
+          "id": "14.3",
+          "title": "High-performance C#",
+          "lessons": [
+            {
+              "id": "14.3.1",
+              "title": "Span<T>"
+            },
+            {
+              "id": "14.3.2",
+              "title": "ReadOnlySpan<T>"
+            },
+            {
+              "id": "14.3.3",
+              "title": "Memory<T>"
+            },
+            {
+              "id": "14.3.4",
+              "title": "stackalloc"
+            },
+            {
+              "id": "14.3.5",
+              "title": "ref returns and ref locals"
+            },
+            {
+              "id": "14.3.6",
+              "title": "ref fields and scoped"
+            },
+            {
+              "id": "14.3.7",
+              "title": "ref struct interfaces"
+            },
+            {
+              "id": "14.3.8",
+              "title": "ArrayPool and object pooling"
+            },
+            {
+              "id": "14.3.9",
+              "title": "Inline arrays"
+            },
+            {
+              "id": "14.3.10",
+              "title": "SearchValues"
+            },
+            {
+              "id": "14.3.11",
+              "title": "UTF-8 and string performance"
+            }
+          ]
+        },
+        {
+          "id": "14.4",
+          "title": "Benchmarking and profiling",
+          "lessons": [
+            {
+              "id": "14.4.1",
+              "title": "BenchmarkDotNet"
+            },
+            {
+              "id": "14.4.2",
+              "title": "Measuring allocations"
+            },
+            {
+              "id": "14.4.3",
+              "title": "The Unity Profiler"
+            },
+            {
+              "id": "14.4.4",
+              "title": "Profiling a build"
+            },
+            {
+              "id": "14.4.5",
+              "title": "dotnet-counters and dotnet-trace"
+            },
+            {
+              "id": "14.4.6",
+              "title": "An optimisation workflow"
+            }
+          ]
+        },
+        {
+          "id": "14.5",
+          "title": "Reflection and attributes",
+          "lessons": [
+            {
+              "id": "14.5.1",
+              "title": "Reflection basics"
+            },
+            {
+              "id": "14.5.2",
+              "title": "Reading types and members"
+            },
+            {
+              "id": "14.5.3",
+              "title": "Invoking members dynamically"
+            },
+            {
+              "id": "14.5.4",
+              "title": "Attributes"
+            },
+            {
+              "id": "14.5.5",
+              "title": "Custom attributes"
+            },
+            {
+              "id": "14.5.6",
+              "title": "Caller info attributes"
+            },
+            {
+              "id": "14.5.7",
+              "title": "dynamic and the DLR"
+            },
+            {
+              "id": "14.5.8",
+              "title": "Reflection costs and AOT"
+            }
+          ]
+        },
+        {
+          "id": "14.6",
+          "title": "Metaprogramming",
+          "lessons": [
+            {
+              "id": "14.6.1",
+              "title": "Source generators"
+            },
+            {
+              "id": "14.6.2",
+              "title": "Incremental generators"
+            },
+            {
+              "id": "14.6.3",
+              "title": "Roslyn analyzers"
+            },
+            {
+              "id": "14.6.4",
+              "title": "Code fixes"
+            },
+            {
+              "id": "14.6.5",
+              "title": "Interceptors"
+            },
+            {
+              "id": "14.6.6",
+              "title": "Generators and analyzers in Unity"
+            },
+            {
+              "id": "14.6.7",
+              "title": "Generating content loaders"
+            }
+          ]
+        },
+        {
+          "id": "14.7",
+          "title": "Unsafe code and interop",
+          "lessons": [
+            {
+              "id": "14.7.1",
+              "title": "Pointers and unsafe code"
+            },
+            {
+              "id": "14.7.2",
+              "title": "fixed and pinning"
+            },
+            {
+              "id": "14.7.3",
+              "title": "Function pointers"
+            },
+            {
+              "id": "14.7.4",
+              "title": "P/Invoke"
+            },
+            {
+              "id": "14.7.5",
+              "title": "Marshalling"
+            },
+            {
+              "id": "14.7.6",
+              "title": "Native plugins in Unity"
+            }
+          ]
+        },
+        {
+          "id": "14.8",
+          "title": "What's new in C# 15",
+          "lessons": [
+            {
+              "id": "14.8.1",
+              "title": "C# 15 and .NET 11"
+            },
+            {
+              "id": "14.8.2",
+              "title": "Union types"
+            },
+            {
+              "id": "14.8.3",
+              "title": "Closed hierarchies"
+            },
+            {
+              "id": "14.8.4",
+              "title": "Collection expression arguments"
+            },
+            {
+              "id": "14.8.5",
+              "title": "Extension indexers"
+            },
+            {
+              "id": "14.8.6",
+              "title": "Labeled break and continue"
+            },
+            {
+              "id": "14.8.7",
+              "title": "The new unsafe model"
+            },
+            {
+              "id": "14.8.8",
+              "title": "New C# in Unity: checking what works"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 15,
       "title": "Algorithms, design and the craft",
       "band": "Professional",
       "project": {
         "title": "An algorithm set and a balanced class roster, proven by simulation",
         "hours": 40
       },
-      "rpgThread": "Balance Emberfall's classes and economy with simulations, and make its saves impossible to lose.",
+      "rpgThread": "Balance Emberfall's classes and economy with simulations, and write the design document for what comes next.",
       "units": [
         {
-          "id": "14.1",
+          "id": "15.1",
           "title": "Algorithmic thinking",
           "lessons": [
             {
-              "id": "14.1.1",
+              "id": "15.1.1",
               "title": "Big-O notation"
             },
             {
-              "id": "14.1.2",
+              "id": "15.1.2",
               "title": "Time vs space"
             },
             {
-              "id": "14.1.3",
+              "id": "15.1.3",
               "title": "Analysing loops"
             },
             {
-              "id": "14.1.4",
+              "id": "15.1.4",
               "title": "Best, average and worst case"
             },
             {
-              "id": "14.1.5",
+              "id": "15.1.5",
               "title": "Amortised cost"
             },
             {
-              "id": "14.1.6",
+              "id": "15.1.6",
               "title": "Choosing data structures"
             },
             {
-              "id": "14.1.7",
+              "id": "15.1.7",
               "title": "Problem-solving patterns"
             }
           ]
         },
         {
-          "id": "14.2",
+          "id": "15.2",
           "title": "Data structures from scratch",
           "lessons": [
             {
-              "id": "14.2.1",
+              "id": "15.2.1",
               "title": "Dynamic arrays"
             },
             {
-              "id": "14.2.2",
+              "id": "15.2.2",
               "title": "Linked lists"
             },
             {
-              "id": "14.2.3",
+              "id": "15.2.3",
               "title": "Stacks and queues"
             },
             {
-              "id": "14.2.4",
+              "id": "15.2.4",
               "title": "Hash tables"
             },
             {
-              "id": "14.2.5",
+              "id": "15.2.5",
               "title": "Binary trees"
             },
             {
-              "id": "14.2.6",
+              "id": "15.2.6",
               "title": "Binary search trees"
             },
             {
-              "id": "14.2.7",
+              "id": "15.2.7",
               "title": "Heaps"
             },
             {
-              "id": "14.2.8",
+              "id": "15.2.8",
               "title": "Tries"
             },
             {
-              "id": "14.2.9",
+              "id": "15.2.9",
               "title": "Graphs"
             },
             {
-              "id": "14.2.10",
+              "id": "15.2.10",
               "title": "Disjoint sets"
             }
           ]
         },
         {
-          "id": "14.3",
+          "id": "15.3",
           "title": "Algorithms",
           "lessons": [
             {
-              "id": "14.3.1",
+              "id": "15.3.1",
               "title": "Linear and binary search"
             },
             {
-              "id": "14.3.2",
+              "id": "15.3.2",
               "title": "Simple sorts"
             },
             {
-              "id": "14.3.3",
+              "id": "15.3.3",
               "title": "Merge sort"
             },
             {
-              "id": "14.3.4",
+              "id": "15.3.4",
               "title": "Quicksort"
             },
             {
-              "id": "14.3.5",
+              "id": "15.3.5",
               "title": "Two pointers and sliding window"
             },
             {
-              "id": "14.3.6",
+              "id": "15.3.6",
               "title": "Backtracking"
             },
             {
-              "id": "14.3.7",
+              "id": "15.3.7",
               "title": "Breadth-first search"
             },
             {
-              "id": "14.3.8",
+              "id": "15.3.8",
               "title": "Depth-first search"
             },
             {
-              "id": "14.3.9",
+              "id": "15.3.9",
               "title": "Dijkstra's shortest path"
             },
             {
-              "id": "14.3.10",
+              "id": "15.3.10",
               "title": "Greedy algorithms"
             },
             {
-              "id": "14.3.11",
+              "id": "15.3.11",
               "title": "Dynamic programming"
             },
             {
-              "id": "14.3.12",
+              "id": "15.3.12",
               "title": "Dynamic programming practice"
             }
           ]
         },
         {
-          "id": "14.4",
+          "id": "15.4",
           "title": "Game design for programmers",
           "lessons": [
             {
-              "id": "14.4.1",
+              "id": "15.4.1",
               "title": "What makes games fun"
             },
             {
-              "id": "14.4.2",
+              "id": "15.4.2",
               "title": "Pillars as tie-breakers"
             },
             {
-              "id": "14.4.3",
+              "id": "15.4.3",
               "title": "The three core loops"
             },
             {
-              "id": "14.4.4",
+              "id": "15.4.4",
               "title": "Player motivation"
             },
             {
-              "id": "14.4.5",
+              "id": "15.4.5",
               "title": "Scope and horizons"
             },
             {
-              "id": "14.4.6",
+              "id": "15.4.6",
               "title": "Cut lines and risks"
             },
             {
-              "id": "14.4.7",
+              "id": "15.4.7",
               "title": "Difficulty and fairness"
             },
             {
-              "id": "14.4.8",
+              "id": "15.4.8",
               "title": "Writing a game design document"
             }
           ]
         },
         {
-          "id": "14.5",
-          "title": "Robust saves and safe data",
-          "lessons": [
-            {
-              "id": "14.5.1",
-              "title": "Validating loaded data"
-            },
-            {
-              "id": "14.5.2",
-              "title": "Checksums and hashing"
-            },
-            {
-              "id": "14.5.3",
-              "title": "Recovering corrupted saves"
-            },
-            {
-              "id": "14.5.4",
-              "title": "Encrypting save files"
-            },
-            {
-              "id": "14.5.5",
-              "title": "Loading mods safely"
-            }
-          ]
-        },
-        {
-          "id": "14.6",
+          "id": "15.5",
           "title": "Working in game development",
           "lessons": [
             {
-              "id": "14.6.1",
+              "id": "15.5.1",
               "title": "Reading documentation"
             },
             {
-              "id": "14.6.2",
+              "id": "15.5.2",
               "title": "Asking good questions"
             },
             {
-              "id": "14.6.3",
+              "id": "15.5.3",
               "title": "Estimating work"
             },
             {
-              "id": "14.6.4",
+              "id": "15.5.4",
               "title": "Writing specs"
             },
             {
-              "id": "14.6.5",
+              "id": "15.5.5",
               "title": "Code review"
             },
             {
-              "id": "14.6.6",
+              "id": "15.5.6",
               "title": "How game teams work"
             },
             {
-              "id": "14.6.7",
-              "title": "Keeping up with C# and .NET"
+              "id": "15.5.7",
+              "title": "Keeping up with C#, .NET and Unity"
             }
           ]
         }
@@ -5739,13 +5833,13 @@
     {
       "stage": 2,
       "title": "Prototype",
-      "scope": "one fight and one conversation, playable in ten minutes",
+      "scope": "one fight and one conversation in Unity, playable in ten minutes",
       "hours": 15
     },
     {
       "stage": 3,
-      "title": "Engine core",
-      "scope": "turn loop, entities and components, events, content from JSON, menus and commands",
+      "title": "Game core",
+      "scope": "turn loop, game states, events, content from ScriptableObjects and JSON, menus and commands",
       "hours": 30
     },
     {
@@ -5823,7 +5917,7 @@
     {
       "stage": 16,
       "title": "Interface",
-      "scope": "the cockpit and every page, with accessibility settings",
+      "scope": "the cockpit and every screen in Unity UI, with accessibility settings",
       "hours": 30
     },
     {
@@ -5853,40 +5947,25 @@
     {
       "stage": 21,
       "title": "Polish and release",
-      "scope": "a big world that runs smoothly on a phone, exporting, and updates that keep saves",
+      "scope": "a big world that runs smoothly on a PC, a Windows build, and updates that keep saves",
       "hours": 20
     }
   ],
   "electives": [
     {
-      "title": "Android apps with .NET MAUI",
-      "scope": "XAML, data binding and MVVM; Emberfall as its own Android app (needs a PC)",
-      "hours": 40
+      "title": "Art for a text game",
+      "scope": "portraits, icons and a simple map in Unity, kept small",
+      "hours": 20
     },
     {
-      "title": "Godot with C#",
-      "scope": "scenes, nodes and signals; a 2D front end for Emberfall",
-      "hours": 60
+      "title": "UI Toolkit in depth",
+      "scope": "UXML, USS, data binding and the UI Builder",
+      "hours": 20
     },
     {
-      "title": "Unity scripting",
-      "scope": "MonoBehaviours, coroutines, prefabs, ScriptableObjects and scenes, practised with Sharpen Engine; how big studios structure RPGs",
-      "hours": 60
-    },
-    {
-      "title": "MonoGame",
-      "scope": "sprites, tile maps and cameras, written from the ground up",
-      "hours": 40
-    },
-    {
-      "title": "3D maths for games",
-      "scope": "vectors, matrices, quaternions and transforms",
-      "hours": 40
-    },
-    {
-      "title": "Graphics and shaders",
-      "scope": "the rendering pipeline, lighting and shader basics",
-      "hours": 40
+      "title": "Game audio in Unity",
+      "scope": "sound effects, music and audio events",
+      "hours": 20
     },
     {
       "title": "Advanced game AI",
@@ -5894,25 +5973,25 @@
       "hours": 30
     },
     {
-      "title": "Game audio",
-      "scope": "sound effects, music and audio events",
-      "hours": 20
+      "title": "3D maths for games",
+      "scope": "vectors, matrices, quaternions and transforms, for when Emberfall grows beyond text",
+      "hours": 40
     },
     {
-      "title": "Publishing games",
-      "scope": "Steam, itch.io and Google Play, store pages and updates",
-      "hours": 20
+      "title": "Databases in depth",
+      "scope": "SQL, Dapper and Entity Framework Core, for apps beyond games",
+      "hours": 40
     }
   ],
   "totals": {
-    "units": 144,
-    "lessons": 1174,
-    "lessonHours": 2348.0,
-    "unitBuildHours": 720.0,
-    "partProjectHours": 475,
-    "partsHours": 3543.0,
+    "units": 149,
+    "lessons": 1187,
+    "lessonHours": 2374.0,
+    "unitBuildHours": 745.0,
+    "partProjectHours": 500,
+    "partsHours": 3619.0,
     "capstoneHours": 585,
-    "electiveHours": 350,
-    "grandTotalHours": 4478.0
+    "electiveHours": 170,
+    "grandTotalHours": 4374.0
   }
 }

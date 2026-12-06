@@ -8,6 +8,10 @@ own names in lessons.
 
 The game is offline and single-player. Never teach or theme anything around online play.
 
+It's made in Unity, for PC only. It stays a text game: a scrolling log of prose with simple Unity UI around
+it (buttons, menus and a few panels), nothing fancier. The game's rules live in plain C#, apart from Unity,
+so they can be written and tested on a phone and then used by the Unity project unchanged.
+
 ## The idea
 
 - A World of Warcraft-sized world told in text: the player's imagination does the rendering, so scale
