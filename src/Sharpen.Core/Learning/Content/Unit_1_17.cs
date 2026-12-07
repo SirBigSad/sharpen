@@ -3420,7 +3420,7 @@ internal static class Unit_1_17
             - Passing a time where a clock is wanted. `Stamp(DateTime.Now)` is **CS1503**, `Argument 1: cannot convert from 'System.DateTime' to 'System.TimeProvider'`.
             """,
         UnderTheHood = """
-            TimeProvider was added in .NET 8, in 2023. It's an abstract class (unit 2.6): a type that describes what a clock can do, but can't be made on its own. `TimeProvider.System` is the one real clock that comes with .NET, and its GetUtcNow gives the same answer as `DateTimeOffset.UtcNow`. A fake clock is a class built on TimeProvider that gives its own answer to GetUtcNow instead.
+            TimeProvider was added in .NET 8, in 2023. It's an abstract class (unit 2.8): a type that describes what a clock can do, but can't be made on its own. `TimeProvider.System` is the one real clock that comes with .NET, and its GetUtcNow gives the same answer as `DateTimeOffset.UtcNow`. A fake clock is a class built on TimeProvider that gives its own answer to GetUtcNow instead.
 
             GetLocalNow isn't a separate clock. It calls GetUtcNow and converts the answer to the clock's LocalTimeZone, which for the real clock is the device's zone (lesson 1.17.5). So a fake clock only has to answer GetUtcNow, and local time follows it.
 

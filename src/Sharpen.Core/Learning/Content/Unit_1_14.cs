@@ -1439,7 +1439,7 @@ internal static class Unit_1_14
 
             The debugger shows the stack at work. Put a breakpoint on the `Coming up` line in Dive, and run. Each time it pauses, the variables show a different depth, 1, then 2, then 3, because each pause is in a different frame. While a program is paused inside a method, Step out (lesson 1.6.3) runs the rest of the frame on top and stops in the one underneath. With recursion, that's the same method, one call further out.
 
-            Lessons 1.7.7 and 1.13.7 said each call gets its own small area of memory for its parameters and local variables, made when the call starts and cleared away when it ends. That area is its stack frame. So a local variable's lifetime is its frame's: from when the frame goes on the stack until it comes off. Lesson 2.1.9 comes back to the stack, and to the other place a program keeps its data.
+            Lessons 1.7.7 and 1.13.7 said each call gets its own small area of memory for its parameters and local variables, made when the call starts and cleared away when it ends. That area is its stack frame. So a local variable's lifetime is its frame's: from when the frame goes on the stack until it comes off. Lesson 2.11.2 comes back to the stack, and to the other place a program keeps its data.
             """,
         Examples =
         [

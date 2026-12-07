@@ -50,7 +50,7 @@ internal static class Unit_1_3
 
             **Everything typed is text.** ReadLine always gives back a string, even when the player types digits. If they type `12`, you get the string `"12"`, and `"12" + 1` joins to make `"121"`. The next lesson shows how to turn it into a number.
 
-            **Why `?? ""`?** Sometimes there's no input left to read: nobody is there to type, and nothing more is coming. Then ReadLine gives back **null**, which means no value at all. **`??`** is an operator for exactly this case. It gives the value on its left, unless that value is null; then it gives the value on its right instead. So `Console.ReadLine() ?? ""` is always a real string: whatever was typed, or empty text if there was nothing to read. Read every answer this way for now. Unit 2.13 covers null in depth.
+            **Why `?? ""`?** Sometimes there's no input left to read: nobody is there to type, and nothing more is coming. Then ReadLine gives back **null**, which means no value at all. **`??`** is an operator for exactly this case. It gives the value on its left, unless that value is null; then it gives the value on its right instead. So `Console.ReadLine() ?? ""` is always a real string: whatever was typed, or empty text if there was nothing to read. Read every answer this way for now. Unit 2.5 covers null in depth.
 
             **null isn't empty text.** If the player presses Enter without typing anything, ReadLine gives back `""`: a string with nothing in it. That's still a string, so `??` keeps it.
 

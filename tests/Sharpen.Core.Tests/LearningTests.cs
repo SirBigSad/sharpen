@@ -12,9 +12,9 @@ public class CurriculumTests
     public void Course_has_the_documented_size()
     {
         Assert.Equal(15, Catalog.Parts.Count);
-        Assert.Equal(149, Catalog.Parts.Sum(p => p.Units.Count));
-        Assert.Equal(1187, Catalog.Lessons.Count);
-        Assert.Equal(1187, Catalog.Map.Totals.Lessons);
+        Assert.Equal(151, Catalog.Parts.Sum(p => p.Units.Count));
+        Assert.Equal(1207, Catalog.Lessons.Count);
+        Assert.Equal(1207, Catalog.Map.Totals.Lessons);
         Assert.Equal(21, Catalog.Map.Capstone.Count);
         Assert.Equal(6, Catalog.Map.Electives.Count);
     }
@@ -23,13 +23,13 @@ public class CurriculumTests
     public void Part_estimates_add_up_to_the_documented_total()
     {
         Assert.Equal(Catalog.Map.Totals.PartsHours, Catalog.Parts.Sum(p => p.EstimatedHours));
-        Assert.Equal(4374, Catalog.Map.Totals.GrandTotalHours);
+        Assert.Equal(4424, Catalog.Map.Totals.GrandTotalHours);
     }
 
     [Fact]
     public void Lessons_can_be_located_and_followed()
     {
-        var location = Catalog.Locate("2.2.2");
+        var location = Catalog.Locate("2.3.2");
 
         Assert.NotNull(location);
         Assert.Equal("Properties", location.Unit.Title);

@@ -1,6 +1,6 @@
 # C# Mastery Curriculum: From Zero to Your Own RPG in Unity
 
-1,187 lessons in 149 units across 15 Parts, then a 21-stage capstone that builds Emberfall, a big single-player text RPG made in Unity for PC, and 6 electives: about 4,374 hours with every exercise and project.
+1,207 lessons in 151 units across 15 Parts, then a 21-stage capstone that builds Emberfall, a big single-player text RPG made in Unity for PC, and 6 electives: about 4,424 hours with every exercise and project.
 
 **The goal.** Learn C# properly, then every major system behind a big RPG, with the depth of a world like World of Warcraft's but made for one player: stats, classes and a combat round you can read, abilities, effects and bosses, items, loot and an economy, professions, quests with receipts, dialogue and story, towns, inns and travel, companions, solo dungeons and raids, the long game, saves and difficulty, a clear screen for everything, scripting and mods. The systems follow the owner's design bible, summarised in `docs/EMBERFALL_DESIGN.md`. Parts 1 to 4 teach C# on your phone. From Part 5, Emberfall is a Unity project on your PC: you practise Unity's way of working on your phone with Sharpen Engine, then build it for real in the Unity Editor. It's a text game with simple Unity menus and buttons, made for PC, and it runs offline. The game's rules stay in plain C#, so they're written and tested the same way everywhere.
 
@@ -36,27 +36,29 @@ Beginner level. 19 units, 165 lessons, about 450 hours with practice, unit build
 
 **Emberfall thread:** Sketch Emberfall on paper: its pillars, the player's fantasy, the three core loops and how big it will be.
 
-## Part 2: Object-oriented programming and the type system
+## Part 2: Objects and the type system
 
-Intermediate level. 17 units, 138 lessons, about 391 hours with practice, unit builds and the Part project.
+Intermediate level. 19 units, 153 lessons, about 431 hours with practice, unit builds and the Part project.
 
-- **2.1 Classes and objects** (9): What OOP solves · Classes as blueprints · Creating objects with new · Fields · Methods on objects · The this keyword · References and null · Target-typed new · Objects in memory: stack and heap
-- **2.2 Properties** (9): Why properties · get and set · Auto-properties · Read-only and init-only · The field keyword · Computed properties · Required members · Validation in setters · Partial properties
-- **2.3 Constructors** (8): Constructors · Overloaded constructors · Chaining with this · Primary constructors · Object initializers · Static constructors · Deconstruct methods · Choosing how objects get created
-- **2.4 Encapsulation and access** (7): Access modifiers · private and public · internal and file-local types · protected and private protected · Information hiding · Immutability · Designing a class's public surface
-- **2.5 Static members** (6): Static fields and methods · Static classes · const vs static readonly · Static vs instance · Singletons and their problems · using static
-- **2.6 Inheritance** (10): Base and derived classes · The base keyword · Constructors in inheritance · virtual and override · Hiding with new · abstract classes and members · sealed · Covariant return types · The object base class · Inheritance pitfalls
-- **2.7 Polymorphism** (6): What polymorphism means · Runtime dispatch · Polymorphic collections · is and as · Downcasting safely · Replacing switch with polymorphism
-- **2.8 Interfaces** (10): What interfaces are · Implementing interfaces · Multiple interfaces · Explicit implementation · Default interface methods · Static abstract members · Interfaces vs abstract classes · Common .NET interfaces · Programming to an interface · Interface segregation
-- **2.9 Records, structs and value semantics** (11): Value types vs reference types · Structs · readonly structs · Records · Positional records · with expressions · Record structs · Value equality · ref struct basics · Boxing and unboxing · Choosing class, struct or record
-- **2.10 Equality and comparison** (7): Reference vs value equality · Overriding Equals and GetHashCode · IEquatable<T> · == and != · IComparable<T> · Overriding ToString · Why hash codes matter
-- **2.11 Operators and indexers** (6): Operator overloading · Conversion operators · Indexers · Extension indexers · User-defined checked operators · When not to overload
-- **2.12 Extension members and partial types** (6): Extension methods · Extension blocks and members · Partial classes and methods · Nested types · Static local functions · Organising code across files
-- **2.13 Nullability** (9): What null is · Nullable value types · Nullable reference types · ?. and ?[] · ?? and ??= · Null-conditional assignment · The ! operator and when not to use it · Nullable attributes · Designing null-safe APIs
-- **2.14 Generics** (11): Why generics · Generic classes · Generic methods · Constraints · Multiple type parameters · Generic interfaces · Covariance and contravariance · default values · Generic math · Generic attributes · Generic pitfalls
-- **2.15 Pattern matching mastery** (10): Type patterns · Constant and relational patterns · and, or, not · Property patterns · Extended property patterns · Positional patterns · List patterns · var and discard patterns · Exhaustiveness · Patterns in real code
-- **2.16 Modelling choices with types** (5): A value that is one of several kinds · Records as cases · Exhaustive switches over cases · Modelling results and errors · Enums, inheritance or record cases
-- **2.17 SOLID and object design** (8): Single responsibility · Open/closed · Liskov substitution · Interface segregation · Dependency inversion · Composition over inheritance · Tell, don't ask · Refactoring a messy class
+- **2.1 Classes and objects** (9): Why classes · Your first class · Making objects with new · Fields: what an object remembers · Methods: what an object can do · Many objects from one class · Instance or static · this: the object itself · Project: the hero sheet
+- **2.2 Keeping objects safe** (6): public and private · Hiding fields, showing methods · Rules an object keeps · readonly fields · Deciding what others can see · Project: the locked chest
+- **2.3 Properties** (9): Why properties · get and set · Auto-properties · Read-only properties · init: set once, at the start · Computed properties · Checking values in a setter · The field keyword · Project: the stat block
+- **2.4 Constructors** (8): Constructors: objects ready to use · Constructor parameters · More than one constructor · Chaining constructors with this · Object initializers · required: values you must set · Primary constructors · Project: the character creator
+- **2.5 References and null** (10): Variables that point at objects · Two names, one object · Passing objects to methods · null: no object at all · int? and other nullable values · Nullable references: Hero? · ?. and ?[]: only if it's there · ??= and assigning with ?. · The ! operator, and when not to use it · Project: the party with empty slots
+- **2.6 Static members** (6): Static fields: shared by every object · Counting objects with a static field · const and static readonly · Static constructors · Singletons, and why to be careful · Project: the game's rule book
+- **2.7 Objects working together** (7): Objects that hold objects · Has-a: building from parts · Arrays of objects · Objects that call each other · Who owns what · Copying an object, or sharing it · Project: the hero and their gear
+- **2.8 Inheritance** (11): Is-a: a family of classes · Base and derived classes · protected: for the family only · Constructors in a family: base(...) · virtual and override · Calling the base version · abstract: a class that is only a plan · sealed: the end of the line · object: every class's base · When not to inherit · Project: the bestiary
+- **2.9 Polymorphism** (7): One call, many behaviours · Arrays of the base type · How C# picks the method · is with a type · as, and casting objects safely · Replacing a switch with polymorphism · Project: the battle round
+- **2.10 Interfaces** (9): Interfaces: a promise of what you can do · Implementing an interface · Several interfaces at once · Interfaces as types · Interface or abstract class · Default methods in interfaces · Explicit implementation · Small, focused interfaces · Project: things you can use, equip and loot
+- **2.11 Structs and value types** (8): Values and references, side by side · The stack and the heap · Structs · Copying a struct · readonly structs · Boxing and unboxing · Struct or class · Project: coordinates on the map
+- **2.12 Records** (8): Records: data with less code · Positional records · with: a changed copy · Value equality · Deconstructing objects · record struct · Class, struct or record · Project: the item catalogue
+- **2.13 Generics** (11): Why generics · Generic methods · Generic classes · Naming type parameters · Constraints: where T : ... · More than one type parameter · Generic interfaces · .NET's generic interfaces · default(T) · Generic pitfalls · Project: a bag that holds anything
+- **2.14 Operators and indexers** (6): Operators for your own types · + and - for your own types · Conversion operators · Indexers: [ ] on your own types · When not to overload · Project: gold, silver and copper
+- **2.15 Equality and comparison** (7): Same object or same value · Equals and GetHashCode · IEquatable<T> · == and != · IComparable<T>: sorting your own objects · A ToString that helps · Project: the leaderboard
+- **2.16 Extension methods and partial types** (7): Extension methods · Extension blocks: properties and more · Partial classes · Partial methods · Nested types · internal and file: code across files · Project: helpers for text and dice
+- **2.17 Pattern matching in depth** (9): Patterns so far · Type patterns · Property patterns · Extended property patterns · Positional patterns · List patterns · var and discard patterns · Covering every case · Project: the command reader, with patterns
+- **2.18 Modelling choices with types** (6): A value that is one of several kinds · Records as cases · Switching over cases · Modelling results and errors · Enums, inheritance or record cases · Project: the loot result
+- **2.19 Designing objects** (9): Single responsibility · Open for extension, closed for change · Substituting a derived class · Interface segregation · Depending on abstractions · Composition over inheritance · Tell, don't ask · Refactoring a messy class · Project: tidy the tavern
 
 **Part project:** Character creator and arena duel: three classes, each with its own resource (about 30 h).
 
@@ -64,12 +66,12 @@ Intermediate level. 17 units, 138 lessons, about 391 hours with practice, unit b
 
 ## Part 3: Collections, LINQ and functional C#
 
-Intermediate level. 10 units, 82 lessons, about 239 hours with practice, unit builds and the Part project.
+Intermediate level. 10 units, 83 lessons, about 241 hours with practice, unit builds and the Part project.
 
 - **3.1 Lists** (8): List<T> basics · Adding, inserting, removing · Contains, Find, IndexOf · Sorting with comparisons · Capacity and performance · Changing a list while looping · Read-only views · List vs array
 - **3.2 Dictionaries and sets** (9): Dictionary<TKey, TValue> · TryGetValue and safe lookups · Counting and grouping with dictionaries · HashSet<T> · Set operations · SortedDictionary and SortedSet · Custom keys and comparers · Lookup tables in practice · How hashing performs
 - **3.3 Other collections** (8): Queue<T> · Stack<T> · PriorityQueue · LinkedList<T> · Immutable collections · Frozen collections · ObservableCollection · Choosing a collection
-- **3.4 Collection interfaces and iterators** (7): IEnumerable<T> · ICollection<T> and IList<T> · Read-only interfaces · yield return · Lazy sequences · Custom iterators · Spread elements
+- **3.4 Collection interfaces and iterators** (8): IEnumerable<T> · ICollection<T> and IList<T> · Read-only interfaces · yield return · Lazy sequences · Custom iterators · Spread elements · Covariance and contravariance
 - **3.5 Delegates** (7): What a delegate is · Declaring delegates · Func and Action · Predicate · Multicast delegates · Delegates as parameters · Callbacks
 - **3.6 Lambdas and closures** (7): Lambda expressions · Parameter modifiers and defaults · Closures and captured variables · Static lambdas · Method groups · Natural lambda types · Closure gotchas
 - **3.7 Events** (7): Events and the observer pattern · Declaring events · EventHandler and EventArgs · Subscribing and unsubscribing · Event memory leaks · Custom event accessors · Events in UI apps
@@ -263,14 +265,14 @@ Professional level. 5 units, 40 lessons, about 145 hours with practice, unit bui
 
 ## Part 14: Advanced C# and performance
 
-Professional level. 8 units, 61 lessons, about 192 hours with practice, unit builds and the Part project.
+Professional level. 8 units, 65 lessons, about 200 hours with practice, unit builds and the Part project.
 
 - **14.1 How .NET runs your code** (7): The CLR · IL and the JIT · Tiered compilation · Assemblies and metadata · Type loading · Unity's runtimes: CoreCLR and IL2CPP · Native AOT and trimming
 - **14.2 Memory and the garbage collector** (8): Stack vs heap revisited · Generations · The large object heap · Allocations and GC pressure · Weak references · Managed memory leaks · Diagnosing memory · Garbage collection in Unity
-- **14.3 High-performance C#** (11): Span<T> · ReadOnlySpan<T> · Memory<T> · stackalloc · ref returns and ref locals · ref fields and scoped · ref struct interfaces · ArrayPool and object pooling · Inline arrays · SearchValues · UTF-8 and string performance
+- **14.3 High-performance C#** (13): Span<T> · ReadOnlySpan<T> · Memory<T> · stackalloc · ref returns and ref locals · ref structs · ref fields and scoped · ref struct interfaces · ArrayPool and object pooling · Inline arrays · SearchValues · UTF-8 and string performance · Static abstract members and generic math
 - **14.4 Benchmarking and profiling** (6): BenchmarkDotNet · Measuring allocations · The Unity Profiler · Profiling a build · dotnet-counters and dotnet-trace · An optimisation workflow
-- **14.5 Reflection and attributes** (8): Reflection basics · Reading types and members · Invoking members dynamically · Attributes · Custom attributes · Caller info attributes · dynamic and the DLR · Reflection costs and AOT
-- **14.6 Metaprogramming** (7): Source generators · Incremental generators · Roslyn analyzers · Code fixes · Interceptors · Generators and analyzers in Unity · Generating content loaders
+- **14.5 Reflection and attributes** (9): Reflection basics · Reading types and members · Invoking members dynamically · Attributes · Custom attributes · Generic attributes · Attributes the compiler reads: caller info and nullability · dynamic and the DLR · Reflection costs and AOT
+- **14.6 Metaprogramming** (8): Source generators · Incremental generators · Roslyn analyzers · Code fixes · Interceptors · Partial members for generators · Generators and analyzers in Unity · Generating content loaders
 - **14.7 Unsafe code and interop** (6): Pointers and unsafe code · fixed and pinning · Function pointers · P/Invoke · Marshalling · Native plugins in Unity
 - **14.8 What's new in C# 15** (8): C# 15 and .NET 11 · Union types · Closed hierarchies · Collection expression arguments · Extension indexers · Labeled break and continue · The new unsafe model · New C# in Unity: checking what works
 
@@ -329,6 +331,6 @@ A big single-player text RPG for PC, built in Unity from an empty project to a f
 
 ## Totals
 
-- Lessons: 1,187 (2,374 h) · Unit builds and mastery tests: 149 units (745 h) · Part projects: 500 h · Capstone: 585 h · Electives: 170 h
-- Total: 4,374 h; without electives: 4,204 h
+- Lessons: 1,207 (2,414 h) · Unit builds and mastery tests: 151 units (755 h) · Part projects: 500 h · Capstone: 585 h · Electives: 170 h
+- Total: 4,424 h; without electives: 4,254 h
 - Targets C# 14 and .NET 10: what Sharpen runs programs on, and the runtime Unity moves to in Unity 7 (in alpha in December 2026; Unity 6 is still on Mono and C# 9). C# 15 and .NET 11 (released 10 Nov 2026) come in unit 14.8, marked where Unity doesn't support them yet.

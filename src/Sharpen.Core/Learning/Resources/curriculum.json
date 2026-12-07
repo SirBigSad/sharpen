@@ -788,7 +788,7 @@
     },
     {
       "number": 2,
-      "title": "Object-oriented programming and the type system",
+      "title": "Objects and the type system",
       "band": "Intermediate",
       "project": {
         "title": "Character creator and arena duel: three classes, each with its own resource",
@@ -802,651 +802,723 @@
           "lessons": [
             {
               "id": "2.1.1",
-              "title": "What OOP solves"
+              "title": "Why classes"
             },
             {
               "id": "2.1.2",
-              "title": "Classes as blueprints"
+              "title": "Your first class"
             },
             {
               "id": "2.1.3",
-              "title": "Creating objects with new"
+              "title": "Making objects with new"
             },
             {
               "id": "2.1.4",
-              "title": "Fields"
+              "title": "Fields: what an object remembers"
             },
             {
               "id": "2.1.5",
-              "title": "Methods on objects"
+              "title": "Methods: what an object can do"
             },
             {
               "id": "2.1.6",
-              "title": "The this keyword"
+              "title": "Many objects from one class"
             },
             {
               "id": "2.1.7",
-              "title": "References and null"
+              "title": "Instance or static"
             },
             {
               "id": "2.1.8",
-              "title": "Target-typed new"
+              "title": "this: the object itself"
             },
             {
               "id": "2.1.9",
-              "title": "Objects in memory: stack and heap"
+              "title": "Project: the hero sheet"
             }
           ]
         },
         {
           "id": "2.2",
-          "title": "Properties",
+          "title": "Keeping objects safe",
           "lessons": [
             {
               "id": "2.2.1",
-              "title": "Why properties"
+              "title": "public and private"
             },
             {
               "id": "2.2.2",
-              "title": "get and set"
+              "title": "Hiding fields, showing methods"
             },
             {
               "id": "2.2.3",
-              "title": "Auto-properties"
+              "title": "Rules an object keeps"
             },
             {
               "id": "2.2.4",
-              "title": "Read-only and init-only"
+              "title": "readonly fields"
             },
             {
               "id": "2.2.5",
-              "title": "The field keyword"
+              "title": "Deciding what others can see"
             },
             {
               "id": "2.2.6",
-              "title": "Computed properties"
-            },
-            {
-              "id": "2.2.7",
-              "title": "Required members"
-            },
-            {
-              "id": "2.2.8",
-              "title": "Validation in setters"
-            },
-            {
-              "id": "2.2.9",
-              "title": "Partial properties"
+              "title": "Project: the locked chest"
             }
           ]
         },
         {
           "id": "2.3",
-          "title": "Constructors",
+          "title": "Properties",
           "lessons": [
             {
               "id": "2.3.1",
-              "title": "Constructors"
+              "title": "Why properties"
             },
             {
               "id": "2.3.2",
-              "title": "Overloaded constructors"
+              "title": "get and set"
             },
             {
               "id": "2.3.3",
-              "title": "Chaining with this"
+              "title": "Auto-properties"
             },
             {
               "id": "2.3.4",
-              "title": "Primary constructors"
+              "title": "Read-only properties"
             },
             {
               "id": "2.3.5",
-              "title": "Object initializers"
+              "title": "init: set once, at the start"
             },
             {
               "id": "2.3.6",
-              "title": "Static constructors"
+              "title": "Computed properties"
             },
             {
               "id": "2.3.7",
-              "title": "Deconstruct methods"
+              "title": "Checking values in a setter"
             },
             {
               "id": "2.3.8",
-              "title": "Choosing how objects get created"
+              "title": "The field keyword"
+            },
+            {
+              "id": "2.3.9",
+              "title": "Project: the stat block"
             }
           ]
         },
         {
           "id": "2.4",
-          "title": "Encapsulation and access",
+          "title": "Constructors",
           "lessons": [
             {
               "id": "2.4.1",
-              "title": "Access modifiers"
+              "title": "Constructors: objects ready to use"
             },
             {
               "id": "2.4.2",
-              "title": "private and public"
+              "title": "Constructor parameters"
             },
             {
               "id": "2.4.3",
-              "title": "internal and file-local types"
+              "title": "More than one constructor"
             },
             {
               "id": "2.4.4",
-              "title": "protected and private protected"
+              "title": "Chaining constructors with this"
             },
             {
               "id": "2.4.5",
-              "title": "Information hiding"
+              "title": "Object initializers"
             },
             {
               "id": "2.4.6",
-              "title": "Immutability"
+              "title": "required: values you must set"
             },
             {
               "id": "2.4.7",
-              "title": "Designing a class's public surface"
+              "title": "Primary constructors"
+            },
+            {
+              "id": "2.4.8",
+              "title": "Project: the character creator"
             }
           ]
         },
         {
           "id": "2.5",
-          "title": "Static members",
+          "title": "References and null",
           "lessons": [
             {
               "id": "2.5.1",
-              "title": "Static fields and methods"
+              "title": "Variables that point at objects"
             },
             {
               "id": "2.5.2",
-              "title": "Static classes"
+              "title": "Two names, one object"
             },
             {
               "id": "2.5.3",
-              "title": "const vs static readonly"
+              "title": "Passing objects to methods"
             },
             {
               "id": "2.5.4",
-              "title": "Static vs instance"
+              "title": "null: no object at all"
             },
             {
               "id": "2.5.5",
-              "title": "Singletons and their problems"
+              "title": "int? and other nullable values"
             },
             {
               "id": "2.5.6",
-              "title": "using static"
+              "title": "Nullable references: Hero?"
+            },
+            {
+              "id": "2.5.7",
+              "title": "?. and ?[]: only if it's there"
+            },
+            {
+              "id": "2.5.8",
+              "title": "??= and assigning with ?."
+            },
+            {
+              "id": "2.5.9",
+              "title": "The ! operator, and when not to use it"
+            },
+            {
+              "id": "2.5.10",
+              "title": "Project: the party with empty slots"
             }
           ]
         },
         {
           "id": "2.6",
-          "title": "Inheritance",
+          "title": "Static members",
           "lessons": [
             {
               "id": "2.6.1",
-              "title": "Base and derived classes"
+              "title": "Static fields: shared by every object"
             },
             {
               "id": "2.6.2",
-              "title": "The base keyword"
+              "title": "Counting objects with a static field"
             },
             {
               "id": "2.6.3",
-              "title": "Constructors in inheritance"
+              "title": "const and static readonly"
             },
             {
               "id": "2.6.4",
-              "title": "virtual and override"
+              "title": "Static constructors"
             },
             {
               "id": "2.6.5",
-              "title": "Hiding with new"
+              "title": "Singletons, and why to be careful"
             },
             {
               "id": "2.6.6",
-              "title": "abstract classes and members"
-            },
-            {
-              "id": "2.6.7",
-              "title": "sealed"
-            },
-            {
-              "id": "2.6.8",
-              "title": "Covariant return types"
-            },
-            {
-              "id": "2.6.9",
-              "title": "The object base class"
-            },
-            {
-              "id": "2.6.10",
-              "title": "Inheritance pitfalls"
+              "title": "Project: the game's rule book"
             }
           ]
         },
         {
           "id": "2.7",
-          "title": "Polymorphism",
+          "title": "Objects working together",
           "lessons": [
             {
               "id": "2.7.1",
-              "title": "What polymorphism means"
+              "title": "Objects that hold objects"
             },
             {
               "id": "2.7.2",
-              "title": "Runtime dispatch"
+              "title": "Has-a: building from parts"
             },
             {
               "id": "2.7.3",
-              "title": "Polymorphic collections"
+              "title": "Arrays of objects"
             },
             {
               "id": "2.7.4",
-              "title": "is and as"
+              "title": "Objects that call each other"
             },
             {
               "id": "2.7.5",
-              "title": "Downcasting safely"
+              "title": "Who owns what"
             },
             {
               "id": "2.7.6",
-              "title": "Replacing switch with polymorphism"
+              "title": "Copying an object, or sharing it"
+            },
+            {
+              "id": "2.7.7",
+              "title": "Project: the hero and their gear"
             }
           ]
         },
         {
           "id": "2.8",
-          "title": "Interfaces",
+          "title": "Inheritance",
           "lessons": [
             {
               "id": "2.8.1",
-              "title": "What interfaces are"
+              "title": "Is-a: a family of classes"
             },
             {
               "id": "2.8.2",
-              "title": "Implementing interfaces"
+              "title": "Base and derived classes"
             },
             {
               "id": "2.8.3",
-              "title": "Multiple interfaces"
+              "title": "protected: for the family only"
             },
             {
               "id": "2.8.4",
-              "title": "Explicit implementation"
+              "title": "Constructors in a family: base(...)"
             },
             {
               "id": "2.8.5",
-              "title": "Default interface methods"
+              "title": "virtual and override"
             },
             {
               "id": "2.8.6",
-              "title": "Static abstract members"
+              "title": "Calling the base version"
             },
             {
               "id": "2.8.7",
-              "title": "Interfaces vs abstract classes"
+              "title": "abstract: a class that is only a plan"
             },
             {
               "id": "2.8.8",
-              "title": "Common .NET interfaces"
+              "title": "sealed: the end of the line"
             },
             {
               "id": "2.8.9",
-              "title": "Programming to an interface"
+              "title": "object: every class's base"
             },
             {
               "id": "2.8.10",
-              "title": "Interface segregation"
+              "title": "When not to inherit"
+            },
+            {
+              "id": "2.8.11",
+              "title": "Project: the bestiary"
             }
           ]
         },
         {
           "id": "2.9",
-          "title": "Records, structs and value semantics",
+          "title": "Polymorphism",
           "lessons": [
             {
               "id": "2.9.1",
-              "title": "Value types vs reference types"
+              "title": "One call, many behaviours"
             },
             {
               "id": "2.9.2",
-              "title": "Structs"
+              "title": "Arrays of the base type"
             },
             {
               "id": "2.9.3",
-              "title": "readonly structs"
+              "title": "How C# picks the method"
             },
             {
               "id": "2.9.4",
-              "title": "Records"
+              "title": "is with a type"
             },
             {
               "id": "2.9.5",
-              "title": "Positional records"
+              "title": "as, and casting objects safely"
             },
             {
               "id": "2.9.6",
-              "title": "with expressions"
+              "title": "Replacing a switch with polymorphism"
             },
             {
               "id": "2.9.7",
-              "title": "Record structs"
-            },
-            {
-              "id": "2.9.8",
-              "title": "Value equality"
-            },
-            {
-              "id": "2.9.9",
-              "title": "ref struct basics"
-            },
-            {
-              "id": "2.9.10",
-              "title": "Boxing and unboxing"
-            },
-            {
-              "id": "2.9.11",
-              "title": "Choosing class, struct or record"
+              "title": "Project: the battle round"
             }
           ]
         },
         {
           "id": "2.10",
-          "title": "Equality and comparison",
+          "title": "Interfaces",
           "lessons": [
             {
               "id": "2.10.1",
-              "title": "Reference vs value equality"
+              "title": "Interfaces: a promise of what you can do"
             },
             {
               "id": "2.10.2",
-              "title": "Overriding Equals and GetHashCode"
+              "title": "Implementing an interface"
             },
             {
               "id": "2.10.3",
-              "title": "IEquatable<T>"
+              "title": "Several interfaces at once"
             },
             {
               "id": "2.10.4",
-              "title": "== and !="
+              "title": "Interfaces as types"
             },
             {
               "id": "2.10.5",
-              "title": "IComparable<T>"
+              "title": "Interface or abstract class"
             },
             {
               "id": "2.10.6",
-              "title": "Overriding ToString"
+              "title": "Default methods in interfaces"
             },
             {
               "id": "2.10.7",
-              "title": "Why hash codes matter"
+              "title": "Explicit implementation"
+            },
+            {
+              "id": "2.10.8",
+              "title": "Small, focused interfaces"
+            },
+            {
+              "id": "2.10.9",
+              "title": "Project: things you can use, equip and loot"
             }
           ]
         },
         {
           "id": "2.11",
-          "title": "Operators and indexers",
+          "title": "Structs and value types",
           "lessons": [
             {
               "id": "2.11.1",
-              "title": "Operator overloading"
+              "title": "Values and references, side by side"
             },
             {
               "id": "2.11.2",
-              "title": "Conversion operators"
+              "title": "The stack and the heap"
             },
             {
               "id": "2.11.3",
-              "title": "Indexers"
+              "title": "Structs"
             },
             {
               "id": "2.11.4",
-              "title": "Extension indexers"
+              "title": "Copying a struct"
             },
             {
               "id": "2.11.5",
-              "title": "User-defined checked operators"
+              "title": "readonly structs"
             },
             {
               "id": "2.11.6",
-              "title": "When not to overload"
+              "title": "Boxing and unboxing"
+            },
+            {
+              "id": "2.11.7",
+              "title": "Struct or class"
+            },
+            {
+              "id": "2.11.8",
+              "title": "Project: coordinates on the map"
             }
           ]
         },
         {
           "id": "2.12",
-          "title": "Extension members and partial types",
+          "title": "Records",
           "lessons": [
             {
               "id": "2.12.1",
-              "title": "Extension methods"
+              "title": "Records: data with less code"
             },
             {
               "id": "2.12.2",
-              "title": "Extension blocks and members"
+              "title": "Positional records"
             },
             {
               "id": "2.12.3",
-              "title": "Partial classes and methods"
+              "title": "with: a changed copy"
             },
             {
               "id": "2.12.4",
-              "title": "Nested types"
+              "title": "Value equality"
             },
             {
               "id": "2.12.5",
-              "title": "Static local functions"
+              "title": "Deconstructing objects"
             },
             {
               "id": "2.12.6",
-              "title": "Organising code across files"
+              "title": "record struct"
+            },
+            {
+              "id": "2.12.7",
+              "title": "Class, struct or record"
+            },
+            {
+              "id": "2.12.8",
+              "title": "Project: the item catalogue"
             }
           ]
         },
         {
           "id": "2.13",
-          "title": "Nullability",
+          "title": "Generics",
           "lessons": [
             {
               "id": "2.13.1",
-              "title": "What null is"
+              "title": "Why generics"
             },
             {
               "id": "2.13.2",
-              "title": "Nullable value types"
+              "title": "Generic methods"
             },
             {
               "id": "2.13.3",
-              "title": "Nullable reference types"
+              "title": "Generic classes"
             },
             {
               "id": "2.13.4",
-              "title": "?. and ?[]"
+              "title": "Naming type parameters"
             },
             {
               "id": "2.13.5",
-              "title": "?? and ??="
+              "title": "Constraints: where T : ..."
             },
             {
               "id": "2.13.6",
-              "title": "Null-conditional assignment"
+              "title": "More than one type parameter"
             },
             {
               "id": "2.13.7",
-              "title": "The ! operator and when not to use it"
+              "title": "Generic interfaces"
             },
             {
               "id": "2.13.8",
-              "title": "Nullable attributes"
+              "title": ".NET's generic interfaces"
             },
             {
               "id": "2.13.9",
-              "title": "Designing null-safe APIs"
+              "title": "default(T)"
+            },
+            {
+              "id": "2.13.10",
+              "title": "Generic pitfalls"
+            },
+            {
+              "id": "2.13.11",
+              "title": "Project: a bag that holds anything"
             }
           ]
         },
         {
           "id": "2.14",
-          "title": "Generics",
+          "title": "Operators and indexers",
           "lessons": [
             {
               "id": "2.14.1",
-              "title": "Why generics"
+              "title": "Operators for your own types"
             },
             {
               "id": "2.14.2",
-              "title": "Generic classes"
+              "title": "+ and - for your own types"
             },
             {
               "id": "2.14.3",
-              "title": "Generic methods"
+              "title": "Conversion operators"
             },
             {
               "id": "2.14.4",
-              "title": "Constraints"
+              "title": "Indexers: [ ] on your own types"
             },
             {
               "id": "2.14.5",
-              "title": "Multiple type parameters"
+              "title": "When not to overload"
             },
             {
               "id": "2.14.6",
-              "title": "Generic interfaces"
-            },
-            {
-              "id": "2.14.7",
-              "title": "Covariance and contravariance"
-            },
-            {
-              "id": "2.14.8",
-              "title": "default values"
-            },
-            {
-              "id": "2.14.9",
-              "title": "Generic math"
-            },
-            {
-              "id": "2.14.10",
-              "title": "Generic attributes"
-            },
-            {
-              "id": "2.14.11",
-              "title": "Generic pitfalls"
+              "title": "Project: gold, silver and copper"
             }
           ]
         },
         {
           "id": "2.15",
-          "title": "Pattern matching mastery",
+          "title": "Equality and comparison",
           "lessons": [
             {
               "id": "2.15.1",
-              "title": "Type patterns"
+              "title": "Same object or same value"
             },
             {
               "id": "2.15.2",
-              "title": "Constant and relational patterns"
+              "title": "Equals and GetHashCode"
             },
             {
               "id": "2.15.3",
-              "title": "and, or, not"
+              "title": "IEquatable<T>"
             },
             {
               "id": "2.15.4",
-              "title": "Property patterns"
+              "title": "== and !="
             },
             {
               "id": "2.15.5",
-              "title": "Extended property patterns"
+              "title": "IComparable<T>: sorting your own objects"
             },
             {
               "id": "2.15.6",
-              "title": "Positional patterns"
+              "title": "A ToString that helps"
             },
             {
               "id": "2.15.7",
-              "title": "List patterns"
-            },
-            {
-              "id": "2.15.8",
-              "title": "var and discard patterns"
-            },
-            {
-              "id": "2.15.9",
-              "title": "Exhaustiveness"
-            },
-            {
-              "id": "2.15.10",
-              "title": "Patterns in real code"
+              "title": "Project: the leaderboard"
             }
           ]
         },
         {
           "id": "2.16",
-          "title": "Modelling choices with types",
+          "title": "Extension methods and partial types",
           "lessons": [
             {
               "id": "2.16.1",
-              "title": "A value that is one of several kinds"
+              "title": "Extension methods"
             },
             {
               "id": "2.16.2",
-              "title": "Records as cases"
+              "title": "Extension blocks: properties and more"
             },
             {
               "id": "2.16.3",
-              "title": "Exhaustive switches over cases"
+              "title": "Partial classes"
             },
             {
               "id": "2.16.4",
-              "title": "Modelling results and errors"
+              "title": "Partial methods"
             },
             {
               "id": "2.16.5",
-              "title": "Enums, inheritance or record cases"
+              "title": "Nested types"
+            },
+            {
+              "id": "2.16.6",
+              "title": "internal and file: code across files"
+            },
+            {
+              "id": "2.16.7",
+              "title": "Project: helpers for text and dice"
             }
           ]
         },
         {
           "id": "2.17",
-          "title": "SOLID and object design",
+          "title": "Pattern matching in depth",
           "lessons": [
             {
               "id": "2.17.1",
-              "title": "Single responsibility"
+              "title": "Patterns so far"
             },
             {
               "id": "2.17.2",
-              "title": "Open/closed"
+              "title": "Type patterns"
             },
             {
               "id": "2.17.3",
-              "title": "Liskov substitution"
+              "title": "Property patterns"
             },
             {
               "id": "2.17.4",
-              "title": "Interface segregation"
+              "title": "Extended property patterns"
             },
             {
               "id": "2.17.5",
-              "title": "Dependency inversion"
+              "title": "Positional patterns"
             },
             {
               "id": "2.17.6",
-              "title": "Composition over inheritance"
+              "title": "List patterns"
             },
             {
               "id": "2.17.7",
-              "title": "Tell, don't ask"
+              "title": "var and discard patterns"
             },
             {
               "id": "2.17.8",
+              "title": "Covering every case"
+            },
+            {
+              "id": "2.17.9",
+              "title": "Project: the command reader, with patterns"
+            }
+          ]
+        },
+        {
+          "id": "2.18",
+          "title": "Modelling choices with types",
+          "lessons": [
+            {
+              "id": "2.18.1",
+              "title": "A value that is one of several kinds"
+            },
+            {
+              "id": "2.18.2",
+              "title": "Records as cases"
+            },
+            {
+              "id": "2.18.3",
+              "title": "Switching over cases"
+            },
+            {
+              "id": "2.18.4",
+              "title": "Modelling results and errors"
+            },
+            {
+              "id": "2.18.5",
+              "title": "Enums, inheritance or record cases"
+            },
+            {
+              "id": "2.18.6",
+              "title": "Project: the loot result"
+            }
+          ]
+        },
+        {
+          "id": "2.19",
+          "title": "Designing objects",
+          "lessons": [
+            {
+              "id": "2.19.1",
+              "title": "Single responsibility"
+            },
+            {
+              "id": "2.19.2",
+              "title": "Open for extension, closed for change"
+            },
+            {
+              "id": "2.19.3",
+              "title": "Substituting a derived class"
+            },
+            {
+              "id": "2.19.4",
+              "title": "Interface segregation"
+            },
+            {
+              "id": "2.19.5",
+              "title": "Depending on abstractions"
+            },
+            {
+              "id": "2.19.6",
+              "title": "Composition over inheritance"
+            },
+            {
+              "id": "2.19.7",
+              "title": "Tell, don't ask"
+            },
+            {
+              "id": "2.19.8",
               "title": "Refactoring a messy class"
+            },
+            {
+              "id": "2.19.9",
+              "title": "Project: tidy the tavern"
             }
           ]
         }
@@ -1611,6 +1683,10 @@
             {
               "id": "3.4.7",
               "title": "Spread elements"
+            },
+            {
+              "id": "3.4.8",
+              "title": "Covariance and contravariance"
             }
           ]
         },
@@ -5408,27 +5484,35 @@
             },
             {
               "id": "14.3.6",
-              "title": "ref fields and scoped"
+              "title": "ref structs"
             },
             {
               "id": "14.3.7",
-              "title": "ref struct interfaces"
+              "title": "ref fields and scoped"
             },
             {
               "id": "14.3.8",
-              "title": "ArrayPool and object pooling"
+              "title": "ref struct interfaces"
             },
             {
               "id": "14.3.9",
-              "title": "Inline arrays"
+              "title": "ArrayPool and object pooling"
             },
             {
               "id": "14.3.10",
-              "title": "SearchValues"
+              "title": "Inline arrays"
             },
             {
               "id": "14.3.11",
+              "title": "SearchValues"
+            },
+            {
+              "id": "14.3.12",
               "title": "UTF-8 and string performance"
+            },
+            {
+              "id": "14.3.13",
+              "title": "Static abstract members and generic math"
             }
           ]
         },
@@ -5488,14 +5572,18 @@
             },
             {
               "id": "14.5.6",
-              "title": "Caller info attributes"
+              "title": "Generic attributes"
             },
             {
               "id": "14.5.7",
-              "title": "dynamic and the DLR"
+              "title": "Attributes the compiler reads: caller info and nullability"
             },
             {
               "id": "14.5.8",
+              "title": "dynamic and the DLR"
+            },
+            {
+              "id": "14.5.9",
               "title": "Reflection costs and AOT"
             }
           ]
@@ -5526,10 +5614,14 @@
             },
             {
               "id": "14.6.6",
-              "title": "Generators and analyzers in Unity"
+              "title": "Partial members for generators"
             },
             {
               "id": "14.6.7",
+              "title": "Generators and analyzers in Unity"
+            },
+            {
+              "id": "14.6.8",
               "title": "Generating content loaders"
             }
           ]
@@ -5984,14 +6076,14 @@
     }
   ],
   "totals": {
-    "units": 149,
-    "lessons": 1187,
-    "lessonHours": 2374.0,
-    "unitBuildHours": 745.0,
+    "units": 151,
+    "lessons": 1207,
+    "lessonHours": 2414.0,
+    "unitBuildHours": 755.0,
     "partProjectHours": 500,
-    "partsHours": 3619.0,
+    "partsHours": 3669.0,
     "capstoneHours": 585,
     "electiveHours": 170,
-    "grandTotalHours": 4374.0
+    "grandTotalHours": 4424.0
   }
 }

@@ -1,3 +1,5 @@
+using static Sharpen.Core.Learning.GlossaryEntry;
+
 namespace Sharpen.Core.Learning;
 
 /// <summary>
@@ -386,7 +388,4 @@ internal static class Glossary_1
         .. Taught("1.19.5",
             ("off-by-one error", "A bug where a loop or index goes one step too far or stops one step short.")),
     ];
-
-    private static IEnumerable<GlossaryEntry> Taught(string lessonId, params (string Term, string Meaning)[] words) =>
-        words.Select(word => new GlossaryEntry(new GlossaryWord(word.Term, word.Meaning), lessonId));
 }

@@ -72,7 +72,7 @@ internal static class Unit_1_4
 
             To the computer, `true` and `false` are values like any other. A bool variable holds one of them, the way an int variable holds a number. The words `True` and `False`, with capitals, only appear when a bool is turned into text to be shown.
 
-            There's no third value. A bool is never "maybe": it always holds exactly one of the two. C# does have a way to say "no value yet", for a fact that genuinely isn't known, and unit 2.13 covers it.
+            There's no third value. A bool is never "maybe": it always holds exactly one of the two. C# does have a way to say "no value yet", for a fact that genuinely isn't known, and unit 2.5 covers it.
             """,
         Examples =
         [

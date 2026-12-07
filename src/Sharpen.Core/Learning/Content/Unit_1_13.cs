@@ -3493,7 +3493,7 @@ internal static class Unit_1_13
 
             When a local function uses its method's variables, the compiler has a puzzle to solve: two methods need the same variable. So it moves those variables into a small hidden holder in the outer method's memory, and hands the local function a reference to it, much like a ref parameter (lesson 1.13.3). Both methods then read and write the same place, which is why `health -= damage` inside TakeHit changes Fight's `health`.
 
-            C# also lets you mark a local function static, which stops it using the outer method's variables at all: everything it needs must come in through its parameters. Lesson 2.12.5 shows it.
+            C# also lets you mark a local function static, which stops it using the outer method's variables at all: everything it needs must come in through its parameters.
 
             Local functions arrived in C# 7, in 2017. Before then, the usual way to keep a helper out of sight was a method of the class without public, and you'll often see that in older code.
             """,

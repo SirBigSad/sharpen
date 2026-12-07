@@ -24,7 +24,7 @@ ask "what does that word mean?", it has failed.
    of practice; a big one gets more (up to about 700 words). Never pad, and never squeeze two ideas into one lesson.
 3. **Every new word is explained where it first appears**, in plain English, with an everyday comparison when it helps.
    Bold it there. Every word a lesson bolds must be in the glossary by then: `src/Sharpen.Core/Learning/Glossary/Glossary_1.cs`
-   lists Part 1's words, each with its meaning and the lesson that teaches it. A lesson must bold, in its Concept,
+   lists Part 1's words and `Glossary_2.cs` Part 2's, each with its meaning and the lesson that teaches it. A lesson must bold, in its Concept,
    every word the glossary gives it, and may bold only words taught by then. A word you need that isn't there goes in
    the lesson's `Words`, with a meaning written the same way. In the app, every glossary word is tappable and shows
    its meaning, and the lesson lists its new words under the Concept.
@@ -51,8 +51,6 @@ ask "what does that word mean?", it has failed.
   whose file already exists, because another writer has it. The test
   `Each_unit_is_written_from_its_first_lesson_with_no_gaps` checks this.
 - `LessonId` must match the curriculum exactly, such as `"1.3.4"`.
-- Units written before the learning-order rules (Part 2's current units, waiting for their rewrite) are listed in
-  `CourseStandardTests.AwaitingRewrite` and skip those checks. Don't copy their style.
 
 ## The eight steps
 
@@ -96,7 +94,7 @@ The learner learns by writing code, so most exercises ask for a whole small prog
 
 ## Projects
 
-The last lesson of every Part 1 unit is a project, titled "Project: …". It teaches no new words or C#: it puts the
+The last lesson of every unit in Parts 1 and 2 is a project, titled "Project: …". It teaches no new words or C#: it puts the
 unit's ideas, and earlier ones, to work in one small program written from scratch.
 
 - **Concept** is the brief: what you'll build, a sample run, and the plan as numbered steps.

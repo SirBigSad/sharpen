@@ -1597,7 +1597,7 @@ internal static class Unit_1_16
             - `ignoreCase: true` is a named argument, from lesson 1.7.10, that lets `rogue` match `Rogue`. Without it, the case must match exactly.
             - Careful: TryParse also accepts digits. `"7"` gives true and `(HeroClass)7`. For text a player typed, check `Enum.IsDefined` as well.
 
-            **Every value.** `Enum.GetValues<HeroClass>()` gives an array of every value, in order of their numbers: ready for a menu or a loop. The name in angle brackets says which enum you mean; unit 2.14 explains angle brackets.
+            **Every value.** `Enum.GetValues<HeroClass>()` gives an array of every value, in order of their numbers: ready for a menu or a loop. The name in angle brackets says which enum you mean; unit 2.13 explains angle brackets.
 
             **Common mistakes:**
 
@@ -3060,7 +3060,7 @@ internal static class Unit_1_16
         UnderTheHood = """
             **A type that comes with .NET.** `(string, int)` is C#'s short way of writing a type called ValueTuple, built into .NET. Its values are kept in parts called Item1, Item2 and so on, which is why those are the names you use, and why you can change them.
 
-            **Copied, like a number.** A tuple's values are kept right inside the variable, the way an int's are, not somewhere else with the variable pointing at them, as an array's are. So `b = a` copies the values themselves, and changing b can't touch a. Unit 2.9 explains these two ways of storing values.
+            **Copied, like a number.** A tuple's values are kept right inside the variable, the way an int's are, not somewhere else with the variable pointing at them, as an array's are. So `b = a` copies the values themselves, and changing b can't touch a. Unit 2.11 explains these two ways of storing values.
 
             **How == works.** `a == b` on two tuples is turned into a comparison of each pair of values, from left to right, joined with `&&`: first `a.Item1 == b.Item1`, then `a.Item2 == b.Item2`. Like any `&&`, it stops at the first pair that differs.
 
@@ -3678,7 +3678,7 @@ internal static class Unit_1_16
 
             **Mixing.** Since C# 10, one deconstruction can make some new variables and reuse others: `(var name, level) = hero;` makes name and reuses level.
 
-            **Other types too.** Deconstruction isn't only for tuples. Lesson 2.3.7 shows how classes you write can be unpacked the same way.
+            **Other types too.** Deconstruction isn't only for tuples. Lesson 2.12.5 shows how classes you write can be unpacked the same way.
             """,
         Examples =
         [
@@ -4188,7 +4188,7 @@ internal static class Unit_1_16
     {
         LessonId = "1.16.7",
         Concept = """
-            You now have two ways to describe a group of things: a tuple, made on the spot, and a type with a name of its own, declared once. So far the only types you've made are enums; classes arrive in unit 2.1, and records, which are made for grouping values, in unit 2.9. This lesson is about choosing between them, and about using tuples well until then.
+            You now have two ways to describe a group of things: a tuple, made on the spot, and a type with a name of its own, declared once. So far the only types you've made are enums; classes arrive in unit 2.1, and records, which are made for grouping values, in unit 2.12. This lesson is about choosing between them, and about using tuples well until then.
 
             Think of a sticky note and a printed form. A sticky note is perfect for "rope, lantern, three torches": quick to write, and thrown away tomorrow. Nobody keeps a guild's accounts on sticky notes, though. A form has a title and labelled boxes, and everyone fills it in the same way. Tuples are sticky notes; types of your own are forms.
 
@@ -4240,7 +4240,7 @@ internal static class Unit_1_16
         UnderTheHood = """
             **Same shape, same type.** C# decides whether two tuple types are the same from their values' types, in order. Every `(int, int)` is the same type, whatever its names say. Types you declare work the other way: two enums are different types even if their values have the same names, and you can't store one in the other without a cast.
 
-            **Copies everywhere.** A tuple is copied whenever it's stored or passed to a method, every value of it. For two or three values, that's nothing. A dozen values copied into every call starts to add up, which is one more reason big groups become types. Unit 2.9 explains how types choose between being copied and being shared.
+            **Copies everywhere.** A tuple is copied whenever it's stored or passed to a method, every value of it. For two or three values, that's nothing. A dozen values copied into every call starts to add up, which is one more reason big groups become types. Unit 2.11 explains how types choose between being copied and being shared.
 
             **Why a foreach won't let you change it.** The loop variable is a copy of each element. If C# let you change the copy, the change would vanish with it at the end of the trip round the loop, and the array would never see it. So it refuses, with CS1654, and saves you a confusing bug.
 

@@ -7,13 +7,13 @@ namespace Sharpen.Core.Tests;
 
 /// <summary>
 /// The rules that keep the course beginner-friendly (docs/LESSON_GUIDE.md, "Learning order"): nothing is used before it's
-/// taught, every new word is explained where it's bolded, and most practice is writing code from scratch. Units written
-/// before these rules, which are waiting to be rewritten, are left out.
+/// taught, every new word is explained where it's bolded, and most practice is writing code from scratch. Every lesson is
+/// held to them.
 /// </summary>
 public sealed partial class CourseStandardTests
 {
-    /// <summary>Lessons written before the learning-order rules, waiting for their rewrite.</summary>
-    private static readonly string[] AwaitingRewrite = ["2."];
+    /// <summary>The Parts rebuilt in learning order, whose units each end with a project.</summary>
+    private const int RebuiltParts = 2;
 
     /// <summary>Units whose practice is finding and fixing bugs, so fixing given code is the point.</summary>
     private static readonly string[] FixingUnits = ["1.6."];
@@ -27,7 +27,7 @@ public sealed partial class CourseStandardTests
     public static TheoryData<string> CheckedLessons()
     {
         var data = new TheoryData<string>();
-        foreach (var lesson in Library.All.Where(l => !AwaitingRewrite.Any(prefix => l.LessonId.StartsWith(prefix, StringComparison.Ordinal))))
+        foreach (var lesson in Library.All)
         {
             data.Add(lesson.LessonId);
         }
@@ -57,7 +57,7 @@ public sealed partial class CourseStandardTests
         var lesson = Library.Find(lessonId)!;
         var unexplained = BoldTerms(lesson.Concept + "\n" + lesson.UnderTheHood)
             .Where(term => Glossary.Find(term) is not { } entry || Position[entry.LessonId] > Position[lessonId])
-            .Select(term => $"**{term}** isn't in the glossary by lesson {lessonId}. Add it to Glossary_1.cs or the lesson's Words, or don't bold it.")
+            .Select(term => $"**{term}** isn't in the glossary by lesson {lessonId}. Add it to its Part's Glossary file or the lesson's Words, or don't bold it.")
             .Distinct()
             .ToList();
 
@@ -114,9 +114,9 @@ public sealed partial class CourseStandardTests
     }
 
     [Fact]
-    public void Every_Part_1_unit_ends_with_a_project()
+    public void Every_unit_of_a_rebuilt_Part_ends_with_a_project()
     {
-        Assert.All(Catalog.Parts[0].Units, unit =>
+        Assert.All(Catalog.Parts.Take(RebuiltParts).SelectMany(part => part.Units), unit =>
         {
             Assert.True(IsProject(unit.Lessons[^1].Id), $"Unit {unit.Id} should end with a project.");
             Assert.Single(unit.Lessons, lesson => IsProject(lesson.Id));

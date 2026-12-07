@@ -8,11 +8,15 @@ namespace Sharpen.Core.Learning;
 /// </summary>
 public static class CourseEditions
 {
-    /// <summary>The id prefixes each edition rebuilt. Edition 0 is the first course; edition 1 rebuilt Part 1 in learning order.</summary>
+    /// <summary>
+    /// The id prefixes each edition rebuilt. Edition 0 is the first course; edition 1 rebuilt Part 1 in learning order, and
+    /// edition 2 rebuilt Part 2 the same way.
+    /// </summary>
     private static readonly IReadOnlyList<IReadOnlyList<string>> Rebuilt =
     [
         [],
         ["1."],
+        ["2."],
     ];
 
     public static int Current => Rebuilt.Count - 1;

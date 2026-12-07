@@ -2714,11 +2714,11 @@ internal static class Unit_1_15
 
             **Where old arrays go.** When nothing refers to an array any more, such as the old bag after `bag = [.. bag, "map"]`, nothing can ever reach it again. From time to time, a part of the system called the garbage collector finds arrays like that and reuses their memory. In everyday C#, you never free memory yourself.
 
-            **Value types and reference types.** Types such as int, double, bool and char, whose variables hold the value itself, are called value types. Arrays are reference types, and so are strings and the classes you'll write in Part 2. Unit 2.9 looks at the difference in depth.
+            **Value types and reference types.** Types such as int, double, bool and char, whose variables hold the value itself, are called value types. Arrays are reference types, and so are strings and the classes you'll write in Part 2. Unit 2.11 looks at the difference in depth.
 
             **Why strings never surprise you.** A string variable holds a reference too, but strings are immutable (lesson 1.9.6): nothing can change a string once it's made. So two variables sharing one string can never see it change, and a shallow copy of a string array is as safe as a deep one.
 
-            **Why == checks references.** Asking "is this the same array?" is one quick comparison, however long the arrays are. Comparing contents means visiting every element, so C# makes you ask for that yourself. Unit 2.10 shows how a type chooses what == means, which is how strings get to compare their text.
+            **Why == checks references.** Asking "is this the same array?" is one quick comparison, however long the arrays are. Comparing contents means visiting every element, so C# makes you ask for that yourself. Unit 2.15 shows how a type chooses what == means, which is how strings get to compare their text.
             """,
         Words =
         [

@@ -1242,7 +1242,7 @@ internal static class Unit_1_12
 
             The words `and`, `or` and `not` only have this meaning inside a pattern: after `is`, before an arm's `=>`, or after case. Everywhere else, conditions are joined with `&&`, `||` and `!`, as they always have been.
 
-            These patterns arrived in C# 9, in 2020. Patterns can do a lot more, such as look inside objects and lists, and unit 2.15 shows them all.
+            These patterns arrived in C# 9, in 2020. Patterns can do a lot more, such as look inside objects and lists, and unit 2.17 shows them all.
             """,
         Examples =
         [
