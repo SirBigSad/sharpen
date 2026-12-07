@@ -6078,10 +6078,10 @@ internal static class Unit_2_17
                 var camp = new Point(0, 0);
                 Console.WriteLine(Step(camp, "up") is Point next);
 
-                Point? Step(Point from, string direction) => direction switch
+                Point? Step(Point start, string direction) => direction switch
                 {
-                    "north" or "n" => from with { Y = from.Y + 1 },
-                    "south" or "s" => from with { Y = from.Y - 1 },
+                    "north" or "n" => start with { Y = start.Y + 1 },
+                    "south" or "s" => start with { Y = start.Y - 1 },
                     _ => null,
                 };
 
@@ -6213,7 +6213,7 @@ internal static class Unit_2_17
                 Tier = ExerciseTier.Core,
                 Title = "Step 3: moving",
                 Prompt = """
-                    Add a positional record `Point` with ints `X` and `Y`, and `var here = new Point(0, 0);` before the loop. Write a method `Point? Step(Point from, string direction)`: a switch expression with or patterns, where `"north" or "n"` gives `from with { Y = from.Y + 1 }`, south takes 1 from Y, east adds 1 to X, west takes 1 from X, and anything else gives null.
+                    Add a positional record `Point` with ints `X` and `Y`, and `var here = new Point(0, 0);` before the loop. Write a method `Point? Step(Point start, string direction)`: a switch expression with or patterns, where `"north" or "n"` gives `start with { Y = start.Y + 1 }`, south takes 1 from Y, east adds 1 to X, west takes 1 from X, and anything else gives null.
 
                     Then add two cases above quit: `case ["go"]:` prints `Go where?`, and `case ["go", var direction]:` checks `Step(here, direction) is Point next`. If it is, move there and print `You walk to (0, 1).` with the new X and Y; if not, print `You can't go up.` with the direction. The check types `go north`, `go`, `go up`, `go e` and `quit`:
 
@@ -6260,7 +6260,7 @@ internal static class Unit_2_17
                     """,
                 Input = ["go north", "go", "go up", "go e", "quit"],
                 ExpectedOutput = "THE EMBER ROAD\nType look, go, take, bag, rest or quit.\n> You walk to (0, 1).\n> Go where?\n> You can't go up.\n> You walk to (1, 1).\n> You stamp out the fire and leave.",
-                MustContain = ["Point? Step(Point from, string direction)", "\"north\" or \"n\" =>", "case [\"go\", var direction]:", "is Point next", "record Point("],
+                MustContain = ["Point? Step(Point start, string direction)", "\"north\" or \"n\" =>", "case [\"go\", var direction]:", "is Point next", "record Point("],
                 Hint = "Write Step below the farewell line, and the record at the very bottom. In the go case, the if and its else both come before the break.",
                 Solution = """
                     // The command reader, with patterns
@@ -6309,12 +6309,12 @@ internal static class Unit_2_17
 
                     Console.WriteLine("You stamp out the fire and leave.");
 
-                    Point? Step(Point from, string direction) => direction switch
+                    Point? Step(Point start, string direction) => direction switch
                     {
-                        "north" or "n" => from with { Y = from.Y + 1 },
-                        "south" or "s" => from with { Y = from.Y - 1 },
-                        "east" or "e" => from with { X = from.X + 1 },
-                        "west" or "w" => from with { X = from.X - 1 },
+                        "north" or "n" => start with { Y = start.Y + 1 },
+                        "south" or "s" => start with { Y = start.Y - 1 },
+                        "east" or "e" => start with { X = start.X + 1 },
+                        "west" or "w" => start with { X = start.X - 1 },
                         _ => null,
                     };
 
@@ -6397,12 +6397,12 @@ internal static class Unit_2_17
 
                     Console.WriteLine("You stamp out the fire and leave.");
 
-                    Point? Step(Point from, string direction) => direction switch
+                    Point? Step(Point start, string direction) => direction switch
                     {
-                        "north" or "n" => from with { Y = from.Y + 1 },
-                        "south" or "s" => from with { Y = from.Y - 1 },
-                        "east" or "e" => from with { X = from.X + 1 },
-                        "west" or "w" => from with { X = from.X - 1 },
+                        "north" or "n" => start with { Y = start.Y + 1 },
+                        "south" or "s" => start with { Y = start.Y - 1 },
+                        "east" or "e" => start with { X = start.X + 1 },
+                        "west" or "w" => start with { X = start.X - 1 },
                         _ => null,
                     };
 
@@ -6469,12 +6469,12 @@ internal static class Unit_2_17
                         (< 0, _) => "You're in the pine woods.",
                     };
 
-                    Point? Step(Point from, string direction) => direction switch
+                    Point? Step(Point start, string direction) => direction switch
                     {
-                        "north" or "n" => from with { Y = from.Y + 1 },
-                        "south" or "s" => from with { Y = from.Y - 1 },
-                        "east" or "e" => from with { X = from.X + 1 },
-                        "west" or "w" => from with { X = from.X - 1 },
+                        "north" or "n" => start with { Y = start.Y + 1 },
+                        "south" or "s" => start with { Y = start.Y - 1 },
+                        "east" or "e" => start with { X = start.X + 1 },
+                        "west" or "w" => start with { X = start.X - 1 },
                         _ => null,
                     };
 
@@ -6562,12 +6562,12 @@ internal static class Unit_2_17
                         (< 0, _) => "You're in the pine woods.",
                     };
 
-                    Point? Step(Point from, string direction) => direction switch
+                    Point? Step(Point start, string direction) => direction switch
                     {
-                        "north" or "n" => from with { Y = from.Y + 1 },
-                        "south" or "s" => from with { Y = from.Y - 1 },
-                        "east" or "e" => from with { X = from.X + 1 },
-                        "west" or "w" => from with { X = from.X - 1 },
+                        "north" or "n" => start with { Y = start.Y + 1 },
+                        "south" or "s" => start with { Y = start.Y - 1 },
+                        "east" or "e" => start with { X = start.X + 1 },
+                        "west" or "w" => start with { X = start.X - 1 },
                         _ => null,
                     };
 
@@ -6647,12 +6647,12 @@ internal static class Unit_2_17
                         (< 0, _) => "You're in the pine woods.",
                     };
 
-                    Point? Step(Point from, string direction) => direction switch
+                    Point? Step(Point start, string direction) => direction switch
                     {
-                        "north" or "n" => from with { Y = from.Y + 1 },
-                        "south" or "s" => from with { Y = from.Y - 1 },
-                        "east" or "e" => from with { X = from.X + 1 },
-                        "west" or "w" => from with { X = from.X - 1 },
+                        "north" or "n" => start with { Y = start.Y + 1 },
+                        "south" or "s" => start with { Y = start.Y - 1 },
+                        "east" or "e" => start with { X = start.X + 1 },
+                        "west" or "w" => start with { X = start.X - 1 },
                         _ => null,
                     };
 
@@ -6750,12 +6750,12 @@ internal static class Unit_2_17
                         (< 0, _) => "You're in the pine woods.",
                     };
 
-                    Point? Step(Point from, string direction) => direction switch
+                    Point? Step(Point start, string direction) => direction switch
                     {
-                        "north" or "n" => from with { Y = from.Y + 1 },
-                        "south" or "s" => from with { Y = from.Y - 1 },
-                        "east" or "e" => from with { X = from.X + 1 },
-                        "west" or "w" => from with { X = from.X - 1 },
+                        "north" or "n" => start with { Y = start.Y + 1 },
+                        "south" or "s" => start with { Y = start.Y - 1 },
+                        "east" or "e" => start with { X = start.X + 1 },
+                        "west" or "w" => start with { X = start.X - 1 },
                         _ => null,
                     };
 
@@ -6838,12 +6838,12 @@ internal static class Unit_2_17
                         (< 0, _) => "You're in the pine woods.",
                     };
 
-                    Point? Step(Point from, string direction) => direction switch
+                    Point? Step(Point start, string direction) => direction switch
                     {
-                        "north" or "n" => from with { Y = from.Y + 1 },
-                        "south" or "s" => from with { Y = from.Y - 1 },
-                        "east" or "e" => from with { X = from.X + 1 },
-                        "west" or "w" => from with { X = from.X - 1 },
+                        "north" or "n" => start with { Y = start.Y + 1 },
+                        "south" or "s" => start with { Y = start.Y - 1 },
+                        "east" or "e" => start with { X = start.X + 1 },
+                        "west" or "w" => start with { X = start.X - 1 },
                         _ => null,
                     };
 
@@ -6955,12 +6955,12 @@ internal static class Unit_2_17
                         (< 0, _) => "You're in the pine woods.",
                     };
 
-                    Point? Step(Point from, string direction) => direction switch
+                    Point? Step(Point start, string direction) => direction switch
                     {
-                        "north" or "n" => from with { Y = from.Y + 1 },
-                        "south" or "s" => from with { Y = from.Y - 1 },
-                        "east" or "e" => from with { X = from.X + 1 },
-                        "west" or "w" => from with { X = from.X - 1 },
+                        "north" or "n" => start with { Y = start.Y + 1 },
+                        "south" or "s" => start with { Y = start.Y - 1 },
+                        "east" or "e" => start with { X = start.X + 1 },
+                        "west" or "w" => start with { X = start.X - 1 },
                         _ => null,
                     };
 
@@ -7055,12 +7055,12 @@ internal static class Unit_2_17
                         (< 0, _) => "You're in the pine woods.",
                     };
 
-                    Point? Step(Point from, string direction) => direction switch
+                    Point? Step(Point start, string direction) => direction switch
                     {
-                        "north" or "n" => from with { Y = from.Y + 1 },
-                        "south" or "s" => from with { Y = from.Y - 1 },
-                        "east" or "e" => from with { X = from.X + 1 },
-                        "west" or "w" => from with { X = from.X - 1 },
+                        "north" or "n" => start with { Y = start.Y + 1 },
+                        "south" or "s" => start with { Y = start.Y - 1 },
+                        "east" or "e" => start with { X = start.X + 1 },
+                        "west" or "w" => start with { X = start.X - 1 },
                         _ => null,
                     };
 
@@ -7204,12 +7204,12 @@ internal static class Unit_2_17
                         (< 0, _) => "You're in the pine woods.",
                     };
 
-                    Point? Step(Point from, string direction) => direction switch
+                    Point? Step(Point start, string direction) => direction switch
                     {
-                        "north" or "n" => from with { Y = from.Y + 1 },
-                        "south" or "s" => from with { Y = from.Y - 1 },
-                        "east" or "e" => from with { X = from.X + 1 },
-                        "west" or "w" => from with { X = from.X - 1 },
+                        "north" or "n" => start with { Y = start.Y + 1 },
+                        "south" or "s" => start with { Y = start.Y - 1 },
+                        "east" or "e" => start with { X = start.X + 1 },
+                        "west" or "w" => start with { X = start.X - 1 },
                         _ => null,
                     };
 
@@ -7323,12 +7323,12 @@ internal static class Unit_2_17
                         (< 0, _) => "You're in the pine woods.",
                     };
 
-                    Point? Step(Point from, string direction) => direction switch
+                    Point? Step(Point start, string direction) => direction switch
                     {
-                        "north" or "n" => from with { Y = from.Y + 1 },
-                        "south" or "s" => from with { Y = from.Y - 1 },
-                        "east" or "e" => from with { X = from.X + 1 },
-                        "west" or "w" => from with { X = from.X - 1 },
+                        "north" or "n" => start with { Y = start.Y + 1 },
+                        "south" or "s" => start with { Y = start.Y - 1 },
+                        "east" or "e" => start with { X = start.X + 1 },
+                        "west" or "w" => start with { X = start.X - 1 },
                         _ => null,
                     };
 
