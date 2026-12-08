@@ -24,7 +24,7 @@ ask "what does that word mean?", it has failed.
    of practice; a big one gets more (up to about 700 words). Never pad, and never squeeze two ideas into one lesson.
 3. **Every new word is explained where it first appears**, in plain English, with an everyday comparison when it helps.
    Bold it there. Every word a lesson bolds must be in the glossary by then: `src/Sharpen.Core/Learning/Glossary/Glossary_1.cs`
-   lists Part 1's words and `Glossary_2.cs` Part 2's, each with its meaning and the lesson that teaches it. A lesson must bold, in its Concept,
+   lists Part 1's words, `Glossary_2.cs` Part 2's and `Glossary_3.cs` Part 3's, each with its meaning and the lesson that teaches it. A lesson must bold, in its Concept,
    every word the glossary gives it, and may bold only words taught by then. A word you need that isn't there goes in
    the lesson's `Words`, with a meaning written the same way. In the app, every glossary word is tappable and shows
    its meaning, and the lesson lists its new words under the Concept.
@@ -96,7 +96,7 @@ The learner learns by writing code, so most exercises ask for a whole small prog
 
 ## Projects
 
-The last lesson of every unit in Parts 1 and 2 is a project, titled "Project: …". It teaches no new words or C#: it puts the
+The last lesson of every unit in Parts 1 to 3 is a project, titled "Project: …". It teaches no new words or C#: it puts the
 unit's ideas, and earlier ones, to work in one small program written from scratch.
 
 - **Concept** is the brief: what you'll build, a sample run, and the plan as numbered steps.
@@ -170,7 +170,7 @@ An exercise passes when the program compiles, runs within 10 seconds, prints exa
   their declaration, but they can't be overloaded (CS0128). Unit 1.7 writes methods at the bottom of the file, after
   the statements; from lesson 1.13.1, overloads and shared helpers go in a static class after the statements. Do the
   same until classes of your own arrive in unit 2.1.
-- Until null is taught (unit 2.13), read input the way lesson 1.3.1 teaches: `string name = Console.ReadLine() ?? "";`.
+- Until null is taught (unit 2.5), read input the way lesson 1.3.1 teaches: `string name = Console.ReadLine() ?? "";`.
 - Implicit usings: `System`, `System.Collections.Generic`, `System.IO`, `System.Linq`,
   `System.Net.Http`, `System.Threading` and `System.Threading.Tasks`. Anything else needs a
   `using`, which is worth teaching when it comes up.

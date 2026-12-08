@@ -1,6 +1,6 @@
 # C# Mastery Curriculum: From Zero to Your Own RPG in Unity
 
-1,207 lessons in 151 units across 15 Parts, then a 21-stage capstone that builds Emberfall, a big single-player text RPG made in Unity for PC, and 6 electives: about 4,424 hours with every exercise and project.
+1,222 lessons in 151 units across 15 Parts, then a 21-stage capstone that builds Emberfall, a big single-player text RPG made in Unity for PC, and 6 electives: about 4,454 hours with every exercise and project.
 
 **The goal.** Learn C# properly, then every major system behind a big RPG, with the depth of a world like World of Warcraft's but made for one player: stats, classes and a combat round you can read, abilities, effects and bosses, items, loot and an economy, professions, quests with receipts, dialogue and story, towns, inns and travel, companions, solo dungeons and raids, the long game, saves and difficulty, a clear screen for everything, scripting and mods. The systems follow the owner's design bible, summarised in `docs/EMBERFALL_DESIGN.md`. Parts 1 to 4 teach C# on your phone. From Part 5, Emberfall is a Unity project on your PC: you practise Unity's way of working on your phone with Sharpen Engine, then build it for real in the Unity Editor. It's a text game with simple Unity menus and buttons, made for PC, and it runs offline. The game's rules stay in plain C#, so they're written and tested the same way everywhere.
 
@@ -66,18 +66,18 @@ Intermediate level. 19 units, 153 lessons, about 431 hours with practice, unit b
 
 ## Part 3: Collections, LINQ and functional C#
 
-Intermediate level. 10 units, 83 lessons, about 241 hours with practice, unit builds and the Part project.
+Intermediate level. 10 units, 97 lessons, about 269 hours with practice, unit builds and the Part project.
 
-- **3.1 Lists** (8): List<T> basics · Adding, inserting, removing · Contains, Find, IndexOf · Sorting with comparisons · Capacity and performance · Changing a list while looping · Read-only views · List vs array
-- **3.2 Dictionaries and sets** (9): Dictionary<TKey, TValue> · TryGetValue and safe lookups · Counting and grouping with dictionaries · HashSet<T> · Set operations · SortedDictionary and SortedSet · Custom keys and comparers · Lookup tables in practice · How hashing performs
-- **3.3 Other collections** (8): Queue<T> · Stack<T> · PriorityQueue · LinkedList<T> · Immutable collections · Frozen collections · ObservableCollection · Choosing a collection
-- **3.4 Collection interfaces and iterators** (8): IEnumerable<T> · ICollection<T> and IList<T> · Read-only interfaces · yield return · Lazy sequences · Custom iterators · Spread elements · Covariance and contravariance
-- **3.5 Delegates** (7): What a delegate is · Declaring delegates · Func and Action · Predicate · Multicast delegates · Delegates as parameters · Callbacks
-- **3.6 Lambdas and closures** (7): Lambda expressions · Parameter modifiers and defaults · Closures and captured variables · Static lambdas · Method groups · Natural lambda types · Closure gotchas
-- **3.7 Events** (7): Events and the observer pattern · Declaring events · EventHandler and EventArgs · Subscribing and unsubscribing · Event memory leaks · Custom event accessors · Events in UI apps
-- **3.8 LINQ fundamentals** (10): What LINQ is · Method syntax vs query syntax · Where · Select · OrderBy and ThenBy · First, Single, Last and OrDefault · Any, All, Contains · Count, Sum, Min, Max, Average · Take, Skip and their While forms · Deferred vs immediate execution
-- **3.9 LINQ in depth** (11): SelectMany · GroupBy · Join and GroupJoin · Left joins · Distinct, DistinctBy and set operators · Zip and Chunk · Aggregate · ToDictionary and ToLookup · Index, CountBy and AggregateBy · Writing your own operators · LINQ performance traps
-- **3.10 Functional programming in C#** (8): Pure functions · Immutability in practice · Higher-order functions · Function composition · Pipelines · Option and Result types · Expression trees · When functional style helps
+- **3.1 Lists** (10): Lists: arrays that grow · Making and reading a list · Adding and inserting · Removing items · Finding items: Contains and IndexOf · Sorting a list · Changing a list while looping · How a list grows · List or array · Project: the inventory
+- **3.2 Dictionaries and sets** (11): Dictionaries: finding by key · Adding, changing and removing entries · TryGetValue and safe lookups · Looping over a dictionary · Counting with a dictionary · HashSet<T>: no repeats · Set operations · SortedDictionary and SortedSet · Your own keys and comparers · How hashing performs · Project: the trader's ledger
+- **3.3 Other collections** (8): Queue<T>: first in, first out · Stack<T>: last in, first out · PriorityQueue: most urgent first · LinkedList<T> · Immutable collections · Frozen collections · Choosing a collection · Project: the turn order
+- **3.4 Collection interfaces and iterators** (9): IEnumerable<T>: anything foreach can walk · ICollection<T> and IList<T> · Read-only interfaces · yield return: making a sequence · Lazy sequences · Your own collection, with an iterator · Spreads with any sequence · Covariance and contravariance · Project: the dungeon, room by room
+- **3.5 Delegates** (9): Delegates: methods in variables · Swapping and emptying a delegate · Method groups · Func and Action · Predicate, Find and RemoveAll · Delegates as parameters · Multicast delegates · Callbacks · Project: abilities as delegates
+- **3.6 Lambdas and closures** (9): Lambdas: methods without names · Lambdas with Sort, Find and RemoveAll · Longer lambdas: blocks and return · Lambda parameters: modifiers and defaults · Natural types: var with a lambda · Closures: lambdas that capture · Closure gotchas · Static lambdas · Project: the spellbook
+- **3.7 Events** (8): Events: telling others something happened · Declaring and raising an event · Subscribing and unsubscribing · EventHandler and EventArgs · Sending details with EventHandler<T> · Event memory leaks · Custom event accessors · Project: achievements that listen
+- **3.8 LINQ fundamentals** (12): What LINQ is · Where: keeping what passes · Select: turning each item into another · OrderBy, ThenBy and descending · First, Single, Last and OrDefault · Any, All and Contains · Count, Sum, Average, Min and Max · Take and Skip · Deferred execution: when the work happens · Query syntax: from, where, select · Reading a LINQ pipeline · Project: the bestiary search
+- **3.9 LINQ in depth** (12): SelectMany: flattening · GroupBy · Join · GroupJoin and left joins · Distinct and set operators · Zip and Chunk · Aggregate · ToDictionary and ToLookup · Index, CountBy and AggregateBy · Writing your own LINQ methods · LINQ performance traps · Project: the loot report
+- **3.10 Functional programming in C#** (9): Pure functions · Immutable data in practice · Higher-order functions · Function composition · Pipelines · Option: a value or none · Chaining with Map and Bind · When functional style helps · Project: the damage pipeline
 
 **Part project:** The master tables: zones, people, quests, items, foes, lore and promises, searchable with LINQ (about 25 h).
 
@@ -265,14 +265,14 @@ Professional level. 5 units, 40 lessons, about 145 hours with practice, unit bui
 
 ## Part 14: Advanced C# and performance
 
-Professional level. 8 units, 65 lessons, about 200 hours with practice, unit builds and the Part project.
+Professional level. 8 units, 66 lessons, about 202 hours with practice, unit builds and the Part project.
 
 - **14.1 How .NET runs your code** (7): The CLR · IL and the JIT · Tiered compilation · Assemblies and metadata · Type loading · Unity's runtimes: CoreCLR and IL2CPP · Native AOT and trimming
 - **14.2 Memory and the garbage collector** (8): Stack vs heap revisited · Generations · The large object heap · Allocations and GC pressure · Weak references · Managed memory leaks · Diagnosing memory · Garbage collection in Unity
 - **14.3 High-performance C#** (13): Span<T> · ReadOnlySpan<T> · Memory<T> · stackalloc · ref returns and ref locals · ref structs · ref fields and scoped · ref struct interfaces · ArrayPool and object pooling · Inline arrays · SearchValues · UTF-8 and string performance · Static abstract members and generic math
 - **14.4 Benchmarking and profiling** (6): BenchmarkDotNet · Measuring allocations · The Unity Profiler · Profiling a build · dotnet-counters and dotnet-trace · An optimisation workflow
 - **14.5 Reflection and attributes** (9): Reflection basics · Reading types and members · Invoking members dynamically · Attributes · Custom attributes · Generic attributes · Attributes the compiler reads: caller info and nullability · dynamic and the DLR · Reflection costs and AOT
-- **14.6 Metaprogramming** (8): Source generators · Incremental generators · Roslyn analyzers · Code fixes · Interceptors · Partial members for generators · Generators and analyzers in Unity · Generating content loaders
+- **14.6 Metaprogramming** (9): Expression trees: code as data · Source generators · Incremental generators · Roslyn analyzers · Code fixes · Interceptors · Partial members for generators · Generators and analyzers in Unity · Generating content loaders
 - **14.7 Unsafe code and interop** (6): Pointers and unsafe code · fixed and pinning · Function pointers · P/Invoke · Marshalling · Native plugins in Unity
 - **14.8 What's new in C# 15** (8): C# 15 and .NET 11 · Union types · Closed hierarchies · Collection expression arguments · Extension indexers · Labeled break and continue · The new unsafe model · New C# in Unity: checking what works
 
@@ -331,6 +331,6 @@ A big single-player text RPG for PC, built in Unity from an empty project to a f
 
 ## Totals
 
-- Lessons: 1,207 (2,414 h) · Unit builds and mastery tests: 151 units (755 h) · Part projects: 500 h · Capstone: 585 h · Electives: 170 h
-- Total: 4,424 h; without electives: 4,254 h
+- Lessons: 1,222 (2,444 h) · Unit builds and mastery tests: 151 units (755 h) · Part projects: 500 h · Capstone: 585 h · Electives: 170 h
+- Total: 4,454 h; without electives: 4,284 h
 - Targets C# 14 and .NET 10: what Sharpen runs programs on, and the runtime Unity moves to in Unity 7 (in alpha in December 2026; Unity 6 is still on Mono and C# 9). C# 15 and .NET 11 (released 10 Nov 2026) come in unit 14.8, marked where Unity doesn't support them yet.

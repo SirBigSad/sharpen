@@ -13,7 +13,7 @@ namespace Sharpen.Core.Tests;
 public sealed partial class CourseStandardTests
 {
     /// <summary>The Parts rebuilt in learning order, whose units each end with a project.</summary>
-    private const int RebuiltParts = 2;
+    private const int RebuiltParts = 3;
 
     /// <summary>Units whose practice is finding and fixing bugs, so fixing given code is the point.</summary>
     private static readonly string[] FixingUnits = ["1.6."];

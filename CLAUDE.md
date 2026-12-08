@@ -1,6 +1,6 @@
 # Sharpen
 
-An Android app for writing and running C# on a phone, with a full course (1,207 lessons, about 4,424
+An Android app for writing and running C# on a phone, with a full course (1,222 lessons, about 4,454
 hours) that takes a beginner to building RPG systems and, in the end, Emberfall: a big single-player text
 RPG with systems as deep as a world like World of Warcraft's, made in Unity for PC. Parts 1 to 4 are plain C#;
 from Part 5 the course teaches Unity, practised on the phone with Sharpen Engine and then done in the Unity
@@ -88,5 +88,4 @@ A run takes about 5 minutes. Never leave `main` red: fix forward straight away.
 Read `docs/LESSON_GUIDE.md` first, every time. In short: learning order (nothing used before it's taught, every new
 word explained and in the glossary, one idea per lesson), whole units, in order inside, no gaps, all eight steps, at
 least 8 self-checking exercises per lesson with most written from an empty file, a project ending each unit of Parts 1
-and 2, ids
-never change once released, and every program must be deterministic. Use `Content/Unit_1_1.cs` as the model.
+to 3, ids never change once released, and every program must be deterministic. Use `Content/Unit_1_1.cs` as the model.

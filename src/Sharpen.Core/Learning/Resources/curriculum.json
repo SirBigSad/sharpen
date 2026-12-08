@@ -1540,35 +1540,43 @@
           "lessons": [
             {
               "id": "3.1.1",
-              "title": "List<T> basics"
+              "title": "Lists: arrays that grow"
             },
             {
               "id": "3.1.2",
-              "title": "Adding, inserting, removing"
+              "title": "Making and reading a list"
             },
             {
               "id": "3.1.3",
-              "title": "Contains, Find, IndexOf"
+              "title": "Adding and inserting"
             },
             {
               "id": "3.1.4",
-              "title": "Sorting with comparisons"
+              "title": "Removing items"
             },
             {
               "id": "3.1.5",
-              "title": "Capacity and performance"
+              "title": "Finding items: Contains and IndexOf"
             },
             {
               "id": "3.1.6",
-              "title": "Changing a list while looping"
+              "title": "Sorting a list"
             },
             {
               "id": "3.1.7",
-              "title": "Read-only views"
+              "title": "Changing a list while looping"
             },
             {
               "id": "3.1.8",
-              "title": "List vs array"
+              "title": "How a list grows"
+            },
+            {
+              "id": "3.1.9",
+              "title": "List or array"
+            },
+            {
+              "id": "3.1.10",
+              "title": "Project: the inventory"
             }
           ]
         },
@@ -1578,39 +1586,47 @@
           "lessons": [
             {
               "id": "3.2.1",
-              "title": "Dictionary<TKey, TValue>"
+              "title": "Dictionaries: finding by key"
             },
             {
               "id": "3.2.2",
-              "title": "TryGetValue and safe lookups"
+              "title": "Adding, changing and removing entries"
             },
             {
               "id": "3.2.3",
-              "title": "Counting and grouping with dictionaries"
+              "title": "TryGetValue and safe lookups"
             },
             {
               "id": "3.2.4",
-              "title": "HashSet<T>"
+              "title": "Looping over a dictionary"
             },
             {
               "id": "3.2.5",
-              "title": "Set operations"
+              "title": "Counting with a dictionary"
             },
             {
               "id": "3.2.6",
-              "title": "SortedDictionary and SortedSet"
+              "title": "HashSet<T>: no repeats"
             },
             {
               "id": "3.2.7",
-              "title": "Custom keys and comparers"
+              "title": "Set operations"
             },
             {
               "id": "3.2.8",
-              "title": "Lookup tables in practice"
+              "title": "SortedDictionary and SortedSet"
             },
             {
               "id": "3.2.9",
+              "title": "Your own keys and comparers"
+            },
+            {
+              "id": "3.2.10",
               "title": "How hashing performs"
+            },
+            {
+              "id": "3.2.11",
+              "title": "Project: the trader's ledger"
             }
           ]
         },
@@ -1620,15 +1636,15 @@
           "lessons": [
             {
               "id": "3.3.1",
-              "title": "Queue<T>"
+              "title": "Queue<T>: first in, first out"
             },
             {
               "id": "3.3.2",
-              "title": "Stack<T>"
+              "title": "Stack<T>: last in, first out"
             },
             {
               "id": "3.3.3",
-              "title": "PriorityQueue"
+              "title": "PriorityQueue: most urgent first"
             },
             {
               "id": "3.3.4",
@@ -1644,11 +1660,11 @@
             },
             {
               "id": "3.3.7",
-              "title": "ObservableCollection"
+              "title": "Choosing a collection"
             },
             {
               "id": "3.3.8",
-              "title": "Choosing a collection"
+              "title": "Project: the turn order"
             }
           ]
         },
@@ -1658,7 +1674,7 @@
           "lessons": [
             {
               "id": "3.4.1",
-              "title": "IEnumerable<T>"
+              "title": "IEnumerable<T>: anything foreach can walk"
             },
             {
               "id": "3.4.2",
@@ -1670,7 +1686,7 @@
             },
             {
               "id": "3.4.4",
-              "title": "yield return"
+              "title": "yield return: making a sequence"
             },
             {
               "id": "3.4.5",
@@ -1678,15 +1694,19 @@
             },
             {
               "id": "3.4.6",
-              "title": "Custom iterators"
+              "title": "Your own collection, with an iterator"
             },
             {
               "id": "3.4.7",
-              "title": "Spread elements"
+              "title": "Spreads with any sequence"
             },
             {
               "id": "3.4.8",
               "title": "Covariance and contravariance"
+            },
+            {
+              "id": "3.4.9",
+              "title": "Project: the dungeon, room by room"
             }
           ]
         },
@@ -1696,23 +1716,23 @@
           "lessons": [
             {
               "id": "3.5.1",
-              "title": "What a delegate is"
+              "title": "Delegates: methods in variables"
             },
             {
               "id": "3.5.2",
-              "title": "Declaring delegates"
+              "title": "Swapping and emptying a delegate"
             },
             {
               "id": "3.5.3",
-              "title": "Func and Action"
+              "title": "Method groups"
             },
             {
               "id": "3.5.4",
-              "title": "Predicate"
+              "title": "Func and Action"
             },
             {
               "id": "3.5.5",
-              "title": "Multicast delegates"
+              "title": "Predicate, Find and RemoveAll"
             },
             {
               "id": "3.5.6",
@@ -1720,7 +1740,15 @@
             },
             {
               "id": "3.5.7",
+              "title": "Multicast delegates"
+            },
+            {
+              "id": "3.5.8",
               "title": "Callbacks"
+            },
+            {
+              "id": "3.5.9",
+              "title": "Project: abilities as delegates"
             }
           ]
         },
@@ -1730,31 +1758,39 @@
           "lessons": [
             {
               "id": "3.6.1",
-              "title": "Lambda expressions"
+              "title": "Lambdas: methods without names"
             },
             {
               "id": "3.6.2",
-              "title": "Parameter modifiers and defaults"
+              "title": "Lambdas with Sort, Find and RemoveAll"
             },
             {
               "id": "3.6.3",
-              "title": "Closures and captured variables"
+              "title": "Longer lambdas: blocks and return"
             },
             {
               "id": "3.6.4",
-              "title": "Static lambdas"
+              "title": "Lambda parameters: modifiers and defaults"
             },
             {
               "id": "3.6.5",
-              "title": "Method groups"
+              "title": "Natural types: var with a lambda"
             },
             {
               "id": "3.6.6",
-              "title": "Natural lambda types"
+              "title": "Closures: lambdas that capture"
             },
             {
               "id": "3.6.7",
               "title": "Closure gotchas"
+            },
+            {
+              "id": "3.6.8",
+              "title": "Static lambdas"
+            },
+            {
+              "id": "3.6.9",
+              "title": "Project: the spellbook"
             }
           ]
         },
@@ -1764,31 +1800,35 @@
           "lessons": [
             {
               "id": "3.7.1",
-              "title": "Events and the observer pattern"
+              "title": "Events: telling others something happened"
             },
             {
               "id": "3.7.2",
-              "title": "Declaring events"
+              "title": "Declaring and raising an event"
             },
             {
               "id": "3.7.3",
-              "title": "EventHandler and EventArgs"
-            },
-            {
-              "id": "3.7.4",
               "title": "Subscribing and unsubscribing"
             },
             {
+              "id": "3.7.4",
+              "title": "EventHandler and EventArgs"
+            },
+            {
               "id": "3.7.5",
-              "title": "Event memory leaks"
+              "title": "Sending details with EventHandler<T>"
             },
             {
               "id": "3.7.6",
-              "title": "Custom event accessors"
+              "title": "Event memory leaks"
             },
             {
               "id": "3.7.7",
-              "title": "Events in UI apps"
+              "title": "Custom event accessors"
+            },
+            {
+              "id": "3.7.8",
+              "title": "Project: achievements that listen"
             }
           ]
         },
@@ -1802,39 +1842,47 @@
             },
             {
               "id": "3.8.2",
-              "title": "Method syntax vs query syntax"
+              "title": "Where: keeping what passes"
             },
             {
               "id": "3.8.3",
-              "title": "Where"
+              "title": "Select: turning each item into another"
             },
             {
               "id": "3.8.4",
-              "title": "Select"
+              "title": "OrderBy, ThenBy and descending"
             },
             {
               "id": "3.8.5",
-              "title": "OrderBy and ThenBy"
-            },
-            {
-              "id": "3.8.6",
               "title": "First, Single, Last and OrDefault"
             },
             {
+              "id": "3.8.6",
+              "title": "Any, All and Contains"
+            },
+            {
               "id": "3.8.7",
-              "title": "Any, All, Contains"
+              "title": "Count, Sum, Average, Min and Max"
             },
             {
               "id": "3.8.8",
-              "title": "Count, Sum, Min, Max, Average"
+              "title": "Take and Skip"
             },
             {
               "id": "3.8.9",
-              "title": "Take, Skip and their While forms"
+              "title": "Deferred execution: when the work happens"
             },
             {
               "id": "3.8.10",
-              "title": "Deferred vs immediate execution"
+              "title": "Query syntax: from, where, select"
+            },
+            {
+              "id": "3.8.11",
+              "title": "Reading a LINQ pipeline"
+            },
+            {
+              "id": "3.8.12",
+              "title": "Project: the bestiary search"
             }
           ]
         },
@@ -1844,7 +1892,7 @@
           "lessons": [
             {
               "id": "3.9.1",
-              "title": "SelectMany"
+              "title": "SelectMany: flattening"
             },
             {
               "id": "3.9.2",
@@ -1852,15 +1900,15 @@
             },
             {
               "id": "3.9.3",
-              "title": "Join and GroupJoin"
+              "title": "Join"
             },
             {
               "id": "3.9.4",
-              "title": "Left joins"
+              "title": "GroupJoin and left joins"
             },
             {
               "id": "3.9.5",
-              "title": "Distinct, DistinctBy and set operators"
+              "title": "Distinct and set operators"
             },
             {
               "id": "3.9.6",
@@ -1880,11 +1928,15 @@
             },
             {
               "id": "3.9.10",
-              "title": "Writing your own operators"
+              "title": "Writing your own LINQ methods"
             },
             {
               "id": "3.9.11",
               "title": "LINQ performance traps"
+            },
+            {
+              "id": "3.9.12",
+              "title": "Project: the loot report"
             }
           ]
         },
@@ -1898,7 +1950,7 @@
             },
             {
               "id": "3.10.2",
-              "title": "Immutability in practice"
+              "title": "Immutable data in practice"
             },
             {
               "id": "3.10.3",
@@ -1914,15 +1966,19 @@
             },
             {
               "id": "3.10.6",
-              "title": "Option and Result types"
+              "title": "Option: a value or none"
             },
             {
               "id": "3.10.7",
-              "title": "Expression trees"
+              "title": "Chaining with Map and Bind"
             },
             {
               "id": "3.10.8",
               "title": "When functional style helps"
+            },
+            {
+              "id": "3.10.9",
+              "title": "Project: the damage pipeline"
             }
           ]
         }
@@ -5594,34 +5650,38 @@
           "lessons": [
             {
               "id": "14.6.1",
-              "title": "Source generators"
+              "title": "Expression trees: code as data"
             },
             {
               "id": "14.6.2",
-              "title": "Incremental generators"
+              "title": "Source generators"
             },
             {
               "id": "14.6.3",
-              "title": "Roslyn analyzers"
+              "title": "Incremental generators"
             },
             {
               "id": "14.6.4",
-              "title": "Code fixes"
+              "title": "Roslyn analyzers"
             },
             {
               "id": "14.6.5",
-              "title": "Interceptors"
+              "title": "Code fixes"
             },
             {
               "id": "14.6.6",
-              "title": "Partial members for generators"
+              "title": "Interceptors"
             },
             {
               "id": "14.6.7",
-              "title": "Generators and analyzers in Unity"
+              "title": "Partial members for generators"
             },
             {
               "id": "14.6.8",
+              "title": "Generators and analyzers in Unity"
+            },
+            {
+              "id": "14.6.9",
               "title": "Generating content loaders"
             }
           ]
@@ -6077,13 +6137,13 @@
   ],
   "totals": {
     "units": 151,
-    "lessons": 1207,
-    "lessonHours": 2414.0,
+    "lessons": 1222,
+    "lessonHours": 2444.0,
     "unitBuildHours": 755.0,
     "partProjectHours": 500,
-    "partsHours": 3669.0,
+    "partsHours": 3699.0,
     "capstoneHours": 585,
     "electiveHours": 170,
-    "grandTotalHours": 4424.0
+    "grandTotalHours": 4454.0
   }
 }

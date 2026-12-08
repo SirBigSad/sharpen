@@ -202,14 +202,62 @@ public static class CourseVocabulary
         new("property and positional patterns", "2.17.3", Node: n => n.IsKind(SyntaxKind.RecursivePattern)),
         new("list patterns", "2.17.6", Node: n => n.IsKind(SyntaxKind.ListPattern)),
 
-        // Later Parts: none of these may appear before their lesson.
+        // 3.1 to 3.3 Collections
         new("List<T>", "3.1.1", Node: Name("List")),
         new("Dictionary", "3.2.1", Node: Name("Dictionary")),
+        new("HashSet", "3.2.6", Node: Name("HashSet")),
+        new("SortedDictionary and SortedSet", "3.2.8", Node: Name("SortedDictionary", "SortedSet", "SortedList")),
+        new("Queue", "3.3.1", Node: Name("Queue")),
+        new("Stack", "3.3.2", Node: Name("Stack")),
+        new("PriorityQueue", "3.3.3", Node: Name("PriorityQueue")),
+        new("LinkedList", "3.3.4", Node: Name("LinkedList", "LinkedListNode")),
+        new("immutable collections", "3.3.5", Node: n => Name("ImmutableArray", "ImmutableList", "ImmutableDictionary", "ImmutableHashSet")(n)
+            || Member("ToImmutableArray", "ToImmutableList", "ToImmutableDictionary", "ToImmutableHashSet")(n)),
+        new("frozen collections", "3.3.6", Node: n => Name("FrozenDictionary", "FrozenSet")(n) || Member("ToFrozenDictionary", "ToFrozenSet")(n)),
+
+        // 3.4 Collection interfaces and iterators
+        new("IEnumerable<T>", "3.4.1", Node: Name("IEnumerable", "IEnumerator")),
+        new("ICollection<T> and IList<T>", "3.4.2", Node: Name("ICollection", "IList")),
+        new("read-only collections", "3.4.3", Node: n => Name("IReadOnlyList", "IReadOnlyCollection", "IReadOnlyDictionary", "IReadOnlySet", "ReadOnlyCollection")(n)
+            || Member("AsReadOnly")(n)),
         new("yield", "3.4.4", Node: Kinds(SyntaxKind.YieldReturnStatement, SyntaxKind.YieldBreakStatement)),
-        new("delegates", "3.5.2", Node: n => n.IsKind(SyntaxKind.DelegateDeclaration)),
+        new("out and in on type parameters", "3.4.8", Node: n => n is TypeParameterSyntax parameter && !parameter.VarianceKeyword.IsKind(SyntaxKind.None)),
+
+        // 3.5 Delegates, 3.6 Lambdas and closures
+        new("delegate types", "3.5.1", Node: n => n.IsKind(SyntaxKind.DelegateDeclaration)),
+        new("Func and Action", "3.5.4", Node: Name("Func", "Action")),
+        new("Predicate", "3.5.5", Node: Name("Predicate")),
         new("lambdas", "3.6.1", Node: Kinds(SyntaxKind.SimpleLambdaExpression, SyntaxKind.ParenthesizedLambdaExpression, SyntaxKind.AnonymousMethodExpression)),
-        new("events", "3.7.2", Node: Kinds(SyntaxKind.EventFieldDeclaration, SyntaxKind.EventDeclaration)),
-        new("LINQ query syntax", "3.8.2", Node: n => n.IsKind(SyntaxKind.QueryExpression)),
+        new("lambda parameters with modifiers or defaults", "3.6.4", Node: n => n is ParameterSyntax { Parent.Parent: LambdaExpressionSyntax } parameter
+            && (parameter.Default is not null || parameter.Modifiers.Count > 0)),
+        new("static lambdas", "3.6.8", Node: n => n is LambdaExpressionSyntax lambda && HasModifier(lambda.Modifiers, SyntaxKind.StaticKeyword)),
+
+        // 3.7 Events
+        new("events", "3.7.1", Node: n => n.IsKind(SyntaxKind.EventFieldDeclaration)),
+        new("EventHandler and EventArgs", "3.7.4", Node: Name("EventHandler", "EventArgs")),
+        new("event accessors: add and remove", "3.7.7", Node: n => n.IsKind(SyntaxKind.EventDeclaration)),
+
+        // 3.8 and 3.9 LINQ. Names that Parts 1 and 2 use for methods of their own, such as Average, Order and Take, and
+        // names other types share, such as First and Join, aren't listed: those lessons are trusted to teach them first.
+        new("LINQ: Where", "3.8.1", Node: Member("Where")),
+        new("LINQ: Select", "3.8.3", Node: Member("Select")),
+        new("LINQ: OrderBy and ThenBy", "3.8.4", Node: Member("OrderBy", "OrderByDescending", "ThenBy", "ThenByDescending")),
+        new("LINQ: FirstOrDefault, Single and the rest", "3.8.5", Node: Member("FirstOrDefault", "Single", "SingleOrDefault", "LastOrDefault")),
+        new("LINQ: Any and All", "3.8.6", Node: Member("Any", "All")),
+        new("LINQ: Sum, MinBy and MaxBy", "3.8.7", Node: Member("Sum", "MinBy", "MaxBy")),
+        new("LINQ: Skip, TakeWhile and SkipWhile", "3.8.8", Node: Member("Skip", "TakeWhile", "SkipWhile")),
+        new("LINQ: ToList", "3.8.9", Node: Member("ToList")),
+        new("LINQ query syntax", "3.8.10", Node: n => n.IsKind(SyntaxKind.QueryExpression)),
+        new("LINQ: SelectMany", "3.9.1", Node: Member("SelectMany")),
+        new("LINQ: GroupBy", "3.9.2", Node: Member("GroupBy")),
+        new("LINQ: GroupJoin, LeftJoin and RightJoin", "3.9.4", Node: Member("GroupJoin", "LeftJoin", "RightJoin")),
+        new("LINQ: Distinct and set operators", "3.9.5", Node: Member("Distinct", "DistinctBy", "Union", "UnionBy", "Intersect", "IntersectBy", "Except", "ExceptBy")),
+        new("LINQ: Zip and Chunk", "3.9.6", Node: Member("Zip", "Chunk")),
+        new("LINQ: Aggregate", "3.9.7", Node: Member("Aggregate")),
+        new("LINQ: ToDictionary and ToLookup", "3.9.8", Node: Member("ToDictionary", "ToLookup")),
+        new("LINQ: CountBy and AggregateBy", "3.9.9", Node: Member("CountBy", "AggregateBy")),
+
+        // Later Parts: none of these may appear before their lesson.
         new("try and catch", "4.1.2", Node: n => n.IsKind(SyntaxKind.TryStatement)),
         new("throw", "4.1.5", Node: Kinds(SyntaxKind.ThrowStatement, SyntaxKind.ThrowExpression)),
         new("using statements and declarations", "4.6.3", Node: n => n.IsKind(SyntaxKind.UsingStatement) || n is LocalDeclarationStatementSyntax { UsingKeyword.RawKind: (int)SyntaxKind.UsingKeyword }),
