@@ -4491,8 +4491,8 @@ internal static class Unit_3_4
                 0,
                 "IEnumerable<T> promises one GetEnumerator, and the old interface it's built on promises another."),
             new QuizQuestion(
-                "What does this line do, in a class that implements IEnumerable<string>?",
-                "IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();",
+                "What does the last line of this class do?",
+                "class Party : IEnumerable<string>\n{\n    private readonly List<string> members = [];\n\n    public IEnumerator<string> GetEnumerator() => members.GetEnumerator();\n\n    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();\n}",
                 ["It keeps the old, non-generic IEnumerable's promise by handing the job to the generic GetEnumerator", "It makes the class walk its items twice", "It stops other code from walking the class", "It turns the class into a List"],
                 0,
                 "It's an explicit implementation of the old interface's method. It needs using System.Collections;."),
