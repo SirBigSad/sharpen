@@ -1,8 +1,10 @@
-@* A page the program shows with Sharpen UI: the header strip every page shares, then the page. Presses and typing go
-   back to the program while it runs; once it has finished, its last page stays on screen with the buttons off. *@
+@* A page the program shows with Sharpen UI, or a Sharpen Engine game's canvases: the header strip every page shares,
+   then the page. Presses and typing go back to the program while it runs; once it has finished, its last page stays on
+   screen with the buttons off. A game that reads keys gets the keys pressed while the page has focus. *@
 @if (Ui.Page is { } current)
 {
-    <div class="ui-page" aria-label="@current.Title">
+    <div class="ui-page @(TakesKeys ? "takes-keys" : null)" aria-label="@current.Title" tabindex="@TabIndex"
+         @onkeydown="OnKeyAsync">
         @if (current.Header.Count > 0)
         {
             <div class="ui-header">
@@ -24,4 +26,13 @@
 
     /// <summary>The program is still running, so its buttons and text boxes work.</summary>
     [Parameter] public bool Live { get; set; }
+
+    /// <summary>The program reads single key presses, so keys pressed on the page go to it.</summary>
+    [Parameter] public bool TakesKeys { get; set; }
+
+    [Parameter] public EventCallback<KeyboardEventArgs> OnKey { get; set; }
+
+    private int? TabIndex => TakesKeys ? 0 : null;
+
+    private Task OnKeyAsync(KeyboardEventArgs e) => TakesKeys ? OnKey.InvokeAsync(e) : Task.CompletedTask;
 }

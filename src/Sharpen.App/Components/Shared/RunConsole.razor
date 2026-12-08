@@ -40,7 +40,7 @@
 
         if (ShowsPage)
         {
-            <PageView Ui="session.Ui" Live="Runs.Phase == RunPhase.Running" />
+            <PageView Ui="session.Ui" Live="Runs.Phase == RunPhase.Running" TakesKeys="KeyMode" OnKey="OnConsoleKey" />
         }
         else
         {
@@ -95,7 +95,7 @@
         }
         else if (KeyMode && FormFactor.IsDesktop)
         {
-            <p class="key-hint">Keys go to your program while its output has focus: click the output to give it focus. Shift+F5 stops it.</p>
+            <p class="key-hint">Keys go to your program while its @(ShowsPage ? "page" : "output") has focus: click it to give it focus. Shift+F5 stops it.</p>
         }
         else if (KeyMode)
         {

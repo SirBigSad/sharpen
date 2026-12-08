@@ -1,0 +1,14 @@
+@inject ILessonLibrary Library
+
+@* Marks a lesson with tasks to do at the PC, in Unity, so the learner knows to have their PC with them. *@
+@if (Library.Find(LessonId) is { PcTasks.Count: > 0 })
+{
+    <span class="pc-mark" title="Has tasks to do at your PC">
+        <Icon Name="monitor" Size="15" />
+        <span class="visually-hidden">Has tasks to do at your PC</span>
+    </span>
+}
+
+@code {
+    [Parameter, EditorRequired] public string LessonId { get; set; } = string.Empty;
+}

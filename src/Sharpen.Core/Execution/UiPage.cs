@@ -3,8 +3,9 @@ using System.Text.Json;
 namespace Sharpen.Core.Execution;
 
 /// <summary>
-/// A page a program is showing with Sharpen UI (<c>using Sharpen.UI;</c>), as the screen draws it: the app's title,
-/// the header every page shares, and the page itself. A new version is shown after every press.
+/// A page a program is showing with Sharpen UI (<c>using Sharpen.UI;</c>), or a Sharpen Engine game's canvases, as the
+/// screen draws it: the app's title, the header every page shares, and the page itself. A new version is shown after
+/// every press, and each time a game's canvases change.
 /// </summary>
 public sealed record UiPage(int Version, string Title, string Name, IReadOnlyList<UiElement> Header, IReadOnlyList<UiElement> Body)
 {
@@ -37,7 +38,11 @@ public sealed record UiPage(int Version, string Title, string Name, IReadOnlyLis
             "Paragraph" => new UiParagraph(element.GetProperty("phrases").EnumerateArray().Select(Phrase).ToList()),
             "Bar" => new UiBar(text, element.GetProperty("value").GetInt32(), element.GetProperty("max").GetInt32(), color ?? ConsoleColor.Green),
             "Button" => new UiButton(element.GetProperty("id").GetInt32(), text, element.GetProperty("enabled").GetBoolean(), tip),
-            "TextBox" => new UiTextBox(element.GetProperty("id").GetInt32(), text, element.GetProperty("value").GetString() ?? string.Empty),
+            "TextBox" => new UiTextBox(
+                element.GetProperty("id").GetInt32(),
+                text,
+                element.GetProperty("value").GetString() ?? string.Empty,
+                element.GetProperty("enabled").GetBoolean()),
             "Table" => new UiTable(Strings(element.GetProperty("headers")), element.GetProperty("rows").EnumerateArray().Select(Strings).ToList()),
             "Row" => new UiRow(Elements(element.GetProperty("children"))),
             "Panel" => new UiPanel(text, Elements(element.GetProperty("children"))),
@@ -45,6 +50,10 @@ public sealed record UiPage(int Version, string Title, string Name, IReadOnlyLis
             "Divider" => new UiDivider(),
             "Breadcrumbs" => new UiBreadcrumbs(Strings(element.GetProperty("steps"))),
             "Column" => new UiColumn(element.GetProperty("width").GetInt32(), Elements(element.GetProperty("children"))),
+            "Scroll" => new UiScroll(
+                element.GetProperty("moves").GetInt32(),
+                element.GetProperty("position").GetDouble(),
+                Elements(element.GetProperty("children"))),
             "Tabs" => new UiTabs(
                 element.GetProperty("side").GetBoolean(),
                 element.GetProperty("tabs").EnumerateArray().Select(Tab).ToList(),
@@ -131,16 +140,22 @@ public sealed record UiBar(string Label, int Value, int Max, ConsoleColor Color)
 /// <summary>A button. Its id is how the press reaches the program; its tip says what it does or why it's off.</summary>
 public sealed record UiButton(int Id, string Label, bool Enabled, string? Tip = null) : UiElement;
 
-/// <summary>A box to type into, showing its current value.</summary>
-public sealed record UiTextBox(int Id, string Label, string Value) : UiElement;
+/// <summary>A box to type into, showing its current value. While it's off, it can be read but not typed into.</summary>
+public sealed record UiTextBox(int Id, string Label, string Value, bool Enabled = true) : UiElement;
 
 public sealed record UiTable(IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<string>> Rows) : UiElement;
 
 /// <summary>Things side by side.</summary>
 public sealed record UiRow(IReadOnlyList<UiElement> Children) : UiElement;
 
-/// <summary>A boxed part of the page with a title.</summary>
+/// <summary>A boxed part of the page, with a title unless it's empty.</summary>
 public sealed record UiPanel(string Title, IReadOnlyList<UiElement> Children) : UiElement;
+
+/// <summary>
+/// A part of the page that scrolls on its own, such as a game's log. <see cref="Moves"/> counts the times the program
+/// has asked it to scroll, and <see cref="Position"/> is where it last asked for: 1 is the top and 0 the bottom.
+/// </summary>
+public sealed record UiScroll(int Moves, double Position, IReadOnlyList<UiElement> Children) : UiElement;
 
 /// <summary>The last few lines of a log, newest last.</summary>
 public sealed record UiLog(IReadOnlyList<string> Lines) : UiElement;

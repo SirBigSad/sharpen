@@ -1,0 +1,58 @@
+@inject ProgressService Progress
+
+@* A task to do at the learner's PC, in Unity: the steps, what they should see once it works, and help if it doesn't.
+   Sharpen can't see the PC, so the learner ticks it off themselves. *@
+<article class="card exercise @(_open ? "open" : "")">
+    <button type="button" class="exercise-head" @onclick="() => _open = !_open" aria-expanded="@(_open ? "true" : "false")">
+        <span class="tier tier-pc"><Icon Name="monitor" Size="12" StrokeWidth="2.4" />PC</span>
+        <span class="exercise-title">@PcTask.Title</span>
+        @if (_done)
+        {
+            <Icon Name="check" Size="18" Class="passed" />
+        }
+        <Icon Name="@(_open ? "down" : "chevron")" Size="16" Class="muted" />
+    </button>
+
+    @if (_open)
+    {
+        <div class="exercise-body">
+            <Markdown Text="@PcTask.Steps" />
+            <section class="pc-expected" aria-label="What you should see">
+                <div class="eyebrow">WHAT YOU SHOULD SEE</div>
+                <Markdown Text="@PcTask.Expected" />
+            </section>
+
+            <div class="exercise-actions">
+                <button type="button" class="btn btn-primary" disabled="@_done" @onclick="MarkDoneAsync">
+                    <Icon Name="check" Size="14" StrokeWidth="2.6" />
+                    @(_done ? "Done" : "It works")
+                </button>
+                <button type="button" class="btn btn-secondary" aria-expanded="@(_showHelp ? "true" : "false")" @onclick="() => _showHelp = !_showHelp">
+                    <Icon Name="bulb" Size="16" />
+                    If it doesn't work
+                </button>
+            </div>
+
+            @if (_showHelp)
+            {
+                <div class="hint"><Markdown Text="@PcTask.Troubleshooting" /></div>
+            }
+        </div>
+    }
+</article>
+
+@code {
+    private bool _open;
+    private bool _done;
+    private bool _showHelp;
+
+    [Parameter, EditorRequired] public PcTask PcTask { get; set; } = default!;
+
+    protected override async Task OnParametersSetAsync() => _done = await Progress.IsExercisePassedAsync(PcTask.Id);
+
+    private async Task MarkDoneAsync()
+    {
+        _done = true;
+        await Progress.MarkExercisePassedAsync(PcTask.Id);
+    }
+}

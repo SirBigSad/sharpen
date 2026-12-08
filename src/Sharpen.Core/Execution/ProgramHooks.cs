@@ -59,8 +59,8 @@ internal static class ProgramHooks
     }
 
     /// <summary>
-    /// Interactive runs play a game at its frame rate, and can show its live hierarchy. Checks and tests run the same
-    /// frames as fast as they can.
+    /// Interactive runs play a game at its frame rate, show its canvases on screen and can show its live hierarchy.
+    /// Checks and tests run the same frames as fast as they can, and print the canvases instead.
     /// </summary>
     private static void ConnectEngine(Assembly program, RunSession session)
     {
@@ -76,6 +76,8 @@ internal static class ProgramHooks
         {
             Set(host, EngineSource.SnapshotField, (Action<string>)session.Engine.Receive);
             Set(host, EngineSource.WantsSnapshotField, (Func<bool>)session.Engine.TakeRequest);
+            Set(host, EngineSource.CanvasShowerField, (Action<string>)session.Ui.Show);
+            Set(host, EngineSource.CanvasEventReaderField, (Func<string?>)session.Ui.TryReadEvent);
             session.Engine.IsAvailable = true;
         }
     }

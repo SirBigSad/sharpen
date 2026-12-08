@@ -9,6 +9,7 @@ public sealed class ProgressData
 {
     public HashSet<string> CompletedLessons { get; init; } = new(StringComparer.Ordinal);
 
+    /// <summary>The exercises and debug drills passed, and the PC tasks done, by id.</summary>
     public HashSet<string> PassedExercises { get; init; } = new(StringComparer.Ordinal);
 
     /// <summary>The step each unfinished lesson was left on, so it reopens in the same place.</summary>
@@ -131,6 +132,7 @@ public sealed class ProgressService(IProgressStore store, CurriculumCatalog cata
     public Task SaveStepAsync(string lessonId, LessonStep step) =>
         UpdateAsync(data => data.LessonSteps[lessonId] = step);
 
+    /// <summary>Records an exercise or debug drill passed, or a PC task done, as practice for today.</summary>
     public Task MarkExercisePassedAsync(string exerciseId) =>
         UpdateAsync(data =>
         {

@@ -128,7 +128,11 @@ else
                 break;
 
             case LessonStep.Practice:
-                <p class="muted">Do every Core exercise, most Stretch ones, and Challenges when you're curious. Each one is checked automatically.</p>
+                if (_content.Exercises.Count > 0)
+                {
+                    <p class="muted">Do every Core exercise, most Stretch ones, and Challenges when you're curious. Each one is checked automatically.</p>
+                }
+
                 foreach (var tier in Enum.GetValues<ExerciseTier>())
                 {
                     var exercises = _content.Exercises.Where(e => e.Tier == tier).ToList();
@@ -143,9 +147,25 @@ else
                         <ExerciseCard @key="exercise.Id" Exercise="exercise" Packages="_content.Packages" />
                     }
                 }
+
+                if (_content.PcTasks.Count > 0)
+                {
+                    <h2 class="section-title">At your PC</h2>
+                    <p class="muted">Do these in Unity on your PC. Sharpen can't see your PC, so tick each one off yourself once it works.</p>
+                    foreach (var pcTask in _content.PcTasks)
+                    {
+                        <PcTaskCard @key="pcTask.Id" PcTask="pcTask" />
+                    }
+                }
                 break;
 
             case LessonStep.Debug:
+                if (_content.DebugDrills.Count == 0)
+                {
+                    <p class="muted">This lesson is practised at your PC, so there's no code to fix here. Each PC task says what to try if something doesn't work.</p>
+                    break;
+                }
+
                 <p class="muted">Bugs are normal. Reading carefully and fixing them is a skill of its own.</p>
                 foreach (var drill in _content.DebugDrills)
                 {

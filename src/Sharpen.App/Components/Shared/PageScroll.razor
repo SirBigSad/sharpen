@@ -1,0 +1,29 @@
+@inject IJSRuntime JS
+
+@* A part of a game's page that scrolls on its own, such as its log. Each time the program asks, it scrolls to where
+   the program wants, such as the bottom when a new line arrives; in between, the player scrolls it as they like. *@
+<div class="ui-scroll" @ref="_box">
+    <PageElements Elements="Scroll.Children" Page="Page" Ui="Ui" Live="Live" />
+</div>
+
+@code {
+    private ElementReference _box;
+    private int _movesDone;
+
+    [Parameter, EditorRequired] public UiScroll Scroll { get; set; } = default!;
+
+    [Parameter, EditorRequired] public UiPage Page { get; set; } = default!;
+
+    [Parameter, EditorRequired] public ProgramUi Ui { get; set; } = default!;
+
+    [Parameter] public bool Live { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Scroll.Moves != _movesDone)
+        {
+            _movesDone = Scroll.Moves;
+            await JS.InvokeVoidAsync("Sharpen.ui.scrollToFraction", _box, 1 - Scroll.Position);
+        }
+    }
+}

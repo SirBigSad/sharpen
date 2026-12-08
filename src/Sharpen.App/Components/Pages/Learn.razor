@@ -50,6 +50,7 @@ else if (_tab == Tab.Path)
                             @hit.Lesson.Id · @hit.Lesson.Title
                             <span class="lesson-context">@hit.Unit.Title · Part @hit.Part.Number</span>
                         </span>
+                        <PcMark LessonId="@hit.Lesson.Id" />
                         @if (!written)
                         {
                             <span class="soon">Soon</span>
@@ -141,6 +142,7 @@ else if (_tab == Tab.Path)
                                                             }
                                                         </span>
                                                         <span class="lesson-row-title">@lesson.Id · @lesson.Title</span>
+                                                        <PcMark LessonId="@lesson.Id" />
                                                         @if (!written)
                                                         {
                                                             <span class="soon">Soon</span>

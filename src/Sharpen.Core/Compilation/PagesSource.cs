@@ -615,6 +615,7 @@ internal static class PagesSource
                     Tabs,
                     Drawing,
                     Breadcrumbs,
+                    Scroll,
                 }
 
                 /// <summary>One thing on a page. Which properties matter depends on its kind.</summary>
@@ -666,6 +667,12 @@ internal static class PagesSource
                     public IReadOnlyList<Shape> Shapes { get; init; } = Array.Empty<Shape>();
 
                     public IReadOnlyList<Spot> Spots { get; init; } = Array.Empty<Spot>();
+
+                    /// <summary>
+                    /// Where a scrolling area was last asked to scroll to: 1 is the top and 0 the bottom. Its Value counts
+                    /// the times it's been asked, so the screen scrolls once each time.
+                    /// </summary>
+                    public double Position { get; init; } = 1;
                 }
 
                 /// <summary>A tab: its label, and what it shows while it's open.</summary>
@@ -946,6 +953,11 @@ internal static class PagesSource
                             case ElementKind.Row:
                                 AddRow(lines, element, numbers);
                                 break;
+                            case ElementKind.Panel when element.Text.Length == 0:
+                            case ElementKind.Column:
+                            case ElementKind.Scroll:
+                                AddAll(lines, element.Children, numbers);
+                                break;
                             case ElementKind.Panel:
                                 lines.Add(new TextLine($"[ {element.Text} ]", null));
                                 AddIndented(lines, element.Children, numbers);
@@ -955,9 +967,6 @@ internal static class PagesSource
                                 break;
                             case ElementKind.Divider:
                                 lines.Add(new TextLine(new string('-', RuleWidth), null));
-                                break;
-                            case ElementKind.Column:
-                                AddAll(lines, element.Children, numbers);
                                 break;
                             case ElementKind.Breadcrumbs:
                                 lines.Add(new TextLine(string.Join(" > ", element.Lines), null));
@@ -1144,6 +1153,11 @@ internal static class PagesSource
                                 break;
                             case ElementKind.Column:
                                 json.WriteNumber("width", element.Value);
+                                WriteElements(json, "children", element.Children);
+                                break;
+                            case ElementKind.Scroll:
+                                json.WriteNumber("moves", element.Value);
+                                json.WriteNumber("position", element.Position);
                                 WriteElements(json, "children", element.Children);
                                 break;
                             case ElementKind.Tabs:

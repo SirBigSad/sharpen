@@ -4,8 +4,8 @@ using System.Globalization;
 namespace Sharpen.Core.Execution;
 
 /// <summary>
-/// The pages a running program shows with Sharpen UI, and the presses and typing that go back to it. Only interactive
-/// runs show pages; elsewhere a program's pages are printed as text menus in its console.
+/// The pages a running program shows with Sharpen UI, or a Sharpen Engine game's canvases, and the presses and typing
+/// that go back to it. Only interactive runs show pages; elsewhere they're printed in the program's console.
 /// </summary>
 public sealed class ProgramUi
 {
@@ -49,6 +49,9 @@ public sealed class ProgramUi
         Volatile.Write(ref _page, UiPage.Parse(json));
         Changed?.Invoke();
     }
+
+    /// <summary>The player's next press or typing if there's one waiting, for a game that can't stop to wait.</summary>
+    internal string? TryReadEvent() => _events.TryTake(out var message) ? message : null;
 
     /// <summary>Blocks until the player presses or types something, returning <see langword="null"/> once the run is over.</summary>
     internal string? ReadEvent()

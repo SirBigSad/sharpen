@@ -488,6 +488,13 @@ body.keyboard-open .tab-bar { display: none; }
 .ui-table th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
 .ui-table td { padding: 8px 10px; border-bottom: 1px solid var(--surface-3); color: var(--text-soft); }
 .ui-log { font-family: var(--mono); font-size: 1.25rem; line-height: 1.9rem; padding: 10px 12px; border-radius: 10px; background: #08090C; color: var(--text-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+/* A game's scroll view, such as its log, which scrolls on its own. Last on a page, it fills the height that's left,
+   so the page's other parts stay in view; in a game screen's column, it fills the column. */
+.ui-scroll { max-height: 32rem; min-height: 8rem; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; background: #08090C; border: 1px solid var(--border); }
+.ui-page:has(> .ui-body > .ui-scroll:last-child) { overflow: hidden; }
+.ui-page:has(> .ui-body > .ui-scroll:last-child) > .ui-body { flex: 1; min-height: 0; }
+.ui-page:has(> .ui-body > .ui-scroll:last-child) > .ui-body > :not(.ui-scroll) { flex-shrink: 0; }
+.ui-body > .ui-scroll:last-child, .ui-column > .ui-scroll { flex: 1 1 auto; max-height: none; }
 .ui-divider { width: 100%; border: 0; border-top: 1px solid var(--border); margin: 2px 0; }
 .ui-textbox { display: flex; flex-direction: column; gap: 6px; }
 /* A trail of where you are: each step, then a chevron, with the last step picked out. */
@@ -505,7 +512,7 @@ body.keyboard-open .tab-bar { display: none; }
 .ui-page:has(> .ui-body > .ui-row:last-child > .ui-column) > .ui-body { flex: 1; min-height: 0; container-type: inline-size; }
 .ui-body > .ui-row:last-child:has(> .ui-column) { flex: 1; min-height: 0; align-content: stretch; }
 .ui-body > .ui-row:last-child > .ui-column { min-height: 0; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
-.ui-body > .ui-row:last-child > .ui-column > :not(.ui-log) { flex-shrink: 0; }
+.ui-body > .ui-row:last-child > .ui-column > :not(.ui-log, .ui-scroll) { flex-shrink: 0; }
 /* Too narrow for the columns side by side, such as a phone held upright: stacked, they split the height evenly. */
 @container (max-width: 54rem) {
   .ui-body > .ui-row:last-child:has(> .ui-column) { flex-direction: column; flex-wrap: nowrap; }
@@ -677,8 +684,8 @@ span.ui-tip { text-decoration: underline dotted; text-decoration-thickness: 1px;
 /* An exported game window: just the game, filling the window. */
 .player .run-output { padding: 12px; }
 .player-end { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--border); background: var(--surface); }
-.console.takes-keys { outline: none; }
-.console.takes-keys:focus { border-color: var(--accent-line); box-shadow: 0 0 0 1px var(--accent-line); }
+.console.takes-keys, .ui-page.takes-keys { outline: none; }
+.console.takes-keys:focus, .ui-page.takes-keys:focus { border-color: var(--accent-line); box-shadow: 0 0 0 1px var(--accent-line); }
 .key-hint { font-size: 1.2rem; color: var(--muted); }
 .key-pad { display: flex; flex-wrap: wrap; gap: 6px; }
 .key-pad .key { min-width: 48px; }
@@ -801,6 +808,11 @@ body.keyboard-open .lesson-body { padding-bottom: 80px; }
 .tier-stretch { background: var(--accent-bg); color: var(--accent-soft); }
 .tier-challenge { background: #33281A; color: var(--warn); }
 .tier-debug { background: var(--bad-bg); color: var(--bad-soft); }
+/* Tasks done at the PC, in Unity: what you should see once it works is picked out in green. */
+.tier-pc { display: inline-flex; align-items: center; gap: 4px; background: #14293A; color: #7DD3FC; }
+.pc-expected { padding: 10px 12px; border-radius: 10px; background: var(--good-bg); display: flex; flex-direction: column; gap: 4px; font-size: 1.4rem; }
+.pc-expected .eyebrow { color: var(--good); }
+.pc-mark { display: inline-flex; flex-shrink: 0; color: var(--muted); }
 .icon.passed { color: var(--good); }
 .icon.muted { color: var(--faint); }
 .hint { padding: 10px 12px; border-radius: 10px; background: var(--warn-bg); color: var(--warn-soft); font-size: 1.4rem; }

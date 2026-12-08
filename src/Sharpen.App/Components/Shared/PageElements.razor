@@ -29,7 +29,7 @@
                     disabled="@(!Live || !button.Enabled)" @onclick="() => Ui.Press(Page, button)">@button.Label</button>
             break;
         case UiTextBox box:
-            <PageTextBox @key="box.Id" Box="box" Version="Page.Version" Enabled="Live" OnSubmit="text => Ui.Submit(Page, box, text)" />
+            <PageTextBox @key="box.Id" Box="box" Version="Page.Version" Enabled="@(Live && box.Enabled)" OnSubmit="text => Ui.Submit(Page, box, text)" />
             break;
         case UiTable table:
             <div class="ui-table-wrap">
@@ -49,9 +49,15 @@
             break;
         case UiPanel panel:
             <section class="ui-panel">
-                <div class="ui-panel-title">@panel.Title</div>
+                @if (panel.Title.Length > 0)
+                {
+                    <div class="ui-panel-title">@panel.Title</div>
+                }
                 <PageElements Elements="panel.Children" Page="Page" Ui="Ui" Live="Live" />
             </section>
+            break;
+        case UiScroll scroll:
+            <PageScroll Scroll="scroll" Page="Page" Ui="Ui" Live="Live" />
             break;
         case UiLog log:
             <div class="ui-log">

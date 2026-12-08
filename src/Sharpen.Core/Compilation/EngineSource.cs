@@ -4,8 +4,9 @@ namespace Sharpen.Core.Compilation;
 /// Sharpen Engine: Unity's way of making games, for text games. <c>using Sharpen.Engine;</c> gives a program game
 /// objects with components, MonoBehaviour scripts with Awake, Start, Update and the rest, coroutines, prefabs,
 /// scriptable objects, scenes, Time, Input, Debug, Mathf, vectors and Random, with Unity's names, so the habits carry
-/// over to Unity. It's compiled into a program only when the program mentions Sharpen.Engine (see
-/// <see cref="IsUsedBy"/>), and in those programs Random and Object mean the engine's, as they do in Unity scripts.
+/// over to Unity; its UI is in <see cref="EngineUiSource"/>. It's compiled into a program only when the program
+/// mentions Sharpen.Engine (see <see cref="IsUsedBy"/>), and in those programs Random and Object mean the engine's, as
+/// they do in Unity scripts.
 /// </summary>
 internal static class EngineSource
 {
@@ -29,6 +30,15 @@ internal static class EngineSource
     /// <summary>Asked at the end of each frame: whether Sharpen wants the scene sent.</summary>
     public const string WantsSnapshotField = "WantsSnapshot";
 
+    /// <summary>
+    /// Where the game sends its canvases as a page, as JSON (see Execution.UiPage), when they change. Left null, as in a
+    /// check, the page is printed instead (see <see cref="EngineUiSource"/>).
+    /// </summary>
+    public const string CanvasShowerField = "ShowCanvas";
+
+    /// <summary>Asked at the start of each frame for the player's next click or typing on the page, or null if there's none.</summary>
+    public const string CanvasEventReaderField = "ReadCanvasEvent";
+
     private const string Namespace = "Sharpen.Engine";
 
     public static bool IsUsedBy(IReadOnlyList<SourceFile> sources) =>
@@ -44,6 +54,8 @@ internal static class EngineSource
             internal static bool Paced = true;
             internal static global::System.Action<string>? Snapshot;
             internal static global::System.Func<bool>? WantsSnapshot;
+            internal static global::System.Action<string>? ShowCanvas;
+            internal static global::System.Func<string?>? ReadCanvasEvent;
         }
 
         namespace Sharpen.Engine
@@ -1711,6 +1723,7 @@ internal static class EngineSource
                                 Clock.NextFrame();
                                 StartNewScripts();
                                 FixedSteps();
+                                Canvases.TakeInput();
                                 Each(messages => messages.Update);
                                 Invoker.RunDue();
                                 Scheduler.Resume(Moment.Update);
@@ -1718,6 +1731,7 @@ internal static class EngineSource
                                 Scheduler.Resume(Moment.EndOfFrame);
                                 DestroyDue();
                                 SceneManager.LoadPending();
+                                Canvases.Draw();
                                 Inspector.Publish();
                                 if (QuitRequested || !AnythingLeft())
                                 {
@@ -2042,8 +2056,9 @@ internal static class EngineSource
                         }
                     }
 
+                    // A button or input field on the screen counts: the player could still use it.
                     private static bool AnythingLeft() =>
-                        Scheduler.HasWork || Invoker.HasWork || s_timed.Count > 0 || SceneManager.HasPending
+                        Scheduler.HasWork || Invoker.HasWork || s_timed.Count > 0 || SceneManager.HasPending || Canvases.CanBePressed
                         || LiveScripts().Any(b => !b.Started || Messages.For(b.GetType()).RunsEveryFrame);
 
                     private static void Pace(TimeSpan frameStarted)

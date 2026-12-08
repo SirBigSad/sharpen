@@ -184,6 +184,14 @@ public sealed partial class CourseStandardTests
             yield return ($"{drill.Id}'s solution", drill.Solution);
         }
 
+        foreach (var task in lesson.PcTasks)
+        {
+            foreach (var block in CodeBlocks(string.Join("\n", task.Steps, task.Expected, task.Troubleshooting)))
+            {
+                yield return ($"A code block in PC task {task.Id}", block);
+            }
+        }
+
         foreach (var (question, index) in lesson.Quiz.Select((q, i) => (q, i + 1)))
         {
             if (question.Code is { } code)

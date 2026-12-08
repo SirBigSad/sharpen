@@ -1874,6 +1874,11 @@
       if (element) element.scrollTop = 0;
     },
 
+    // fraction is how far down to scroll: 0 is the top and 1 the bottom.
+    scrollToFraction: function (element, fraction) {
+      if (element) element.scrollTop = fraction * (element.scrollHeight - element.clientHeight);
+    },
+
     // textPercent scales all the app's text (see the rem note at the top of app.css); the editor's own size is
     // scaled by it too, then rounded to whole pixels so every line of code sits on the same pixel grid.
     setTextSizes: function (textPercent, editorSize) {

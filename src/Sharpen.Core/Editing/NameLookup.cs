@@ -92,7 +92,7 @@ internal sealed class NameLookup
         {
             TestingSource.FileName => "Sharpen's xUnit",
             PagesSource.FileName => "Sharpen UI",
-            EngineSource.FileName => "Sharpen Engine",
+            EngineSource.FileName or EngineUiSource.FileName => "Sharpen Engine",
             MapsSource.FileName or MapsSource.PagesFileName => "Sharpen Maps",
             _ when package is not null => $"the {package.Id} package",
             _ => ".NET",

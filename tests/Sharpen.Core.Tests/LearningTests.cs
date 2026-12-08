@@ -138,16 +138,24 @@ public class LessonContentTests
         Assert.NotEmpty(lesson.Predictions);
         Assert.True(lesson.Examples.Count >= 2, "A lesson needs at least 2 worked examples.");
         Assert.True(lesson.Predictions.Count >= 2, "A lesson needs at least 2 predict questions.");
-        Assert.True(lesson.Exercises.Count >= 8, $"Deep lessons have at least 8 exercises; {lessonId} has {lesson.Exercises.Count}.");
-        Assert.True(lesson.Exercises.Count(e => e.Tier == ExerciseTier.Core) >= 3, "At least 3 Core exercises.");
-        Assert.True(lesson.Exercises.Count(e => e.Tier == ExerciseTier.Stretch) >= 2, "At least 2 Stretch exercises.");
-        Assert.True(lesson.Exercises.Count(e => e.Tier == ExerciseTier.Challenge) >= 1, "At least 1 Challenge exercise.");
-        Assert.NotEmpty(lesson.DebugDrills);
+        if (!lesson.IsPractisedAtPc)
+        {
+            Assert.True(lesson.Exercises.Count >= 8, $"Deep lessons have at least 8 exercises; {lessonId} has {lesson.Exercises.Count}.");
+            Assert.True(lesson.Exercises.Count(e => e.Tier == ExerciseTier.Core) >= 3, "At least 3 Core exercises.");
+            Assert.True(lesson.Exercises.Count(e => e.Tier == ExerciseTier.Stretch) >= 2, "At least 2 Stretch exercises.");
+            Assert.True(lesson.Exercises.Count(e => e.Tier == ExerciseTier.Challenge) >= 1, "At least 1 Challenge exercise.");
+            Assert.NotEmpty(lesson.DebugDrills);
+        }
+
         Assert.True(lesson.Quiz.Count >= 4, "At least 4 quiz questions.");
         Assert.True(lesson.RecapCards.Count >= 3, "At least 3 recap cards.");
         Assert.All(lesson.Exercises, e => Assert.StartsWith(lessonId + ".", e.Id));
         Assert.All(lesson.DebugDrills, d => Assert.StartsWith(lessonId + ".", d.Id));
+        Assert.All(lesson.PcTasks, t => Assert.StartsWith(lessonId + ".", t.Id));
         Assert.All(lesson.RecapCards, c => Assert.StartsWith(lessonId + ".", c.Id));
+        Assert.All(lesson.PcTasks, t => Assert.All(
+            new[] { t.Title, t.Steps, t.Expected, t.Troubleshooting },
+            part => Assert.False(string.IsNullOrWhiteSpace(part), $"{t.Id} needs a title, steps, what you should see and what to try if it doesn't work.")));
         Assert.All(lesson.Exercises, e => Assert.False(string.IsNullOrWhiteSpace(e.ExpectedOutput), $"{e.Id} needs expected output."));
         Assert.All(lesson.Predictions, p => Assert.InRange(p.CorrectIndex, 0, p.Options.Count - 1));
         Assert.All(lesson.Quiz, q => Assert.InRange(q.CorrectIndex, 0, q.Options.Count - 1));
@@ -159,10 +167,29 @@ public class LessonContentTests
         var ids = Library.All
             .SelectMany(l => l.Exercises.Select(e => e.Id)
                 .Concat(l.DebugDrills.Select(d => d.Id))
+                .Concat(l.PcTasks.Select(t => t.Id))
                 .Concat(l.RecapCards.Select(c => c.Id)))
             .ToList();
 
         Assert.Equal(ids.Count, ids.Distinct(StringComparer.Ordinal).Count());
+    }
+
+    [Fact]
+    public void A_lesson_with_enough_PC_tasks_is_practised_at_the_PC()
+    {
+        static PcTask Make(int number) => new()
+        {
+            Id = $"5.1.2.pc{number}",
+            Title = "Install Unity",
+            Steps = "1. Open Unity Hub.",
+            Expected = "The Hub lists Unity.",
+            Troubleshooting = "Restart the Hub.",
+        };
+
+        var lesson = Library.All[0] with { PcTasks = [Make(1), Make(2)] };
+
+        Assert.False(lesson.IsPractisedAtPc);
+        Assert.True((lesson with { PcTasks = [Make(1), Make(2), Make(3)] }).IsPractisedAtPc);
     }
 
     [Theory]

@@ -41,6 +41,13 @@ public sealed record LessonContent
 
     public required IReadOnlyList<Exercise> Exercises { get; init; }
 
+    /// <summary>
+    /// Tasks done at the learner's PC in Unity, after the exercises on the phone: the lesson's idea for real, or what
+    /// only the Unity Editor has. A lesson practised at the PC, with at least <see cref="MinPcTasks"/> of them, needs no
+    /// exercises or debug drills on the phone (docs/LESSON_GUIDE.md, "At your PC").
+    /// </summary>
+    public IReadOnlyList<PcTask> PcTasks { get; init; } = [];
+
     public required IReadOnlyList<DebugDrill> DebugDrills { get; init; }
 
     public required IReadOnlyList<QuizQuestion> Quiz { get; init; }
@@ -52,6 +59,12 @@ public sealed record LessonContent
     /// in the lesson where it's first explained. Tapping a bold word anywhere shows its meaning.
     /// </summary>
     public IReadOnlyList<GlossaryWord> Words { get; init; } = [];
+
+    /// <summary>The PC tasks a lesson needs to be practised at the PC rather than on the phone.</summary>
+    public const int MinPcTasks = 3;
+
+    /// <summary>Whether the lesson is practised at the PC, so its phone exercises and debug drills are optional.</summary>
+    public bool IsPractisedAtPc => PcTasks.Count >= MinPcTasks;
 }
 
 /// <summary>Runnable code with a line-by-line walkthrough.</summary>
@@ -94,6 +107,25 @@ public sealed record Exercise
 
     /// <summary>Text the code must not contain, such as a literal answer that would skip the point.</summary>
     public IReadOnlyList<string> MustNotContain { get; init; } = [];
+}
+
+/// <summary>
+/// A task done at the learner's PC, in Unity: what to do, step by step, and what they should see once it works. Sharpen
+/// can't see the PC, so the learner ticks it off themselves.
+/// </summary>
+public sealed record PcTask
+{
+    public required string Id { get; init; }
+    public required string Title { get; init; }
+
+    /// <summary>What to do, as a numbered list.</summary>
+    public required string Steps { get; init; }
+
+    /// <summary>What the learner should see once it works, so they can tell for themselves.</summary>
+    public required string Expected { get; init; }
+
+    /// <summary>What to try if it doesn't work: the usual mistakes, and how to put each one right.</summary>
+    public required string Troubleshooting { get; init; }
 }
 
 /// <summary>Broken code to fix. Checked the same way as an exercise.</summary>

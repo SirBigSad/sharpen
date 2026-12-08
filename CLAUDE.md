@@ -15,7 +15,9 @@ Editor. It's offline: the course teaches no online or multiplayer game developme
     at), `TestingSource` (built-in xUnit, found by `TestDiscovery`) and `PagesSource` (Sharpen UI: pages
     that `Execution/ProgramUi` shows on screen in interactive runs, and text menus everywhere else).
     `EngineSource` (Sharpen Engine: Unity's game objects, MonoBehaviour scripts, coroutines, prefabs and scenes
-    for text games) is added only to programs that mention `Sharpen.Engine`.
+    for text games) and `EngineUiSource` (its copy of Unity's UI: canvases, TextMeshPro, buttons, input fields,
+    scroll views and layout groups, drawn through Sharpen UI's page model) are added only to programs that mention
+    `Sharpen.Engine`.
     When asked, a running game sends its scene to `Execution/EngineHierarchy` for the live Hierarchy view.
     A run with breakpoints is compiled with `DebugRewriter`, which adds a stop check before every statement (on the
     same line, so line numbers never change) and `DebugSource`; `Execution/DebugSession` stops and steps.
@@ -27,8 +29,9 @@ Editor. It's offline: the course teaches no online or multiplayer game developme
     redirected. **Never touch `Console.In`**: the getter throws on Android.
   - `Editing/CompletionEngine.cs`: suggestions for the editor.
   - `Diagnostics/`: plain-English explanations of compiler errors and exceptions.
-  - `Learning/`: the course map, lesson content (`Content/Unit_*.cs`), the glossary of words the course teaches
-    (`Glossary/`), exercise checking, progress (with `CourseEditions` for rebuilt Parts) and spaced review.
+  - `Learning/`: the course map, lesson content (`Content/Unit_*.cs`, with `PcTasks` for what's done in Unity at
+    the PC), the glossary of words the course teaches (`Glossary/`), exercise checking, progress (with
+    `CourseEditions` for rebuilt Parts) and spaced review.
   - `Packages/`: NuGet packages without the .NET SDK: the nuget.org feed, versions, ranges and frameworks, and
     `PackageRestorer`, which resolves a project's packages into an offline cache. Programs load them through
     `Execution/ProgramLoadContext`. CI also downloads real packages (`OnlinePackageTests`, `SHARPEN_ONLINE_TESTS=1`).

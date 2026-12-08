@@ -69,9 +69,11 @@ tables, links or images; use a bold label ending with a colon where a heading wo
    a walkthrough that goes through it line by line and suggests one experiment to try. The first is the simplest
    possible use of the idea.
 4. **Predictions**: at least 2 `PredictQuestion`s. Code, a question and 4 options.
-5. **Exercises**: at least 8, with at least 3 `Core`, 2 `Stretch` and 1 `Challenge`. See below.
+5. **Exercises**: at least 8, with at least 3 `Core`, 2 `Stretch` and 1 `Challenge`. See below. From Part 5,
+   `PcTasks` follow them, done in Unity at the PC; a lesson practised at the PC needs no exercises (see "At your PC").
 6. **DebugDrills**: at least 1. Broken code, a prompt that quotes the real error, a hint, a fix. Before lesson 1.1.4
-   teaches errors, the drill is a program that prints the wrong thing, and the prompt says what it should print.
+   teaches errors, the drill is a program that prints the wrong thing, and the prompt says what it should print. A
+   lesson practised at the PC needs none.
 7. **Quiz**: at least 4 `QuizQuestion`s, each with 4 options and an explanation.
 8. **RecapCards**: at least 3 flashcards for the review deck. The front is a short question, the
    back a one- or two-sentence answer someone could check themselves against.
@@ -103,10 +105,31 @@ unit's ideas, and earlier ones, to work in one small program written from scratc
 - **Exercises** are the steps of the build. The first starts from an empty file; each later one starts from the
   previous step's solution and adds the next part. The last step is the finished project.
 
+## At your PC
+
+From Part 5, Emberfall is built in Unity on the learner's PC, and some practice can only happen there: installing
+Unity, the Editor's windows, Play mode, the Unity Test Framework, Git. That practice goes in a lesson's `PcTasks`, shown
+after the phone exercises under "At your PC". Sharpen can't see the PC, so the learner ticks each task off once it
+works, and the Learn map marks the lesson with a screen, so they know to have their PC with them.
+
+- A `PcTask` has an `Id`, a `Title`, `Steps` (a numbered list of exactly what to open, click and type, with Unity's
+  menus written as they appear, such as `Assets > Create`), `Expected` (what they should see once it works, exact
+  enough to check themselves against, such as the line the Console shows) and `Troubleshooting` (the usual mistakes,
+  and how to put each one right). Check Unity's own docs for the names of menus and windows in Unity 7.
+- C# in a plain fence is Unity code, held to the learning order like any code in a lesson. Commands typed into a
+  terminal, such as Git's, go in a ```` ```text ```` fence.
+- **Practised on the phone, then in Unity.** A lesson about code Unity runs, such as scripts or UI, keeps its 8
+  exercises in Sharpen Engine and adds at least 1 PC task that does the same thing for real in Unity.
+- **Practised at the PC.** A lesson whose idea lives in the Editor or on the PC has at least 3 PC tasks
+  (`LessonContent.MinPcTasks`), and needs no exercises or debug drills on the phone; add phone exercises only where
+  they really help, such as plain C# rules to test. Its other steps are as usual, and its examples still run on the
+  phone, so they show the C# side in Sharpen Engine.
+
 ## Ids
 
 - Exercises: `<lesson>.e1`, `<lesson>.e2`, …
 - Drills: `<lesson>.d1`, …
+- PC tasks: `<lesson>.pc1`, …
 - Recap cards: `<lesson>.c1`, …
 
 Ids must be unique across the whole course, and must never change once released: learners'
@@ -178,13 +201,26 @@ An exercise passes when the program compiles, runs within 10 seconds, prints exa
   randomness with `Random.InitState(42)`. In checks each `Input` line is one key press, read one a frame.
   `Debug.LogWarning` and `LogError` print their text as it is; the colour isn't checked. Use it in Unity lessons and
   wherever a unit's plan says so.
+- Sharpen Engine has Unity's UI too: `Canvas`; TextMeshPro text with `using TMPro;` (`TextMeshProUGUI` and
+  `TMP_InputField`); `using Sharpen.Engine.UI;` for `Button` (with `onClick`), `Image`, `ScrollRect`,
+  `HorizontalLayoutGroup`, `VerticalLayoutGroup`, `CanvasScaler` and `GraphicRaycaster`; and `UnityEvent` and
+  `UnityAction` in `Sharpen.Engine.Events`. With no Editor on the phone, a screen is built in code: game objects under
+  a canvas, with these components. Sharpen draws each active canvas, lowest `sortingOrder` first, top to bottom in
+  hierarchy order. A `HorizontalLayoutGroup` puts its children side by side; an `Image` with UI under it draws a box
+  round it; a `ScrollRect` shows its `content` in an area that scrolls, and `verticalNormalizedPosition = 0` scrolls
+  it to the bottom. Text with `fontSize` 48 or more is a heading, and 72 or more a title; `<color=red>` tags colour
+  words and other tags are left out. A button's label is the text under it, and an input field's is its
+  `placeholder`'s text; the player's typing arrives when they press Enter, and then `onValueChanged` (if the text
+  changed), `onSubmit` and `onEndEdit` run. Positions, sizes, fonts and pictures are Unity's business: Sharpen lays
+  the screen out itself. A game with a button or input field on screen keeps running for the player. In checks
+  nothing can be clicked, so a program presses its own buttons with `button.onClick.Invoke()`, and the canvases are
+  printed at the end of every frame they changed, the way Sharpen UI prints pages: a title as `== Emberfall ==`,
+  buttons numbered in order as `[1] Dig` (`[-]` while not interactable), a row's parts on one line two spaces apart,
+  and a blank line before each print after the first; a box or a scroll area prints just what's in it.
 - From Part 5 the course teaches Unity 7 or later, the first Unity built on .NET 10 like Sharpen (Unity 6 is on Mono
   and C# 9). Check Unity's own docs before saying a C# feature works in Unity. Practise Unity code in
   Sharpen Engine, so it's checked like any other program, and keep the game's rules in plain C# classes that
-  don't need Unity. Two kinds of lesson can't be written yet, because the app can't check them: Unity UI (units
-  5.8 and 13.2), which needs Sharpen Engine's own copy of Unity's UI first, and steps done in the Unity Editor
-  (such as units 5.1, 5.9 and 5.11), which need an "at your PC" lesson format. Don't write those units until
-  the app supports them.
+  don't need Unity. What only Unity can do, such as its Editor, goes in PC tasks (see "At your PC").
 - A lesson whose programs need NuGet packages lists them in `Packages`, such as
   `Packages = [new PackageReference("Microsoft.Data.Sqlite", "10.0.0")]` (with `using Sharpen.Core.Packages;` in
   the unit file): every example, exercise and drill

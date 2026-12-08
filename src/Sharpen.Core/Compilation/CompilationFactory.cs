@@ -106,6 +106,7 @@ public sealed class CompilationFactory
         if (extras.HasFlag(Extras.Engine))
         {
             yield return Parse(EngineSource.Text, EngineSource.FileName, CancellationToken.None);
+            yield return Parse(EngineUiSource.Text, EngineUiSource.FileName, CancellationToken.None);
         }
 
         if (extras.HasFlag(Extras.Maps))
