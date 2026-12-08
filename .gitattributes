@@ -1,0 +1,4 @@
+# C# files keep LF line endings on every machine, as .editorconfig asks. The course's lessons are compiled into
+# Sharpen.Core as string literals, and a Windows checkout with CRLF makes every line break inside them two characters,
+# which pushes the assembly past the compiler's limit on string literals (CS8103).
+*.cs text eol=lf
