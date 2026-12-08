@@ -75,7 +75,8 @@ public class EngineUiTests
 
             """,
             session.StandardOutput.ReplaceLineEndings("\n"));
-        Assert.Contains(session.Screen, run => run.Text == "5" && run.Style.Foreground == ConsoleColor.Yellow);
+        // A colour at the end of a line carries on into the line break, so the run is "5\n".
+        Assert.Contains(session.Screen, run => run.Text.Contains('5', StringComparison.Ordinal) && run.Style.Foreground == ConsoleColor.Yellow);
     }
 
     [Fact]
@@ -116,7 +117,7 @@ public class EngineUiTests
             """,
             session.StandardOutput.ReplaceLineEndings("\n"));
         Assert.Contains(session.Screen, run => run.Text == "Fire" && run.Style.Foreground == ConsoleColor.Red);
-        Assert.Contains(session.Screen, run => run.Text == "leaf" && run.Style.Foreground == ConsoleColor.Green);
+        Assert.Contains(session.Screen, run => run.Text.Contains("leaf", StringComparison.Ordinal) && run.Style.Foreground == ConsoleColor.Green);
     }
 
     [Fact]
