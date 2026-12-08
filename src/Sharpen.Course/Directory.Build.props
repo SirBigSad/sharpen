@@ -1,0 +1,19 @@
+<Project>
+  <!--
+    The course's lessons, one project per Part: Part1/Sharpen.Course.Part1.csproj and so on. Lessons are C# objects with
+    their text in string literals, and the compiler limits how much literal text one assembly can hold (CS8103), so a
+    single assembly can't hold the whole course. Sharpen.Core finds each Part's assembly by its name (see
+    Learning/Content/CourseContent.cs), and the app and the tests reference every Part project by wildcard, so a new
+    Part needs only its folder and a project file like the others.
+  -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Sharpen.Core.Learning.Content</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\Sharpen.Core\Sharpen.Core.csproj" />
+  </ItemGroup>
+</Project>

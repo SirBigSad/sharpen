@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>The course's Part 2, Objects and the type system: one file per unit. Shared settings are in ../Directory.Build.props.</Description>
+  </PropertyGroup>
+
+</Project>

@@ -18,6 +18,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Sharpen.Core\Sharpen.Core.csproj" />
+    <!-- The course's lessons, an assembly per Part, so every lesson's programs run here. -->
+    <ProjectReference Include="..\..\src\Sharpen.Course\Part*\Sharpen.Course.Part*.csproj" />
   </ItemGroup>
 
 </Project>

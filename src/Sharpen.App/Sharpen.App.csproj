@@ -54,6 +54,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Sharpen.Core\Sharpen.Core.csproj" />
+    <!-- The course's lessons, an assembly per Part (see ..\Sharpen.Course\Directory.Build.props). -->
+    <ProjectReference Include="..\Sharpen.Course\Part*\Sharpen.Course.Part*.csproj" />
   </ItemGroup>
 
   <!-- SQLite for programs that use Microsoft.Data.Sqlite or Entity Framework Core. Their packages carry SQLite for PCs,
