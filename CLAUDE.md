@@ -1,6 +1,6 @@
 # Sharpen
 
-An Android app for writing and running C# on a phone, with a full course (1,222 lessons, about 4,454
+An Android app for writing and running C# on a phone, with a full course (1,237 lessons, about 4,484
 hours) that takes a beginner to building RPG systems and, in the end, Emberfall: a big single-player text
 RPG with systems as deep as a world like World of Warcraft's, made in Unity for PC. Parts 1 to 4 are plain C#;
 from Part 5 the course teaches Unity, practised on the phone with Sharpen Engine and then done in the Unity
@@ -31,7 +31,8 @@ Editor. It's offline: the course teaches no online or multiplayer game developme
   - `Diagnostics/`: plain-English explanations of compiler errors and exceptions.
   - `Learning/`: the course map, the lesson model (`LessonContent`, with `PcTasks` for what's done in Unity at the
     PC; `Content/CourseContent` finds the written lessons), the glossary of words the course teaches (`Glossary/`),
-    exercise checking, progress (with `CourseEditions` for rebuilt Parts) and spaced review.
+    exercise checking (code with tests is checked by its tests' report), progress (with `CourseEditions` for rebuilt
+    Parts) and spaced review.
   - `Packages/`: NuGet packages without the .NET SDK: the nuget.org feed, versions, ranges and frameworks, and
     `PackageRestorer`, which resolves a project's packages into an offline cache. Programs load them through
     `Execution/ProgramLoadContext`. CI also downloads real packages (`OnlinePackageTests`, `SHARPEN_ONLINE_TESTS=1`).
@@ -91,5 +92,5 @@ A run takes about 5 minutes. Never leave `main` red: fix forward straight away.
 Read `docs/LESSON_GUIDE.md` first, every time. In short: learning order (nothing used before it's taught, every new
 word explained and in the glossary, one idea per lesson), whole units, in order inside, no gaps, all eight steps, at
 least 8 self-checking exercises per lesson with most written from an empty file, a project ending each unit of Parts 1
-to 3, ids never change once released, and every program must be deterministic. Use
+to 4, ids never change once released, and every program must be deterministic. Use
 `src/Sharpen.Course/Part1/Unit_1_1.cs` as the model.

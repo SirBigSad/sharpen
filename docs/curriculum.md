@@ -1,6 +1,6 @@
 # C# Mastery Curriculum: From Zero to Your Own RPG in Unity
 
-1,222 lessons in 151 units across 15 Parts, then a 21-stage capstone that builds Emberfall, a big single-player text RPG made in Unity for PC, and 6 electives: about 4,454 hours with every exercise and project.
+1,237 lessons in 151 units across 15 Parts, then a 21-stage capstone that builds Emberfall, a big single-player text RPG made in Unity for PC, and 6 electives: about 4,484 hours with every exercise and project.
 
 **The goal.** Learn C# properly, then every major system behind a big RPG, with the depth of a world like World of Warcraft's but made for one player: stats, classes and a combat round you can read, abilities, effects and bosses, items, loot and an economy, professions, quests with receipts, dialogue and story, towns, inns and travel, companions, solo dungeons and raids, the long game, saves and difficulty, a clear screen for everything, scripting and mods. The systems follow the owner's design bible, summarised in `docs/EMBERFALL_DESIGN.md`. Parts 1 to 4 teach C# on your phone. From Part 5, Emberfall is a Unity project on your PC: you practise Unity's way of working on your phone with Sharpen Engine, then build it for real in the Unity Editor. It's a text game with simple Unity menus and buttons, made for PC, and it runs offline. The game's rules stay in plain C#, so they're written and tested the same way everywhere.
 
@@ -85,17 +85,17 @@ Intermediate level. 10 units, 97 lessons, about 269 hours with practice, unit bu
 
 ## Part 4: Errors, testing, files and serialization
 
-Intermediate level. 9 units, 75 lessons, about 220 hours with practice, unit builds and the Part project.
+Intermediate level. 9 units, 87 lessons, about 244 hours with practice, unit builds and the Part project.
 
-- **4.1 Exceptions** (10): What exceptions are · try and catch · finally · The exception hierarchy · Throwing exceptions · Custom exceptions · Exception filters with when · Rethrowing correctly · Reading stack traces · Exceptions vs return codes
-- **4.2 Error handling design** (7): Fail fast · Argument validation helpers · Guard clauses at scale · The Result pattern · Errors as union types · Global exception handling · User-friendly error messages
-- **4.3 Debugging like a pro** (8): The debugging mindset · Conditional breakpoints · Call stack and locals · Watch expressions · Breaking on exceptions · Logging to debug · Debug and Trace · Bisecting a bug
-- **4.4 Unit testing** (11): Why tests · xUnit basics · Arrange, act, assert · Naming tests · Facts and theories · Testing exceptions · Setup and teardown · Assertion libraries · Code coverage · What to test · Testing through public APIs
-- **4.5 Test doubles and TDD** (8): Dependencies and testability · Fakes, stubs and mocks · Mocking libraries · Testing time and randomness · Test-driven development · Red, green, refactor · Integration tests · Snapshot tests
-- **4.6 IDisposable and resources** (6): Managed vs unmanaged resources · IDisposable · using statements and declarations · The dispose pattern · IAsyncDisposable · Finalizers
-- **4.7 Files and folders** (9): The File class · Directory and DirectoryInfo · Path · Reading text files · Writing text files · Streams · StreamReader and StreamWriter · Binary files · Watching for file changes
-- **4.8 Serialization** (10): What serialization is · JSON basics · System.Text.Json · Naming and options · Custom converters · Source-generated JSON · JsonNode and JsonDocument · XML · CSV files · Saving player settings
-- **4.9 Logging** (6): Why log · Logging what happened · Log levels · Messages you can search · Writing a log file · Reading a log to find a bug
+- **4.1 Exceptions** (11): Exceptions: when a program can't go on · try and catch · Catching the exception you expect · finally: code that always runs · The exception family tree · throw: stopping on purpose · Your own exception types · Filters: catch when · Rethrowing and inner exceptions · Reading a stack trace · Project: the sturdy command reader
+- **4.2 Error handling design** (9): Fail fast · Checking arguments · Objects that refuse bad values · Code that should never run · Exceptions or results · A Result type that chains · One handler for the whole program · Messages for the player, details for you · Project: the blacksmith's order desk
+- **4.3 Debugging like a pro** (9): The debugging mindset · Making the bug happen every time · Breakpoints that wait for a condition · Print lines that show the path · Shrinking the problem · Bisecting: halving the search · Checks that catch bugs early · Fixing the cause, not the symptom · Project: fix the haunted quest log
+- **4.4 Unit testing** (10): Tests: checks that run themselves · Your first test: [Fact] and Assert · Arrange, act, assert · More ways to assert · Names that explain a failure · Many cases: [Theory] and [InlineData] · Testing that code throws · A fresh object for every test · What to test · Project: tests for the damage rules
+- **4.5 Test doubles and TDD** (10): Code that's hard to test · Passing dependencies in · Fakes: stand-ins that work · Mocks: stand-ins that remember · Testing time and randomness · Test-driven development · Red, green, refactor · Testing pieces together · Snapshot tests · Project: the inn's booking desk, test first
+- **4.6 IDisposable and resources** (8): Resources: things you must give back · IDisposable and Dispose · using: disposing for you · Disposing safely · The dispose pattern · Finalizers, and why you rarely need one · Tests that clean up after themselves · Project: the torch that always goes out
+- **4.7 Files and folders** (11): Files, folders and paths · Reading and writing a whole file · A file as lines · Folders: Directory and DirectoryInfo · Paths in depth · When files go wrong · Streams: a piece at a time · StreamReader and StreamWriter · Binary files · Saving safely: write, then swap · Project: the adventurer's journal
+- **4.8 Serialization** (12): Serialization: objects to text and back · JSON: the format · JsonSerializer: saving and loading · Options: indenting, names and enums · Attributes that shape JSON · Records and collections in JSON · One type, many kinds: polymorphic JSON · Custom converters · JSON without a class: JsonNode and JsonDocument · XML with XDocument · CSV: rows of values · Project: saving the game
+- **4.9 Logging** (7): Why log · A logger of your own · Log levels · Messages you can search · Writing a log file · Reading a log to find a bug · Project: the dungeon's flight recorder
 
 **Part project:** Saves you can trust: named saves, rotating autosaves and backups, fully tested (about 25 h).
 
@@ -103,9 +103,9 @@ Intermediate level. 9 units, 75 lessons, about 220 hours with practice, unit bui
 
 ## Part 5: Unity fundamentals
 
-Intermediate level. 11 units, 79 lessons, about 243 hours with practice, unit builds and the Part project.
+Intermediate level. 11 units, 80 lessons, about 245 hours with practice, unit builds and the Part project.
 
-- **5.1 Meet Unity** (8): What Unity is · Installing Unity · Your first project · The Editor's windows · Play mode · Your first script and Debug.Log · Your code editor and Unity · Sharpen Engine: Unity on your phone
+- **5.1 Meet Unity** (9): What Unity is · Installing Unity · Your first project · The Editor's windows · Play mode · Your first script and Debug.Log · Your code editor and Unity · Debugging Unity from your code editor · Sharpen Engine: Unity on your phone
 - **5.2 GameObjects and components** (7): Everything is a GameObject · Components: what a thing can do · Transform and parents · Adding components · GetComponent and RequireComponent · Active and enabled · Finding objects, and why to avoid it
 - **5.3 MonoBehaviour scripts** (9): A script is a component · Awake and Start · Update and Time.deltaTime · OnEnable and OnDisable · OnDestroy · The order Unity calls things · Why scripts have no constructors · Unity's null: destroyed objects · Scripts that talk to each other
 - **5.4 The Inspector and serialization** (8): Fields the Inspector shows · [SerializeField] on private fields · What Unity can save · Properties and [field: SerializeField] · Header, Tooltip, Range and Space · Linking objects in the Inspector · OnValidate: checking values in the Editor · Inspector pitfalls
@@ -187,10 +187,10 @@ Intermediate level. 17 units, 139 lessons, about 423 hours with practice, unit b
 
 ## Part 9: Async, concurrency and parallelism
 
-Advanced level. 7 units, 52 lessons, about 164 hours with practice, unit builds and the Part project.
+Advanced level. 7 units, 53 lessons, about 166 hours with practice, unit builds and the Part project.
 
 - **9.1 Why async** (6): Blocking vs non-blocking · Threads and the thread pool · CPU-bound vs I/O-bound · The limits of synchronous code · Unity's main thread · A mental model for async
-- **9.2 Tasks and async/await** (11): Task and Task<T> · async and await · Async all the way · Returning values · Why to avoid async void · Exceptions in async code · Task.WhenAll · Task.WhenAny · Delays and timeouts · ValueTask · Awaitable: async in Unity
+- **9.2 Tasks and async/await** (12): Task and Task<T> · async and await · Async all the way · Returning values · Why to avoid async void · Exceptions in async code · Task.WhenAll · Task.WhenAny · Delays and timeouts · ValueTask · await using and IAsyncDisposable · Awaitable: async in Unity
 - **9.3 Cancellation and progress** (7): CancellationToken · Cancelling tasks · Timeouts with CancellationTokenSource · Linked tokens · Cancelling when an object is destroyed · IProgress<T> · Graceful shutdown
 - **9.4 Async streams and channels** (6): IAsyncEnumerable · await foreach · Channels · Producer/consumer · Backpressure · Pipelines
 - **9.5 Parallel programming** (7): Parallel.For and ForEach · Parallel.ForEachAsync · PLINQ · Partitioning work · Measuring speed-up · When parallel is slower · Data vs task parallelism
@@ -265,14 +265,14 @@ Professional level. 5 units, 40 lessons, about 145 hours with practice, unit bui
 
 ## Part 14: Advanced C# and performance
 
-Professional level. 8 units, 66 lessons, about 202 hours with practice, unit builds and the Part project.
+Professional level. 8 units, 67 lessons, about 204 hours with practice, unit builds and the Part project.
 
 - **14.1 How .NET runs your code** (7): The CLR · IL and the JIT · Tiered compilation · Assemblies and metadata · Type loading · Unity's runtimes: CoreCLR and IL2CPP · Native AOT and trimming
 - **14.2 Memory and the garbage collector** (8): Stack vs heap revisited · Generations · The large object heap · Allocations and GC pressure · Weak references · Managed memory leaks · Diagnosing memory · Garbage collection in Unity
 - **14.3 High-performance C#** (13): Span<T> · ReadOnlySpan<T> · Memory<T> · stackalloc · ref returns and ref locals · ref structs · ref fields and scoped · ref struct interfaces · ArrayPool and object pooling · Inline arrays · SearchValues · UTF-8 and string performance · Static abstract members and generic math
 - **14.4 Benchmarking and profiling** (6): BenchmarkDotNet · Measuring allocations · The Unity Profiler · Profiling a build · dotnet-counters and dotnet-trace · An optimisation workflow
 - **14.5 Reflection and attributes** (9): Reflection basics · Reading types and members · Invoking members dynamically · Attributes · Custom attributes · Generic attributes · Attributes the compiler reads: caller info and nullability · dynamic and the DLR · Reflection costs and AOT
-- **14.6 Metaprogramming** (9): Expression trees: code as data · Source generators · Incremental generators · Roslyn analyzers · Code fixes · Interceptors · Partial members for generators · Generators and analyzers in Unity · Generating content loaders
+- **14.6 Metaprogramming** (10): Expression trees: code as data · Source generators · Incremental generators · Source-generated JSON · Roslyn analyzers · Code fixes · Interceptors · Partial members for generators · Generators and analyzers in Unity · Generating content loaders
 - **14.7 Unsafe code and interop** (6): Pointers and unsafe code · fixed and pinning · Function pointers · P/Invoke · Marshalling · Native plugins in Unity
 - **14.8 What's new in C# 15** (8): C# 15 and .NET 11 · Union types · Closed hierarchies · Collection expression arguments · Extension indexers · Labeled break and continue · The new unsafe model · New C# in Unity: checking what works
 
@@ -331,6 +331,6 @@ A big single-player text RPG for PC, built in Unity from an empty project to a f
 
 ## Totals
 
-- Lessons: 1,222 (2,444 h) · Unit builds and mastery tests: 151 units (755 h) · Part projects: 500 h · Capstone: 585 h · Electives: 170 h
-- Total: 4,454 h; without electives: 4,284 h
+- Lessons: 1,237 (2,474 h) · Unit builds and mastery tests: 151 units (755 h) · Part projects: 500 h · Capstone: 585 h · Electives: 170 h
+- Total: 4,484 h; without electives: 4,314 h
 - Targets C# 14 and .NET 10: what Sharpen runs programs on, and the runtime Unity moves to in Unity 7 (in alpha in December 2026; Unity 6 is still on Mono and C# 9). C# 15 and .NET 11 (released 10 Nov 2026) come in unit 14.8, marked where Unity doesn't support them yet.

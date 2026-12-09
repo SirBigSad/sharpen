@@ -30,6 +30,10 @@ public sealed class CompilationFactory
             .WithAllowUnsafe(true)
             .WithConcurrentBuild(false);
 
+    /// <summary>The Main added to a program that's only tests (see <see cref="TestingSource.EntryPointText"/>).</summary>
+    private static readonly SyntaxTree TestsOnlyEntryPoint =
+        Parse(TestingSource.EntryPointText, TestingSource.EntryPointFileName, CancellationToken.None);
+
     /// <summary>Templates kept for package sets; beyond this, they're dropped and made again when needed.</summary>
     private const int MaxPackageTemplates = 8;
 
@@ -73,7 +77,8 @@ public sealed class CompilationFactory
         var trees = sources.Select(s => Parse(s.Text, s.Name, cancellationToken)).ToList();
         userTrees = trees;
         var extras = (EngineSource.IsUsedBy(sources) ? Extras.Engine : Extras.None) | (MapsSource.IsUsedBy(sources) ? Extras.Maps : Extras.None);
-        return TemplateFor(packages ?? ResolvedPackages.None, extras).AddSyntaxTrees(trees);
+        var compilation = TemplateFor(packages ?? ResolvedPackages.None, extras).AddSyntaxTrees(trees);
+        return TestingSource.NeedsEntryPoint(trees) ? compilation.AddSyntaxTrees(TestsOnlyEntryPoint) : compilation;
     }
 
     private CSharpCompilation TemplateFor(ResolvedPackages packages, Extras extras)

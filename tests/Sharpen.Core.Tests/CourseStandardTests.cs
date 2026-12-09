@@ -13,10 +13,10 @@ namespace Sharpen.Core.Tests;
 public sealed partial class CourseStandardTests
 {
     /// <summary>The Parts rebuilt in learning order, whose units each end with a project.</summary>
-    private const int RebuiltParts = 3;
+    private const int RebuiltParts = 4;
 
     /// <summary>Units whose practice is finding and fixing bugs, so fixing given code is the point.</summary>
-    private static readonly string[] FixingUnits = ["1.6."];
+    private static readonly string[] FixingUnits = ["1.6.", "4.3."];
 
     private static readonly LessonLibrary Library = new();
     private static readonly CurriculumCatalog Catalog = new();
@@ -143,6 +143,10 @@ public sealed partial class CourseStandardTests
         Assert.Contains("float and decimal", Names("decimal price = 9.99m;"));
         Assert.DoesNotContain("classes of your own", Names("class Program { static void Main() { } }"));
         Assert.Contains("classes of your own", Names("class Hero { }"));
+        Assert.Contains("[Fact] and Assert", Names("class T { [Fact] public void Works() { } }"));
+        Assert.Contains("[Theory] and [InlineData]", Names("class T { [InlineDataAttribute(1)] public void Works(int x) { } }"));
+        Assert.Contains("File", Names("string text = File.ReadAllText(\"a.txt\");"));
+        Assert.DoesNotContain("File", Names("string file = save.File;"));
     }
 
     /// <summary>Every piece of code in a lesson: its programs, and the code blocks in its text.</summary>

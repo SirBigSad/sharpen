@@ -275,7 +275,7 @@ internal static class ExplanationCatalog
         new("FileNotFoundException", "File not found",
             "The program tried to open a file that doesn't exist at that path.",
             "Check the path, or test with File.Exists(path) first.",
-            "4.7.4"),
+            "4.7.6"),
         new("ArgumentNullException", "null passed in",
             "A method received null for a parameter that must have a value.",
             "Make sure the value you pass is set.",
@@ -287,6 +287,6 @@ internal static class ExplanationCatalog
         new("NotImplementedException", "Unfinished code",
             "The program reached code that throws NotImplementedException, which means \"not written yet\".",
             "Replace the throw with the real implementation.",
-            "4.1.5"),
+            "4.1.6"),
     ];
 }

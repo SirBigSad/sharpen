@@ -30,7 +30,9 @@ public sealed record CheckResult(
 
 /// <summary>
 /// Compiles and runs learner code for lessons, and decides whether an exercise is solved. Every method takes the
-/// lesson's packages (see <see cref="LessonContent.Packages"/>), which most lessons don't have.
+/// lesson's packages (see <see cref="LessonContent.Packages"/>), which most lessons don't have. Code with tests runs its
+/// tests instead, as the Test button does, and its output is their report: a line for each test, in the order they're
+/// written, such as <c>Passed: DamageTests.Armour_reduces_damage</c>.
 /// </summary>
 public sealed class ExerciseChecker(ICSharpCompiler compiler, IProgramRunner runner, PackageRestorer restorer)
 {
@@ -108,7 +110,8 @@ public sealed class ExerciseChecker(ICSharpCompiler compiler, IProgramRunner run
         RunSession session;
         try
         {
-            session = runner.Start(compiled.Image!, RunOptions.Check(input) with { Packages = resolved });
+            var tests = compiled.Tests.Count > 0 ? compiled.Tests : null;
+            session = runner.Start(compiled.Image!, RunOptions.Check(input) with { Packages = resolved, Tests = tests });
         }
         catch (InvalidOperationException exception)
         {
@@ -121,8 +124,8 @@ public sealed class ExerciseChecker(ICSharpCompiler compiler, IProgramRunner run
             state = await session.Completion.ConfigureAwait(false);
         }
 
-        var transcript = string.Concat(session.Chunks.Select(c => c.Text));
-        var output = session.StandardOutput;
+        var transcript = session.IsTestRun ? TestReport(session.TestResults, withMessages: true) : string.Concat(session.Chunks.Select(c => c.Text));
+        var output = session.IsTestRun ? TestReport(session.TestResults, withMessages: false) : session.StandardOutput;
 
         return state switch
         {
@@ -133,6 +136,22 @@ public sealed class ExerciseChecker(ICSharpCompiler compiler, IProgramRunner run
             _ when NormalizeOutput(output) == NormalizeOutput(expectedOutput) => new CheckResult(CheckVerdict.Passed, "Correct!", transcript, compiled.Diagnostics),
             _ => new CheckResult(CheckVerdict.WrongOutput, DescribeDifference(output, expectedOutput), transcript, compiled.Diagnostics),
         };
+    }
+
+    /// <summary>A line for each test, such as "Failed: DamageTests.Crit", and with messages, why each failure failed.</summary>
+    private static string TestReport(IReadOnlyList<TestResult> results, bool withMessages)
+    {
+        var lines = new List<string>();
+        foreach (var result in results)
+        {
+            lines.Add($"{result.Outcome}: {result.Test.DisplayName}");
+            if (withMessages && result.Outcome == TestOutcome.Failed && result.Message is { } message)
+            {
+                lines.AddRange(message.ReplaceLineEndings("\n").Split('\n').Select(line => "    " + line));
+            }
+        }
+
+        return string.Join('\n', lines);
     }
 
     private static string DescribeDifference(string actual, string expected)

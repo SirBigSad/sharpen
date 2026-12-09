@@ -1,3 +1,7 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
 namespace Sharpen.Core.Compilation;
 
 /// <summary>
@@ -15,6 +19,14 @@ internal static class TestingSource
     public const string FactTypeName = "Xunit.FactAttribute";
 
     public const string InlineDataTypeName = "Xunit.InlineDataAttribute";
+
+    /// <summary>
+    /// An empty Main for a program that's only tests, as a test project is: without top-level statements or a Main of
+    /// its own, C# would refuse to build it (CS5001). Run does nothing; Test runs the tests.
+    /// </summary>
+    public const string EntryPointFileName = "Sharpen.Testing.Main.g.cs";
+
+    public const string EntryPointText = "internal static class __SharpenTestsOnly { private static void Main() { } }";
 
     public const string Text = """
         namespace Xunit.Sdk
@@ -371,4 +383,29 @@ internal static class TestingSource
             }
         }
         """;
+
+    /// <summary>Whether the code is tests with nothing to run: a [Fact] or [Theory], but no top-level statements and no Main.</summary>
+    public static bool NeedsEntryPoint(IEnumerable<SyntaxTree> trees)
+    {
+        ArgumentNullException.ThrowIfNull(trees);
+        var hasTests = false;
+        foreach (var node in trees.SelectMany(tree => tree.GetRoot().DescendantNodes()))
+        {
+            switch (node)
+            {
+                case GlobalStatementSyntax:
+                    return false;
+                case MethodDeclarationSyntax { Identifier.Text: "Main" } method when method.Modifiers.Any(SyntaxKind.StaticKeyword):
+                    return false;
+                case AttributeSyntax attribute when IsTestAttribute(attribute):
+                    hasTests = true;
+                    break;
+            }
+        }
+
+        return hasTests;
+    }
+
+    private static bool IsTestAttribute(AttributeSyntax attribute) =>
+        attribute.Name.ToString().Split('.')[^1] is "Fact" or "FactAttribute" or "Theory" or "TheoryAttribute";
 }

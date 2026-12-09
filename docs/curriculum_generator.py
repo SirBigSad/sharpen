@@ -88,15 +88,20 @@ PARTS = [
     {
         "n": 4, "title": "Errors, testing, files and serialization", "band": "Intermediate",
         "units": [
-            ("Exceptions", "What exceptions are · try and catch · finally · The exception hierarchy · Throwing exceptions · Custom exceptions · Exception filters with when · Rethrowing correctly · Reading stack traces · Exceptions vs return codes"),
-            ("Error handling design", "Fail fast · Argument validation helpers · Guard clauses at scale · The Result pattern · Errors as union types · Global exception handling · User-friendly error messages"),
-            ("Debugging like a pro", "The debugging mindset · Conditional breakpoints · Call stack and locals · Watch expressions · Breaking on exceptions · Logging to debug · Debug and Trace · Bisecting a bug"),
-            ("Unit testing", "Why tests · xUnit basics · Arrange, act, assert · Naming tests · Facts and theories · Testing exceptions · Setup and teardown · Assertion libraries · Code coverage · What to test · Testing through public APIs"),
-            ("Test doubles and TDD", "Dependencies and testability · Fakes, stubs and mocks · Mocking libraries · Testing time and randomness · Test-driven development · Red, green, refactor · Integration tests · Snapshot tests"),
-            ("IDisposable and resources", "Managed vs unmanaged resources · IDisposable · using statements and declarations · The dispose pattern · IAsyncDisposable · Finalizers"),
-            ("Files and folders", "The File class · Directory and DirectoryInfo · Path · Reading text files · Writing text files · Streams · StreamReader and StreamWriter · Binary files · Watching for file changes"),
-            ("Serialization", "What serialization is · JSON basics · System.Text.Json · Naming and options · Custom converters · Source-generated JSON · JsonNode and JsonDocument · XML · CSV files · Saving player settings"),
-            ("Logging", "Why log · Logging what happened · Log levels · Messages you can search · Writing a log file · Reading a log to find a bug"),
+            # Rebuilt in learning order, like Parts 1 to 3: every unit ends with a project. Unit numbers are kept, as
+            # earlier Parts point at them. Sharpen's debugger has no call stack, watches or conditional breakpoints, so
+            # those are done at the PC in unit 5.1; mocking and assertion libraries are left out, as tests here are
+            # written with Sharpen's own xUnit; IAsyncDisposable waits for async in unit 9.2, source-generated JSON for
+            # source generators in unit 14.6, and union types for C# 15 in unit 14.8. File watching was dropped.
+            ("Exceptions", "Exceptions: when a program can't go on · try and catch · Catching the exception you expect · finally: code that always runs · The exception family tree · throw: stopping on purpose · Your own exception types · Filters: catch when · Rethrowing and inner exceptions · Reading a stack trace · Project: the sturdy command reader"),
+            ("Error handling design", "Fail fast · Checking arguments · Objects that refuse bad values · Code that should never run · Exceptions or results · A Result type that chains · One handler for the whole program · Messages for the player, details for you · Project: the blacksmith's order desk"),
+            ("Debugging like a pro", "The debugging mindset · Making the bug happen every time · Breakpoints that wait for a condition · Print lines that show the path · Shrinking the problem · Bisecting: halving the search · Checks that catch bugs early · Fixing the cause, not the symptom · Project: fix the haunted quest log"),
+            ("Unit testing", "Tests: checks that run themselves · Your first test: [Fact] and Assert · Arrange, act, assert · More ways to assert · Names that explain a failure · Many cases: [Theory] and [InlineData] · Testing that code throws · A fresh object for every test · What to test · Project: tests for the damage rules"),
+            ("Test doubles and TDD", "Code that's hard to test · Passing dependencies in · Fakes: stand-ins that work · Mocks: stand-ins that remember · Testing time and randomness · Test-driven development · Red, green, refactor · Testing pieces together · Snapshot tests · Project: the inn's booking desk, test first"),
+            ("IDisposable and resources", "Resources: things you must give back · IDisposable and Dispose · using: disposing for you · Disposing safely · The dispose pattern · Finalizers, and why you rarely need one · Tests that clean up after themselves · Project: the torch that always goes out"),
+            ("Files and folders", "Files, folders and paths · Reading and writing a whole file · A file as lines · Folders: Directory and DirectoryInfo · Paths in depth · When files go wrong · Streams: a piece at a time · StreamReader and StreamWriter · Binary files · Saving safely: write, then swap · Project: the adventurer's journal"),
+            ("Serialization", "Serialization: objects to text and back · JSON: the format · JsonSerializer: saving and loading · Options: indenting, names and enums · Attributes that shape JSON · Records and collections in JSON · One type, many kinds: polymorphic JSON · Custom converters · JSON without a class: JsonNode and JsonDocument · XML with XDocument · CSV: rows of values · Project: saving the game"),
+            ("Logging", "Why log · A logger of your own · Log levels · Messages you can search · Writing a log file · Reading a log to find a bug · Project: the dungeon's flight recorder"),
         ],
         "project": ("Saves you can trust: named saves, rotating autosaves and backups, fully tested", 25),
         "rpg": "Save games as JSON with versions and backups, load game content from files, and cover the combat formulas with tests.",
@@ -106,7 +111,7 @@ PARTS = [
         "units": [
             # From here Emberfall is built in Unity on a PC. Unity's way of working is practised on the phone with
             # Sharpen Engine, then done for real in the Unity Editor.
-            ("Meet Unity", "What Unity is · Installing Unity · Your first project · The Editor's windows · Play mode · Your first script and Debug.Log · Your code editor and Unity · Sharpen Engine: Unity on your phone"),
+            ("Meet Unity", "What Unity is · Installing Unity · Your first project · The Editor's windows · Play mode · Your first script and Debug.Log · Your code editor and Unity · Debugging Unity from your code editor · Sharpen Engine: Unity on your phone"),
             ("GameObjects and components", "Everything is a GameObject · Components: what a thing can do · Transform and parents · Adding components · GetComponent and RequireComponent · Active and enabled · Finding objects, and why to avoid it"),
             ("MonoBehaviour scripts", "A script is a component · Awake and Start · Update and Time.deltaTime · OnEnable and OnDisable · OnDestroy · The order Unity calls things · Why scripts have no constructors · Unity's null: destroyed objects · Scripts that talk to each other"),
             ("The Inspector and serialization", "Fields the Inspector shows · [SerializeField] on private fields · What Unity can save · Properties and [field: SerializeField] · Header, Tooltip, Range and Space · Linking objects in the Inspector · OnValidate: checking values in the Editor · Inspector pitfalls"),
@@ -183,7 +188,7 @@ PARTS = [
         "n": 9, "title": "Async, concurrency and parallelism", "band": "Advanced",
         "units": [
             ("Why async", "Blocking vs non-blocking · Threads and the thread pool · CPU-bound vs I/O-bound · The limits of synchronous code · Unity's main thread · A mental model for async"),
-            ("Tasks and async/await", "Task and Task<T> · async and await · Async all the way · Returning values · Why to avoid async void · Exceptions in async code · Task.WhenAll · Task.WhenAny · Delays and timeouts · ValueTask · Awaitable: async in Unity"),
+            ("Tasks and async/await", "Task and Task<T> · async and await · Async all the way · Returning values · Why to avoid async void · Exceptions in async code · Task.WhenAll · Task.WhenAny · Delays and timeouts · ValueTask · await using and IAsyncDisposable · Awaitable: async in Unity"),
             ("Cancellation and progress", "CancellationToken · Cancelling tasks · Timeouts with CancellationTokenSource · Linked tokens · Cancelling when an object is destroyed · IProgress<T> · Graceful shutdown"),
             ("Async streams and channels", "IAsyncEnumerable · await foreach · Channels · Producer/consumer · Backpressure · Pipelines"),
             ("Parallel programming", "Parallel.For and ForEach · Parallel.ForEachAsync · PLINQ · Partitioning work · Measuring speed-up · When parallel is slower · Data vs task parallelism"),
@@ -255,7 +260,7 @@ PARTS = [
             ("High-performance C#", "Span<T> · ReadOnlySpan<T> · Memory<T> · stackalloc · ref returns and ref locals · ref structs · ref fields and scoped · ref struct interfaces · ArrayPool and object pooling · Inline arrays · SearchValues · UTF-8 and string performance · Static abstract members and generic math"),
             ("Benchmarking and profiling", "BenchmarkDotNet · Measuring allocations · The Unity Profiler · Profiling a build · dotnet-counters and dotnet-trace · An optimisation workflow"),
             ("Reflection and attributes", "Reflection basics · Reading types and members · Invoking members dynamically · Attributes · Custom attributes · Generic attributes · Attributes the compiler reads: caller info and nullability · dynamic and the DLR · Reflection costs and AOT"),
-            ("Metaprogramming", "Expression trees: code as data · Source generators · Incremental generators · Roslyn analyzers · Code fixes · Interceptors · Partial members for generators · Generators and analyzers in Unity · Generating content loaders"),
+            ("Metaprogramming", "Expression trees: code as data · Source generators · Incremental generators · Source-generated JSON · Roslyn analyzers · Code fixes · Interceptors · Partial members for generators · Generators and analyzers in Unity · Generating content loaders"),
             ("Unsafe code and interop", "Pointers and unsafe code · fixed and pinning · Function pointers · P/Invoke · Marshalling · Native plugins in Unity"),
             # C# 15 ships with .NET 11. Unity 7 moves to .NET 10, so these come last and say so.
             ("What's new in C# 15", "C# 15 and .NET 11 · Union types · Closed hierarchies · Collection expression arguments · Extension indexers · Labeled break and continue · The new unsafe model · New C# in Unity: checking what works"),

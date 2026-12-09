@@ -24,7 +24,7 @@ ask "what does that word mean?", it has failed.
    of practice; a big one gets more (up to about 700 words). Never pad, and never squeeze two ideas into one lesson.
 3. **Every new word is explained where it first appears**, in plain English, with an everyday comparison when it helps.
    Bold it there. Every word a lesson bolds must be in the glossary by then: `src/Sharpen.Core/Learning/Glossary/Glossary_1.cs`
-   lists Part 1's words, `Glossary_2.cs` Part 2's and `Glossary_3.cs` Part 3's, each with its meaning and the lesson that teaches it. A lesson must bold, in its Concept,
+   lists Part 1's words, `Glossary_2.cs` Part 2's, `Glossary_3.cs` Part 3's and `Glossary_4.cs` Part 4's, each with its meaning and the lesson that teaches it. A lesson must bold, in its Concept,
    every word the glossary gives it, and may bold only words taught by then. A word you need that isn't there goes in
    the lesson's `Words`, with a meaning written the same way. In the app, every glossary word is tappable and shows
    its meaning, and the lesson lists its new words under the Concept.
@@ -44,8 +44,8 @@ ask "what does that word mean?", it has failed.
 - One file per unit: `src/Sharpen.Course/Part<part>/Unit_<part>_<unit>.cs`, holding
   `internal static class Unit_<part>_<unit>` with a `Lessons` list and one private method per lesson.
   `Unit_1_1.cs` is the model to copy for voice, pace and layout. Each Part is an assembly of its own, because the
-  compiler limits how much text one assembly can hold (CS8103). The first unit of a new Part adds its folder and a
-  project file copied from another Part's, with that Part's number and title.
+  compiler limits how much text one assembly can hold (CS8103). A Part's folder and project file are added when the
+  Part is planned: a copy of another Part's, with its own number and title.
 - Unit files are found automatically (`CourseContent` finds every `Unit_<part>_<unit>` class), and so are the glossary
   files (`Glossary_<part>`), so there's nothing to register.
 - **Within a unit, write lessons in order with no gaps,** starting from its first lesson. Several writers
@@ -98,7 +98,7 @@ The learner learns by writing code, so most exercises ask for a whole small prog
 
 ## Projects
 
-The last lesson of every unit in Parts 1 to 3 is a project, titled "Project: …". It teaches no new words or C#: it puts the
+The last lesson of every unit in Parts 1 to 4 is a project, titled "Project: …". It teaches no new words or C#: it puts the
 unit's ideas, and earlier ones, to work in one small program written from scratch.
 
 - **Concept** is the brief: what you'll build, a sample run, and the plan as numbered steps.
@@ -163,6 +163,11 @@ An exercise passes when the program compiles, runs within 10 seconds, prints exa
 - A drill's `BrokenCode` must fail and its `Solution` must pass. The tests check both.
 - Hints nudge without giving the answer away: the first points back to the lesson's idea. The solution is there for that.
 - Prompts say exactly what to print, in backticks or a code block, so nobody fails on a typo they couldn't see.
+- Code with tests (a `[Fact]` or `[Theory]`, from unit 4.4) runs its tests instead of the program, as Sharpen's
+  Test button does, and its output is their report: a line for each test, in the order they're written, such as
+  `Passed: DamageTests.Armour_reduces_damage`, `Failed: DamageTests.Crit_doubles(10, 20)` or `Skipped: ...`. That's
+  what `ExpectedOutput` holds for an exercise or drill about tests; a failure's message is shown to the learner but not
+  compared. A file of only tests needs no top-level statements: Sharpen gives it an empty `Main`.
 
 ## The environment programs run in
 
@@ -234,6 +239,10 @@ An exercise passes when the program compiles, runs within 10 seconds, prints exa
 - No network, no environment variables, no randomness or clock in checked output.
   Use `new Random(42)` when randomness matters, and fixed `DateTime` values instead of `DateTime.Now`.
 - Never rely on `HashSet` or `Dictionary` enumeration order, `GetHashCode` values, or timing.
+- Never call `Debug.Assert` or `Debug.Fail`: a failed one ends the whole process, Sharpen included, not just the
+  program. Write checks that throw instead (lesson 4.3.7). `Debug.WriteLine` and `Trace` print nowhere in Sharpen.
+- Sharpen's debugger has breakpoints, stepping and the values of variables, but no call stack, watches or
+  conditional breakpoints: a stack trace shows the calls, and a breakpoint inside an `if` waits for a condition.
 
 ## Voice and accuracy
 

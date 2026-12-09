@@ -1,5 +1,6 @@
 using Sharpen.Core.Compilation;
 using Sharpen.Core.Execution;
+using Sharpen.Core.Learning;
 
 namespace Sharpen.Core.Tests;
 
@@ -56,6 +57,22 @@ public class BuiltInTestingTests
                     public void Works() => Assert.Contains("ice", "nice");
                 }
             }
+        }
+        """;
+
+    /// <summary>Tests and nothing else, as a test project has: no top-level statements and no Main.</summary>
+    private const string OnlyTests = """
+        using Xunit;
+
+        public static class Damage
+        {
+            public static int Hit(int attack, int armour) => Math.Max(0, attack - armour);
+        }
+
+        public class DamageTests
+        {
+            [Fact]
+            public void Armour_reduces_damage() => Assert.Equal(7, Damage.Hit(10, 3));
         }
         """;
 
@@ -116,6 +133,46 @@ public class BuiltInTestingTests
     public void Programs_without_tests_have_none()
     {
         Assert.Empty(TestSupport.Compile("Console.WriteLine(1);").Tests);
+    }
+
+    [Fact]
+    public async Task A_program_of_only_tests_builds_and_runs_them()
+    {
+        var compiled = TestSupport.Compile(OnlyTests);
+
+        Assert.True(compiled.Succeeded, string.Join("\n", compiled.Diagnostics.Select(d => d.Message)));
+        var session = new ProgramRunner().Start(compiled.Image!, new RunOptions { Tests = compiled.Tests, Interactive = false });
+        Assert.Equal(RunState.Completed, await TestSupport.WaitAsync(session));
+        Assert.Equal(TestOutcome.Passed, Assert.Single(session.TestResults).Outcome);
+    }
+
+    [Fact]
+    public void A_program_with_no_statements_and_no_tests_still_needs_a_Main()
+    {
+        Assert.Contains(TestSupport.Compile("class Hero { }").Diagnostics, d => d.Id == "CS5001");
+    }
+
+    [Fact]
+    public async Task Lesson_checks_compare_the_test_report()
+    {
+        var checker = TestSupport.Checker();
+        var exercise = new Exercise
+        {
+            Id = "test.e1",
+            Tier = ExerciseTier.Core,
+            Title = "Tests",
+            Prompt = "Write tests.",
+            ExpectedOutput = "Passed: DamageTests.Armour_reduces_damage",
+            Hint = "None.",
+            Solution = OnlyTests,
+        };
+
+        var passed = await checker.CheckAsync(exercise, OnlyTests, []);
+        var failed = await checker.CheckAsync(exercise, OnlyTests.Replace("Equal(7", "Equal(8", StringComparison.Ordinal), []);
+
+        Assert.True(passed.Passed, passed.Message);
+        Assert.Equal(CheckVerdict.WrongOutput, failed.Verdict);
+        Assert.Equal("Failed: DamageTests.Armour_reduces_damage\n    Assert.Equal() failed\n    Expected: 8\n    Actual:   7", failed.Output);
     }
 
     [Fact]

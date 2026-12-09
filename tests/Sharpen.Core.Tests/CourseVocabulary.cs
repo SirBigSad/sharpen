@@ -257,10 +257,44 @@ public static class CourseVocabulary
         new("LINQ: ToDictionary and ToLookup", "3.9.8", Node: Member("ToDictionary", "ToLookup")),
         new("LINQ: CountBy and AggregateBy", "3.9.9", Node: Member("CountBy", "AggregateBy")),
 
-        // Later Parts: none of these may appear before their lesson.
+        // 4.1 and 4.2 Exceptions and error handling
         new("try and catch", "4.1.2", Node: n => n.IsKind(SyntaxKind.TryStatement)),
-        new("throw", "4.1.5", Node: Kinds(SyntaxKind.ThrowStatement, SyntaxKind.ThrowExpression)),
+        new("finally", "4.1.4", Node: n => n.IsKind(SyntaxKind.FinallyClause)),
+        new("throw", "4.1.6", Node: Kinds(SyntaxKind.ThrowStatement, SyntaxKind.ThrowExpression)),
+        new("exception filters: catch when", "4.1.8", Node: n => n.IsKind(SyntaxKind.CatchFilterClause)),
+        new("argument checks: ThrowIfNull and the rest", "4.2.2", Node: Member(
+            "ThrowIfNull", "ThrowIfNullOrEmpty", "ThrowIfNullOrWhiteSpace", "ThrowIfNegative", "ThrowIfZero", "ThrowIfNegativeOrZero",
+            "ThrowIfGreaterThan", "ThrowIfGreaterThanOrEqual", "ThrowIfLessThan", "ThrowIfLessThanOrEqual", "ThrowIfEqual", "ThrowIfNotEqual")),
+        new("UnreachableException", "4.2.4", Node: Name("UnreachableException")),
+
+        // 4.4 Unit testing, with Sharpen's own xUnit
+        new("[Fact] and Assert", "4.4.2", Node: n => Attribute("Fact")(n) || Name("Assert")(n)),
+        new("[Theory] and [InlineData]", "4.4.6", Node: Attribute("Theory", "InlineData")),
+        new("Assert.Throws", "4.4.7", Node: Member("Throws", "ThrowsAny", "ThrowsAsync")),
+
+        // 4.6 IDisposable and resources
+        new("IDisposable", "4.6.2", Node: Name("IDisposable")),
         new("using statements and declarations", "4.6.3", Node: n => n.IsKind(SyntaxKind.UsingStatement) || n is LocalDeclarationStatementSyntax { UsingKeyword.RawKind: (int)SyntaxKind.UsingKeyword }),
+        new("finalizers", "4.6.6", Node: n => n.IsKind(SyntaxKind.DestructorDeclaration)),
+
+        // 4.7 Files and folders
+        new("Path", "4.7.1", Node: Call("Path", null)),
+        new("File", "4.7.2", Node: Call("File", null)),
+        new("Directory and DirectoryInfo", "4.7.4", Node: n => Call("Directory", null)(n) || Name("DirectoryInfo")(n)),
+        new("streams", "4.7.7", Node: Name("Stream", "FileStream", "MemoryStream")),
+        new("StreamReader and StreamWriter", "4.7.8", Node: Name("StreamReader", "StreamWriter")),
+        new("BinaryReader and BinaryWriter", "4.7.9", Node: Name("BinaryReader", "BinaryWriter")),
+
+        // 4.8 Serialization
+        new("JsonSerializer", "4.8.3", Node: Name("JsonSerializer")),
+        new("JsonSerializerOptions", "4.8.4", Node: Name("JsonSerializerOptions", "JsonNamingPolicy", "JsonStringEnumConverter")),
+        new("JSON attributes", "4.8.5", Node: Attribute("JsonPropertyName", "JsonIgnore", "JsonRequired", "JsonInclude", "JsonConstructor")),
+        new("polymorphic JSON", "4.8.7", Node: Attribute("JsonPolymorphic", "JsonDerivedType")),
+        new("JSON converters", "4.8.8", Node: Name("JsonConverter")),
+        new("JsonNode and JsonDocument", "4.8.9", Node: Name("JsonNode", "JsonObject", "JsonArray", "JsonDocument", "JsonElement")),
+        new("XDocument and XElement", "4.8.10", Node: Name("XDocument", "XElement", "XAttribute")),
+
+        // Later Parts: none of these may appear before their lesson.
         new("async and await", "9.2.2", Node: n => n.IsKind(SyntaxKind.AwaitExpression)),
     ];
 
@@ -295,6 +329,12 @@ public static class CourseVocabulary
 
     private static Func<SyntaxNode, bool> Name(params string[] names) => node =>
         node is SimpleNameSyntax name && names.Contains(name.Identifier.Text);
+
+    /// <summary>An attribute such as [Fact], written with or without its Attribute ending.</summary>
+    private static Func<SyntaxNode, bool> Attribute(params string[] names) => node =>
+        node is AttributeSyntax attribute
+        && attribute.Name.ToString() is var name
+        && names.Any(n => name == n || name == n + "Attribute");
 
     private static bool HasModifier(SyntaxTokenList modifiers, SyntaxKind kind) => modifiers.Any(m => m.IsKind(kind));
 
