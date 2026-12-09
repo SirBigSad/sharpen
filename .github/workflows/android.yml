@@ -146,8 +146,9 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Install the .NET MAUI Windows workload
-        run: $REPORT "Workload install" dotnet workload install maui-windows
+      # On Windows the app also targets Android, so restoring it needs both workloads.
+      - name: Install the .NET MAUI Windows and Android workloads
+        run: $REPORT "Workload install" dotnet workload install maui-windows maui-android
 
       - name: Build the Windows app
         run: >
