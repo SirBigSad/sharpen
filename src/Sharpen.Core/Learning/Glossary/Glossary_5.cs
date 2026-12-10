@@ -6,9 +6,9 @@ namespace Sharpen.Core.Learning;
 /// The words Part 5 teaches, lesson by lesson, written the same way as <see cref="Glossary_1"/>: each word is bolded in
 /// its lesson's Concept, where it's first explained, and a lesson may only bold words taught by then. Earlier Parts
 /// already taught attribute, serialization, event, event handler, callback, iterator, yield return, debugger,
-/// breakpoint, log, instance, reference, override, push, console, test runner, test setup, teardown and parameterised
-/// test, so Part 5 uses other words where Unity means something else: Console window for Unity's console, git push for
-/// Git's push, and prefab override for a prefab's changed values.
+/// breakpoint, log, instance, reference, override, push, console, tag, assembly, test runner, test setup, teardown and
+/// parameterised test, so Part 5 uses other words where Unity means something else: Console window for Unity's console,
+/// git push for Git's push, Unity tag for a game object's tag, and prefab override for a prefab's changed values.
 /// </summary>
 internal static class Glossary_5
 {
@@ -94,7 +94,7 @@ internal static class Glossary_5
         .. Taught("5.3.8",
             ("destroy", "To remove a game object or a component from the scene for good, with Destroy.")),
         .. Taught("5.3.9",
-            ("tag", "A label on a game object, such as Player or Enemy, that code can check or search for.")),
+            ("Unity tag", "A label on a game object, such as Player or Enemy, that code can check or search for.")),
 
         // 5.4 MonoBehaviour scripts
         .. Taught("5.4.1",
@@ -181,7 +181,6 @@ internal static class Glossary_5
 
         // 5.10 Organising a Unity project
         .. Taught("5.10.2",
-            ("assembly", "A compiled file of code, ending .dll. Unity builds your scripts into assemblies, and code can only use the assemblies it references."),
             ("assembly definition", "An asset ending .asmdef that makes the scripts in its folder an assembly of their own, with a name and the assemblies it may use.")),
         .. Taught("5.10.4",
             ("package", "A bundle of code and assets added to a project, such as the Input System, kept apart from your own."),
