@@ -1424,9 +1424,9 @@ internal static class Unit_4_1
                 0,
                 "A catch block is skipped when nothing is thrown, and an exception of another kind goes straight past it. It runs only for the kind in its brackets."),
             new QuizQuestion(
-                "What does the compiler say about this?",
-                "try\n{\n    Console.WriteLine(int.Parse(\"5\"));\n}\n\nConsole.WriteLine(\"Done\");",
-                ["CS1524, Expected catch or finally", "Nothing: it prints 5 and Done", "CS0165, Use of unassigned local variable", "CS0103, The name 'try' does not exist in the current context"],
+                "A program has a try block with nothing after it: no catch block at all. What does the compiler say?",
+                null,
+                ["CS1524, Expected catch or finally", "Nothing: the try block runs like ordinary code", "CS0165, Use of unassigned local variable", "CS0103, The name 'try' does not exist in the current context"],
                 0,
                 "A try block on its own isn't allowed: something must come straight after it. Lesson 4.1.4 shows the other thing that can follow, finally."),
             new QuizQuestion(
