@@ -7554,7 +7554,7 @@ internal static class Unit_4_5
             """,
         Words =
         [
-            new GlossaryWord("test pyramid", "The usual shape of a project's tests: many quick unit tests at the bottom, fewer integration tests above them, and very few tests of the whole program at the top."),
+            new GlossaryWord("test pyramid", "The usual shape of a project's tests: many unit tests at the bottom, fewer integration tests above, and very few tests of the whole program at the top."),
         ],
         Examples =
         [
