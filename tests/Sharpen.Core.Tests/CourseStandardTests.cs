@@ -151,7 +151,7 @@ public sealed partial class CourseStandardTests
         Assert.Contains("GetComponent", Names("var health = GetComponent<Health>();"));
         Assert.Contains("Time", Names("timer -= Time.deltaTime;"));
         Assert.DoesNotContain("Time", Names("var deltaTime = 0.5f;"));
-        Assert.Contains("attribute targets: [field: ...]", Names("class Hero { [field: SerializeField] public int Gold { get; set; } }"));
+        Assert.Contains("attribute targets, such as [property: ...]", Names("class Hero { [field: SerializeField] public int Gold { get; set; } }"));
         Assert.Contains("[SerializeField]", Names("class Hero { [field: SerializeField] public int Gold { get; set; } }"));
         Assert.Contains("NUnit: [Test] and Assert.That", Names("Assert.That(gold, Is.EqualTo(10));"));
     }

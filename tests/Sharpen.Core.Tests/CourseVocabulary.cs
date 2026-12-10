@@ -289,6 +289,7 @@ public static class CourseVocabulary
         new("JsonSerializer", "4.8.3", Node: Name("JsonSerializer")),
         new("JsonSerializerOptions", "4.8.4", Node: Name("JsonSerializerOptions", "JsonNamingPolicy", "JsonStringEnumConverter")),
         new("JSON attributes", "4.8.5", Node: Attribute("JsonPropertyName", "JsonIgnore", "JsonRequired", "JsonInclude", "JsonConstructor")),
+        new("attribute targets, such as [property: ...]", "4.8.5", Node: n => n.IsKind(SyntaxKind.AttributeTargetSpecifier)),
         new("polymorphic JSON", "4.8.7", Node: Attribute("JsonPolymorphic", "JsonDerivedType")),
         new("JSON converters", "4.8.8", Node: Name("JsonConverter")),
         new("JsonNode and JsonDocument", "4.8.9", Node: Name("JsonNode", "JsonObject", "JsonArray", "JsonDocument", "JsonElement")),
@@ -317,7 +318,6 @@ public static class CourseVocabulary
         // 5.5 The Inspector and serialization
         new("[SerializeField]", "5.5.2", Node: Attribute("SerializeField")),
         new("[Serializable]", "5.5.3", Node: Attribute("Serializable", "NonSerialized")),
-        new("attribute targets: [field: ...]", "5.5.4", Node: n => n.IsKind(SyntaxKind.AttributeTargetSpecifier)),
         new("Inspector attributes", "5.5.5", Node: Attribute("Header", "Tooltip", "Range", "Space", "TextArea", "HideInInspector")),
 
         // 5.6 Prefabs and scenes

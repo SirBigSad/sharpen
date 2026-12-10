@@ -202,13 +202,16 @@ An exercise passes when the program compiles, runs within 10 seconds, prints exa
   `MonoBehaviour` scripts with `Awake`, `OnEnable`, `Start`, `FixedUpdate`, `Update`, `LateUpdate`, `OnDisable`,
   `OnDestroy` and `OnApplicationQuit`, coroutines (`WaitForSeconds`, `WaitUntil` and the rest), `Invoke`, prefabs
   (`GameObject.CreatePrefab`, then `Object.Instantiate`), `ScriptableObject`, scenes (`SceneManager.AddScene`, then
-  `LoadScene`), `Time`, `Input.GetKeyDown`, `Debug.Log`, `Mathf`, `Vector2`, `Vector3`, `Vector2Int` and `Random`,
+  `LoadScene`), `Time`, keys through the Input System (`using Sharpen.Engine.InputSystem;`, then `Keyboard.current.iKey` or
+  `Keyboard.current[Key.I]` and its `wasPressedThisFrame`), `Debug.Log`, `Mathf`, `Vector2`, `Vector3`, `Vector2Int` and `Random`,
   all with Unity's names. It's compiled in only when a program mentions `Sharpen.Engine`, and in those programs
   `Random` and `Object` mean the engine's, as in Unity (write `System.Random` for .NET's). `Application.Run()` runs
   frames until `Application.Quit()`, or until nothing is left that could run. Every frame is
   1 / `Application.targetFrameRate` seconds of game time (30 frames a second unless set), and checks run frames
   without waiting, so output is the same every run: a 1 second wait started on frame 1 ends on frame 31. Seed
-  randomness with `Random.InitState(42)`. In checks each `Input` line is one key press, read one a frame.
+  randomness with `Random.InitState(42)`. In checks each `Input` line is one key press, read one a frame. A console
+  reports keys as they're pressed, not held, so a key has no `isPressed`. Teach keys with the Input System, never the
+  old `Input` class (`Input.GetKeyDown`), which Sharpen keeps for old code but new Unity projects refuse.
   `Debug.LogWarning` and `LogError` print their text as it is; the colour isn't checked. Use it in Unity lessons and
   wherever a unit's plan says so.
 - Sharpen Engine has Unity's UI too: `Canvas`; TextMeshPro text with `using TMPro;` (`TextMeshProUGUI` and

@@ -72,6 +72,7 @@ internal static class EngineSource
             using System.Runtime.ExceptionServices;
             using System.Text;
             using System.Text.Json;
+            using Sharpen.Engine.InputSystem;
             using Sharpen.Engine.Internals;
             using Sharpen.Engine.SceneManagement;
 
@@ -1627,6 +1628,324 @@ internal static class EngineSource
                 }
             }
 
+            namespace InputSystem
+            {
+                /// <summary>
+                /// The keyboard, as Unity's Input System package reads it (UnityEngine.InputSystem). A text console reports
+                /// keys as they're pressed, not held or let go, so a key has wasPressedThisFrame but no isPressed or
+                /// wasReleasedThisFrame. Keys arrive one a frame, as they do for Input.
+                /// </summary>
+                public sealed class Keyboard
+                {
+                    private readonly Dictionary<Key, KeyControl> _keys = new();
+
+                    private Keyboard()
+                    {
+                    }
+
+                    /// <summary>The keyboard. In Unity it's null when no keyboard is plugged in; Sharpen always has one.</summary>
+                    public static Keyboard current { get; } = new();
+
+                    /// <summary>Whether any key was pressed this frame.</summary>
+                    public AnyKeyControl anyKey { get; } = new();
+
+                    public KeyControl this[Key key]
+                    {
+                        get
+                        {
+                            if (key == Key.None)
+                            {
+                                throw new ArgumentOutOfRangeException(nameof(key), "Key.None isn't a key on the keyboard.");
+                            }
+
+                            if (!_keys.TryGetValue(key, out var control))
+                            {
+                                control = new KeyControl(key);
+                                _keys[key] = control;
+                            }
+
+                            return control;
+                        }
+                    }
+
+                    public KeyControl aKey => this[Key.A];
+
+                    public KeyControl bKey => this[Key.B];
+
+                    public KeyControl cKey => this[Key.C];
+
+                    public KeyControl dKey => this[Key.D];
+
+                    public KeyControl eKey => this[Key.E];
+
+                    public KeyControl fKey => this[Key.F];
+
+                    public KeyControl gKey => this[Key.G];
+
+                    public KeyControl hKey => this[Key.H];
+
+                    public KeyControl iKey => this[Key.I];
+
+                    public KeyControl jKey => this[Key.J];
+
+                    public KeyControl kKey => this[Key.K];
+
+                    public KeyControl lKey => this[Key.L];
+
+                    public KeyControl mKey => this[Key.M];
+
+                    public KeyControl nKey => this[Key.N];
+
+                    public KeyControl oKey => this[Key.O];
+
+                    public KeyControl pKey => this[Key.P];
+
+                    public KeyControl qKey => this[Key.Q];
+
+                    public KeyControl rKey => this[Key.R];
+
+                    public KeyControl sKey => this[Key.S];
+
+                    public KeyControl tKey => this[Key.T];
+
+                    public KeyControl uKey => this[Key.U];
+
+                    public KeyControl vKey => this[Key.V];
+
+                    public KeyControl wKey => this[Key.W];
+
+                    public KeyControl xKey => this[Key.X];
+
+                    public KeyControl yKey => this[Key.Y];
+
+                    public KeyControl zKey => this[Key.Z];
+
+                    public KeyControl digit0Key => this[Key.Digit0];
+
+                    public KeyControl digit1Key => this[Key.Digit1];
+
+                    public KeyControl digit2Key => this[Key.Digit2];
+
+                    public KeyControl digit3Key => this[Key.Digit3];
+
+                    public KeyControl digit4Key => this[Key.Digit4];
+
+                    public KeyControl digit5Key => this[Key.Digit5];
+
+                    public KeyControl digit6Key => this[Key.Digit6];
+
+                    public KeyControl digit7Key => this[Key.Digit7];
+
+                    public KeyControl digit8Key => this[Key.Digit8];
+
+                    public KeyControl digit9Key => this[Key.Digit9];
+
+                    public KeyControl numpad0Key => this[Key.Numpad0];
+
+                    public KeyControl numpad1Key => this[Key.Numpad1];
+
+                    public KeyControl numpad2Key => this[Key.Numpad2];
+
+                    public KeyControl numpad3Key => this[Key.Numpad3];
+
+                    public KeyControl numpad4Key => this[Key.Numpad4];
+
+                    public KeyControl numpad5Key => this[Key.Numpad5];
+
+                    public KeyControl numpad6Key => this[Key.Numpad6];
+
+                    public KeyControl numpad7Key => this[Key.Numpad7];
+
+                    public KeyControl numpad8Key => this[Key.Numpad8];
+
+                    public KeyControl numpad9Key => this[Key.Numpad9];
+
+                    public KeyControl f1Key => this[Key.F1];
+
+                    public KeyControl f2Key => this[Key.F2];
+
+                    public KeyControl f3Key => this[Key.F3];
+
+                    public KeyControl f4Key => this[Key.F4];
+
+                    public KeyControl f5Key => this[Key.F5];
+
+                    public KeyControl f6Key => this[Key.F6];
+
+                    public KeyControl f7Key => this[Key.F7];
+
+                    public KeyControl f8Key => this[Key.F8];
+
+                    public KeyControl f9Key => this[Key.F9];
+
+                    public KeyControl f10Key => this[Key.F10];
+
+                    public KeyControl f11Key => this[Key.F11];
+
+                    public KeyControl f12Key => this[Key.F12];
+
+                    public KeyControl spaceKey => this[Key.Space];
+
+                    public KeyControl enterKey => this[Key.Enter];
+
+                    public KeyControl tabKey => this[Key.Tab];
+
+                    public KeyControl escapeKey => this[Key.Escape];
+
+                    public KeyControl backspaceKey => this[Key.Backspace];
+
+                    public KeyControl deleteKey => this[Key.Delete];
+
+                    public KeyControl insertKey => this[Key.Insert];
+
+                    public KeyControl homeKey => this[Key.Home];
+
+                    public KeyControl endKey => this[Key.End];
+
+                    public KeyControl pageUpKey => this[Key.PageUp];
+
+                    public KeyControl pageDownKey => this[Key.PageDown];
+
+                    public KeyControl upArrowKey => this[Key.UpArrow];
+
+                    public KeyControl downArrowKey => this[Key.DownArrow];
+
+                    public KeyControl leftArrowKey => this[Key.LeftArrow];
+
+                    public KeyControl rightArrowKey => this[Key.RightArrow];
+
+                    public KeyControl minusKey => this[Key.Minus];
+
+                    public KeyControl equalsKey => this[Key.Equals];
+
+                    public KeyControl commaKey => this[Key.Comma];
+
+                    public KeyControl periodKey => this[Key.Period];
+
+                    public KeyControl slashKey => this[Key.Slash];
+                }
+
+                /// <summary>A button-like control, such as a key: whether it was pressed this frame.</summary>
+                public abstract class ButtonControl
+                {
+                    private protected ButtonControl()
+                    {
+                    }
+
+                    public abstract bool wasPressedThisFrame { get; }
+                }
+
+                /// <summary>One key on the keyboard.</summary>
+                public sealed class KeyControl : ButtonControl
+                {
+                    private readonly KeyCode _code;
+
+                    internal KeyControl(Key key)
+                    {
+                        keyCode = key;
+                        _code = KeyMap.From(key);
+                    }
+
+                    public Key keyCode { get; }
+
+                    public override bool wasPressedThisFrame => Input.GetKeyDown(_code);
+                }
+
+                /// <summary>Every key at once: pressed this frame if any key was.</summary>
+                public sealed class AnyKeyControl : ButtonControl
+                {
+                    internal AnyKeyControl()
+                    {
+                    }
+
+                    public override bool wasPressedThisFrame => Input.anyKeyDown;
+                }
+
+                /// <summary>The keys on a keyboard, by where they are rather than what they type.</summary>
+                public enum Key
+                {
+                    None,
+                    Space,
+                    Enter,
+                    Tab,
+                    Comma,
+                    Period,
+                    Slash,
+                    Minus,
+                    Equals,
+                    A,
+                    B,
+                    C,
+                    D,
+                    E,
+                    F,
+                    G,
+                    H,
+                    I,
+                    J,
+                    K,
+                    L,
+                    M,
+                    N,
+                    O,
+                    P,
+                    Q,
+                    R,
+                    S,
+                    T,
+                    U,
+                    V,
+                    W,
+                    X,
+                    Y,
+                    Z,
+                    Digit1,
+                    Digit2,
+                    Digit3,
+                    Digit4,
+                    Digit5,
+                    Digit6,
+                    Digit7,
+                    Digit8,
+                    Digit9,
+                    Digit0,
+                    Escape,
+                    LeftArrow,
+                    RightArrow,
+                    UpArrow,
+                    DownArrow,
+                    Backspace,
+                    PageDown,
+                    PageUp,
+                    Home,
+                    End,
+                    Insert,
+                    Delete,
+                    Numpad0,
+                    Numpad1,
+                    Numpad2,
+                    Numpad3,
+                    Numpad4,
+                    Numpad5,
+                    Numpad6,
+                    Numpad7,
+                    Numpad8,
+                    Numpad9,
+                    F1,
+                    F2,
+                    F3,
+                    F4,
+                    F5,
+                    F6,
+                    F7,
+                    F8,
+                    F9,
+                    F10,
+                    F11,
+                    F12,
+                }
+            }
+
             namespace Internals
             {
                 internal enum Moment
@@ -2811,6 +3130,37 @@ internal static class EngineSource
                             _ => FromCharacter(key.KeyChar),
                         };
                     }
+
+                    /// <summary>The key an Input System key is, as Input names it.</summary>
+                    public static KeyCode From(Key key) => key switch
+                    {
+                        >= Key.A and <= Key.Z => KeyCode.A + (key - Key.A),
+                        >= Key.Digit1 and <= Key.Digit9 => KeyCode.Alpha1 + (key - Key.Digit1),
+                        Key.Digit0 => KeyCode.Alpha0,
+                        >= Key.Numpad0 and <= Key.Numpad9 => KeyCode.Keypad0 + (key - Key.Numpad0),
+                        >= Key.F1 and <= Key.F12 => KeyCode.F1 + (key - Key.F1),
+                        Key.Space => KeyCode.Space,
+                        Key.Enter => KeyCode.Return,
+                        Key.Tab => KeyCode.Tab,
+                        Key.Escape => KeyCode.Escape,
+                        Key.Backspace => KeyCode.Backspace,
+                        Key.Delete => KeyCode.Delete,
+                        Key.Insert => KeyCode.Insert,
+                        Key.Home => KeyCode.Home,
+                        Key.End => KeyCode.End,
+                        Key.PageUp => KeyCode.PageUp,
+                        Key.PageDown => KeyCode.PageDown,
+                        Key.UpArrow => KeyCode.UpArrow,
+                        Key.DownArrow => KeyCode.DownArrow,
+                        Key.LeftArrow => KeyCode.LeftArrow,
+                        Key.RightArrow => KeyCode.RightArrow,
+                        Key.Minus => KeyCode.Minus,
+                        Key.Equals => KeyCode.Equals,
+                        Key.Comma => KeyCode.Comma,
+                        Key.Period => KeyCode.Period,
+                        Key.Slash => KeyCode.Slash,
+                        _ => KeyCode.None,
+                    };
 
                     private static bool Between(ConsoleKey key, ConsoleKey first, ConsoleKey last) => key >= first && key <= last;
 

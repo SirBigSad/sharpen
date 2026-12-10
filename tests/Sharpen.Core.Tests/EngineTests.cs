@@ -338,6 +338,52 @@ public class EngineTests
     }
 
     [Fact]
+    public async Task The_Input_System_reads_the_same_keys()
+    {
+        var output = await OutputAsync(
+            """
+            using Sharpen.Engine;
+            using Sharpen.Engine.InputSystem;
+
+            new GameObject("Hero").AddComponent<Shortcuts>();
+            Application.Run();
+
+            class Shortcuts : MonoBehaviour
+            {
+                void Update()
+                {
+                    var keyboard = Keyboard.current;
+                    if (keyboard.iKey.wasPressedThisFrame) Debug.Log("Inventory");
+                    if (keyboard[Key.Digit2].wasPressedThisFrame) Debug.Log("Exit 2");
+                    if (keyboard.enterKey.wasPressedThisFrame) Debug.Log($"{keyboard.enterKey.keyCode} on frame {Time.frameCount}");
+                    if (keyboard.escapeKey.wasPressedThisFrame)
+                    {
+                        Application.Quit();
+                    }
+                    else if (keyboard.anyKey.wasPressedThisFrame)
+                    {
+                        Debug.Log("A key");
+                    }
+                }
+            }
+            """,
+            ["i", "2", "x", "Enter", "Escape"]);
+
+        Assert.Equal(
+            """
+            Inventory
+            A key
+            Exit 2
+            A key
+            A key
+            Enter on frame 4
+            A key
+
+            """,
+            output);
+    }
+
+    [Fact]
     public async Task Keys_arrive_one_a_frame()
     {
         var output = await OutputAsync(
