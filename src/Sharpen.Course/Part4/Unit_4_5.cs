@@ -8855,7 +8855,7 @@ internal static class Unit_4_5
                     }
                 }
                 """",
-                """
+                """"
                 The report:
 
                 ```text
@@ -8878,7 +8878,7 @@ internal static class Unit_4_5
                 ```
 
                 Reading from the top, the second line is the first that differs. If HP was a change you meant, this is the moment to approve it: copy the new sheet into the snapshot.
-                """),
+                """"),
             new WorkedExample(
                 "A combat round, with loaded dice",
                 """"
