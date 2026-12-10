@@ -13,7 +13,7 @@ namespace Sharpen.Core.Tests;
 public sealed partial class CourseStandardTests
 {
     /// <summary>The Parts rebuilt in learning order, whose units each end with a project.</summary>
-    private const int RebuiltParts = 4;
+    private const int RebuiltParts = 5;
 
     /// <summary>Units whose practice is finding and fixing bugs, so fixing given code is the point.</summary>
     private static readonly string[] FixingUnits = ["1.6.", "4.3."];
@@ -88,8 +88,9 @@ public sealed partial class CourseStandardTests
             return;
         }
 
+        // A project starts from an empty file, unless it's built at the PC, as Git's is, with no exercises at all.
         var fromScratch = lesson.Exercises.Count(e => IsEmptyCode(e.StarterCode));
-        var needed = IsProject(lessonId) ? 1 : (lesson.Exercises.Count + 1) / 2;
+        var needed = IsProject(lessonId) ? Math.Min(1, lesson.Exercises.Count) : (lesson.Exercises.Count + 1) / 2;
         Assert.True(fromScratch >= needed,
             $"{lessonId}: {fromScratch} of {lesson.Exercises.Count} exercises start from an empty file (comments are fine); it needs {needed}.");
     }
@@ -147,6 +148,12 @@ public sealed partial class CourseStandardTests
         Assert.Contains("[Theory] and [InlineData]", Names("class T { [InlineDataAttribute(1)] public void Works(int x) { } }"));
         Assert.Contains("File", Names("string text = File.ReadAllText(\"a.txt\");"));
         Assert.DoesNotContain("File", Names("string file = save.File;"));
+        Assert.Contains("GetComponent", Names("var health = GetComponent<Health>();"));
+        Assert.Contains("Time", Names("timer -= Time.deltaTime;"));
+        Assert.DoesNotContain("Time", Names("var deltaTime = 0.5f;"));
+        Assert.Contains("attribute targets: [field: ...]", Names("class Hero { [field: SerializeField] public int Gold { get; set; } }"));
+        Assert.Contains("[SerializeField]", Names("class Hero { [field: SerializeField] public int Gold { get; set; } }"));
+        Assert.Contains("NUnit: [Test] and Assert.That", Names("Assert.That(gold, Is.EqualTo(10));"));
     }
 
     /// <summary>Every piece of code in a lesson: its programs, and the code blocks in its text.</summary>

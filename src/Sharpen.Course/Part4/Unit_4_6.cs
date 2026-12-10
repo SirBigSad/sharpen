@@ -9168,7 +9168,7 @@ internal static class Unit_4_6
 
             **Why Dispose?** xUnit's makers chose IDisposable for the same reason they chose the constructor for setup: C# already has a place for code that runs when an object is made, and a promise for code that runs when it's finished with.
 
-            **Other libraries.** NUnit, which Unity's tests are built on, marks setup and teardown with attributes instead, [SetUp] and [TearDown]. You'll meet them in unit 5.9, and the idea is the same.
+            **Other libraries.** NUnit, which Unity's tests are built on, marks setup and teardown with attributes instead, [SetUp] and [TearDown]. You'll meet them in unit 5.11, and the idea is the same.
 
             **Real teardown.** On a PC, a common teardown deletes the files a test wrote, so the next test starts with an empty folder. Unit 4.7's file tests will need exactly that. Sharpen gives each check a fresh, empty folder of its own, but one test file's tests all share it.
             """,

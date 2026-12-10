@@ -109,21 +109,21 @@ PARTS = [
         "n": 5, "title": "Unity fundamentals", "band": "Intermediate",
         "units": [
             # From here Emberfall is built in Unity on a PC. Unity's way of working is practised on the phone with
-            # Sharpen Engine, then done for real in the Unity Editor.
-            ("Meet Unity", "What Unity is · Installing Unity · Your first project · The Editor's windows · Play mode · Your first script and Debug.Log · Your code editor and Unity · Debugging Unity from your code editor · Sharpen Engine: Unity on your phone"),
-            ("GameObjects and components", "Everything is a GameObject · Components: what a thing can do · Transform and parents · Adding components · GetComponent and RequireComponent · Active and enabled · Finding objects, and why to avoid it"),
-            ("MonoBehaviour scripts", "A script is a component · Awake and Start · Update and Time.deltaTime · OnEnable and OnDisable · OnDestroy · The order Unity calls things · Why scripts have no constructors · Unity's null: destroyed objects · Scripts that talk to each other"),
-            ("The Inspector and serialization", "Fields the Inspector shows · [SerializeField] on private fields · What Unity can save · Properties and [field: SerializeField] · Header, Tooltip, Range and Space · Linking objects in the Inspector · OnValidate: checking values in the Editor · Inspector pitfalls"),
-            ("Prefabs and scenes", "Prefabs: reusable objects · Instantiate and Destroy · Prefab variants and overrides · Scenes · Loading scenes · Objects that outlive a scene · A bootstrap scene"),
-            ("ScriptableObjects", "Data that lives in an asset · CreateAssetMenu · Content as ScriptableObjects · Using assets from scripts · Changing assets while playing: the trap · ScriptableObjects or JSON · Event channels as assets"),
-            ("Coroutines and timing", "Coroutines: methods that wait · yield return null and WaitForSeconds · Stopping coroutines · Coroutines or Update · A typewriter effect · Timers without coroutines"),
-            ("Unity UI basics", "The Canvas · Text with TextMeshPro · Buttons and onClick · Rows and columns: layout groups · A scrolling text log · Menus that open and close · Keyboard shortcuts · Screens that fit any window"),
-            ("Testing in Unity", "The Unity Test Framework · NUnit: [Test] and Assert · Edit mode tests · Play mode tests · Rules in plain C#, easy to test · Running the tests often"),
-            ("Organising a Unity project", "Folders that stay tidy · Assembly definitions · Plain C# rules, Unity on top · Packages and the Package Manager · Moving Emberfall into Unity"),
-            ("Git and version control", "Why version control · Commits · Branches · Merging and conflicts · Remotes and GitHub · Git for Unity: meta files and .gitignore · Large files and Git LFS · Good commit messages"),
+            # Sharpen Engine, then done for real in the Unity Editor. Git comes second, so the project is safe from day one.
+            ("Meet Unity", "What Unity is · Installing Unity · Your first project · The Editor's windows · Play mode · Your first script · The Console: logs, warnings and errors · Your code editor and Unity · Debugging Unity from your code editor · Project: Emberfall's first scene"),
+            ("Git and version control", "Why version control · Commits · Looking back: log and diff · Branches · Merging and conflicts · Remotes and GitHub · Git for Unity: meta files and .gitignore · Large files and Git LFS · Good commit messages · Project: Emberfall in Git"),
+            ("GameObjects and components", "Everything is a GameObject · Components: what a thing can do · Transform: parents and children · Adding components · GetComponent and TryGetComponent · RequireComponent: parts that come together · Active and enabled · Destroy: removing objects · Finding objects, and why to avoid it · Project: the room and everything in it"),
+            ("MonoBehaviour scripts", "How Unity runs your scripts · Awake and Start · Update: once a frame · Time and Time.deltaTime · OnEnable and OnDisable · OnDestroy · The order Unity calls things · Why scripts have no constructors · Unity's null: destroyed objects · Scripts that talk to each other · Project: the torch that burns down"),
+            ("The Inspector and serialization", "Fields the Inspector shows · [SerializeField] on private fields · What Unity can save · Properties and [field: SerializeField] · Header, Tooltip, Range and Space · Linking objects in the Inspector · OnValidate: checking values in the Editor · Inspector pitfalls · Project: the hero, set up in the Inspector"),
+            ("Prefabs and scenes", "Prefabs: reusable objects · Instantiate: making copies · Prefab variants and overrides · Scenes · Loading scenes · Objects that outlive a scene · A bootstrap scene · Project: from the title to the first room"),
+            ("ScriptableObjects", "Data that lives in an asset · CreateAssetMenu · One asset per item or monster · Using assets from scripts · Changing assets while playing: the trap · ScriptableObjects or JSON · Event channels as assets · Project: the bestiary as assets"),
+            ("Coroutines and timing", "Coroutines: methods that wait · WaitForSeconds and other waits · Stopping coroutines · Coroutines or Update · Timers without coroutines · A typewriter effect · Project: the trap room"),
+            ("Unity UI basics", "A canvas with text · Text that changes as you play · Buttons and onClick · Rows and columns: layout groups · A scrolling text log · Typing a name: input fields · Menus that open and close · Keyboard shortcuts with the Input System · Screens that fit any window · Project: the title screen and main menu"),
+            ("Organising a Unity project", "Folders that stay tidy · Assembly definitions · An assembly for the rules, with no Unity in it · Packages and the Package Manager · Moving Emberfall into Unity · Project: Emberfall's project, tidy and split"),
+            ("Testing in Unity", "The Unity Test Framework · NUnit: [Test] and Assert · Many cases: [TestCase] · A fresh start: [SetUp] and [TearDown] · Edit mode tests · Play mode tests: [UnityTest] · Thin scripts, tested rules · Running the tests often · Project: tests for Emberfall's rules"),
         ],
-        "project": ("Emberfall comes to Unity: a title screen, a menu, a room with exits and a scrolling log, kept in Git", 30),
-        "rpg": "Start Emberfall's Unity project: a bootstrap scene, a screen with a scrolling log and buttons, the game's rules in their own plain C# assembly with tests, and the whole project in Git.",
+        "project": ("Emberfall comes to Unity: a bootstrap scene, a title screen and menu, a room with exits and a scrolling log, items and monsters as assets, and tested rules, all kept in Git", 30),
+        "rpg": "Start Emberfall's Unity project, in Git from day one: a bootstrap scene, a screen with a scrolling log and buttons, items and monsters as ScriptableObjects, and the game's rules in their own plain C# assembly with tests.",
     },
     {
         "n": 6, "title": "Game programming in Unity", "band": "Intermediate",
@@ -387,8 +387,8 @@ def full_markdown():
         f"({t['unit_build_hours']:,.0f} h) · Part projects: {t['part_project_hours']:,} h · Capstone: {t['capstone_hours']:,} h "
         f"· Electives: {t['elective_hours']:,} h")
     out.append(f"- Total: {t['grand_total_hours']:,.0f} h; without electives: {t['grand_total_hours'] - t['elective_hours']:,.0f} h")
-    out.append("- Targets C# 14 and .NET 10: what Sharpen runs programs on, and the runtime Unity moves to in Unity 7 (in alpha "
-               "in December 2026; Unity 6 is still on Mono and C# 9). C# 15 and .NET 11 (released 10 Nov 2026) come in unit "
+    out.append("- Targets C# 14 and .NET 10: what Sharpen runs programs on, and the runtime Unity moves to in Unity 7 (in preview "
+               "from December 2026; Unity 6 is still on Mono and C# 9). C# 15 and .NET 11 (released 10 Nov 2026) come in unit "
                "14.8, marked where Unity doesn't support them yet.")
     out.append("")
     return "\n".join(out)

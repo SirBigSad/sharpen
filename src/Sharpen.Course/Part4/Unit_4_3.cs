@@ -4961,7 +4961,7 @@ internal static class Unit_4_3
         UnderTheHood = """
             **Why it's so fast.** Each test throws away half of what's left. From 200, the rows still under suspicion go 100, 50, 25, 13, 7, 4, 2, 1: eight tests. Doubling the search only adds one more test, which is why a million rows take just 20.
 
-            **Bisecting history.** The same works on a program's changes. If the game worked last week and doesn't today, and 30 changes were made in between, try the program as it was after change 15. Git, the tool unit 5.11 teaches for keeping every version of a project, has a command called bisect that picks the middle change for you each time and checks it out.
+            **Bisecting history.** The same works on a program's changes. If the game worked last week and doesn't today, and 30 changes were made in between, try the program as it was after change 15. Git, the tool unit 5.2 teaches for keeping every version of a project, has a command called bisect that picks the middle change for you each time and checks it out.
 
             **One turning point.** Halving works when everything before some point is good and everything from it on is bad. If good and bad were mixed up, a test in the middle couldn't say which half to keep. That's why each test starts from the beginning: once a run includes the broken row, or the broken turn, every longer run fails too.
 

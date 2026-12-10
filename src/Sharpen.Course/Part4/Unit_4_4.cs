@@ -982,7 +982,7 @@ internal static class Unit_4_4
 
             **What Assert.Equal does.** It's an ordinary method. It compares the two values, and when they differ it throws an exception whose message is the Expected and Actual lines. That exception is how a failed check reaches the runner, from wherever in the test it happens, and it's why the lines after a failed assert never run.
 
-            **The same code on a PC.** Sharpen's copy of xUnit uses the same names as the real one. On a PC, a test project gets the xunit package from NuGet, .NET's online library of packages, and the tests you write here run there unchanged, in Visual Studio, Rider or VS Code. Unity's test tools are built on another library, NUnit, where a test is marked [Test] instead of [Fact]. Unit 5.9 shows them, and everything you learn here carries over.
+            **The same code on a PC.** Sharpen's copy of xUnit uses the same names as the real one. On a PC, a test project gets the xunit package from NuGet, .NET's online library of packages, and the tests you write here run there unchanged, in Visual Studio, Rider or VS Code. Unity's test tools are built on another library, NUnit, where a test is marked [Test] instead of [Fact]. Unit 5.11 shows them, and everything you learn here carries over.
 
             **Tests in their own project.** Real projects keep their tests in a project of their own, beside the game's, so the finished game doesn't carry them around. In Sharpen, tests sit in the same file as the code they test, which is simpler while you learn.
             """,
@@ -6667,7 +6667,7 @@ internal static class Unit_4_4
         UnderTheHood = """
             **A new object, every time.** For every test, the runner does what `new HeroTests()` does: field initializers, then the constructor. Then it calls that one test method on that object, and moves on. A theory with four rows makes four objects. Nothing a test does to its object's fields can reach another test.
 
-            **Why the constructor.** Other test libraries mark a setup method with an attribute instead. NUnit, which Unity's tests are built on, has [SetUp], and you'll meet it in unit 5.9. xUnit's makers chose the constructor, because C# already has a place for code that runs every time an object is made.
+            **Why the constructor.** Other test libraries mark a setup method with an attribute instead. NUnit, which Unity's tests are built on, has [SetUp], and you'll meet it in unit 5.11. xUnit's makers chose the constructor, because C# already has a place for code that runs every time an object is made.
 
             **Setup that's slow to make.** A hero costs almost nothing to make, so a fresh one for every test is the right default. Real xUnit also has ways to share one thing across all of a class's tests, for things that are slow to make, such as a database. Emberfall's rules never need them.
 

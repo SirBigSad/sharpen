@@ -2312,7 +2312,7 @@ internal static class Unit_3_4
 
             **A state machine.** An object like this, which remembers which step it's on and does the next step each time it's asked, is called a state machine. Programmers write them by hand for things like a door that's locked, closed or open. For a sequence, yield return writes it for you.
 
-            **Iterators and Unity.** Unity's coroutines, in unit 5.7, are built on exactly this: a method with yield returns that Unity carries on with a frame, or a second, later. What you learn here is how they work.
+            **Iterators and Unity.** Unity's coroutines, in unit 5.8, are built on exactly this: a method with yield returns that Unity carries on with a frame, or a second, later. What you learn here is how they work.
             """,
         Examples =
         [

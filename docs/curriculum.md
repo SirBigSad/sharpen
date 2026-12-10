@@ -1,6 +1,6 @@
 # C# Mastery Curriculum: From Zero to Your Own RPG in Unity
 
-1,239 lessons in 151 units across 15 Parts, then a 21-stage capstone that builds Emberfall, a big single-player text RPG made in Unity for PC, and 6 electives: about 4,488 hours with every exercise and project.
+1,257 lessons in 151 units across 15 Parts, then a 21-stage capstone that builds Emberfall, a big single-player text RPG made in Unity for PC, and 6 electives: about 4,524 hours with every exercise and project.
 
 **The goal.** Learn C# properly, then every major system behind a big RPG, with the depth of a world like World of Warcraft's but made for one player: stats, classes and a combat round you can read, abilities, effects and bosses, items, loot and an economy, professions, quests with receipts, dialogue and story, towns, inns and travel, companions, solo dungeons and raids, the long game, saves and difficulty, a clear screen for everything, scripting and mods. The systems follow the owner's design bible, summarised in `docs/EMBERFALL_DESIGN.md`. Parts 1 to 4 teach C# on your phone. From Part 5, Emberfall is a Unity project on your PC: you practise Unity's way of working on your phone with Sharpen Engine, then build it for real in the Unity Editor. It's a text game with simple Unity menus and buttons, made for PC, and it runs offline. The game's rules stay in plain C#, so they're written and tested the same way everywhere.
 
@@ -103,23 +103,23 @@ Intermediate level. 9 units, 89 lessons, about 248 hours with practice, unit bui
 
 ## Part 5: Unity fundamentals
 
-Intermediate level. 11 units, 80 lessons, about 245 hours with practice, unit builds and the Part project.
+Intermediate level. 11 units, 98 lessons, about 281 hours with practice, unit builds and the Part project.
 
-- **5.1 Meet Unity** (9): What Unity is · Installing Unity · Your first project · The Editor's windows · Play mode · Your first script and Debug.Log · Your code editor and Unity · Debugging Unity from your code editor · Sharpen Engine: Unity on your phone
-- **5.2 GameObjects and components** (7): Everything is a GameObject · Components: what a thing can do · Transform and parents · Adding components · GetComponent and RequireComponent · Active and enabled · Finding objects, and why to avoid it
-- **5.3 MonoBehaviour scripts** (9): A script is a component · Awake and Start · Update and Time.deltaTime · OnEnable and OnDisable · OnDestroy · The order Unity calls things · Why scripts have no constructors · Unity's null: destroyed objects · Scripts that talk to each other
-- **5.4 The Inspector and serialization** (8): Fields the Inspector shows · [SerializeField] on private fields · What Unity can save · Properties and [field: SerializeField] · Header, Tooltip, Range and Space · Linking objects in the Inspector · OnValidate: checking values in the Editor · Inspector pitfalls
-- **5.5 Prefabs and scenes** (7): Prefabs: reusable objects · Instantiate and Destroy · Prefab variants and overrides · Scenes · Loading scenes · Objects that outlive a scene · A bootstrap scene
-- **5.6 ScriptableObjects** (7): Data that lives in an asset · CreateAssetMenu · Content as ScriptableObjects · Using assets from scripts · Changing assets while playing: the trap · ScriptableObjects or JSON · Event channels as assets
-- **5.7 Coroutines and timing** (6): Coroutines: methods that wait · yield return null and WaitForSeconds · Stopping coroutines · Coroutines or Update · A typewriter effect · Timers without coroutines
-- **5.8 Unity UI basics** (8): The Canvas · Text with TextMeshPro · Buttons and onClick · Rows and columns: layout groups · A scrolling text log · Menus that open and close · Keyboard shortcuts · Screens that fit any window
-- **5.9 Testing in Unity** (6): The Unity Test Framework · NUnit: [Test] and Assert · Edit mode tests · Play mode tests · Rules in plain C#, easy to test · Running the tests often
-- **5.10 Organising a Unity project** (5): Folders that stay tidy · Assembly definitions · Plain C# rules, Unity on top · Packages and the Package Manager · Moving Emberfall into Unity
-- **5.11 Git and version control** (8): Why version control · Commits · Branches · Merging and conflicts · Remotes and GitHub · Git for Unity: meta files and .gitignore · Large files and Git LFS · Good commit messages
+- **5.1 Meet Unity** (10): What Unity is · Installing Unity · Your first project · The Editor's windows · Play mode · Your first script · The Console: logs, warnings and errors · Your code editor and Unity · Debugging Unity from your code editor · Project: Emberfall's first scene
+- **5.2 Git and version control** (10): Why version control · Commits · Looking back: log and diff · Branches · Merging and conflicts · Remotes and GitHub · Git for Unity: meta files and .gitignore · Large files and Git LFS · Good commit messages · Project: Emberfall in Git
+- **5.3 GameObjects and components** (10): Everything is a GameObject · Components: what a thing can do · Transform: parents and children · Adding components · GetComponent and TryGetComponent · RequireComponent: parts that come together · Active and enabled · Destroy: removing objects · Finding objects, and why to avoid it · Project: the room and everything in it
+- **5.4 MonoBehaviour scripts** (11): How Unity runs your scripts · Awake and Start · Update: once a frame · Time and Time.deltaTime · OnEnable and OnDisable · OnDestroy · The order Unity calls things · Why scripts have no constructors · Unity's null: destroyed objects · Scripts that talk to each other · Project: the torch that burns down
+- **5.5 The Inspector and serialization** (9): Fields the Inspector shows · [SerializeField] on private fields · What Unity can save · Properties and [field: SerializeField] · Header, Tooltip, Range and Space · Linking objects in the Inspector · OnValidate: checking values in the Editor · Inspector pitfalls · Project: the hero, set up in the Inspector
+- **5.6 Prefabs and scenes** (8): Prefabs: reusable objects · Instantiate: making copies · Prefab variants and overrides · Scenes · Loading scenes · Objects that outlive a scene · A bootstrap scene · Project: from the title to the first room
+- **5.7 ScriptableObjects** (8): Data that lives in an asset · CreateAssetMenu · One asset per item or monster · Using assets from scripts · Changing assets while playing: the trap · ScriptableObjects or JSON · Event channels as assets · Project: the bestiary as assets
+- **5.8 Coroutines and timing** (7): Coroutines: methods that wait · WaitForSeconds and other waits · Stopping coroutines · Coroutines or Update · Timers without coroutines · A typewriter effect · Project: the trap room
+- **5.9 Unity UI basics** (10): A canvas with text · Text that changes as you play · Buttons and onClick · Rows and columns: layout groups · A scrolling text log · Typing a name: input fields · Menus that open and close · Keyboard shortcuts with the Input System · Screens that fit any window · Project: the title screen and main menu
+- **5.10 Organising a Unity project** (6): Folders that stay tidy · Assembly definitions · An assembly for the rules, with no Unity in it · Packages and the Package Manager · Moving Emberfall into Unity · Project: Emberfall's project, tidy and split
+- **5.11 Testing in Unity** (9): The Unity Test Framework · NUnit: [Test] and Assert · Many cases: [TestCase] · A fresh start: [SetUp] and [TearDown] · Edit mode tests · Play mode tests: [UnityTest] · Thin scripts, tested rules · Running the tests often · Project: tests for Emberfall's rules
 
-**Part project:** Emberfall comes to Unity: a title screen, a menu, a room with exits and a scrolling log, kept in Git (about 30 h).
+**Part project:** Emberfall comes to Unity: a bootstrap scene, a title screen and menu, a room with exits and a scrolling log, items and monsters as assets, and tested rules, all kept in Git (about 30 h).
 
-**Emberfall thread:** Start Emberfall's Unity project: a bootstrap scene, a screen with a scrolling log and buttons, the game's rules in their own plain C# assembly with tests, and the whole project in Git.
+**Emberfall thread:** Start Emberfall's Unity project, in Git from day one: a bootstrap scene, a screen with a scrolling log and buttons, items and monsters as ScriptableObjects, and the game's rules in their own plain C# assembly with tests.
 
 ## Part 6: Game programming in Unity
 
@@ -331,6 +331,6 @@ A big single-player text RPG for PC, built in Unity from an empty project to a f
 
 ## Totals
 
-- Lessons: 1,239 (2,478 h) · Unit builds and mastery tests: 151 units (755 h) · Part projects: 500 h · Capstone: 585 h · Electives: 170 h
-- Total: 4,488 h; without electives: 4,318 h
-- Targets C# 14 and .NET 10: what Sharpen runs programs on, and the runtime Unity moves to in Unity 7 (in alpha in December 2026; Unity 6 is still on Mono and C# 9). C# 15 and .NET 11 (released 10 Nov 2026) come in unit 14.8, marked where Unity doesn't support them yet.
+- Lessons: 1,257 (2,514 h) · Unit builds and mastery tests: 151 units (755 h) · Part projects: 500 h · Capstone: 585 h · Electives: 170 h
+- Total: 4,524 h; without electives: 4,354 h
+- Targets C# 14 and .NET 10: what Sharpen runs programs on, and the runtime Unity moves to in Unity 7 (in preview from December 2026; Unity 6 is still on Mono and C# 9). C# 15 and .NET 11 (released 10 Nov 2026) come in unit 14.8, marked where Unity doesn't support them yet.

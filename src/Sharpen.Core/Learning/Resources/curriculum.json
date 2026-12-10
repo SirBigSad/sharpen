@@ -2411,10 +2411,10 @@
       "title": "Unity fundamentals",
       "band": "Intermediate",
       "project": {
-        "title": "Emberfall comes to Unity: a title screen, a menu, a room with exits and a scrolling log, kept in Git",
+        "title": "Emberfall comes to Unity: a bootstrap scene, a title screen and menu, a room with exits and a scrolling log, items and monsters as assets, and tested rules, all kept in Git",
         "hours": 30
       },
-      "rpgThread": "Start Emberfall's Unity project: a bootstrap scene, a screen with a scrolling log and buttons, the game's rules in their own plain C# assembly with tests, and the whole project in Git.",
+      "rpgThread": "Start Emberfall's Unity project, in Git from day one: a bootstrap scene, a screen with a scrolling log and buttons, items and monsters as ScriptableObjects, and the game's rules in their own plain C# assembly with tests.",
       "units": [
         {
           "id": "5.1",
@@ -2442,299 +2442,363 @@
             },
             {
               "id": "5.1.6",
-              "title": "Your first script and Debug.Log"
+              "title": "Your first script"
             },
             {
               "id": "5.1.7",
-              "title": "Your code editor and Unity"
+              "title": "The Console: logs, warnings and errors"
             },
             {
               "id": "5.1.8",
-              "title": "Debugging Unity from your code editor"
+              "title": "Your code editor and Unity"
             },
             {
               "id": "5.1.9",
-              "title": "Sharpen Engine: Unity on your phone"
+              "title": "Debugging Unity from your code editor"
+            },
+            {
+              "id": "5.1.10",
+              "title": "Project: Emberfall's first scene"
             }
           ]
         },
         {
           "id": "5.2",
-          "title": "GameObjects and components",
+          "title": "Git and version control",
           "lessons": [
             {
               "id": "5.2.1",
-              "title": "Everything is a GameObject"
+              "title": "Why version control"
             },
             {
               "id": "5.2.2",
-              "title": "Components: what a thing can do"
+              "title": "Commits"
             },
             {
               "id": "5.2.3",
-              "title": "Transform and parents"
+              "title": "Looking back: log and diff"
             },
             {
               "id": "5.2.4",
-              "title": "Adding components"
+              "title": "Branches"
             },
             {
               "id": "5.2.5",
-              "title": "GetComponent and RequireComponent"
+              "title": "Merging and conflicts"
             },
             {
               "id": "5.2.6",
-              "title": "Active and enabled"
+              "title": "Remotes and GitHub"
             },
             {
               "id": "5.2.7",
-              "title": "Finding objects, and why to avoid it"
+              "title": "Git for Unity: meta files and .gitignore"
+            },
+            {
+              "id": "5.2.8",
+              "title": "Large files and Git LFS"
+            },
+            {
+              "id": "5.2.9",
+              "title": "Good commit messages"
+            },
+            {
+              "id": "5.2.10",
+              "title": "Project: Emberfall in Git"
             }
           ]
         },
         {
           "id": "5.3",
-          "title": "MonoBehaviour scripts",
+          "title": "GameObjects and components",
           "lessons": [
             {
               "id": "5.3.1",
-              "title": "A script is a component"
+              "title": "Everything is a GameObject"
             },
             {
               "id": "5.3.2",
-              "title": "Awake and Start"
+              "title": "Components: what a thing can do"
             },
             {
               "id": "5.3.3",
-              "title": "Update and Time.deltaTime"
+              "title": "Transform: parents and children"
             },
             {
               "id": "5.3.4",
-              "title": "OnEnable and OnDisable"
+              "title": "Adding components"
             },
             {
               "id": "5.3.5",
-              "title": "OnDestroy"
+              "title": "GetComponent and TryGetComponent"
             },
             {
               "id": "5.3.6",
-              "title": "The order Unity calls things"
+              "title": "RequireComponent: parts that come together"
             },
             {
               "id": "5.3.7",
-              "title": "Why scripts have no constructors"
+              "title": "Active and enabled"
             },
             {
               "id": "5.3.8",
-              "title": "Unity's null: destroyed objects"
+              "title": "Destroy: removing objects"
             },
             {
               "id": "5.3.9",
-              "title": "Scripts that talk to each other"
+              "title": "Finding objects, and why to avoid it"
+            },
+            {
+              "id": "5.3.10",
+              "title": "Project: the room and everything in it"
             }
           ]
         },
         {
           "id": "5.4",
-          "title": "The Inspector and serialization",
+          "title": "MonoBehaviour scripts",
           "lessons": [
             {
               "id": "5.4.1",
-              "title": "Fields the Inspector shows"
+              "title": "How Unity runs your scripts"
             },
             {
               "id": "5.4.2",
-              "title": "[SerializeField] on private fields"
+              "title": "Awake and Start"
             },
             {
               "id": "5.4.3",
-              "title": "What Unity can save"
+              "title": "Update: once a frame"
             },
             {
               "id": "5.4.4",
-              "title": "Properties and [field: SerializeField]"
+              "title": "Time and Time.deltaTime"
             },
             {
               "id": "5.4.5",
-              "title": "Header, Tooltip, Range and Space"
+              "title": "OnEnable and OnDisable"
             },
             {
               "id": "5.4.6",
-              "title": "Linking objects in the Inspector"
+              "title": "OnDestroy"
             },
             {
               "id": "5.4.7",
-              "title": "OnValidate: checking values in the Editor"
+              "title": "The order Unity calls things"
             },
             {
               "id": "5.4.8",
-              "title": "Inspector pitfalls"
+              "title": "Why scripts have no constructors"
+            },
+            {
+              "id": "5.4.9",
+              "title": "Unity's null: destroyed objects"
+            },
+            {
+              "id": "5.4.10",
+              "title": "Scripts that talk to each other"
+            },
+            {
+              "id": "5.4.11",
+              "title": "Project: the torch that burns down"
             }
           ]
         },
         {
           "id": "5.5",
-          "title": "Prefabs and scenes",
+          "title": "The Inspector and serialization",
           "lessons": [
             {
               "id": "5.5.1",
-              "title": "Prefabs: reusable objects"
+              "title": "Fields the Inspector shows"
             },
             {
               "id": "5.5.2",
-              "title": "Instantiate and Destroy"
+              "title": "[SerializeField] on private fields"
             },
             {
               "id": "5.5.3",
-              "title": "Prefab variants and overrides"
+              "title": "What Unity can save"
             },
             {
               "id": "5.5.4",
-              "title": "Scenes"
+              "title": "Properties and [field: SerializeField]"
             },
             {
               "id": "5.5.5",
-              "title": "Loading scenes"
+              "title": "Header, Tooltip, Range and Space"
             },
             {
               "id": "5.5.6",
-              "title": "Objects that outlive a scene"
+              "title": "Linking objects in the Inspector"
             },
             {
               "id": "5.5.7",
-              "title": "A bootstrap scene"
+              "title": "OnValidate: checking values in the Editor"
+            },
+            {
+              "id": "5.5.8",
+              "title": "Inspector pitfalls"
+            },
+            {
+              "id": "5.5.9",
+              "title": "Project: the hero, set up in the Inspector"
             }
           ]
         },
         {
           "id": "5.6",
-          "title": "ScriptableObjects",
+          "title": "Prefabs and scenes",
           "lessons": [
             {
               "id": "5.6.1",
-              "title": "Data that lives in an asset"
+              "title": "Prefabs: reusable objects"
             },
             {
               "id": "5.6.2",
-              "title": "CreateAssetMenu"
+              "title": "Instantiate: making copies"
             },
             {
               "id": "5.6.3",
-              "title": "Content as ScriptableObjects"
+              "title": "Prefab variants and overrides"
             },
             {
               "id": "5.6.4",
-              "title": "Using assets from scripts"
+              "title": "Scenes"
             },
             {
               "id": "5.6.5",
-              "title": "Changing assets while playing: the trap"
+              "title": "Loading scenes"
             },
             {
               "id": "5.6.6",
-              "title": "ScriptableObjects or JSON"
+              "title": "Objects that outlive a scene"
             },
             {
               "id": "5.6.7",
-              "title": "Event channels as assets"
+              "title": "A bootstrap scene"
+            },
+            {
+              "id": "5.6.8",
+              "title": "Project: from the title to the first room"
             }
           ]
         },
         {
           "id": "5.7",
-          "title": "Coroutines and timing",
+          "title": "ScriptableObjects",
           "lessons": [
             {
               "id": "5.7.1",
-              "title": "Coroutines: methods that wait"
+              "title": "Data that lives in an asset"
             },
             {
               "id": "5.7.2",
-              "title": "yield return null and WaitForSeconds"
+              "title": "CreateAssetMenu"
             },
             {
               "id": "5.7.3",
-              "title": "Stopping coroutines"
+              "title": "One asset per item or monster"
             },
             {
               "id": "5.7.4",
-              "title": "Coroutines or Update"
+              "title": "Using assets from scripts"
             },
             {
               "id": "5.7.5",
-              "title": "A typewriter effect"
+              "title": "Changing assets while playing: the trap"
             },
             {
               "id": "5.7.6",
-              "title": "Timers without coroutines"
+              "title": "ScriptableObjects or JSON"
+            },
+            {
+              "id": "5.7.7",
+              "title": "Event channels as assets"
+            },
+            {
+              "id": "5.7.8",
+              "title": "Project: the bestiary as assets"
             }
           ]
         },
         {
           "id": "5.8",
-          "title": "Unity UI basics",
+          "title": "Coroutines and timing",
           "lessons": [
             {
               "id": "5.8.1",
-              "title": "The Canvas"
+              "title": "Coroutines: methods that wait"
             },
             {
               "id": "5.8.2",
-              "title": "Text with TextMeshPro"
+              "title": "WaitForSeconds and other waits"
             },
             {
               "id": "5.8.3",
-              "title": "Buttons and onClick"
+              "title": "Stopping coroutines"
             },
             {
               "id": "5.8.4",
-              "title": "Rows and columns: layout groups"
+              "title": "Coroutines or Update"
             },
             {
               "id": "5.8.5",
-              "title": "A scrolling text log"
+              "title": "Timers without coroutines"
             },
             {
               "id": "5.8.6",
-              "title": "Menus that open and close"
+              "title": "A typewriter effect"
             },
             {
               "id": "5.8.7",
-              "title": "Keyboard shortcuts"
-            },
-            {
-              "id": "5.8.8",
-              "title": "Screens that fit any window"
+              "title": "Project: the trap room"
             }
           ]
         },
         {
           "id": "5.9",
-          "title": "Testing in Unity",
+          "title": "Unity UI basics",
           "lessons": [
             {
               "id": "5.9.1",
-              "title": "The Unity Test Framework"
+              "title": "A canvas with text"
             },
             {
               "id": "5.9.2",
-              "title": "NUnit: [Test] and Assert"
+              "title": "Text that changes as you play"
             },
             {
               "id": "5.9.3",
-              "title": "Edit mode tests"
+              "title": "Buttons and onClick"
             },
             {
               "id": "5.9.4",
-              "title": "Play mode tests"
+              "title": "Rows and columns: layout groups"
             },
             {
               "id": "5.9.5",
-              "title": "Rules in plain C#, easy to test"
+              "title": "A scrolling text log"
             },
             {
               "id": "5.9.6",
-              "title": "Running the tests often"
+              "title": "Typing a name: input fields"
+            },
+            {
+              "id": "5.9.7",
+              "title": "Menus that open and close"
+            },
+            {
+              "id": "5.9.8",
+              "title": "Keyboard shortcuts with the Input System"
+            },
+            {
+              "id": "5.9.9",
+              "title": "Screens that fit any window"
+            },
+            {
+              "id": "5.9.10",
+              "title": "Project: the title screen and main menu"
             }
           ]
         },
@@ -2752,7 +2816,7 @@
             },
             {
               "id": "5.10.3",
-              "title": "Plain C# rules, Unity on top"
+              "title": "An assembly for the rules, with no Unity in it"
             },
             {
               "id": "5.10.4",
@@ -2761,44 +2825,52 @@
             {
               "id": "5.10.5",
               "title": "Moving Emberfall into Unity"
+            },
+            {
+              "id": "5.10.6",
+              "title": "Project: Emberfall's project, tidy and split"
             }
           ]
         },
         {
           "id": "5.11",
-          "title": "Git and version control",
+          "title": "Testing in Unity",
           "lessons": [
             {
               "id": "5.11.1",
-              "title": "Why version control"
+              "title": "The Unity Test Framework"
             },
             {
               "id": "5.11.2",
-              "title": "Commits"
+              "title": "NUnit: [Test] and Assert"
             },
             {
               "id": "5.11.3",
-              "title": "Branches"
+              "title": "Many cases: [TestCase]"
             },
             {
               "id": "5.11.4",
-              "title": "Merging and conflicts"
+              "title": "A fresh start: [SetUp] and [TearDown]"
             },
             {
               "id": "5.11.5",
-              "title": "Remotes and GitHub"
+              "title": "Edit mode tests"
             },
             {
               "id": "5.11.6",
-              "title": "Git for Unity: meta files and .gitignore"
+              "title": "Play mode tests: [UnityTest]"
             },
             {
               "id": "5.11.7",
-              "title": "Large files and Git LFS"
+              "title": "Thin scripts, tested rules"
             },
             {
               "id": "5.11.8",
-              "title": "Good commit messages"
+              "title": "Running the tests often"
+            },
+            {
+              "id": "5.11.9",
+              "title": "Project: tests for Emberfall's rules"
             }
           ]
         }
@@ -6205,13 +6277,13 @@
   ],
   "totals": {
     "units": 151,
-    "lessons": 1239,
-    "lessonHours": 2478.0,
+    "lessons": 1257,
+    "lessonHours": 2514.0,
     "unitBuildHours": 755.0,
     "partProjectHours": 500,
-    "partsHours": 3733.0,
+    "partsHours": 3769.0,
     "capstoneHours": 585,
     "electiveHours": 170,
-    "grandTotalHours": 4488.0
+    "grandTotalHours": 4524.0
   }
 }

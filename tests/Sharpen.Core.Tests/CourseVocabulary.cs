@@ -294,6 +294,63 @@ public static class CourseVocabulary
         new("JsonNode and JsonDocument", "4.8.9", Node: Name("JsonNode", "JsonObject", "JsonArray", "JsonDocument", "JsonElement")),
         new("XDocument and XElement", "4.8.10", Node: Name("XDocument", "XElement", "XAttribute")),
 
+        // 5.1 Meet Unity: Sharpen Engine programs mention Sharpen.Engine, and use Unity's names.
+        new("Debug.Log", "5.1.1", Node: Call("Debug", "Log")),
+        new("MonoBehaviour", "5.1.6", Node: Name("MonoBehaviour")),
+        new("GameObject", "5.1.6", Node: Name("GameObject")),
+        new("AddComponent", "5.1.6", Node: Name("AddComponent")),
+        new("Application.Run", "5.1.6", Node: Call("Application", "Run")),
+        new("Debug.LogWarning and Debug.LogError", "5.1.7", Node: n => Call("Debug", "LogWarning")(n) || Call("Debug", "LogError")(n)),
+
+        // 5.3 GameObjects and components
+        new("Transform: parents and children", "5.3.3", Node: Name("SetParent", "GetChild", "childCount")),
+        new("GetComponent", "5.3.5", Node: Name("GetComponent", "TryGetComponent", "GetComponents", "GetComponentInChildren", "GetComponentsInChildren", "GetComponentInParent")),
+        new("[RequireComponent]", "5.3.6", Node: Attribute("RequireComponent")),
+        new("SetActive", "5.3.7", Node: Name("SetActive", "activeSelf", "activeInHierarchy")),
+        new("Destroy", "5.3.8", Node: Name("Destroy", "DestroyImmediate")),
+        new("finding objects", "5.3.9", Node: n => Call("GameObject", "Find")(n)
+            || Name("FindFirstObjectByType", "FindAnyObjectByType", "FindObjectsByType", "FindWithTag", "FindGameObjectsWithTag", "CompareTag")(n)),
+
+        // 5.4 MonoBehaviour scripts
+        new("Time", "5.4.4", Node: Static("Time", "deltaTime", "time", "unscaledTime", "unscaledDeltaTime", "timeScale", "fixedDeltaTime")),
+
+        // 5.5 The Inspector and serialization
+        new("[SerializeField]", "5.5.2", Node: Attribute("SerializeField")),
+        new("[Serializable]", "5.5.3", Node: Attribute("Serializable", "NonSerialized")),
+        new("attribute targets: [field: ...]", "5.5.4", Node: n => n.IsKind(SyntaxKind.AttributeTargetSpecifier)),
+        new("Inspector attributes", "5.5.5", Node: Attribute("Header", "Tooltip", "Range", "Space", "TextArea", "HideInInspector")),
+
+        // 5.6 Prefabs and scenes
+        new("prefabs", "5.6.1", Node: Call("GameObject", "CreatePrefab")),
+        new("Instantiate", "5.6.2", Node: Name("Instantiate")),
+        new("SceneManager", "5.6.4", Node: Name("SceneManager")),
+        new("DontDestroyOnLoad", "5.6.6", Node: Name("DontDestroyOnLoad")),
+
+        // 5.7 ScriptableObjects
+        new("ScriptableObject", "5.7.1", Node: Name("ScriptableObject")),
+        new("[CreateAssetMenu]", "5.7.2", Node: Attribute("CreateAssetMenu")),
+
+        // 5.8 Coroutines and timing
+        new("StartCoroutine", "5.8.1", Node: Name("StartCoroutine")),
+        new("WaitForSeconds and other waits", "5.8.2", Node: Name("WaitForSeconds", "WaitForSecondsRealtime", "WaitUntil", "WaitWhile", "WaitForEndOfFrame")),
+        new("StopCoroutine", "5.8.3", Node: Name("StopCoroutine", "StopAllCoroutines")),
+
+        // 5.9 Unity UI basics. Keys are read through the Input System, never the old Input class, which new Unity
+        // projects refuse (it throws an InvalidOperationException).
+        new("Canvas and TextMeshProUGUI", "5.9.1", Node: Name("Canvas", "TextMeshProUGUI")),
+        new("Button and onClick", "5.9.3", Node: Name("Button", "onClick", "AddListener")),
+        new("layout groups", "5.9.4", Node: Name("HorizontalLayoutGroup", "VerticalLayoutGroup")),
+        new("ScrollRect", "5.9.5", Node: Name("ScrollRect")),
+        new("TMP_InputField", "5.9.6", Node: Name("TMP_InputField")),
+        new("Keyboard and the Input System", "5.9.8", Node: n => Name("Keyboard")(n) || Static("Input", "GetKeyDown", "anyKeyDown", "inputString")(n)),
+        new("CanvasScaler", "5.9.9", Node: Name("CanvasScaler")),
+
+        // 5.11 Testing in Unity
+        new("NUnit: [Test] and Assert.That", "5.11.2", Node: n => Attribute("Test", "TestFixture")(n) || Call("Assert", "That")(n) || Static("Is", "EqualTo", "True", "False", "Null", "Not", "GreaterThan", "LessThan")(n)),
+        new("[TestCase]", "5.11.3", Node: Attribute("TestCase")),
+        new("[SetUp] and [TearDown]", "5.11.4", Node: Attribute("SetUp", "TearDown", "OneTimeSetUp", "OneTimeTearDown")),
+        new("[UnityTest]", "5.11.6", Node: Attribute("UnityTest")),
+
         // Later Parts: none of these may appear before their lesson.
         new("async and await", "9.2.2", Node: n => n.IsKind(SyntaxKind.AwaitExpression)),
     ];
@@ -320,6 +377,12 @@ public static class CourseVocabulary
         node is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax access }
         && access.Expression.ToString() == target
         && (method is null || access.Name.Identifier.Text == method);
+
+    /// <summary>A static member of a type, such as Time.deltaTime: the type's name, then the member after the dot.</summary>
+    private static Func<SyntaxNode, bool> Static(string type, params string[] members) => node =>
+        node is MemberAccessExpressionSyntax access
+        && access.Expression.ToString() == type
+        && members.Contains(access.Name.Identifier.Text);
 
     /// <summary>A member used after a dot, such as .Length, on anything but the Array class, whose methods are their own feature.</summary>
     private static Func<SyntaxNode, bool> Member(params string[] names) => node =>

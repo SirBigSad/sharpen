@@ -1970,7 +1970,7 @@ internal static class Unit_4_2
 
             **Records with rules.** A positional record's properties are filled straight from its parameters. When a record has rules, give it a constructor and properties written out, as a class has, and check in the constructor.
 
-            **Unity's scripts.** Unity makes its script objects itself and never hands their constructors any arguments, which is why Part 5 checks script values in other places (unit 5.3 explains). Emberfall's rules live in plain C# classes, and those use constructors exactly like these.
+            **Unity's scripts.** Unity makes its script objects itself and never hands their constructors any arguments, which is why Part 5 checks script values in other places (unit 5.4 explains). Emberfall's rules live in plain C# classes, and those use constructors exactly like these.
             """,
         Examples =
         [
