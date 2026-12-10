@@ -1,6 +1,6 @@
 # C# Mastery Curriculum: From Zero to Your Own RPG in Unity
 
-1,237 lessons in 151 units across 15 Parts, then a 21-stage capstone that builds Emberfall, a big single-player text RPG made in Unity for PC, and 6 electives: about 4,484 hours with every exercise and project.
+1,239 lessons in 151 units across 15 Parts, then a 21-stage capstone that builds Emberfall, a big single-player text RPG made in Unity for PC, and 6 electives: about 4,488 hours with every exercise and project.
 
 **The goal.** Learn C# properly, then every major system behind a big RPG, with the depth of a world like World of Warcraft's but made for one player: stats, classes and a combat round you can read, abilities, effects and bosses, items, loot and an economy, professions, quests with receipts, dialogue and story, towns, inns and travel, companions, solo dungeons and raids, the long game, saves and difficulty, a clear screen for everything, scripting and mods. The systems follow the owner's design bible, summarised in `docs/EMBERFALL_DESIGN.md`. Parts 1 to 4 teach C# on your phone. From Part 5, Emberfall is a Unity project on your PC: you practise Unity's way of working on your phone with Sharpen Engine, then build it for real in the Unity Editor. It's a text game with simple Unity menus and buttons, made for PC, and it runs offline. The game's rules stay in plain C#, so they're written and tested the same way everywhere.
 
@@ -85,11 +85,11 @@ Intermediate level. 10 units, 97 lessons, about 269 hours with practice, unit bu
 
 ## Part 4: Errors, testing, files and serialization
 
-Intermediate level. 9 units, 87 lessons, about 244 hours with practice, unit builds and the Part project.
+Intermediate level. 9 units, 89 lessons, about 248 hours with practice, unit builds and the Part project.
 
 - **4.1 Exceptions** (11): Exceptions: when a program can't go on · try and catch · Catching the exception you expect · finally: code that always runs · The exception family tree · throw: stopping on purpose · Your own exception types · Filters: catch when · Rethrowing and inner exceptions · Reading a stack trace · Project: the sturdy command reader
 - **4.2 Error handling design** (9): Fail fast · Checking arguments · Objects that refuse bad values · Code that should never run · Exceptions or results · A Result type that chains · One handler for the whole program · Messages for the player, details for you · Project: the blacksmith's order desk
-- **4.3 Debugging like a pro** (9): The debugging mindset · Making the bug happen every time · Breakpoints that wait for a condition · Print lines that show the path · Shrinking the problem · Bisecting: halving the search · Checks that catch bugs early · Fixing the cause, not the symptom · Project: fix the haunted quest log
+- **4.3 Debugging like a pro** (11): The debugging mindset · Making the bug happen every time · Conditional breakpoints: stop only when · The call stack: how you got here · Watches: keeping an eye on values · Print lines that show the path · Shrinking the problem · Bisecting: halving the search · Checks that catch bugs early · Fixing the cause, not the symptom · Project: fix the haunted quest log
 - **4.4 Unit testing** (10): Tests: checks that run themselves · Your first test: [Fact] and Assert · Arrange, act, assert · More ways to assert · Names that explain a failure · Many cases: [Theory] and [InlineData] · Testing that code throws · A fresh object for every test · What to test · Project: tests for the damage rules
 - **4.5 Test doubles and TDD** (10): Code that's hard to test · Passing dependencies in · Fakes: stand-ins that work · Mocks: stand-ins that remember · Testing time and randomness · Test-driven development · Red, green, refactor · Testing pieces together · Snapshot tests · Project: the inn's booking desk, test first
 - **4.6 IDisposable and resources** (8): Resources: things you must give back · IDisposable and Dispose · using: disposing for you · Disposing safely · The dispose pattern · Finalizers, and why you rarely need one · Tests that clean up after themselves · Project: the torch that always goes out
@@ -331,6 +331,6 @@ A big single-player text RPG for PC, built in Unity from an empty project to a f
 
 ## Totals
 
-- Lessons: 1,237 (2,474 h) · Unit builds and mastery tests: 151 units (755 h) · Part projects: 500 h · Capstone: 585 h · Electives: 170 h
-- Total: 4,484 h; without electives: 4,314 h
+- Lessons: 1,239 (2,478 h) · Unit builds and mastery tests: 151 units (755 h) · Part projects: 500 h · Capstone: 585 h · Electives: 170 h
+- Total: 4,488 h; without electives: 4,318 h
 - Targets C# 14 and .NET 10: what Sharpen runs programs on, and the runtime Unity moves to in Unity 7 (in alpha in December 2026; Unity 6 is still on Mono and C# 9). C# 15 and .NET 11 (released 10 Nov 2026) come in unit 14.8, marked where Unity doesn't support them yet.

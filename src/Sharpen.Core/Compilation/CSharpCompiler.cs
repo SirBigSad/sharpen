@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Emit;
 using Sharpen.Core.Packages;
 using RoslynSeverity = Microsoft.CodeAnalysis.DiagnosticSeverity;
 
@@ -35,12 +36,17 @@ public interface ICSharpCompiler
 public sealed class CSharpCompiler(CompilationFactory factory) : ICSharpCompiler
 {
     public CompileResult Compile(IReadOnlyList<SourceFile> sources, ResolvedPackages? packages = null, CancellationToken cancellationToken = default) =>
-        Build(sources, packages, Instrument, cancellationToken);
+        Build(sources, packages, Instrument, withLines: false, cancellationToken);
 
     public CompileResult CompileForDebugging(IReadOnlyList<SourceFile> sources, ResolvedPackages? packages = null, CancellationToken cancellationToken = default)
     {
         var points = new List<DebugPoint>();
-        var result = Build(sources, packages, (compilation, userTrees) => InstrumentForDebugging(compilation, userTrees, points, cancellationToken), cancellationToken);
+        var result = Build(
+            sources,
+            packages,
+            (compilation, userTrees) => InstrumentForDebugging(compilation, userTrees, points, cancellationToken),
+            withLines: true,
+            cancellationToken);
         return result.WithDebugPoints(points);
     }
 
@@ -49,13 +55,17 @@ public sealed class CSharpCompiler(CompilationFactory factory) : ICSharpCompiler
         string assemblyName,
         ResolvedPackages? packages = null,
         CancellationToken cancellationToken = default) =>
-        Build(sources, packages, (compilation, _) => compilation.WithAssemblyName(assemblyName), cancellationToken);
+        Build(sources, packages, (compilation, _) => compilation.WithAssemblyName(assemblyName), withLines: false, cancellationToken);
 
-    /// <summary>Compiles, reports problems, and if there are no errors emits the program as <paramref name="prepare"/> makes it.</summary>
+    /// <summary>
+    /// Compiles, reports problems, and if there are no errors emits the program as <paramref name="prepare"/> makes it,
+    /// with the lines its instructions came from when <paramref name="withLines"/> asks for them.
+    /// </summary>
     private CompileResult Build(
         IReadOnlyList<SourceFile> sources,
         ResolvedPackages? packages,
         Func<CSharpCompilation, IEnumerable<SyntaxTree>, CSharpCompilation> prepare,
+        bool withLines,
         CancellationToken cancellationToken)
     {
         var stopwatch = Stopwatch.StartNew();
@@ -68,7 +78,12 @@ public sealed class CSharpCompiler(CompilationFactory factory) : ICSharpCompiler
         }
 
         using var peStream = new MemoryStream();
-        var emit = prepare(compilation, userTrees).Emit(peStream, cancellationToken: cancellationToken);
+        using var pdbStream = withLines ? new MemoryStream() : null;
+        var emit = prepare(compilation, userTrees).Emit(
+            peStream,
+            pdbStream,
+            options: withLines ? new EmitOptions(debugInformationFormat: DebugInformationFormat.PortablePdb) : null,
+            cancellationToken: cancellationToken);
         if (!emit.Success)
         {
             var emitDiagnostics = Map(emit.Diagnostics);
@@ -76,7 +91,8 @@ public sealed class CSharpCompiler(CompilationFactory factory) : ICSharpCompiler
         }
 
         var tests = TestDiscovery.Find(compilation, userTrees, cancellationToken);
-        return CompileResult.Success(peStream.ToArray(), diagnostics, stopwatch.Elapsed, tests);
+        var lines = pdbStream is null ? DebugLines.None : DebugLines.Read(Rewound(pdbStream));
+        return CompileResult.Success(peStream.ToArray(), diagnostics, stopwatch.Elapsed, tests, lines);
     }
 
     public IReadOnlyList<CodeDiagnostic> Analyze(IReadOnlyList<SourceFile> sources, ResolvedPackages? packages = null, CancellationToken cancellationToken = default) =>
@@ -84,6 +100,12 @@ public sealed class CSharpCompiler(CompilationFactory factory) : ICSharpCompiler
 
     public void WarmUp() =>
         Compile([new SourceFile("WarmUp.cs", "System.Console.WriteLine(\"ready\");")]);
+
+    private static MemoryStream Rewound(MemoryStream stream)
+    {
+        stream.Position = 0;
+        return stream;
+    }
 
     /// <summary>The copy that runs: Console pointed at Sharpen's console, and every loop able to stop.</summary>
     private static CSharpCompilation Instrument(CSharpCompilation compilation, IEnumerable<SyntaxTree> userTrees)

@@ -1,10 +1,16 @@
-@* Where the debugger has stopped, the variables there, and the buttons to go on, as in Visual Studio. *@
+@inject WatchStore Watches
+
+@* Where the debugger has stopped, the buttons to go on, the variables there, the watches and the call stack, as in Visual Studio. *@
 <section class="debug-panel @Class" aria-label="Debugger">
     <div class="debug-where">
         <span class="dot dot-warn" aria-hidden="true"></span>
         <span>Stopped at <strong>@Stop.FileName</strong>, line @Stop.Line</span>
     </div>
     <pre class="debug-code">@Stop.Code.Trim()</pre>
+    @if (Stop.Note is { } note)
+    {
+        <p class="debug-note">@note</p>
+    }
     <div class="debug-steps" role="group" aria-label="Go on">
         <button type="button" class="btn btn-primary btn-small" title="@Hint("Run to the next breakpoint", "F5")" @onclick="() => OnStep.InvokeAsync(DebugStep.Continue)">
             <Icon Name="play" Size="13" /> Continue
@@ -13,6 +19,8 @@
         <button type="button" class="btn btn-secondary btn-small" title="@Hint("Go inside the method this line calls", "F11")" @onclick="() => OnStep.InvokeAsync(DebugStep.Into)">Step into</button>
         <button type="button" class="btn btn-secondary btn-small" title="@Hint("Finish this method, and stop where it was called", "Shift+F11")" @onclick="() => OnStep.InvokeAsync(DebugStep.Out)">Step out</button>
     </div>
+
+    <h3 class="debug-heading">Variables</h3>
     <div class="debug-variables" aria-label="Variables">
         @if (Stop.Variables.Count == 0)
         {
@@ -29,15 +37,83 @@
             }
         }
     </div>
+
+    <h3 class="debug-heading">Watch</h3>
+    <div class="debug-watches" aria-label="Watches">
+        @foreach (var (watch, index) in Stop.Watches.Select((w, i) => (w, i)))
+        {
+            <div class="inspector-field debug-watch">
+                <span class="inspector-name debug-watch-expression">@watch.Expression</span>
+                <span class="inspector-value @(watch.Failed ? "debug-watch-failed" : null)">@watch.Value</span>
+                <button type="button" class="icon-btn tiny" title="Stop watching this" aria-label="@($"Stop watching {watch.Expression}")"
+                        @onclick="() => Watches.Remove(ProjectId, index)">
+                    <Icon Name="close" Size="13" />
+                </button>
+            </div>
+        }
+        <div class="debug-add-watch">
+            <input class="field debug-watch-input" placeholder="Add a watch, like hero.Health" aria-label="Add a watch" @bind="_newWatch" @bind:event="oninput"
+                   @onkeydown="OnWatchKey" autocomplete="off" autocapitalize="off" spellcheck="false" />
+            <button type="button" class="btn btn-secondary btn-small" @onclick="AddWatch">Add</button>
+        </div>
+        @if (_watchProblem is { } problem)
+        {
+            <p class="field-error">@problem</p>
+        }
+    </div>
+
+    <h3 class="debug-heading">Call stack</h3>
+    <div class="debug-frames" aria-label="Call stack">
+        @if (Stop.CallStack.Count == 0)
+        {
+            <p class="muted small">The call stack can't be shown here.</p>
+        }
+        @foreach (var (frame, index) in Stop.CallStack.Select((f, i) => (f, i)))
+        {
+            <button type="button" class="debug-frame @(index == 0 ? "current" : null)" disabled="@(!OnGoTo.HasDelegate)"
+                    title="@(OnGoTo.HasDelegate ? "Go to this line" : null)" @onclick="() => OnGoTo.InvokeAsync(frame)">
+                <span class="debug-frame-name">@frame.Function</span>
+                <span class="debug-frame-where">@frame.FileName, line @frame.Line</span>
+            </button>
+        }
+    </div>
 </section>
 
 @code {
+    private string _newWatch = string.Empty;
+    private string? _watchProblem;
+
     [Parameter, EditorRequired] public DebugStop Stop { get; set; } = null!;
 
+    /// <summary>The project being debugged, whose watches these are.</summary>
+    [Parameter, EditorRequired] public string ProjectId { get; set; } = string.Empty;
+
     [Parameter] public EventCallback<DebugStep> OnStep { get; set; }
+
+    /// <summary>Opens a call stack frame's line. Leave unset where the code can't be shown, and frames can't be tapped.</summary>
+    [Parameter] public EventCallback<DebugFrame> OnGoTo { get; set; }
 
     [Parameter] public string? Class { get; set; }
 
     // Keys only mean something on a PC.
     private static string Hint(string what, string key) => FormFactor.IsDesktop ? $"{what} ({key})" : what;
+
+    private void OnWatchKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            AddWatch();
+        }
+    }
+
+    private void AddWatch()
+    {
+        var expression = _newWatch.Trim();
+        _watchProblem = DebugExpression.ProblemWith(expression);
+        if (_watchProblem is null)
+        {
+            Watches.Add(ProjectId, expression);
+            _newWatch = string.Empty;
+        }
+    }
 }

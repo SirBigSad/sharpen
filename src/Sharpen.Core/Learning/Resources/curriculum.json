@@ -2100,30 +2100,38 @@
             },
             {
               "id": "4.3.3",
-              "title": "Breakpoints that wait for a condition"
+              "title": "Conditional breakpoints: stop only when"
             },
             {
               "id": "4.3.4",
-              "title": "Print lines that show the path"
+              "title": "The call stack: how you got here"
             },
             {
               "id": "4.3.5",
-              "title": "Shrinking the problem"
+              "title": "Watches: keeping an eye on values"
             },
             {
               "id": "4.3.6",
-              "title": "Bisecting: halving the search"
+              "title": "Print lines that show the path"
             },
             {
               "id": "4.3.7",
-              "title": "Checks that catch bugs early"
+              "title": "Shrinking the problem"
             },
             {
               "id": "4.3.8",
-              "title": "Fixing the cause, not the symptom"
+              "title": "Bisecting: halving the search"
             },
             {
               "id": "4.3.9",
+              "title": "Checks that catch bugs early"
+            },
+            {
+              "id": "4.3.10",
+              "title": "Fixing the cause, not the symptom"
+            },
+            {
+              "id": "4.3.11",
               "title": "Project: fix the haunted quest log"
             }
           ]
@@ -6197,13 +6205,13 @@
   ],
   "totals": {
     "units": 151,
-    "lessons": 1237,
-    "lessonHours": 2474.0,
+    "lessons": 1239,
+    "lessonHours": 2478.0,
     "unitBuildHours": 755.0,
     "partProjectHours": 500,
-    "partsHours": 3729.0,
+    "partsHours": 3733.0,
     "capstoneHours": 585,
     "electiveHours": 170,
-    "grandTotalHours": 4484.0
+    "grandTotalHours": 4488.0
   }
 }

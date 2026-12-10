@@ -33,10 +33,10 @@
     [Parameter] public EventCallback<int> OnDefinitionRequested { get; set; }
 
     /// <summary>
-    /// Raised with every breakpoint line when they change, by tapping a line number, F9, or lines moving as text is
-    /// added or deleted above them. Leave unset to turn breakpoints off.
+    /// Raised with every breakpoint when they change, by tapping a line number, F9, or lines moving as text is added or
+    /// deleted above them, each with its condition. Leave unset to turn breakpoints off.
     /// </summary>
-    [Parameter] public EventCallback<int[]> OnBreakpointsChanged { get; set; }
+    [Parameter] public EventCallback<IReadOnlyList<LineBreakpoint>> OnBreakpointsChanged { get; set; }
 
     /// <summary>
     /// Supplies suggestions for the text and caret position as the user types. Leave unset to turn suggestions off.
@@ -97,14 +97,14 @@
     public Task RequestDefinition(int caret) => OnDefinitionRequested.InvokeAsync(caret);
 
     [JSInvokable]
-    public Task BreakpointsChanged(int[] lines, bool toggled)
+    public Task BreakpointsChanged(LineBreakpoint[] breakpoints, bool toggled)
     {
         if (toggled)
         {
             Haptics.Tap();
         }
 
-        return OnBreakpointsChanged.InvokeAsync(lines);
+        return OnBreakpointsChanged.InvokeAsync(breakpoints);
     }
 
     [JSInvokable]
@@ -224,8 +224,8 @@
     public async ValueTask<int> GetCaretAsync() =>
         _ready ? await JS.InvokeAsync<int>("Sharpen.editor.caret", _host) : 0;
 
-    public ValueTask SetBreakpointsAsync(IEnumerable<int> lines) =>
-        _ready ? JS.InvokeVoidAsync("Sharpen.editor.setBreakpoints", _host, lines.ToArray()) : ValueTask.CompletedTask;
+    public ValueTask SetBreakpointsAsync(IEnumerable<LineBreakpoint> breakpoints) =>
+        _ready ? JS.InvokeVoidAsync("Sharpen.editor.setBreakpoints", _host, breakpoints.ToArray()) : ValueTask.CompletedTask;
 
     /// <summary>Puts a breakpoint on the caret's line, or takes it off.</summary>
     public ValueTask ToggleBreakpointAsync() => InvokeIfReadyAsync("Sharpen.editor.toggleBreakpoint");
@@ -346,6 +346,9 @@
     public sealed record ContextMenuRequest(double X, double Y, double WindowWidth, double WindowHeight, bool HasSelection);
 
     public sealed record Suggestion(string Label, string Kind, string Detail, bool Method);
+
+    /// <summary>A breakpoint as the editor knows it: the 1-based line, and the condition, if it has one.</summary>
+    public sealed record LineBreakpoint(int Line, string? Condition);
 
     /// <summary>Hands out a token for each new request, cancelling the one before.</summary>
     private sealed class LatestRequest : IDisposable

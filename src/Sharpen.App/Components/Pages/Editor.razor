@@ -165,6 +165,7 @@ else if (FormFactor.IsDesktop)
                         <MenuItem Label="Go to definition" Shortcut="F12" Disabled="!IsCodeFile" OnClick="() => FromMenuAsync(GoToDefinitionAtCaretAsync)" />
                         <MenuItem Label="Rename everywhere" Shortcut="F2" Disabled="!IsCodeFile" OnClick="() => FromMenuAsync(StartRenameAsync)" />
                         <MenuItem Label="Breakpoint on this line" Shortcut="F9" Disabled="!IsCodeFile" OnClick="() => FromMenuAsync(ToggleBreakpointAsync)" />
+                        <MenuItem Label="Breakpoint with a condition" Disabled="!IsCodeFile" OnClick="() => FromMenuAsync(StartBreakpointConditionAsync)" />
                         <MenuItem Label="Tidy my code" Shortcut="Shift+Alt+F" Disabled="!CanTidy" OnClick="() => FromMenuAsync(TidyAsync)" />
                         <div class="menu-divider" role="separator"></div>
                         <MenuItem Label="Cut" Shortcut="Ctrl+X" Disabled="!menu.HasSelection" OnClick="() => FromMenuAsync(() => _editor!.CutAsync().AsTask())" />
@@ -240,7 +241,7 @@ else if (FormFactor.IsDesktop)
                     }
                     else if (_panelOpen && _panel == Panel.Debug && StopHere is { } stop)
                     {
-                        <DebugPanel Stop="stop" OnStep="Step" Class="panel-body" />
+                        <DebugPanel Stop="stop" ProjectId="@_project.Id" OnStep="Step" OnGoTo="GoToFrameAsync" Class="panel-body" />
                     }
                     else if (_panelOpen && _panel == Panel.Hierarchy && HasHierarchy)
                     {
@@ -325,6 +326,7 @@ else
                 <SheetItem IconName="flask" Label="Run tests" OnClick="TestAsync" />
                 <SheetItem IconName="keyboard" Label="Saved input" Detail="@(_project.UseSavedInput ? "On" : null)" OnClick="() => _sheet = Sheet.SavedInput" />
                 <SheetItem IconName="dot" Label="Breakpoint on this line" Disabled="!IsCodeFile" OnClick="ToggleBreakpointAsync" />
+                <SheetItem IconName="dot" Label="Breakpoint with a condition" Disabled="!IsCodeFile" OnClick="StartBreakpointConditionAsync" />
                 @if (Breakpoints.HasAny(_project.Id))
                 {
                     <SheetItem IconName="close" Label="Clear all breakpoints" OnClick="ClearBreakpointsAsync" />
@@ -484,10 +486,14 @@ else
                Validate="ValidateLineNumber" ConfirmText="Go" OnConfirm="GoToLineAsync" OnCancel="CloseSheet" />
     <NameSheet Visible="_sheet == Sheet.RenameProject" Title="Rename project" Label="Project name" InitialValue="@_project.Name"
                OnConfirm="RenameProjectAsync" OnCancel="CloseSheet" />
+    <NameSheet Visible="_sheet == Sheet.BreakpointCondition" Title="@($"Breakpoint on line {_conditionLine}")" Label="Stop only when"
+               InitialValue="@(_active is null ? string.Empty : Breakpoints.At(_project.Id, _active.Name, _conditionLine)?.Condition ?? string.Empty)"
+               Description="Write it in C#, such as gold > 100 or i == 7. The program stops here only when it's true. Leave it empty to stop every time."
+               AllowEmpty="true" Validate="DebugExpression.ProblemWith" OnConfirm="SaveBreakpointConditionAsync" OnCancel="CloseSheet" />
 }
 
 @code {
-    private enum Sheet { None, Actions, NewFile, RenameFile, DeleteFile, RenameProject, DeleteProject, ClearSavedFiles, Problems, Search, GoToLine, Export, Packages, RenameSymbol, SavedInput }
+    private enum Sheet { None, Actions, NewFile, RenameFile, DeleteFile, RenameProject, DeleteProject, ClearSavedFiles, Problems, Search, GoToLine, Export, Packages, RenameSymbol, SavedInput, BreakpointCondition }
 
     private enum Panel { Output, Problems, Tests, Hierarchy, Debug }
 
@@ -514,6 +520,7 @@ else
     private string _saveStatus = "Saved";
     private DataTable? _table;
     private DebugStop? _shownStop;
+    private int _conditionLine;
     private CodeEditor.ContextMenuRequest? _contextMenu;
     private string? _tableProblem;
     private bool _renaming;
@@ -992,7 +999,7 @@ else
             return;
         }
 
-        await _editor.SetBreakpointsAsync(Breakpoints.In(_project.Id, file.Name));
+        await _editor.SetBreakpointsAsync(EditorBreakpoints(file.Name));
         await _editor.ShowStopAsync(StopHere is { } stop && stop.FileName == file.Name ? stop.Line : 0);
     }
 
@@ -1256,8 +1263,15 @@ else
     private async Task FollowStopAsync()
     {
         var stop = StopHere;
-        if (ReferenceEquals(stop, _shownStop) || _editor is null || _project is null)
+        if (_editor is null || _project is null)
         {
+            return;
+        }
+
+        // A stop shown again with new watch values keeps its number, and the place it was opened at.
+        if (stop?.Number == _shownStop?.Number)
+        {
+            _shownStop = stop;
             return;
         }
 
@@ -1299,12 +1313,57 @@ else
         return Task.CompletedTask;
     }
 
-    private void SaveBreakpoints(int[] lines)
+    private void SaveBreakpoints(IReadOnlyList<CodeEditor.LineBreakpoint> breakpoints)
     {
         if (_project is not null && _active is not null)
         {
-            Breakpoints.Set(_project.Id, _active.Name, lines);
+            var file = _active.Name;
+            Breakpoints.Set(_project.Id, file, breakpoints.Select(b => new Breakpoint(file, b.Line, b.Condition)));
         }
+    }
+
+    private IEnumerable<CodeEditor.LineBreakpoint> EditorBreakpoints(string fileName) =>
+        _project is null ? [] : Breakpoints.In(_project.Id, fileName).Select(b => new CodeEditor.LineBreakpoint(b.Line, b.Condition));
+
+    // Asks for the condition of a breakpoint on the caret's line, putting one there if there isn't one yet.
+    private async Task StartBreakpointConditionAsync()
+    {
+        _sheet = Sheet.None;
+        if (_editor is null || !IsCodeFile)
+        {
+            return;
+        }
+
+        var text = await _editor.GetTextAsync();
+        var caret = Math.Clamp(await _editor.GetCaretAsync(), 0, text.Length);
+        _conditionLine = text.AsSpan(0, caret).Count('\n') + 1;
+        _sheet = Sheet.BreakpointCondition;
+    }
+
+    private async Task SaveBreakpointConditionAsync(string condition)
+    {
+        _sheet = Sheet.None;
+        if (_project is not null && _active is not null && _editor is not null)
+        {
+            Breakpoints.SetCondition(_project.Id, _active.Name, _conditionLine, condition);
+            await _editor.SetBreakpointsAsync(EditorBreakpoints(_active.Name));
+        }
+    }
+
+    // Opens a call stack frame's file at the line it has reached.
+    private async Task GoToFrameAsync(DebugFrame frame)
+    {
+        if (_project?.FindFile(frame.FileName) is not { } file || _editor is null)
+        {
+            return;
+        }
+
+        if (file != _active)
+        {
+            await SwitchToAsync(file);
+        }
+
+        await _editor.GoToLineAsync(frame.Line);
     }
 
     private async Task ToggleBreakpointAsync()

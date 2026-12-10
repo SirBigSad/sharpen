@@ -85,7 +85,7 @@ else
 
 @if (IsMine && Runs.Debugger?.Stopped is { } stop)
 {
-    <DebugPanel Stop="stop" OnStep="step => Runs.Debugger?.Resume(step)" Class="run-debug" />
+    <DebugPanel Stop="stop" ProjectId="@ProjectId" OnStep="step => Runs.Debugger?.Resume(step)" Class="run-debug" />
 }
 
 @if (!IsMine)

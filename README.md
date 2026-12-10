@@ -60,7 +60,7 @@ Sharpen then syncs when it opens, when you switch back to it or away from it, ev
 - Settings: text size for the whole app, the editor's code size, a one-file backup of every project and all progress (save it to Drive, restore it on a new phone), and a course reset.
 
 **Learn**
-- The full course map: 15 Parts, 151 units, 1,237 lessons, a 21-stage capstone that builds Emberfall (a big single-player text RPG, made in Unity for PC) and 6 electives, about 4,484 hours. Parts 1 to 4 teach C# on your phone; from Part 5 the game is built in Unity, with Unity's way of working practised on your phone in Sharpen Engine first. The systems follow the design bible summarised in [docs/EMBERFALL_DESIGN.md](docs/EMBERFALL_DESIGN.md). See [docs/curriculum.md](docs/curriculum.md).
+- The full course map: 15 Parts, 151 units, 1,239 lessons, a 21-stage capstone that builds Emberfall (a big single-player text RPG, made in Unity for PC) and 6 electives, about 4,488 hours. Parts 1 to 4 teach C# on your phone; from Part 5 the game is built in Unity, with Unity's way of working practised on your phone in Sharpen Engine first. The systems follow the design bible summarised in [docs/EMBERFALL_DESIGN.md](docs/EMBERFALL_DESIGN.md). See [docs/curriculum.md](docs/curriculum.md).
 - Bookmarks and your own notes on any lesson, all gathered under Learn, Notes, and synced with your progress.
 - A daily goal and a streak on Home: exercises passed and cards reviewed both count. On a phone, a reminder can come at a time you pick, with the cards waiting to be reviewed.
 - Every lesson has eight steps: concept, under the hood, worked examples, predict, practice, debug drill, quick check and recap.

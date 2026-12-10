@@ -3,7 +3,7 @@ using Sharpen.Core.Execution;
 
 namespace Sharpen.Core.Tests;
 
-/// <summary>The debugger: breakpoints, stepping, and the variables at each stop.</summary>
+/// <summary>The debugger: breakpoints and their conditions, stepping, and the variables, watches and call stack at each stop.</summary>
 public class DebuggerTests
 {
     private static readonly CSharpCompiler Compiler = new(TestSupport.Factory);
@@ -29,7 +29,7 @@ public class DebuggerTests
     [Fact]
     public async Task Stops_at_a_breakpoint_and_steps_over_to_the_next_statement()
     {
-        var (session, debugger) = Start(Loop, ("Program.cs", 3));
+        var (session, debugger) = Start(Loop, new Breakpoint("Program.cs", 3));
 
         var first = await StoppedAsync(debugger);
         Assert.Equal((3, "total += i;"), (first.Line, first.Code));
@@ -60,7 +60,7 @@ public class DebuggerTests
                 return healed;
             }
             """;
-        var (session, debugger) = Start(code, ("Program.cs", 1));
+        var (session, debugger) = Start(code, new Breakpoint("Program.cs", 1));
 
         var call = await StoppedAsync(debugger);
         debugger.Resume(DebugStep.Into);
@@ -96,7 +96,7 @@ public class DebuggerTests
                 }
             }
             """;
-        var (session, debugger) = Start(code, ("Program.cs", 11));
+        var (session, debugger) = Start(code, new Breakpoint("Program.cs", 11));
 
         var stop = await StoppedAsync(debugger);
 
@@ -106,12 +106,137 @@ public class DebuggerTests
         await TestSupport.WaitAsync(session);
     }
 
-    private static (RunSession Session, DebugSession Debugger) Start(string code, params (string FileName, int Line)[] breakpoints)
+    [Fact]
+    public async Task A_condition_stops_only_when_its_true()
+    {
+        var (session, debugger) = Start(Loop, new Breakpoint("Program.cs", 3, "i == 2"));
+
+        var stop = await StoppedAsync(debugger);
+        Assert.Contains(new DebugVariable("i", "2"), stop.Variables);
+        Assert.Null(stop.Note);
+
+        debugger.Resume(DebugStep.Continue);
+        await TestSupport.WaitAsync(session);
+        Assert.Equal("6", session.StandardOutput.Trim());
+    }
+
+    [Fact]
+    public async Task A_condition_that_cant_be_worked_out_stops_and_says_why()
+    {
+        var (session, debugger) = Start(Loop, new Breakpoint("Program.cs", 3, "gold > 5"));
+
+        var stop = await StoppedAsync(debugger);
+        Assert.Contains(new DebugVariable("i", "1"), stop.Variables);
+        Assert.Contains("There's no variable called gold here.", stop.Note, StringComparison.Ordinal);
+
+        session.Stop();
+        await TestSupport.WaitAsync(session);
+    }
+
+    [Fact]
+    public async Task Watches_are_worked_out_at_each_stop_and_again_when_they_change()
+    {
+        var (session, debugger) = Start(Loop, [new Breakpoint("Program.cs", 3)], watches: ["total * 10 + i", "missing"]);
+
+        var stop = await StoppedAsync(debugger);
+        Assert.Equal(new DebugWatch("total * 10 + i", "1", Failed: false), stop.Watches[0]);
+        Assert.Equal(new DebugWatch("missing", "There's no variable called missing here.", Failed: true), stop.Watches[1]);
+
+        debugger.SetWatches(["i > 0 ? \"going\" : \"not yet\""]);
+        var again = await ChangedAsync(debugger, stop);
+        Assert.Equal(stop.Number, again.Number);
+        Assert.Equal(new DebugWatch("i > 0 ? \"going\" : \"not yet\"", "\"going\"", Failed: false), Assert.Single(again.Watches));
+
+        session.Stop();
+        await TestSupport.WaitAsync(session);
+    }
+
+    [Fact]
+    public async Task The_call_stack_names_each_method_as_written_with_the_line_it_reached()
+    {
+        const string code = """
+            var hero = new Hero();
+            hero.Attack(2);
+
+            class Hero
+            {
+                public void Attack(int times)
+                {
+                    for (var i = 0; i < times; i++)
+                    {
+                        Swing(i);
+                    }
+                }
+
+                private void Swing(int number)
+                {
+                    Console.WriteLine(Shout(number));
+                }
+
+                private static string Shout(int number) => $"Swing {number}!";
+            }
+            """;
+        var (session, debugger) = Start(code, new Breakpoint("Program.cs", 16));
+
+        var stop = await StoppedAsync(debugger);
+
+        Assert.Equal(
+            [new DebugFrame("Hero.Swing", "Program.cs", 16), new DebugFrame("Hero.Attack", "Program.cs", 10), new DebugFrame("top-level statements", "Program.cs", 2)],
+            stop.CallStack);
+        session.Stop();
+        await TestSupport.WaitAsync(session);
+    }
+
+    [Fact]
+    public async Task Local_functions_and_lambdas_go_by_the_names_in_the_code()
+    {
+        const string code = """
+            var rolls = new List<int> { 3 };
+            rolls.ForEach(roll =>
+            {
+                Console.WriteLine(Twice(roll));
+            });
+
+            static int Twice(int value)
+            {
+                return value * 2;
+            }
+            """;
+        var (session, debugger) = Start(code, new Breakpoint("Program.cs", 9));
+
+        var stop = await StoppedAsync(debugger);
+
+        Assert.Equal(["Twice", "lambda in top-level statements", "top-level statements"], stop.CallStack.Select(frame => frame.Function));
+        Assert.Equal([9, 4, 2], stop.CallStack.Select(frame => frame.Line));
+        session.Stop();
+        await TestSupport.WaitAsync(session);
+    }
+
+    private static (RunSession Session, DebugSession Debugger) Start(string code, params Breakpoint[] breakpoints) =>
+        Start(code, breakpoints, watches: []);
+
+    private static (RunSession Session, DebugSession Debugger) Start(string code, Breakpoint[] breakpoints, string[] watches)
     {
         var compiled = Compiler.CompileForDebugging([new SourceFile("Program.cs", code)]);
         Assert.True(compiled.Succeeded, string.Join("\n", compiled.Diagnostics.Select(d => d.Message)));
-        var debugger = new DebugSession(compiled.DebugPoints, breakpoints);
+        var debugger = new DebugSession(compiled.DebugPoints, compiled.DebugLines, breakpoints, watches);
         return (new ProgramRunner().Start(compiled.Image!, new RunOptions { Debugger = debugger }), debugger);
+    }
+
+    // The same stop shown again, once its watches have been worked out afresh.
+    private static async Task<DebugStop> ChangedAsync(DebugSession debugger, DebugStop before)
+    {
+        for (var i = 0; i < 300; i++)
+        {
+            if (debugger.Stopped is { } stop && !ReferenceEquals(stop, before))
+            {
+                return stop;
+            }
+
+            await Task.Delay(20);
+        }
+
+        throw new TimeoutException("The stop wasn't shown again.");
     }
 
     // The next stop, once the program has moved on from the one before.

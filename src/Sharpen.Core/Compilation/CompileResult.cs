@@ -8,13 +8,15 @@ public sealed class CompileResult
         IReadOnlyList<CodeDiagnostic> diagnostics,
         TimeSpan elapsed,
         IReadOnlyList<TestCase> tests,
-        IReadOnlyList<DebugPoint> debugPoints)
+        IReadOnlyList<DebugPoint> debugPoints,
+        DebugLines debugLines)
     {
         Image = image;
         Diagnostics = diagnostics;
         Elapsed = elapsed;
         Tests = tests;
         DebugPoints = debugPoints;
+        DebugLines = debugLines;
     }
 
     /// <summary>The compiled program, ready to run. <see langword="null"/> when compilation failed.</summary>
@@ -31,17 +33,25 @@ public sealed class CompileResult
     /// <summary>Where a program built for the debugger can stop, by id. Empty for a program built to just run.</summary>
     public IReadOnlyList<DebugPoint> DebugPoints { get; }
 
+    /// <summary>Which line each method's instructions came from, for the call stack. Empty for a program built to just run.</summary>
+    public DebugLines DebugLines { get; }
+
     public bool Succeeded => Image is not null;
 
     public int ErrorCount => Diagnostics.Count(d => d.Severity == IssueSeverity.Error);
 
     public int WarningCount => Diagnostics.Count(d => d.Severity == IssueSeverity.Warning);
 
-    internal static CompileResult Success(byte[] image, IReadOnlyList<CodeDiagnostic> diagnostics, TimeSpan elapsed, IReadOnlyList<TestCase> tests) =>
-        new(image, diagnostics, elapsed, tests, []);
+    internal static CompileResult Success(
+        byte[] image,
+        IReadOnlyList<CodeDiagnostic> diagnostics,
+        TimeSpan elapsed,
+        IReadOnlyList<TestCase> tests,
+        DebugLines debugLines) =>
+        new(image, diagnostics, elapsed, tests, [], debugLines);
 
     internal static CompileResult Failure(IReadOnlyList<CodeDiagnostic> diagnostics, TimeSpan elapsed) =>
-        new(null, diagnostics, elapsed, [], []);
+        new(null, diagnostics, elapsed, [], [], DebugLines.None);
 
-    internal CompileResult WithDebugPoints(IReadOnlyList<DebugPoint> points) => new(Image, Diagnostics, Elapsed, Tests, points);
+    internal CompileResult WithDebugPoints(IReadOnlyList<DebugPoint> points) => new(Image, Diagnostics, Elapsed, Tests, points, DebugLines);
 }

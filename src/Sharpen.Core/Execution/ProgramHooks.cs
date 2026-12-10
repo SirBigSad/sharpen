@@ -90,6 +90,7 @@ internal static class ProgramHooks
             return;
         }
 
+        debugger.Attach(program);
         Set(host, DebugSource.StopperField, (Func<int, bool>)debugger.ShouldStop);
         Set(host, DebugSource.StoppedField, (Action<int, object?[]>)((point, values) => debugger.Stop(point, values, session.StopToken)));
     }

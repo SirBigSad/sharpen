@@ -13,8 +13,8 @@ public class CurriculumTests
     {
         Assert.Equal(15, Catalog.Parts.Count);
         Assert.Equal(151, Catalog.Parts.Sum(p => p.Units.Count));
-        Assert.Equal(1237, Catalog.Lessons.Count);
-        Assert.Equal(1237, Catalog.Map.Totals.Lessons);
+        Assert.Equal(1239, Catalog.Lessons.Count);
+        Assert.Equal(1239, Catalog.Map.Totals.Lessons);
         Assert.Equal(21, Catalog.Map.Capstone.Count);
         Assert.Equal(6, Catalog.Map.Electives.Count);
     }
@@ -23,7 +23,7 @@ public class CurriculumTests
     public void Part_estimates_add_up_to_the_documented_total()
     {
         Assert.Equal(Catalog.Map.Totals.PartsHours, Catalog.Parts.Sum(p => p.EstimatedHours));
-        Assert.Equal(4484, Catalog.Map.Totals.GrandTotalHours);
+        Assert.Equal(4488, Catalog.Map.Totals.GrandTotalHours);
     }
 
     [Fact]

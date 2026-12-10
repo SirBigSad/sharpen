@@ -25,21 +25,36 @@ public sealed class RunCoordinator
     private readonly ProgramFolders _folders;
     private readonly PackageRestorer _restorer;
     private readonly BreakpointStore _breakpoints;
+    private readonly WatchStore _watches;
 
-    public RunCoordinator(ICSharpCompiler compiler, IProgramRunner runner, ProgramFolders folders, PackageRestorer restorer, BreakpointStore breakpoints)
+    public RunCoordinator(
+        ICSharpCompiler compiler,
+        IProgramRunner runner,
+        ProgramFolders folders,
+        PackageRestorer restorer,
+        BreakpointStore breakpoints,
+        WatchStore watches)
     {
         _compiler = compiler;
         _runner = runner;
         _folders = folders;
         _restorer = restorer;
         _breakpoints = breakpoints;
+        _watches = watches;
 
-        // Breakpoints set or cleared while a program runs take effect straight away.
+        // Breakpoints and watches changed while a program runs take effect straight away.
         breakpoints.Changed += projectId =>
         {
             if (projectId == ProjectId && Debugger is { } debugger)
             {
                 debugger.SetBreakpoints(breakpoints.All(projectId));
+            }
+        };
+        watches.Changed += projectId =>
+        {
+            if (projectId == ProjectId && Debugger is { } debugger)
+            {
+                debugger.SetWatches(watches.In(projectId));
             }
         };
     }
@@ -166,7 +181,8 @@ public sealed class RunCoordinator
         }
         else if (debugging && compiled.DebugPoints.Count > 0)
         {
-            options = options with { Debugger = new DebugSession(compiled.DebugPoints, _breakpoints.All(project.Id)) };
+            var debugger = new DebugSession(compiled.DebugPoints, compiled.DebugLines, _breakpoints.All(project.Id), _watches.In(project.Id));
+            options = options with { Debugger = debugger };
         }
 
         await LaunchAsync(compiled.Image!, options).ConfigureAwait(false);

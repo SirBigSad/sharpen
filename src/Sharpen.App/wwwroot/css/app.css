@@ -249,7 +249,22 @@ body.keyboard-open .tab-bar { display: none; }
 .debug-where { display: flex; align-items: center; gap: 8px; font-size: 1.4rem; }
 .debug-code { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--stop-band); box-shadow: inset 3px 0 0 var(--warn); font-family: var(--mono); font-size: 1.3rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .debug-steps { display: flex; flex-wrap: wrap; gap: 6px; }
-.debug-variables { display: flex; flex-direction: column; }
+.debug-variables, .debug-watches, .debug-frames { display: flex; flex-direction: column; }
+.debug-heading { margin: 4px 0 -4px; font-size: 1.2rem; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: 0.06em; }
+.debug-note { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--bad-bg); color: var(--bad-soft); font-size: 1.3rem; }
+.debug-watch { align-items: center; }
+.debug-watch-expression { font-family: var(--mono); color: var(--text); overflow-wrap: anywhere; }
+.debug-watch .inspector-value { flex: 1; }
+.debug-watch-failed { color: var(--bad-soft); font-family: inherit; }
+.debug-add-watch { display: flex; gap: 6px; margin-top: 4px; }
+.debug-watch-input { min-height: 34px; padding: 0 10px; border-radius: 9px; font-family: var(--mono); font-size: 1.3rem; }
+.debug-frame { display: flex; justify-content: space-between; gap: 12px; min-height: 30px; padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 1.3rem; text-align: left; }
+.debug-frame:not(:disabled) { cursor: pointer; }
+.debug-frame:not(:disabled):hover { background: var(--surface-2); }
+.debug-frame:disabled { opacity: 1; }
+.debug-frame.current { background: var(--stop-band); box-shadow: inset 3px 0 0 var(--warn); }
+.debug-frame-name { font-family: var(--mono); overflow-wrap: anywhere; }
+.debug-frame-where { color: var(--muted); white-space: nowrap; }
 
 /* A running game's hierarchy and inspector (EngineHierarchyView). */
 .hierarchy { display: flex; flex-direction: column; gap: 10px; padding: 10px; overflow: auto; }
@@ -287,6 +302,8 @@ body.keyboard-open .tab-bar { display: none; }
 .ce-gutter.breakable .ce-ln { cursor: pointer; }
 .ce-ln.bp { position: relative; color: var(--text); }
 .ce-ln.bp::before { content: ""; position: absolute; left: 4px; top: 50%; width: 0.9rem; height: 0.9rem; margin-top: -0.45rem; border-radius: 50%; background: var(--bad); }
+/* A breakpoint with a condition: a ring with a dot in it, as in Visual Studio's plus. */
+.ce-ln.bp-if::before { background: radial-gradient(circle, var(--bad) 0 30%, transparent 32%); box-shadow: inset 0 0 0 0.2rem var(--bad); }
 .ce-ln.stop { background: var(--stop-line); color: var(--warn); font-weight: 700; }
 .ce-stop-band { position: absolute; left: 0; right: 0; background: var(--stop-band); box-shadow: inset 3px 0 0 var(--warn); }
 .ce-body { position: relative; flex: 1; min-width: 0; overflow: hidden; }

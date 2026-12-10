@@ -89,13 +89,12 @@ PARTS = [
         "n": 4, "title": "Errors, testing, files and serialization", "band": "Intermediate",
         "units": [
             # Rebuilt in learning order, like Parts 1 to 3: every unit ends with a project. Unit numbers are kept, as
-            # earlier Parts point at them. Sharpen's debugger has no call stack, watches or conditional breakpoints, so
-            # those are done at the PC in unit 5.1; mocking and assertion libraries are left out, as tests here are
-            # written with Sharpen's own xUnit; IAsyncDisposable waits for async in unit 9.2, source-generated JSON for
-            # source generators in unit 14.6, and union types for C# 15 in unit 14.8. File watching was dropped.
+            # earlier Parts point at them. Mocking and assertion libraries are left out, as tests here are written with
+            # Sharpen's own xUnit; IAsyncDisposable waits for async in unit 9.2, source-generated JSON for source
+            # generators in unit 14.6, and union types for C# 15 in unit 14.8. File watching was dropped.
             ("Exceptions", "Exceptions: when a program can't go on · try and catch · Catching the exception you expect · finally: code that always runs · The exception family tree · throw: stopping on purpose · Your own exception types · Filters: catch when · Rethrowing and inner exceptions · Reading a stack trace · Project: the sturdy command reader"),
             ("Error handling design", "Fail fast · Checking arguments · Objects that refuse bad values · Code that should never run · Exceptions or results · A Result type that chains · One handler for the whole program · Messages for the player, details for you · Project: the blacksmith's order desk"),
-            ("Debugging like a pro", "The debugging mindset · Making the bug happen every time · Breakpoints that wait for a condition · Print lines that show the path · Shrinking the problem · Bisecting: halving the search · Checks that catch bugs early · Fixing the cause, not the symptom · Project: fix the haunted quest log"),
+            ("Debugging like a pro", "The debugging mindset · Making the bug happen every time · Conditional breakpoints: stop only when · The call stack: how you got here · Watches: keeping an eye on values · Print lines that show the path · Shrinking the problem · Bisecting: halving the search · Checks that catch bugs early · Fixing the cause, not the symptom · Project: fix the haunted quest log"),
             ("Unit testing", "Tests: checks that run themselves · Your first test: [Fact] and Assert · Arrange, act, assert · More ways to assert · Names that explain a failure · Many cases: [Theory] and [InlineData] · Testing that code throws · A fresh object for every test · What to test · Project: tests for the damage rules"),
             ("Test doubles and TDD", "Code that's hard to test · Passing dependencies in · Fakes: stand-ins that work · Mocks: stand-ins that remember · Testing time and randomness · Test-driven development · Red, green, refactor · Testing pieces together · Snapshot tests · Project: the inn's booking desk, test first"),
             ("IDisposable and resources", "Resources: things you must give back · IDisposable and Dispose · using: disposing for you · Disposing safely · The dispose pattern · Finalizers, and why you rarely need one · Tests that clean up after themselves · Project: the torch that always goes out"),

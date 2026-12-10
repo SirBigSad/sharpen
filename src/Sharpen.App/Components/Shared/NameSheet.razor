@@ -1,4 +1,4 @@
-@* A small bottom sheet that asks for a name, used for new files, renames and new projects. *@
+@* A small bottom sheet that asks for a name, used for new files, renames and new projects, or a line of text such as a breakpoint's condition. *@
 @if (Visible)
 {
     <div class="sheet-backdrop" @onclick="CancelAsync"></div>
@@ -41,6 +41,9 @@
     [Parameter] public string InitialValue { get; set; } = string.Empty;
 
     [Parameter] public string ConfirmText { get; set; } = "Save";
+
+    /// <summary>Whether an empty answer is allowed, such as a condition taken off.</summary>
+    [Parameter] public bool AllowEmpty { get; set; }
 
     /// <summary>Returns an error message for an unacceptable name, or null when it's fine.</summary>
     [Parameter] public Func<string, string?>? Validate { get; set; }
@@ -91,7 +94,7 @@
     private async Task ConfirmAsync()
     {
         var name = _value.Trim();
-        _error = name.Length == 0 ? "Please enter a name." : Validate?.Invoke(name);
+        _error = name.Length == 0 ? (AllowEmpty ? null : "Please enter a name.") : Validate?.Invoke(name);
         if (_error is null)
         {
             await OnConfirm.InvokeAsync(name);

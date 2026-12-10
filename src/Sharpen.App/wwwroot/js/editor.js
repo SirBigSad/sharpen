@@ -69,6 +69,10 @@
     return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
+  function escapeAttribute(text) {
+    return escapeHtml(text).replace(/"/g, '&quot;');
+  }
+
   function previousWord(code, index) {
     let i = index - 1;
     while (i >= 0 && /\s/.test(code[i])) i--;
@@ -301,8 +305,9 @@
       textarea: host.querySelector('.ce-input'),
       matches: host.querySelector('.ce-matches-inner:not(.ce-brackets):not(.ce-stop-layer)'),
       stopLayer: host.querySelector('.ce-stop-layer'),
-      // Breakpoint lines, set by tapping the line numbers, and the line the debugger has stopped at (0 for none).
-      breakpoints: new Set(),
+      // Breakpoints by line, each with its condition ('' for none), set by tapping the line numbers, and the line the
+      // debugger has stopped at (0 for none).
+      breakpoints: new Map(),
       canBreak: !!(options && options.breakpoints),
       stopLine: 0,
       brackets: host.querySelector('.ce-brackets'),
@@ -979,7 +984,7 @@
     if (state.breakpoints.has(line)) {
       state.breakpoints.delete(line);
     } else {
-      state.breakpoints.add(line);
+      state.breakpoints.set(line, '');
     }
     breakpointsChanged(state, true);
   }
@@ -992,12 +997,12 @@
     if (delta === 0) return;
     const caretLine = lineOf(textarea.value, textarea.selectionStart) + 1;
     const anchor = delta > 0 ? caretLine - delta : caretLine;
-    const shifted = new Set();
-    state.breakpoints.forEach(function (line) {
+    const shifted = new Map();
+    state.breakpoints.forEach(function (condition, line) {
       if (line <= anchor) {
-        shifted.add(line);
+        shifted.set(line, condition);
       } else if (delta > 0 || line > anchor - delta) {
-        shifted.add(line + delta);
+        shifted.set(line + delta, condition);
       }
     });
     state.breakpoints = shifted;
@@ -1009,7 +1014,8 @@
     state.markersChanged = true;
     render(state);
     if (state.dotnet) {
-      state.dotnet.invokeMethodAsync('BreakpointsChanged', Array.from(state.breakpoints), toggled).catch(function () { });
+      const breakpoints = Array.from(state.breakpoints, function (entry) { return { line: entry[0], condition: entry[1] || null }; });
+      state.dotnet.invokeMethodAsync('BreakpointsChanged', breakpoints, toggled).catch(function () { });
     }
   }
 
@@ -1050,7 +1056,8 @@
       for (let i = 1; i <= lines; i++) {
         const marker = state.markers.get(i);
         html += '<div class="ce-ln' + (marker ? (marker === 'error' ? ' err' : ' warn') : '') +
-          (state.breakpoints.has(i) ? ' bp' : '') + (state.stopLine === i ? ' stop' : '') + '" data-line="' + i + '">' + i + '</div>';
+          (state.breakpoints.has(i) ? (state.breakpoints.get(i) ? ' bp bp-if' : ' bp') : '') + (state.stopLine === i ? ' stop' : '') +
+          '" data-line="' + i + '"' + (state.breakpoints.get(i) ? ' title="Stops when ' + escapeAttribute(state.breakpoints.get(i)) + '"' : '') + '>' + i + '</div>';
       }
       state.gutter.innerHTML = html;
     }
@@ -1754,9 +1761,10 @@
       document.execCommand(action === 'cut' ? 'cut' : 'copy');
     },
 
-    setBreakpoints: function (host, lines) {
+    // Each breakpoint as { line, condition }, the condition null when there's none.
+    setBreakpoints: function (host, breakpoints) {
       const state = get(host);
-      state.breakpoints = new Set(lines || []);
+      state.breakpoints = new Map((breakpoints || []).map(function (b) { return [b.line, b.condition || '']; }));
       state.markersChanged = true;
       render(state);
     },

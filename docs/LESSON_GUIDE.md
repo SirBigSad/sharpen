@@ -240,9 +240,12 @@ An exercise passes when the program compiles, runs within 10 seconds, prints exa
   Use `new Random(42)` when randomness matters, and fixed `DateTime` values instead of `DateTime.Now`.
 - Never rely on `HashSet` or `Dictionary` enumeration order, `GetHashCode` values, or timing.
 - Never call `Debug.Assert` or `Debug.Fail`: a failed one ends the whole process, Sharpen included, not just the
-  program. Write checks that throw instead (lesson 4.3.7). `Debug.WriteLine` and `Trace` print nowhere in Sharpen.
-- Sharpen's debugger has breakpoints, stepping and the values of variables, but no call stack, watches or
-  conditional breakpoints: a stack trace shows the calls, and a breakpoint inside an `if` waits for a condition.
+  program. Write checks that throw instead (lesson 4.3.9). `Debug.WriteLine` and `Trace` print nowhere in Sharpen.
+- Sharpen's debugger has breakpoints, which can have a condition (the editor's menu: "Breakpoint with a condition"),
+  stepping, the variables at a stop, watches (C# worked out at every stop: variables, fields and properties, indexes,
+  method calls and operators, but not lambdas or extension methods such as LINQ's) and the call stack, by the names in
+  the code. Exercises can't check what someone did in the debugger, so a lesson about it says what to do and what
+  they'll see, and practises it with bugs to find.
 
 ## Voice and accuracy
 

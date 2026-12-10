@@ -5,9 +5,9 @@ namespace Sharpen.Core.Learning;
 /// <summary>
 /// The words Part 4 teaches, lesson by lesson, written the same way as <see cref="Glossary_1"/>: each word is bolded in
 /// its lesson's Concept, where it's first explained, and a lesson may only bold words taught by then. Earlier Parts
-/// already taught exception, call stack, breakpoint, debugger, bug, guard clause, validation, invariant, result type,
-/// dependency, refactoring, attribute, encoding, garbage collector, testable, edge case, stub, log and trace, so they
-/// aren't repeated here.
+/// already taught exception, call stack, stack frame, breakpoint, watch, debugger, bug, guard clause, validation,
+/// invariant, result type, dependency, refactoring, attribute, encoding, garbage collector, testable, edge case, stub,
+/// log and trace, so they aren't repeated here.
 /// </summary>
 internal static class Glossary_4
 {
@@ -57,16 +57,18 @@ internal static class Glossary_4
         .. Taught("4.3.2",
             ("reproduce", "To make a bug happen again on purpose, by doing exactly what caused it, so you can watch it and later prove it's fixed.")),
         .. Taught("4.3.3",
-            ("conditional breakpoint", "A breakpoint that only pauses when a condition is true. Where a debugger has none, a breakpoint inside an if does the same.")),
-        .. Taught("4.3.4",
-            ("print debugging", "Finding a bug by adding lines for a while that print where the program has got to and what its values are.")),
+            ("conditional breakpoint", "A breakpoint with a condition, such as i == 7, that only stops the program when the condition is true.")),
         .. Taught("4.3.5",
-            ("minimal reproduction", "The smallest program that still shows a bug, with everything else taken out, so the cause has nowhere to hide.")),
+            ("watch expression", "Code the debugger works out again at every stop, such as hero.Health * 2, so you can keep an eye on it. Often just called a watch.")),
         .. Taught("4.3.6",
-            ("bisect", "To find a bug by halving where it could be, again and again: test the middle, and keep the half that's wrong.")),
+            ("print debugging", "Finding a bug by adding lines for a while that print where the program has got to and what its values are.")),
         .. Taught("4.3.7",
-            ("assertion", "A check that something you believe is true really is, which stops the program, or fails the test, at once if it isn't.")),
+            ("minimal reproduction", "The smallest program that still shows a bug, with everything else taken out, so the cause has nowhere to hide.")),
         .. Taught("4.3.8",
+            ("bisect", "To find a bug by halving where it could be, again and again: test the middle, and keep the half that's wrong.")),
+        .. Taught("4.3.9",
+            ("assertion", "A check that something you believe is true really is, which stops the program, or fails the test, at once if it isn't.")),
+        .. Taught("4.3.10",
             ("root cause", "The real reason a bug happens, as opposed to the symptom you noticed first."),
             ("regression", "A bug in something that used to work, often brought in by a later change.")),
 
