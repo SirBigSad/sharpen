@@ -91,6 +91,7 @@ internal sealed class NameLookup
         return supportFile switch
         {
             TestingSource.FileName => "Sharpen's xUnit",
+            NUnitSource.FileName => "Sharpen's NUnit",
             PagesSource.FileName => "Sharpen UI",
             EngineSource.FileName or EngineUiSource.FileName => "Sharpen Engine",
             MapsSource.FileName or MapsSource.PagesFileName => "Sharpen Maps",

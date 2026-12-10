@@ -59,6 +59,7 @@ public sealed class CompilationFactory
                 [
                     Parse(SupportSource.Text, SupportSource.FileName, CancellationToken.None),
                     Parse(TestingSource.Text, TestingSource.FileName, CancellationToken.None),
+                    Parse(NUnitSource.Text, NUnitSource.FileName, CancellationToken.None),
                     Parse(PagesSource.Text, PagesSource.FileName, CancellationToken.None),
                 ],
                 references.GetReferences(),

@@ -12,7 +12,8 @@ Editor. It's offline: the course teaches no online or multiplayer game developme
   - `Compilation/`: Roslyn compiler (`CompilationFactory`, `CSharpCompiler`), reference assemblies,
     the loop guard that makes Stop work, and the code compiled into every program: `SupportSource`
     (Sharpen's console, which `ConsoleRedirectRewriter` points colours, the cursor, keys and the like
-    at), `TestingSource` (built-in xUnit, found by `TestDiscovery`) and `PagesSource` (Sharpen UI: pages
+    at), `TestingSource` (built-in xUnit) and `NUnitSource` (NUnit, as Unity's tests use it), found by `TestDiscovery` and run by
+    `Execution/TestHarness`, and `PagesSource` (Sharpen UI: pages
     that `Execution/ProgramUi` shows on screen in interactive runs, and text menus everywhere else).
     `EngineSource` (Sharpen Engine: Unity's game objects, MonoBehaviour scripts, coroutines, prefabs and scenes
     for text games) and `EngineUiSource` (its copy of Unity's UI: canvases, TextMeshPro, buttons, input fields,

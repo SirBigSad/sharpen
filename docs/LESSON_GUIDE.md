@@ -166,11 +166,18 @@ An exercise passes when the program compiles, runs within 10 seconds, prints exa
 - A drill's `BrokenCode` must fail and its `Solution` must pass. The tests check both.
 - Hints nudge without giving the answer away: the first points back to the lesson's idea. The solution is there for that.
 - Prompts say exactly what to print, in backticks or a code block, so nobody fails on a typo they couldn't see.
-- Code with tests (a `[Fact]` or `[Theory]`, from unit 4.4) runs its tests instead of the program, as Sharpen's
+- Code with tests (a `[Fact]` or `[Theory]`, from unit 4.4, or NUnit's `[Test]`, `[TestCase]` or `[UnityTest]`, from
+  unit 5.11) runs its tests instead of the program, as Sharpen's
   Test button does, and its output is their report: a line for each test, in the order they're written, such as
   `Passed: DamageTests.Armour_reduces_damage`, `Failed: DamageTests.Crit_doubles(10, 20)` or `Skipped: ...`. That's
   what `ExpectedOutput` holds for an exercise or drill about tests; a failure's message is shown to the learner but not
   compared. A file of only tests needs no top-level statements: Sharpen gives it an empty `Main`.
+- Sharpen has NUnit too, as Unity's Test Framework uses it (`using NUnit.Framework;`): `[Test]`, `[TestCase]`,
+  `[SetUp]`, `[TearDown]`, `[OneTimeSetUp]`, `[OneTimeTearDown]`, `[Ignore]`, the classic asserts (`Assert.AreEqual` and
+  the rest) and `Assert.That` with `Is`, `Does` and `Has.Count`. As in NUnit, one object of a test class serves all its
+  tests, with `[SetUp]` before each. A `[UnityTest]` (`using Sharpen.Engine.TestTools;`) returns `IEnumerator` and
+  yields like a coroutine: Sharpen Engine plays it from the first frame until it ends, then clears the scene. A failed
+  NUnit assertion's message reads `Expected: 8` then `But was:  7`.
 
 ## The environment programs run in
 

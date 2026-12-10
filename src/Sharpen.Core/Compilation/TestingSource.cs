@@ -384,7 +384,10 @@ internal static class TestingSource
         }
         """;
 
-    /// <summary>Whether the code is tests with nothing to run: a [Fact] or [Theory], but no top-level statements and no Main.</summary>
+    /// <summary>
+    /// Whether the code is tests with nothing to run: a [Fact], [Theory], [Test], [TestCase] or [UnityTest], but no top-level
+    /// statements and no Main.
+    /// </summary>
     public static bool NeedsEntryPoint(IEnumerable<SyntaxTree> trees)
     {
         ArgumentNullException.ThrowIfNull(trees);
@@ -407,5 +410,6 @@ internal static class TestingSource
     }
 
     private static bool IsTestAttribute(AttributeSyntax attribute) =>
-        attribute.Name.ToString().Split('.')[^1] is "Fact" or "FactAttribute" or "Theory" or "TheoryAttribute";
+        attribute.Name.ToString().Split('.')[^1] is "Fact" or "FactAttribute" or "Theory" or "TheoryAttribute"
+            or "Test" or "TestAttribute" or "TestCase" or "TestCaseAttribute" or "UnityTest" or "UnityTestAttribute";
 }

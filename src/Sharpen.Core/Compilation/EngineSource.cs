@@ -39,6 +39,12 @@ internal static class EngineSource
     /// <summary>Asked at the start of each frame for the player's next click or typing on the page, or null if there's none.</summary>
     public const string CanvasEventReaderField = "ReadCanvasEvent";
 
+    /// <summary>Marks a Play mode test, which TestHarness plays through <see cref="UnityTestRunnerTypeName"/>.</summary>
+    public const string UnityTestTypeName = "Sharpen.Engine.TestTools.UnityTestAttribute";
+
+    /// <summary>The class whose static Run plays a [UnityTest]'s coroutine until it ends, throwing what it threw.</summary>
+    public const string UnityTestRunnerTypeName = "Sharpen.Engine.Internals.UnityTests";
+
     private const string Namespace = "Sharpen.Engine";
 
     public static bool IsUsedBy(IReadOnlyList<SourceFile> sources) =>
@@ -1943,6 +1949,82 @@ internal static class EngineSource
                     F10,
                     F11,
                     F12,
+                }
+            }
+
+            namespace TestTools
+            {
+                /// <summary>
+                /// Marks a Play mode test: a method that returns IEnumerator and yields as a coroutine does, so frames go by
+                /// while it runs (UnityEngine.TestTools in Unity).
+                /// </summary>
+                [AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
+                public sealed class UnityTestAttribute : Attribute
+                {
+                }
+            }
+
+            namespace Internals
+            {
+                /// <summary>
+                /// Plays a [UnityTest]: the test runs as a coroutine from the first frame, and the game ends when it does,
+                /// clearing the scene for the next test. Sharpen's test runner calls Run, which throws what the test threw,
+                /// so a failed assertion fails the test rather than being logged.
+                /// </summary>
+                internal static class UnityTests
+                {
+                    public static void Run(IEnumerator test)
+                    {
+                        var routine = new GuardedRoutine(test);
+                        new GameObject("Tests runner").AddComponent<TestsRunner>().Test = routine;
+                        Application.Run();
+                        routine.Failure?.Throw();
+                    }
+
+                    private sealed class TestsRunner : MonoBehaviour
+                    {
+                        internal GuardedRoutine? Test { get; set; }
+
+                        private void Start()
+                        {
+                            if (Test is not null)
+                            {
+                                StartCoroutine(Test);
+                            }
+                        }
+                    }
+
+                    /// <summary>The test's steps: the game stops when they end or throw, and what was thrown is kept.</summary>
+                    private sealed class GuardedRoutine : IEnumerator
+                    {
+                        private readonly IEnumerator _test;
+
+                        public GuardedRoutine(IEnumerator test) => _test = test;
+
+                        public ExceptionDispatchInfo? Failure { get; private set; }
+
+                        public object? Current => _test.Current;
+
+                        public bool MoveNext()
+                        {
+                            try
+                            {
+                                if (_test.MoveNext())
+                                {
+                                    return true;
+                                }
+                            }
+                            catch (Exception exception) when (exception is not OperationCanceledException)
+                            {
+                                Failure = ExceptionDispatchInfo.Capture(exception);
+                            }
+
+                            Application.Quit();
+                            return false;
+                        }
+
+                        public void Reset() => throw new NotSupportedException();
+                    }
                 }
             }
 
