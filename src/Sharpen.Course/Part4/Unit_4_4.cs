@@ -732,7 +732,7 @@ internal static class Unit_4_4
                     The tests: 30 gold, buy for 12, and 18 is left; 5 gold can't buy for 8; after that refusal, the 5 gold is still there; and 10 gold buys for 10, leaving 0.
                     """,
                 ExpectedOutput = "Passed: buying takes the price\nPassed: you can't buy what you can't afford\nPassed: a refused sale keeps your gold\nPassed: spending everything leaves 0\n4 passed, 0 failed",
-                MustContain = ["class Wallet(int gold)", "public bool TryBuy(int price)", "void Run(string name, Func<bool> test)", "catch (Exception"],
+                MustContain = ["class Wallet(int ", "public bool TryBuy(int price)", "void Run(string name, Func<bool> test)", "catch (Exception"],
                 MustNotContain = ["4 passed", "Passed: buying", "Passed: you", "Passed: a refused", "Passed: spending"],
                 Hint = "Keep two counters, passed and failed, at the top. A test like \"you can't buy what you can't afford\" gives back !wallet.TryBuy(8). For the last one, wallet.TryBuy(10) && wallet.Gold == 0.",
                 Solution = """
@@ -949,7 +949,7 @@ internal static class Unit_4_4
             - `Assert.Equal(7, Damage.Hit(10, 3));` is the check. Assert is a static class (lesson 1.13.1) full of checks, and Equal compares two values: the expected one first, then the actual one. If they match, nothing happens. If they don't, it throws an exception, and that fails the test.
             - There are no top-level statements. A file of only tests needs none: Sharpen gives it an empty Main (lesson 1.18.3).
 
-            **Running them.** On a phone, tap the file's name at the top of the editor and choose Run tests. On a PC, click Test above the editor, or press Ctrl+Shift+T. Sharpen counts how many passed and failed, then lists every test, failures first, with what went wrong under each failure. Tap a test's name to go to it. In a lesson, Check runs them, and an exercise compares the report's lines. A file with top-level statements and tests does both jobs: Run runs the program, and Run tests runs the tests.
+            **Running them.** On a phone, tap the file's name at the top of the editor and choose Run tests. On a PC, click Test above the editor, or press Ctrl+Shift+T. Sharpen counts how many passed and failed, then lists every test, failures first, with what went wrong under each failure. Tap a test's name to go to it. In a lesson, Check runs them, and an exercise compares the report's lines, written as in this lesson: `Passed:` or `Failed:` and the test's name, with what went wrong indented underneath. The editor shows the same report with a tick or a cross beside each test. A file with top-level statements and tests does both jobs: Run runs the program, and Run tests runs the tests.
 
             **When one fails.** Change the 7 to an 8, run the tests again, and the report says:
 
@@ -972,7 +972,7 @@ internal static class Unit_4_4
 
             **Common mistakes:**
 
-            - No `using Xunit;`: **CS0246**, the type or namespace name 'Fact' could not be found, and **CS0103**, the name 'Assert' does not exist in the current context.
+            - No `using Xunit;`: **CS0246**, the type or namespace name 'Fact' could not be found (and again for 'FactAttribute', the attribute's full name), and **CS0103**, the name 'Assert' does not exist in the current context.
             - No `[Fact]`. It's an ordinary method, and the runner never finds it. If it was the file's only test and there are no top-level statements, there's nothing to run at all: **CS5001**, Program does not contain a static 'Main' method suitable for an entry point.
             - Expected and actual swapped. The test passes or fails just the same, but a failure says Expected: 7, Actual: 8, which sends you looking the wrong way.
             - A test with no assert. It passes as long as nothing throws, whatever the code gives back.
@@ -982,7 +982,7 @@ internal static class Unit_4_4
 
             **What Assert.Equal does.** It's an ordinary method. It compares the two values, and when they differ it throws an exception whose message is the Expected and Actual lines. That exception is how a failed check reaches the runner, from wherever in the test it happens, and it's why the lines after a failed assert never run.
 
-            **The same code on a PC.** Sharpen's copy of xUnit uses the same names as the real one. On a PC, a test project gets the xunit package from NuGet, and the tests you write here run there unchanged, in Visual Studio, Rider or VS Code. Unity's test tools are built on another library, NUnit, where a test is marked [Test] instead of [Fact]. Unit 5.9 shows them, and everything you learn here carries over.
+            **The same code on a PC.** Sharpen's copy of xUnit uses the same names as the real one. On a PC, a test project gets the xunit package from NuGet, .NET's online library of packages, and the tests you write here run there unchanged, in Visual Studio, Rider or VS Code. Unity's test tools are built on another library, NUnit, where a test is marked [Test] instead of [Fact]. Unit 5.9 shows them, and everything you learn here carries over.
 
             **Tests in their own project.** Real projects keep their tests in a project of their own, beside the game's, so the finished game doesn't carry them around. In Sharpen, tests sit in the same file as the code they test, which is simpler while you learn.
             """,
@@ -1558,7 +1558,7 @@ internal static class Unit_4_4
                 Tier = ExerciseTier.Challenge,
                 Title = "The torch",
                 Prompt = """
-                    Write a class `Torch` with a primary constructor taking its fuel, a `Fuel` property only the class can set, a property `IsLit` that's true while the fuel is above 0, and `public void Burn(int turns)`, which uses up a fuel for each turn but never goes below 0. Then a test class `TorchTests`, where each test makes its own torch of 10:
+                    Write a class `Torch` with a primary constructor taking its fuel, a `Fuel` property only the class can set, a property `IsLit` that's true while the fuel is above 0, and `public void Burn(int turns)`, which uses up one fuel for each turn but never goes below 0. Then a test class `TorchTests`, where each test makes its own torch of 10:
 
                     - `A_new_torch_is_lit`: IsLit is true.
                     - `Burning_uses_fuel`: after burning 3 turns, the fuel is 7.
@@ -1573,7 +1573,7 @@ internal static class Unit_4_4
                     ```
                     """,
                 ExpectedOutput = "Passed: TorchTests.A_new_torch_is_lit\nPassed: TorchTests.Burning_uses_fuel\nPassed: TorchTests.Fuel_never_goes_below_0\nPassed: TorchTests.A_burnt_out_torch_is_dark",
-                MustContain = ["class Torch(int fuel)", "using Xunit;", "[Fact]", "Assert.Equal(", ".Burn(25)"],
+                MustContain = ["class Torch(int ", "using Xunit;", "[Fact]", "Assert.Equal(", ".Burn(25)"],
                 Hint = "Burn is Fuel = Math.Max(0, Fuel - turns);. Assert.Equal works with true and false too: Assert.Equal(true, torch.IsLit);.",
                 Solution = """
                     using Xunit;
@@ -1674,7 +1674,7 @@ internal static class Unit_4_4
             {
                 Id = "4.4.2.d2",
                 Prompt = """
-                    This won't build: **CS0246**, the type or namespace name 'Fact' could not be found, and **CS0103**, the name 'Assert' does not exist in the current context. Fix it, so the report says:
+                    This won't build: **CS0246**, the type or namespace name 'Fact' could not be found (twice: once more for 'FactAttribute'), and **CS0103**, the name 'Assert' does not exist in the current context. Fix it, so the report says:
 
                     ```text
                     Passed: GoldTests.Shares_are_equal
@@ -2218,7 +2218,7 @@ internal static class Unit_4_4
                     ```
                     """,
                 ExpectedOutput = "Passed: PurseTests.Spending_takes_gold\nPassed: PurseTests.Earning_adds_gold",
-                MustContain = ["class Purse(int gold)", ".Spend(12)", ".Earn(7)", "Assert.Equal("],
+                MustContain = ["class Purse(int ", ".Spend(12)", ".Earn(7)", "Assert.Equal("],
                 Hint = "Spend is Gold -= amount; and Earn is Gold += amount;. Each test makes its own purse.",
                 Solution = """
                     using Xunit;
@@ -2353,7 +2353,7 @@ internal static class Unit_4_4
                     ```
                     """,
                 ExpectedOutput = "Passed: BagTests.Adding_to_a_bag_with_room_puts_the_item_in\nPassed: BagTests.A_full_bag_refuses_more",
-                MustContain = ["class Bag(int capacity)", "bool added = ", "Assert.Equal(false, added)"],
+                MustContain = ["class Bag(int ", "bool added = ", "Assert.Equal(false, added)"],
                 Hint = "Bag keeps a private List<string>. In the second test, the first Add is the arrange; the act is the one whose answer goes in added.",
                 Solution = """
                     using Xunit;
@@ -2422,7 +2422,7 @@ internal static class Unit_4_4
                     ```
                     """,
                 ExpectedOutput = "Passed: QuestTests.Advancing_moves_one_step\nPassed: QuestTests.The_last_step_finishes_the_quest\nPassed: QuestTests.A_finished_quest_stays_on_its_last_step",
-                MustContain = ["class Quest(int steps)", "public void Advance()", "Assert.Equal(true, quest.Done)"],
+                MustContain = ["class Quest(int ", "public void Advance()", "Assert.Equal(true, "],
                 Hint = "Done is Step == steps. In the last two tests, the earlier Advance calls are the arrange: they put the quest where the test needs it.",
                 Solution = """
                     using Xunit;
@@ -2563,7 +2563,7 @@ internal static class Unit_4_4
                     ```
                     """,
                 ExpectedOutput = "Passed: InnTests.Booking_takes_a_room\nPassed: InnTests.A_full_inn_turns_guests_away\nPassed: InnTests.Leaving_frees_the_room",
-                MustContain = ["class Inn(int rooms)", "public bool Book(string guest)", "public bool IsStaying(string guest)", "Assert.Equal("],
+                MustContain = ["class Inn(int ", "public bool Book(string guest)", "public bool IsStaying(string guest)", "Assert.Equal("],
                 Hint = "FreeRooms is rooms - _guests.Count. In the last two tests, booking Ayla is the arrange: it puts someone in the room before the act.",
                 Solution = """
                     using Xunit;
@@ -3795,7 +3795,7 @@ internal static class Unit_4_4
             Failed: DamageTests.Hit_through_heavy_armour_still_does_1
             ```
 
-            **Underscores.** Everywhere else in C#, names are PascalCase (lesson 1.18.8). Test names are the one common exception: they're long sentences that no code ever calls, and underscores keep them readable in a report. Another style you'll meet, from Microsoft's own advice on testing, gives three parts: the method, the situation and the result, such as `TakeHit_MoreThanHealth_LeavesZero`. Pick one style for a project and keep to it.
+            **Underscores.** Everywhere else, method names are PascalCase (lesson 1.18.8). Test methods are the one common exception: they're long sentences that no code ever calls, and underscores keep them readable in a report. Another style you'll meet, from Microsoft's own advice on testing, gives three parts: the method, the situation and the result, such as `TakeHit_MoreThanHealth_LeavesZero`. Pick one style for a project and keep to it.
 
             **The class.** Name it after the class it tests, with Tests on the end: HeroTests holds the tests for Hero.
 
@@ -4347,7 +4347,7 @@ internal static class Unit_4_4
                 Tier = ExerciseTier.Stretch,
                 Title = "From memory: the quest's rules",
                 Prompt = """
-                    Without looking back, write a class `Quest` with a primary constructor taking its number of steps, a `Step` property only it can set, `Done` (true when Step has reached the steps) and `Advance()` (one step on, unless done). Then `QuestTests`, with a True or False message in each test saying what should be so:
+                    Without looking back, write a class `Quest` with a primary constructor taking its number of steps, a `Step` property only it can set, `Done` (true when Step has reached the steps) and `Advance()` (one step on, unless done). Then `QuestTests`, giving every True or False a message that says what should be so:
 
                     - A new quest of 3 isn't done.
                     - A quest of 3 that advances once is on step 1.
@@ -4360,7 +4360,7 @@ internal static class Unit_4_4
                     ```
                     """,
                 ExpectedOutput = "Passed: QuestTests.A_new_quest_is_not_done\nPassed: QuestTests.Advancing_moves_one_step\nPassed: QuestTests.The_last_step_finishes_the_quest",
-                MustContain = ["class Quest(int steps)", "Assert.False(quest.Done, \"", "Assert.True(quest.Done, \""],
+                MustContain = ["class Quest(int ", "Assert.False(", ".Done, \"", "Assert.True("],
                 Hint = "Done is Step == steps. The second test checks a number, so it uses Equal, which needs no message.",
                 Solution = """
                     using Xunit;
@@ -4566,7 +4566,7 @@ internal static class Unit_4_4
                     - `public bool Buy(string item, int price)`: false if the price is more than the gold; otherwise takes the price, puts the item in the bag and gives back true.
                     - `public bool Sell(string item, int price)`: false if the item isn't in the bag; otherwise takes it out, adds half the price (rounded down) to the gold, and gives back true.
 
-                    Then `TraderTests` in the three-part style, with a message on every True or False:
+                    Then `TraderTests` in the three-part style. Keep each refused answer in a variable, `bought` or `sold`, and give every True or False a message:
 
                     - 30 gold buys a rope for 3: 27 gold is left.
                     - 2 gold tries to buy a sword for 40: it's refused, and the bag stays empty.
@@ -4581,7 +4581,7 @@ internal static class Unit_4_4
                     ```
                     """,
                 ExpectedOutput = "Passed: TraderTests.Buy_WithEnoughGold_TakesThePrice\nPassed: TraderTests.Buy_WithoutEnoughGold_IsRefused\nPassed: TraderTests.Sell_OfAnItemYouHave_PaysHalfThePrice\nPassed: TraderTests.Sell_OfAnItemYouLack_IsRefused",
-                MustContain = ["class Trader(int gold)", "public bool Buy(string item, int price)", "public bool Sell(string item, int price)", "Assert.False(bought, \"", "Assert.False(sold, \""],
+                MustContain = ["class Trader(int ", "public bool Buy(string item, int price)", "public bool Sell(string item, int price)", "Assert.False(bought, \"", "Assert.False(sold, \""],
                 Hint = "Sell can test and remove in one step: if (!_bag.Remove(item)) { return false; }. In the selling test, buying the sword is the arrange; selling it is the act. Keep each answer in a variable, bought or sold.",
                 Solution = """
                     using Xunit;
@@ -4778,7 +4778,7 @@ internal static class Unit_4_4
     {
         LessonId = "4.4.6",
         Concept = """
-            Damage.Hit needs checking at more than one pair of numbers: no armour, some armour, armour bigger than the attack, armour exactly equal to it. Four facts that differ only in their numbers are four copies of the same code. A loop inside one test is worse: it stops at the first failure and hides the rest (lesson 4.4.3).
+            Damage.Hit needs checking at more than one pair of numbers: no armour, some armour, armour bigger than the attack, armour exactly equal to it. Four facts that differ only in their numbers are four copies of the same code. And a loop inside one test, which lesson 4.4.3 kept out of tests, would stop at the first failure and hide the rest.
 
             A **parameterised test** is one test method run several times with different values. In xUnit, it's a [Theory] with an [InlineData] for each set.
 
@@ -5816,7 +5816,7 @@ internal static class Unit_4_4
 
                 NotEnoughGoldException is a custom exception (lesson 4.1.7) that carries the numbers, so the first test checks them as properties instead of picking through the message.
 
-                The third test has no Throws at all. Spending exactly what you have is allowed, and if Spend ever threw for it, the test would fail on its own. It sits right at the edge of the refusal, where an `>=` in place of `>` would hide.
+                The third test has no Throws at all. Spending exactly what you have is allowed, and if Spend ever threw for it, the test would fail on its own. It sits right at the edge of the refusal, where a `>=` in place of `>` would hide.
 
                 **Try this:** change `amount > Gold` to `amount >= Gold`. Only the third test fails, with `NotEnoughGoldException: You need 30 gold, but have 30.`
                 """),
@@ -6094,7 +6094,7 @@ internal static class Unit_4_4
                     ```
                     """,
                 ExpectedOutput = "Passed: PurseTests.Spending_more_than_you_have_is_refused\nPassed: PurseTests.A_refused_spend_keeps_your_gold",
-                MustContain = ["class NotEnoughGoldException(int needed, int has) : Exception(", "Assert.Throws<NotEnoughGoldException>(", "ex.Needed", "ex.Has"],
+                MustContain = ["class NotEnoughGoldException(int needed, int has) : Exception(", "Assert.Throws<NotEnoughGoldException>(", ".Needed", ".Has"],
                 Hint = "NotEnoughGoldException ex = Assert.Throws<NotEnoughGoldException>(() => purse.Spend(50)); keeps the exception. The exception class: class NotEnoughGoldException(int needed, int has) : Exception($\"...\") with two get-only properties.",
                 Solution = """
                     using Xunit;
@@ -6162,7 +6162,7 @@ internal static class Unit_4_4
                     ```
                     """,
                 ExpectedOutput = "Passed: ShopTests.Buying_none_is_refused\nPassed: ShopTests.Buying_some_costs_the_price_of_each",
-                MustContain = ["ThrowIfNegativeOrZero(count)", "Assert.Throws<ArgumentOutOfRangeException>(", "ex.ParamName"],
+                MustContain = ["ThrowIfNegativeOrZero(count)", "Assert.Throws<ArgumentOutOfRangeException>(", ".ParamName"],
                 Hint = "Cost gives back an int, so its lambda is a Func, which Throws takes too: () => Shop.Cost(3, 0). Then Assert.Equal(\"count\", ex.ParamName);.",
                 Solution = """
                     using Xunit;
@@ -6211,7 +6211,7 @@ internal static class Unit_4_4
                     ```
                     """,
                 ExpectedOutput = "Passed: BagTests.Taking_a_missing_item_is_refused\nPassed: BagTests.Taking_an_item_removes_it",
-                MustContain = ["Assert.Throws<InvalidOperationException>(", "ex.Message", "Assert.DoesNotContain("],
+                MustContain = ["Assert.Throws<InvalidOperationException>(", ".Message", "Assert.DoesNotContain("],
                 Hint = "Take can test and remove at once: if (!_items.Remove(item)) { throw ... }. This message is your own, so checking it word for word is fine.",
                 Solution = """
                     using Xunit;
@@ -6342,7 +6342,7 @@ internal static class Unit_4_4
                     ```
                     """,
                 ExpectedOutput = "Passed: InnTests.Booking_a_full_inn_is_refused\nPassed: InnTests.A_refused_booking_keeps_the_guest_list",
-                MustContain = ["class Inn(int rooms)", "Assert.Throws<InvalidOperationException>(", "Assert.DoesNotContain(\"Bram\"", "Assert.Single("],
+                MustContain = ["class Inn(int ", "Assert.Throws<InvalidOperationException>(", "Assert.DoesNotContain(\"Bram\"", "Assert.Single("],
                 Hint = "Book checks _guests.Count >= rooms before adding. In the second test, the Throws comes first, then the asserts about the list.",
                 Solution = """
                     using Xunit;
@@ -7342,7 +7342,7 @@ internal static class Unit_4_4
                     ```
                     """,
                 ExpectedOutput = "Passed: QuestTests.A_new_quest_starts_at_step_0\nPassed: QuestTests.Advancing_moves_one_step\nPassed: QuestTests.The_last_step_finishes_it\nPassed: QuestTests.Advancing_a_finished_quest_is_refused",
-                MustContain = ["class Quest(int steps)", "public QuestTests()", "Assert.Throws<InvalidOperationException>("],
+                MustContain = ["class Quest(int ", "public QuestTests()", "Assert.Throws<InvalidOperationException>("],
                 Hint = "Advance checks Done first and throws, then Step++. In the last two tests, the earlier advances are each test's own arrange.",
                 Solution = """
                     using Xunit;
@@ -7433,7 +7433,7 @@ internal static class Unit_4_4
                     Passed: ShopTests.Buying_costs_the_price_times_the_count("potion", 1, 15)
                     Passed: ShopTests.Restocking_changes_the_price
                     """,
-                MustContain = ["public ShopTests()", "[Theory]", "_shop.Cost(item, count)"],
+                MustContain = ["public ShopTests()", "[Theory]", ".Cost(item, count)"],
                 Hint = "Stock is _prices[item] = price;. The constructor runs before every row too, so each row's shop is stocked fresh, and the restock in the last test can't change the rows' prices.",
                 Solution = """
                     using Xunit;
@@ -7571,7 +7571,7 @@ internal static class Unit_4_4
                 Tier = ExerciseTier.Challenge,
                 Title = "The party's setup",
                 Prompt = """
-                    Write a class `Party` with a private list of members, `public IReadOnlyList<string> Members`, `public string? Leader` (the first member, or null), `Leave(string name)`, and `Join(string name)`, which throws an InvalidOperationException when the name is already in the party or there are already 4 members. Then `PartyTests`, whose constructor makes a party and has Ayla and Bram join:
+                    Write a class `Party` with a private list of members, `public IReadOnlyList<string> Members`, `public string? Leader` (the first member, or null), `Leave(string name)`, and `Join(string name)`, which throws an InvalidOperationException when the name is already in the party or there are already 4 members. Then `PartyTests`, whose constructor makes a party, kept in `private readonly Party _party;`, and has Ayla and Bram join:
 
                     - `The_first_member_leads`: Ayla leads.
                     - `A_new_member_joins_at_the_end`: Cora joins, and the members are Ayla, Bram and Cora, in that order.
@@ -8275,7 +8275,7 @@ internal static class Unit_4_4
                     }
                     """,
                 ExpectedOutput = "Passed: TorchTests.Burning_uses_fuel\nFailed: TorchTests.A_torch_never_burns_below_0",
-                MustContain = ["public void A_torch_never_burns_below_0()", ".Burn(25)", "Assert.Equal(0, torch.Fuel)"],
+                MustContain = ["public void A_torch_never_burns_below_0()", ".Burn(25)", "Assert.Equal(0, "],
                 MustNotContain = ["Math.Max"],
                 Hint = "The test is an ordinary arrange, act, assert, below the first one. It's meant to fail: that's how you know it tests the bug.",
                 Solution = """
@@ -8552,7 +8552,7 @@ internal static class Unit_4_4
                     - `Leftover_coins_go_to_the_first_in_line`: 10 between 3 is 4, 3, 3.
                     - `Nothing_shares_as_nothing`: 0 between 2 is 0, 0.
                     - `Two_gold_between_three_makes_no_new_coins`: 2 between 3 is 1, 1, 0.
-                    - `The_shares_always_add_up_to_the_haul`: the shares of 100 between 7 add up to 100.
+                    - `The_shares_always_add_up_to_the_haul`: the shares of 100 between 7, added up with Sum, make 100.
                     - `Sharing_between_nobody_is_refused`: 10 between 0 throws.
 
                     ```text
@@ -9031,7 +9031,7 @@ internal static class Unit_4_4
                 Tier = ExerciseTier.Core,
                 Title = "Step 1: the first rule",
                 Prompt = """
-                    Start the damage rules from an empty file. Begin with the comment `// Emberfall's damage rules`, which stays at the top in every step, then `using Xunit;`.
+                    Without looking back, start the damage rules from an empty file. Begin with the comment `// Emberfall's damage rules`, which stays at the top in every step, then `using Xunit;`.
 
                     - A static class `Damage` with `public static int Hit(int attack, int armour)`: the attack minus the armour, never below 1.
                     - A test class `DamageTests` with two facts: `Armour_reduces_damage` (an attack of 10 against 3 armour does 7) and `A_hit_always_does_at_least_1` (2 against 5 does 1).
@@ -9370,7 +9370,7 @@ internal static class Unit_4_4
                 Tier = ExerciseTier.Stretch,
                 Title = "Step 5: resistance",
                 Prompt = """
-                    Fire wardens and stone golems resist damage. A resistance is a percentage, from 0 to 100, taken off the damage and rounded down: `damage * (100 - percent) / 100`. Add `public static int Resist(int damage, int percent)`, which refuses a percentage below 0 or above 100, and two theories:
+                    Fire wardens and stone golems resist damage. A resistance is a percentage, from 0 to 100, taken off the damage and rounded down: `damage * (100 - percent) / 100`. Add `public static int Resist(int damage, int percent)`, which refuses a percentage below 0 or above 100 with ThrowIfNegative and ThrowIfGreaterThan, and two theories:
 
                     - `Resistance_takes_off_its_share_rounded_down(int damage, int percent, int expected)`, for no resistance, 25 percent, a share that has to round down, and full immunity.
                     - `Resistance_outside_0_to_100_is_refused(int percent)`, for -1 and 101, each with a damage of 20.
@@ -9550,7 +9550,7 @@ internal static class Unit_4_4
                 Prompt = """
                     Now the rules work together. Add a class `Fighter` with a primary constructor taking `string name, int maxHealth, int armour, int resistance`, get-only `Name`, a `Health` only it can set (starting full), and `public string TakeBlow(int attack, bool critical)`. A blow goes through the armour with Hit, doubles with Critical if it's critical, then loses the fighter's resistance with Resist. Health never goes below 0, and TakeBlow gives back the log line, such as `Ayla takes 6 damage.`
 
-                    Then a second test class, `FighterTests`, whose constructor makes Ayla: 50 health, 3 armour and 25 percent resistance. Work each answer out by hand:
+                    Then a second test class, `FighterTests`, whose constructor makes Ayla, kept in `private readonly Fighter _ayla;`: 50 health, 3 armour and 25 percent resistance. Work each answer out by hand:
 
                     - `A_blow_lowers_health`: a blow of 11 leaves her on 44.
                     - `A_critical_blow_does_double`: a critical blow of 11 leaves her on 38.
@@ -9824,7 +9824,7 @@ internal static class Unit_4_4
                 Tier = ExerciseTier.Stretch,
                 Title = "Step 7: bug 21, the test first",
                 Prompt = """
-                    While you were away, someone tidied TakeBlow into one line, and every test still passes. Then a playtester sent bug 21, now at the top of the file. Don't fix anything yet. Write the regression test first, at the end of FighterTests: `A_critical_blow_through_heavy_armour_still_doubles`. It makes its own fighter, Bram, with 40 health, 10 armour and no resistance, and a critical blow of 4 should leave him on 38: 4 through 10 armour is 1, and doubled, 2. It should fail:
+                    While you were away, someone tidied TakeBlow into one line, and every test still passes. Then a playtester sent bug 21, now at the top of the file. Don't fix anything yet. Write the regression test first, at the end of FighterTests: `A_critical_blow_through_heavy_armour_still_doubles`. It makes its own fighter, `bram`, with 40 health, 10 armour and no resistance, and a critical blow of 4 should leave him on 38: 4 through 10 armour is 1, and doubled, 2. It should fail:
 
                     ```text
                     Passed: DamageTests.Hit_takes_armour_off_but_does_at_least_1(10, 0, 10)
@@ -10510,7 +10510,7 @@ internal static class Unit_4_4
             {
                 Id = "4.4.10.d1",
                 Prompt = """
-                    Every row of the resistance theory fails, the first with `Expected: 20` and `Actual: 2000`. The rows are right: the rule has its brackets in the wrong place, so `percent / 100` is worked out first, and with ints that's 0. Fix Resist, so the report says:
+                    Every row of the resistance theory fails, the first with `Expected: 20` and `Actual: 2000`. The rows are right: the rule has its brackets in the wrong place, so `percent / 100` is worked out first, and with ints that's 0 for anything under 100. Fix Resist, so the report says:
 
                     ```text
                     Passed: DamageTests.Resistance_takes_off_its_share_rounded_down(20, 0, 20)
