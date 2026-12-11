@@ -338,6 +338,80 @@ public class EngineTests
     }
 
     [Fact]
+    public async Task JsonUtility_writes_and_reads_what_Unity_saves()
+    {
+        var output = await OutputAsync(
+            """
+            using Sharpen.Engine;
+
+            var wolf = new Monster { Name = "Grey wolf", Kind = Kind.Beast, Speed = 2f, Weight = 31.5f, Drops = ["pelt", "fang"] };
+            wolf.Stats.Health = 30;
+            string json = JsonUtility.ToJson(wolf);
+            Debug.Log(json);
+            Debug.Log(JsonUtility.ToJson(new Stats { Health = 8 }, true));
+
+            var copy = JsonUtility.FromJson<Monster>(json.Replace("30", "45"));
+            Debug.Log($"{copy.Name}, {copy.Kind}, {copy.Stats.Health}, {copy.Drops.Count} drops, {copy.Speed}");
+
+            var torch = new GameObject("Torch").AddComponent<Torch>();
+            JsonUtility.FromJsonOverwrite("{\"fuel\": 12}", torch);
+            Debug.Log($"Fuel {torch.Fuel}, {JsonUtility.ToJson(torch)}");
+
+            try
+            {
+                JsonUtility.FromJson<Torch>("{}");
+            }
+            catch (ArgumentException exception)
+            {
+                Debug.Log(exception.Message.StartsWith("Cannot deserialize JSON to new instances of type 'Torch'"));
+            }
+
+            enum Kind { Humanoid, Beast }
+
+            [Serializable]
+            class Stats
+            {
+                public int Health;
+            }
+
+            class Monster
+            {
+                public string Name = "";
+                public Kind Kind;
+                public float Speed;
+                public float Weight;
+                public Stats Stats = new();
+                public List<string> Drops = [];
+                public Dictionary<string, int> Resistances = [];
+                private int _secret = 7;
+                public int Level { get; set; } = 3;
+
+                public int Secret => _secret;
+            }
+
+            class Torch : MonoBehaviour
+            {
+                [SerializeField] private int fuel = 5;
+
+                public int Fuel => fuel;
+            }
+            """);
+
+        Assert.Equal(
+            """
+            {"Name":"Grey wolf","Kind":1,"Speed":2.0,"Weight":31.5,"Stats":{"Health":30},"Drops":["pelt","fang"]}
+            {
+                "Health": 8
+            }
+            Grey wolf, Beast, 45, 2 drops, 2
+            Fuel 12, {"fuel":12}
+            True
+
+            """,
+            output);
+    }
+
+    [Fact]
     public async Task The_Input_System_reads_the_same_keys()
     {
         var output = await OutputAsync(

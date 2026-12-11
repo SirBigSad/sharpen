@@ -735,7 +735,49 @@ internal static class EngineSource
                 /// <summary>Ends the game at the end of this frame.</summary>
                 public static void Quit() => World.QuitRequested = true;
 
+                /// <summary>
+                /// The folder for files a game writes and keeps, such as saves and settings. On the phone it's the program's
+                /// own folder, which in checks is a new, empty one.
+                /// </summary>
+                public static string persistentDataPath => Environment.CurrentDirectory;
+
+                /// <summary>
+                /// The folder of files that come with the game, StreamingAssets in Unity. On the phone it's the program's own
+                /// folder too, so a program writes the files it means to read there first.
+                /// </summary>
+                public static string streamingAssetsPath => Environment.CurrentDirectory;
+
                 internal static void RaiseQuitting() => quitting?.Invoke();
+            }
+
+            /// <summary>
+            /// Unity's JSON tool. It follows the Inspector's rules: it writes and reads an object's public and
+            /// [SerializeField] fields of the types Unity can save, never properties, dictionaries or a list on its own.
+            /// An enum is written as its number, and a reference to a Unity object as its instance ID.
+            /// </summary>
+            public static class JsonUtility
+            {
+                public static string ToJson(object? obj) => ToJson(obj, prettyPrint: false);
+
+                public static string ToJson(object? obj, bool prettyPrint) => obj is null ? string.Empty : UnityJson.Write(obj, prettyPrint);
+
+                public static T FromJson<T>(string json) => (T)FromJson(json, typeof(T));
+
+                /// <summary>A new object of the type, its fields filled from the JSON. Unity objects need FromJsonOverwrite.</summary>
+                public static object FromJson(string json, Type type)
+                {
+                    if (typeof(Object).IsAssignableFrom(type))
+                    {
+                        throw new ArgumentException($"Cannot deserialize JSON to new instances of type '{type.Name}'. Use FromJsonOverwrite on one that exists.");
+                    }
+
+                    var target = Create.Instance(type);
+                    UnityJson.Read(json, target);
+                    return target;
+                }
+
+                /// <summary>Fills an existing object's fields from the JSON, leaving the fields it doesn't mention alone.</summary>
+                public static void FromJsonOverwrite(string json, object objectToOverwrite) => UnityJson.Read(json, objectToOverwrite);
             }
 
             /// <summary>Game time. Every frame is the same length, 1 / Application.targetFrameRate seconds.</summary>
@@ -3137,6 +3179,298 @@ internal static class EngineSource
                         var shown = string.Join(", ", all.Take(MaxItems).Select(item => Describe(item, depth + 1)));
                         return all.Count > MaxItems ? $"[{shown}, … {all.Count} in all]" : $"[{shown}]";
                     }
+                }
+
+                /// <summary>
+                /// JsonUtility's format: the fields Serialized finds, of the types Unity can save. Numbers and text are written as
+                /// they are (a float always with a decimal point, as Unity does), lists and arrays as JSON arrays, your own
+                /// [Serializable] classes and structs as objects, and Unity objects as {"instanceID": n}, which can't be read
+                /// back into a new object, so reading leaves those fields alone.
+                /// </summary>
+                internal static class UnityJson
+                {
+                    private const int MaxDepth = 10;
+
+                    public static string Write(object obj, bool pretty)
+                    {
+                        using var stream = new MemoryStream();
+                        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions
+                        {
+                            Indented = pretty,
+                            IndentSize = 4,
+                            NewLine = "\n",
+                            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+                        }))
+                        {
+                            writer.WriteStartObject();
+                            if (HasFields(obj.GetType()))
+                            {
+                                WriteFields(writer, obj, depth: 0);
+                            }
+
+                            writer.WriteEndObject();
+                        }
+
+                        return Encoding.UTF8.GetString(stream.ToArray());
+                    }
+
+                    public static void Read(string json, object target)
+                    {
+                        JsonDocument document;
+                        try
+                        {
+                            document = JsonDocument.Parse(json);
+                        }
+                        catch (JsonException exception)
+                        {
+                            throw new ArgumentException($"JSON parse error: {exception.Message}", exception);
+                        }
+
+                        using (document)
+                        {
+                            if (document.RootElement.ValueKind != JsonValueKind.Object)
+                            {
+                                throw new ArgumentException("JSON must represent an object type.");
+                            }
+
+                            ReadFields(document.RootElement, target, depth: 0);
+                        }
+                    }
+
+                    private static bool HasFields(Type type) =>
+                        !(type.IsPrimitive || type.IsEnum || type == typeof(string) || type.IsArray || typeof(IEnumerable).IsAssignableFrom(type));
+
+                    private static void WriteFields(Utf8JsonWriter writer, object obj, int depth)
+                    {
+                        foreach (var field in Serialized.Fields(obj.GetType()).Where(f => CanSave(f.FieldType, inList: false)))
+                        {
+                            writer.WritePropertyName(field.Name);
+                            WriteValue(writer, field.FieldType, field.GetValue(obj), depth);
+                        }
+                    }
+
+                    private static void WriteValue(Utf8JsonWriter writer, Type type, object? value, int depth)
+                    {
+                        switch (value)
+                        {
+                            case Enum:
+                                writer.WriteNumberValue(Convert.ToInt64(value, CultureInfo.InvariantCulture));
+                                break;
+                            case float single:
+                                WriteDecimal(writer, single.ToString("R", CultureInfo.InvariantCulture), float.IsFinite(single));
+                                break;
+                            case double number:
+                                WriteDecimal(writer, number.ToString("R", CultureInfo.InvariantCulture), double.IsFinite(number));
+                                break;
+                            case bool flag:
+                                writer.WriteBooleanValue(flag);
+                                break;
+                            case ulong large:
+                                writer.WriteNumberValue(large);
+                                break;
+                            case sbyte or byte or short or ushort or int or uint or long:
+                                writer.WriteNumberValue(Convert.ToInt64(value, CultureInfo.InvariantCulture));
+                                break;
+                            default:
+                                WriteNonNumber(writer, type, value, depth);
+                                break;
+                        }
+                    }
+
+                    private static void WriteNonNumber(Utf8JsonWriter writer, Type type, object? value, int depth)
+                    {
+                        if (type == typeof(string))
+                        {
+                            writer.WriteStringValue((string?)value ?? string.Empty);
+                        }
+                        else if (typeof(Object).IsAssignableFrom(type))
+                        {
+                            writer.WriteStartObject();
+                            writer.WriteNumber("instanceID", value is Object unityObject && unityObject != null ? unityObject.GetInstanceID() : 0);
+                            writer.WriteEndObject();
+                        }
+                        else if (ElementType(type) is { } elementType)
+                        {
+                            writer.WriteStartArray();
+                            foreach (var item in (IEnumerable?)value ?? Array.Empty<object>())
+                            {
+                                WriteValue(writer, elementType, item, depth + 1);
+                            }
+
+                            writer.WriteEndArray();
+                        }
+                        else
+                        {
+                            writer.WriteStartObject();
+                            if (depth < MaxDepth)
+                            {
+                                WriteFields(writer, value ?? Create.Instance(type), depth + 1);
+                            }
+
+                            writer.WriteEndObject();
+                        }
+                    }
+
+                    // Unity always writes a float with a decimal point: 2 as 2.0. A number that isn't finite can't be JSON, so
+                    // it's written as text.
+                    private static void WriteDecimal(Utf8JsonWriter writer, string text, bool finite)
+                    {
+                        if (!finite)
+                        {
+                            writer.WriteStringValue(text);
+                        }
+                        else
+                        {
+                            writer.WriteRawValue(text.Contains('.') || text.Contains('E') ? text : text + ".0");
+                        }
+                    }
+
+                    private static void ReadFields(JsonElement json, object target, int depth)
+                    {
+                        foreach (var field in Serialized.Fields(target.GetType()).Where(f => CanSave(f.FieldType, inList: false)))
+                        {
+                            if (json.TryGetProperty(field.Name, out var element) && TryRead(element, field.FieldType, field.GetValue(target), depth, out var value))
+                            {
+                                field.SetValue(target, value);
+                            }
+                        }
+                    }
+
+                    private static bool TryRead(JsonElement element, Type type, object? current, int depth, out object? value)
+                    {
+                        value = null;
+                        if (type.IsEnum)
+                        {
+                            if (element.ValueKind != JsonValueKind.Number || !element.TryGetInt64(out var number))
+                            {
+                                return false;
+                            }
+
+                            value = Enum.ToObject(type, number);
+                            return true;
+                        }
+
+                        if (type == typeof(string) || type == typeof(bool) || type.IsPrimitive)
+                        {
+                            return TryReadSimple(element, type, out value);
+                        }
+
+                        if (typeof(Object).IsAssignableFrom(type) || depth >= MaxDepth)
+                        {
+                            return false;
+                        }
+
+                        if (ElementType(type) is { } elementType)
+                        {
+                            return TryReadList(element, type, elementType, depth, out value);
+                        }
+
+                        if (element.ValueKind != JsonValueKind.Object)
+                        {
+                            return false;
+                        }
+
+                        value = current ?? Create.Instance(type);
+                        ReadFields(element, value, depth + 1);
+                        return true;
+                    }
+
+                    private static bool TryReadSimple(JsonElement element, Type type, out object? value)
+                    {
+                        value = null;
+                        switch (element.ValueKind)
+                        {
+                            case JsonValueKind.String when type == typeof(string):
+                                value = element.GetString();
+                                return true;
+                            case JsonValueKind.True or JsonValueKind.False when type == typeof(bool):
+                                value = element.GetBoolean();
+                                return true;
+                            case JsonValueKind.Number when type == typeof(float) && element.TryGetSingle(out var single):
+                                value = single;
+                                return true;
+                            case JsonValueKind.Number when type == typeof(double) && element.TryGetDouble(out var number):
+                                value = number;
+                                return true;
+                            case JsonValueKind.Number when type == typeof(ulong) && element.TryGetUInt64(out var large):
+                                value = large;
+                                return true;
+                            case JsonValueKind.Number when type != typeof(string) && type != typeof(bool) && element.TryGetInt64(out var whole):
+                                try
+                                {
+                                    value = Convert.ChangeType(whole, type, CultureInfo.InvariantCulture);
+                                    return true;
+                                }
+                                catch (OverflowException)
+                                {
+                                    return false;
+                                }
+
+                            default:
+                                return false;
+                        }
+                    }
+
+                    private static bool TryReadList(JsonElement element, Type listType, Type elementType, int depth, out object? value)
+                    {
+                        value = null;
+                        if (element.ValueKind != JsonValueKind.Array)
+                        {
+                            return false;
+                        }
+
+                        var items = new List<object?>();
+                        foreach (var item in element.EnumerateArray())
+                        {
+                            items.Add(TryRead(item, elementType, null, depth + 1, out var read) ? read : Default(elementType));
+                        }
+
+                        if (listType.IsArray)
+                        {
+                            var array = Array.CreateInstance(elementType, items.Count);
+                            for (var i = 0; i < items.Count; i++)
+                            {
+                                array.SetValue(items[i], i);
+                            }
+
+                            value = array;
+                        }
+                        else
+                        {
+                            var list = (IList)Create.Instance(listType);
+                            items.ForEach(item => list.Add(item));
+                            value = list;
+                        }
+
+                        return true;
+                    }
+
+                    private static object? Default(Type type) => type.IsValueType ? Activator.CreateInstance(type) : null;
+
+                    /// <summary>
+                    /// Whether Unity saves a field of this type: numbers, text, bools, enums, Unity objects, your own [Serializable]
+                    /// classes and structs, Unity's own structs such as Vector2Int, and a one-dimensional array or List of any of
+                    /// those, but not a list of lists, and nothing from .NET's own library, such as a Dictionary.
+                    /// </summary>
+                    private static bool CanSave(Type type, bool inList) =>
+                        type.IsEnum || type == typeof(string) || type == typeof(bool) || IsNumber(type) || typeof(Object).IsAssignableFrom(type)
+                        || (!inList && ElementType(type) is { } element && CanSave(element, inList: true))
+                        || IsSavedStructure(type);
+
+                    private static bool IsNumber(Type type) =>
+                        type == typeof(float) || type == typeof(double) || type == typeof(int) || type == typeof(uint) || type == typeof(long)
+                        || type == typeof(ulong) || type == typeof(short) || type == typeof(ushort) || type == typeof(byte) || type == typeof(sbyte);
+
+                    private static bool IsSavedStructure(Type type) =>
+                        type.Assembly == typeof(Object).Assembly && !type.IsAbstract && !type.IsGenericTypeDefinition && !type.IsArray && !typeof(Delegate).IsAssignableFrom(type)
+                        && (type.IsDefined(typeof(SerializableAttribute), inherit: false) || (type.IsValueType && type.Namespace == typeof(Object).Namespace))
+                        && (type.IsValueType || type.GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, Type.EmptyTypes) is not null);
+
+                    /// <summary>The item type of a one-dimensional array or a List, or null for anything else.</summary>
+                    private static Type? ElementType(Type type) =>
+                        type.IsArray && type.GetArrayRank() == 1 ? type.GetElementType()
+                        : type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>) ? type.GetGenericArguments()[0]
+                        : null;
                 }
 
                 internal static class Create

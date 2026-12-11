@@ -219,6 +219,9 @@ An exercise passes when the program compiles, runs within 10 seconds, prints exa
   randomness with `Random.InitState(42)`. In checks each `Input` line is one key press, read one a frame. A console
   reports keys as they're pressed, not held, so a key has no `isPressed`. Teach keys with the Input System, never the
   old `Input` class (`Input.GetKeyDown`), which Sharpen keeps for old code but new Unity projects refuse.
+  `JsonUtility` (`ToJson`, `FromJson`, `FromJsonOverwrite`) follows Unity's rules: the fields Unity saves, enums as
+  numbers, floats always with a decimal point. `Application.persistentDataPath` and `streamingAssetsPath` are both the
+  program's own folder on the phone, which in checks starts empty, so a program writes the files it reads first.
   `Debug.LogWarning` and `LogError` print their text as it is; the colour isn't checked. Use it in Unity lessons and
   wherever a unit's plan says so.
 - Sharpen Engine has Unity's UI too: `Canvas`; TextMeshPro text with `using TMPro;` (`TextMeshProUGUI` and
