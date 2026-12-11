@@ -4224,7 +4224,7 @@ internal static class Unit_2_19
 
             The **dependency inversion principle** says: code should depend on abstractions such as interfaces, not on particular classes. Above all, the important code, the game's rules, shouldn't depend on details such as where text is shown or where dice rolls come from. The rules say what they need with an interface, and the details implement it.
 
-            Here's why it matters. Combat needs dice. Real dice roll at random (unit 6.5 makes them), so every fight comes out differently and you can never check the sums. If Combat makes its own dice inside, nothing else can ever be given to it. If Combat asks for an IDice in its constructor, the game can hand it random dice, and a check can hand it loaded dice that roll numbers you choose. Combat's code is the same either way.
+            Here's why it matters. Combat needs dice. Real dice roll at random (unit 6.2 makes them), so every fight comes out differently and you can never check the sums. If Combat makes its own dice inside, nothing else can ever be given to it. If Combat asks for an IDice in its constructor, the game can hand it random dice, and a check can hand it loaded dice that roll numbers you choose. Combat's code is the same either way.
 
             How tightly two pieces of code are tied together is called **coupling**: how much one piece of code depends on another. Combat that makes its own dice is tightly coupled to them: you can't have one without the other. Combat that asks for an IDice is loosely coupled: it depends only on the promise "I can roll". Less coupling makes code easier to change.
 
@@ -4276,7 +4276,7 @@ internal static class Unit_2_19
             - IDice is the abstraction: anything that can roll.
             - Combat asks for an IDice in its primary constructor and calls `dice.Roll()`. It never says new, so it never chooses which dice.
             - LoadedDice rolls the numbers it was given, in order, and `%` from lesson 1.10.1 starts it again at the first after the last. Every run is the same, so you can work out each line by hand.
-            - The top of the program is where the choice is made. When unit 6.5 brings real randomness, that one line changes, and Combat doesn't.
+            - The top of the program is where the choice is made. When unit 6.2 brings real randomness, that one line changes, and Combat doesn't.
 
             **Why "inversion"?** Without the interface, the rules depend on a detail: Combat needs RandomDice. With it, both depend on IDice, and IDice is written for what Combat needs. The details now have to fit the rules' interface, instead of the rules being built around the details. The dependency points the other way.
 

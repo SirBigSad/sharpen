@@ -2881,270 +2881,298 @@
       "title": "Game programming in Unity",
       "band": "Intermediate",
       "project": {
-        "title": "A roguelike in Unity: procedural floors, monsters, a character screen and an iron mode",
+        "title": "The Ashen Cellar: a short dungeon crawl in Unity with a turn loop, game states, menus built from commands, dice, a coloured log, events, and its content loaded from JSON",
         "hours": 30
       },
       "rpgThread": "Build Emberfall's game core in Unity: a turn loop, game states, commands and menus, an event bus, and content from ScriptableObjects and JSON with IDs that tell the truth.",
       "units": [
         {
           "id": "6.1",
-          "title": "Turns and the game loop",
+          "title": "Turn-based play",
           "lessons": [
             {
               "id": "6.1.1",
-              "title": "Frames and Update"
+              "title": "Turns in a game that runs in frames"
             },
             {
               "id": "6.1.2",
-              "title": "Turn-based games in Unity"
+              "title": "A turn loop in plain C#"
             },
             {
               "id": "6.1.3",
-              "title": "A turn loop driven by buttons"
+              "title": "Turns driven by buttons"
             },
             {
               "id": "6.1.4",
-              "title": "Pausing and time scale"
+              "title": "The enemy's turn, one step at a time"
             },
             {
               "id": "6.1.5",
-              "title": "Simulation apart from display"
+              "title": "Pausing and time scale"
             },
             {
               "id": "6.1.6",
-              "title": "Game time and real time"
+              "title": "Menus that work while paused"
+            },
+            {
+              "id": "6.1.7",
+              "title": "Project: the duel, turn by turn"
             }
           ]
         },
         {
           "id": "6.2",
-          "title": "Game state and state machines",
+          "title": "Randomness and probability",
           "lessons": [
             {
               "id": "6.2.1",
-              "title": "Why games need states"
+              "title": "Unity's Random and .NET's Random"
             },
             {
               "id": "6.2.2",
-              "title": "Finite state machines"
+              "title": "Seeds: the same run again"
             },
             {
               "id": "6.2.3",
-              "title": "States as classes"
+              "title": "A generator for each system"
             },
             {
               "id": "6.2.4",
-              "title": "Transitions and guards"
+              "title": "Dice notation"
             },
             {
               "id": "6.2.5",
-              "title": "Hierarchical state machines"
+              "title": "Probability basics"
             },
             {
               "id": "6.2.6",
-              "title": "State stacks for menus"
+              "title": "Expected value"
             },
             {
               "id": "6.2.7",
-              "title": "Saving a state machine"
+              "title": "Weighted random choice"
             },
             {
               "id": "6.2.8",
-              "title": "Debugging state"
+              "title": "Shuffling"
+            },
+            {
+              "id": "6.2.9",
+              "title": "Bell curves from adding dice"
+            },
+            {
+              "id": "6.2.10",
+              "title": "Testing random code"
+            },
+            {
+              "id": "6.2.11",
+              "title": "Project: the dice tower"
             }
           ]
         },
         {
           "id": "6.3",
-          "title": "Commands and menus",
+          "title": "Game maths",
           "lessons": [
             {
               "id": "6.3.1",
-              "title": "Actions as commands"
+              "title": "Whole numbers or decimals"
             },
             {
               "id": "6.3.2",
-              "title": "The command pattern"
+              "title": "Grids and coordinates"
             },
             {
               "id": "6.3.3",
-              "title": "Menus built from commands"
+              "title": "Distances on a grid"
             },
             {
               "id": "6.3.4",
-              "title": "Context first: what you can do here"
+              "title": "Lerp and InverseLerp"
             },
             {
               "id": "6.3.5",
-              "title": "Undo and replays"
+              "title": "Easing: smooth starts and stops"
             },
             {
               "id": "6.3.6",
-              "title": "Typed commands as an extra"
+              "title": "Growth curves"
             },
             {
               "id": "6.3.7",
-              "title": "Verbs, nouns and synonyms"
+              "title": "Clamping, wrapping and remapping"
             },
             {
               "id": "6.3.8",
-              "title": "Help and suggestions"
+              "title": "Project: the level-up table"
             }
           ]
         },
         {
           "id": "6.4",
-          "title": "Text on the screen",
+          "title": "Game states and state machines",
           "lessons": [
             {
               "id": "6.4.1",
-              "title": "Rich text tags"
+              "title": "Why games need states"
             },
             {
               "id": "6.4.2",
-              "title": "Colour with meaning"
+              "title": "A state machine with an enum"
             },
             {
               "id": "6.4.3",
-              "title": "Wrapping and pages of text"
+              "title": "States as classes"
             },
             {
               "id": "6.4.4",
-              "title": "Columns and tables in text"
+              "title": "Transitions and guards"
             },
             {
               "id": "6.4.5",
-              "title": "Bars and gauges"
+              "title": "A stack of states for menus"
             },
             {
               "id": "6.4.6",
-              "title": "The state line"
+              "title": "States inside states"
             },
             {
               "id": "6.4.7",
-              "title": "Pacing text for drama"
+              "title": "Saving the current state"
             },
             {
               "id": "6.4.8",
-              "title": "Keeping a long log fast"
+              "title": "Seeing what the state machine did"
+            },
+            {
+              "id": "6.4.9",
+              "title": "Project: Emberfall's game flow"
             }
           ]
         },
         {
           "id": "6.5",
-          "title": "Randomness and probability",
+          "title": "Events and messaging",
           "lessons": [
             {
               "id": "6.5.1",
-              "title": "System.Random and UnityEngine.Random"
+              "title": "Systems that need to talk"
             },
             {
               "id": "6.5.2",
-              "title": "Seeds and a generator per system"
+              "title": "UnityEvent in code and in the Inspector"
             },
             {
               "id": "6.5.3",
-              "title": "Dice notation"
+              "title": "An event bus"
             },
             {
               "id": "6.5.4",
-              "title": "Probability basics"
+              "title": "Events that wait their turn: queues"
             },
             {
               "id": "6.5.5",
-              "title": "Expected value"
+              "title": "Events raised while handling events"
             },
             {
               "id": "6.5.6",
-              "title": "Weighted random choice"
+              "title": "Unsubscribing, and listeners that are gone"
             },
             {
               "id": "6.5.7",
-              "title": "Shuffling"
+              "title": "Keeping events from tangling"
             },
             {
               "id": "6.5.8",
-              "title": "Distributions and bell curves"
+              "title": "Achievements and statistics that listen"
             },
             {
               "id": "6.5.9",
-              "title": "Bad-luck protection"
-            },
-            {
-              "id": "6.5.10",
-              "title": "Testing random code"
+              "title": "Project: the chronicle"
             }
           ]
         },
         {
           "id": "6.6",
-          "title": "Game maths",
+          "title": "Commands and menus",
           "lessons": [
             {
               "id": "6.6.1",
-              "title": "Integers and floats in games"
+              "title": "Actions as commands"
             },
             {
               "id": "6.6.2",
-              "title": "Grids and coordinates"
+              "title": "The command pattern"
             },
             {
               "id": "6.6.3",
-              "title": "Distances on a grid"
+              "title": "Menus built from commands"
             },
             {
               "id": "6.6.4",
-              "title": "Mathf"
+              "title": "Context first: what you can do here"
             },
             {
               "id": "6.6.5",
-              "title": "Interpolation and easing"
+              "title": "Undo"
             },
             {
               "id": "6.6.6",
-              "title": "Growth curves"
+              "title": "Replays: commands and a seed"
             },
             {
               "id": "6.6.7",
-              "title": "Clamping and remapping"
+              "title": "Typed commands as an extra"
+            },
+            {
+              "id": "6.6.8",
+              "title": "Verbs, nouns and synonyms"
+            },
+            {
+              "id": "6.6.9",
+              "title": "Help and suggestions"
+            },
+            {
+              "id": "6.6.10",
+              "title": "Project: the room's actions"
             }
           ]
         },
         {
           "id": "6.7",
-          "title": "Events and messaging",
+          "title": "Text on the screen",
           "lessons": [
             {
               "id": "6.7.1",
-              "title": "Why systems need to talk"
+              "title": "Rich text tags"
             },
             {
               "id": "6.7.2",
-              "title": "C# events in games"
+              "title": "Colour with meaning"
             },
             {
               "id": "6.7.3",
-              "title": "UnityEvent and the Inspector"
+              "title": "Wrapping and pages of text"
             },
             {
               "id": "6.7.4",
-              "title": "An event bus"
+              "title": "Columns and tables in text"
             },
             {
               "id": "6.7.5",
-              "title": "Queued and deferred events"
+              "title": "Bars and gauges"
             },
             {
               "id": "6.7.6",
-              "title": "Event ordering"
+              "title": "Pacing text for drama"
             },
             {
               "id": "6.7.7",
-              "title": "Avoiding event spaghetti"
+              "title": "A log with filters"
             },
             {
               "id": "6.7.8",
-              "title": "Observers for achievements and stats"
+              "title": "Project: the battle report"
             }
           ]
         },
@@ -3154,43 +3182,43 @@
           "lessons": [
             {
               "id": "6.8.1",
-              "title": "Hard-coded vs data-driven"
+              "title": "Hard-coded or data-driven"
             },
             {
               "id": "6.8.2",
-              "title": "Content as ScriptableObjects"
-            },
-            {
-              "id": "6.8.3",
-              "title": "Content as JSON"
-            },
-            {
-              "id": "6.8.4",
               "title": "A template for every kind of content"
             },
             {
-              "id": "6.8.5",
+              "id": "6.8.3",
               "title": "IDs that tell the truth"
             },
             {
-              "id": "6.8.6",
+              "id": "6.8.4",
               "title": "References between content"
             },
             {
-              "id": "6.8.7",
-              "title": "Loading and validating content"
+              "id": "6.8.5",
+              "title": "Loading content from JSON files"
             },
             {
-              "id": "6.8.8",
+              "id": "6.8.6",
+              "title": "Validating content"
+            },
+            {
+              "id": "6.8.7",
               "title": "One source of truth"
             },
             {
-              "id": "6.8.9",
+              "id": "6.8.8",
               "title": "A status on every row"
             },
             {
+              "id": "6.8.9",
+              "title": "Mods: content from a folder"
+            },
+            {
               "id": "6.8.10",
-              "title": "Modding basics"
+              "title": "Project: the content pipeline"
             }
           ]
         },
@@ -3217,6 +3245,10 @@
             {
               "id": "6.9.5",
               "title": "When Unity's ECS is worth it"
+            },
+            {
+              "id": "6.9.6",
+              "title": "Project: a monster built from parts"
             }
           ]
         }
@@ -6277,13 +6309,13 @@
   ],
   "totals": {
     "units": 151,
-    "lessons": 1257,
-    "lessonHours": 2514.0,
+    "lessons": 1265,
+    "lessonHours": 2530.0,
     "unitBuildHours": 755.0,
     "partProjectHours": 500,
-    "partsHours": 3769.0,
+    "partsHours": 3785.0,
     "capstoneHours": 585,
     "electiveHours": 170,
-    "grandTotalHours": 4524.0
+    "grandTotalHours": 4540.0
   }
 }

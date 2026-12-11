@@ -8,7 +8,7 @@ namespace Sharpen.Core.Learning.Content;
 /// its red, green, refactor loop; integration tests that join real classes in memory; and snapshot tests that compare a
 /// whole output with the text kept in the test, ending with the inn's booking desk, built test first. It's for someone
 /// who has finished Parts 1 to 3 and units 4.1 to 4.4. No mocking library is used: every double is a class the learner
-/// writes. Nothing uses Random, which unit 6.5 teaches, or the real clock in its output, files wait for unit 4.7, and no
+/// writes. Nothing uses Random, which unit 6.2 teaches, or the real clock in its output, files wait for unit 4.7, and no
 /// example or solution ends with an uncaught exception: a failed test is reported, never a crash.
 /// </summary>
 internal static class Unit_4_5
@@ -55,7 +55,7 @@ internal static class Unit_4_5
             **The signs.** Look inside a class for anything it uses that it wasn't handed:
 
             - The clock: `DateTime.Now`, `DateTime.Today` or `TimeProvider.System` inside a rule.
-            - Chance: dice that roll inside the rule. Real randomness comes in unit 6.5.
+            - Chance: dice that roll inside the rule. Real randomness comes in unit 6.2.
             - The screen and the keyboard: `Console.WriteLine` or `Console.ReadLine` inside a rule. An answer that's printed instead of given back can't be checked by an assert.
             - **Global state** (lesson 2.6.5): a static property any code can change, or a singleton. A test has to set it, and whatever one test sets is still there for the next one.
             - A detail made with new inside the class, such as `new BattleLog()`. Nobody can hand it a different one.
@@ -889,7 +889,7 @@ internal static class Unit_4_5
 
             **Dependency injection** is giving an object the things it depends on, usually through its constructor, instead of letting it make or find them itself. You've done it before: the hunter's battle log in lesson 2.7.4, and the loaded dice in lesson 2.19.5. Now it has a name, and in this unit it's what makes every class testable.
 
-            **Why you'd want it.** A class that's handed its dependencies works the same with whatever it's handed. The game hands a fight real dice, which unit 6.5 makes. A test hands it dice loaded with a 6. In Part 5, Unity hands Emberfall's rules a log that shows its lines on the screen. The fight's code never changes.
+            **Why you'd want it.** A class that's handed its dependencies works the same with whatever it's handed. The game hands a fight real dice, which unit 6.2 makes. A test hands it dice loaded with a 6. In Part 5, Unity hands Emberfall's rules a log that shows its lines on the screen. The fight's code never changes.
 
             Think of a castle guard. He doesn't forge his own sword: the armoury hands him one. For a battle it's steel, and in the practice yard it's wood. He fights the same way with either, and the sergeant chooses which.
 
@@ -1025,7 +1025,7 @@ internal static class Unit_4_5
 
                 The first line is the composition root: it makes the dice, loaded with 6 and then 2, and hands them to the fight. The first blow rolls the 6 and doubles 10 to 20. The second rolls the 2, and stays 10.
 
-                Fight's constructor keeps the dice in `_dice`, and Blow asks them for a roll each time. Fight never knows whether its dice are loaded. When unit 6.5 brings real dice, they'll implement IDice too, and only the first line will change.
+                Fight's constructor keeps the dice in `_dice`, and Blow asks them for a roll each time. Fight never knows whether its dice are loaded. When unit 6.2 brings real dice, they'll implement IDice too, and only the first line will change.
 
                 **Try this:** load the dice with `[2, 6]` instead. The two lines swap round, and Fight hasn't changed.
                 """),
@@ -4329,7 +4329,7 @@ internal static class Unit_4_5
 
             **The ready-made clock.** Test projects on a PC often use Microsoft's own fake clock, FakeTimeProvider, from the Microsoft.Extensions.TimeProvider.Testing package, as lesson 1.17.7 promised. You make it with a start time, move it with Advance or set it with SetUtcNow, and it handles TimeProvider's timers as well. Yours does the one job these lessons need.
 
-            **Chance: dice you load.** Randomness goes behind an interface, IDice, as in lesson 2.19.5. Tests hand in LoadedDice with exactly the rolls they're about. The game will hand in real dice, which unit 6.5 builds with .NET's Random class, and which implement the same interface, so the tests never change. Unit 6.5 also shows how to make Random give the same numbers every run.
+            **Chance: dice you load.** Randomness goes behind an interface, IDice, as in lesson 2.19.5. Tests hand in LoadedDice with exactly the rolls they're about. The game will hand in real dice, which unit 6.2 builds with .NET's Random class, and which implement the same interface, so the tests never change. Unit 6.2 also shows how to make Random give the same numbers every run.
 
             **Other things that change.** A Dictionary or a HashSet doesn't promise any order (unit 3.2), so sort before comparing. Anything measured in real time, such as how long something took, changes from run to run too.
 

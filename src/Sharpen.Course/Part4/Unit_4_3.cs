@@ -652,7 +652,7 @@ internal static class Unit_4_3
             1. The input. Only some values go wrong, usually at an **edge case**: 0, the last item, a price exactly equal to the gold, two spaces in a row. Try the edges on purpose.
             2. Leftover state. It only goes wrong the second time, after something else happened, because a list wasn't emptied, a field wasn't reset, or a static field (lesson 2.6.1) kept its value. Do the steps in the order the player did.
             3. The clock. A rule that reads `DateTime.Now` inside itself goes wrong only at certain times: at night, or on the last day of a month. Pass the time in instead (lesson 1.17.7), and try the exact time that fails.
-            4. Order and chance. A dictionary's order isn't promised (lesson 3.2.4), and real dice roll differently every time. Sort before anything depends on the order. Give code that rolls an IDice (lesson 2.19.5), so a reproduction can hand it loaded dice with the very rolls that went wrong. Unit 6.5 makes random rolls that can be replayed too.
+            4. Order and chance. A dictionary's order isn't promised (lesson 3.2.4), and real dice roll differently every time. Sort before anything depends on the order. Give code that rolls an IDice (lesson 2.19.5), so a reproduction can hand it loaded dice with the very rolls that went wrong. Unit 6.2 makes random rolls that can be replayed too.
 
             **Try every value.** When you don't know which input fails, try them all. A rule that takes the hour as a parameter can be tried at every hour from 0 to 23 in a loop, and the output shows exactly which hours go wrong. A loop like that is called a sweep, and it turns "sometimes" into a list.
 

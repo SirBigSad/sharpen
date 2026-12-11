@@ -128,17 +128,19 @@ PARTS = [
     {
         "n": 6, "title": "Game programming in Unity", "band": "Intermediate",
         "units": [
-            ("Turns and the game loop", "Frames and Update · Turn-based games in Unity · A turn loop driven by buttons · Pausing and time scale · Simulation apart from display · Game time and real time"),
-            ("Game state and state machines", "Why games need states · Finite state machines · States as classes · Transitions and guards · Hierarchical state machines · State stacks for menus · Saving a state machine · Debugging state"),
-            ("Commands and menus", "Actions as commands · The command pattern · Menus built from commands · Context first: what you can do here · Undo and replays · Typed commands as an extra · Verbs, nouns and synonyms · Help and suggestions"),
-            ("Text on the screen", "Rich text tags · Colour with meaning · Wrapping and pages of text · Columns and tables in text · Bars and gauges · The state line · Pacing text for drama · Keeping a long log fast"),
-            ("Randomness and probability", "System.Random and UnityEngine.Random · Seeds and a generator per system · Dice notation · Probability basics · Expected value · Weighted random choice · Shuffling · Distributions and bell curves · Bad-luck protection · Testing random code"),
-            ("Game maths", "Integers and floats in games · Grids and coordinates · Distances on a grid · Mathf · Interpolation and easing · Growth curves · Clamping and remapping"),
-            ("Events and messaging", "Why systems need to talk · C# events in games · UnityEvent and the Inspector · An event bus · Queued and deferred events · Event ordering · Avoiding event spaghetti · Observers for achievements and stats"),
-            ("Data-driven design", "Hard-coded vs data-driven · Content as ScriptableObjects · Content as JSON · A template for every kind of content · IDs that tell the truth · References between content · Loading and validating content · One source of truth · A status on every row · Modding basics"),
-            ("Composition and components", "The limits of inheritance trees · Building things from parts · Components in Unity and in plain C# · Systems that process components · When Unity's ECS is worth it"),
+            # The game core for a text RPG in Unity: turns, randomness, maths, states, events, commands, text, content as
+            # data and composition. Randomness and maths come first, because everything after them rolls dice and counts.
+            ("Turn-based play", "Turns in a game that runs in frames · A turn loop in plain C# · Turns driven by buttons · The enemy's turn, one step at a time · Pausing and time scale · Menus that work while paused · Project: the duel, turn by turn"),
+            ("Randomness and probability", "Unity's Random and .NET's Random · Seeds: the same run again · A generator for each system · Dice notation · Probability basics · Expected value · Weighted random choice · Shuffling · Bell curves from adding dice · Testing random code · Project: the dice tower"),
+            ("Game maths", "Whole numbers or decimals · Grids and coordinates · Distances on a grid · Lerp and InverseLerp · Easing: smooth starts and stops · Growth curves · Clamping, wrapping and remapping · Project: the level-up table"),
+            ("Game states and state machines", "Why games need states · A state machine with an enum · States as classes · Transitions and guards · A stack of states for menus · States inside states · Saving the current state · Seeing what the state machine did · Project: Emberfall's game flow"),
+            ("Events and messaging", "Systems that need to talk · UnityEvent in code and in the Inspector · An event bus · Events that wait their turn: queues · Events raised while handling events · Unsubscribing, and listeners that are gone · Keeping events from tangling · Achievements and statistics that listen · Project: the chronicle"),
+            ("Commands and menus", "Actions as commands · The command pattern · Menus built from commands · Context first: what you can do here · Undo · Replays: commands and a seed · Typed commands as an extra · Verbs, nouns and synonyms · Help and suggestions · Project: the room's actions"),
+            ("Text on the screen", "Rich text tags · Colour with meaning · Wrapping and pages of text · Columns and tables in text · Bars and gauges · Pacing text for drama · A log with filters · Project: the battle report"),
+            ("Data-driven design", "Hard-coded or data-driven · A template for every kind of content · IDs that tell the truth · References between content · Loading content from JSON files · Validating content · One source of truth · A status on every row · Mods: content from a folder · Project: the content pipeline"),
+            ("Composition and components", "The limits of inheritance trees · Building things from parts · Components in Unity and in plain C# · Systems that process components · When Unity's ECS is worth it · Project: a monster built from parts"),
         ],
-        "project": ("A roguelike in Unity: procedural floors, monsters, a character screen and an iron mode", 30),
+        "project": ("The Ashen Cellar: a short dungeon crawl in Unity with a turn loop, game states, menus built from commands, dice, a coloured log, events, and its content loaded from JSON", 30),
         "rpg": "Build Emberfall's game core in Unity: a turn loop, game states, commands and menus, an event bus, and content from ScriptableObjects and JSON with IDs that tell the truth.",
     },
     {

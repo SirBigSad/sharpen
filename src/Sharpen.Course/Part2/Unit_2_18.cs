@@ -4651,7 +4651,7 @@ internal static class Unit_2_18
             - Rare or epic gear you already own becomes salvage, worth three times its price.
             - Coins go in the purse. Everything else takes a slot in the bag, and once the bag is full, it's left behind.
 
-            **Loaded rolls.** Real rolls need randomness, which unit 6.5 covers. Here, each kill comes with its roll written in, so every run gives the same answer and you can check each line by hand.
+            **Loaded rolls.** Real rolls need randomness, which unit 6.2 covers. Here, each kill comes with its roll written in, so every run gives the same answer and you can check each line by hand.
 
             **A sample run.** The finished program rolls the loot from an ambush on the Ember Road: two wolves and four bandits. The hero already owns an Ember-forged blade, and the bag has 4 slots:
 
@@ -6727,7 +6727,7 @@ internal static class Unit_2_18
                 null,
                 ["So every run gives the same output, which can be checked line by line", "Because C# can't make random numbers", "So the bag never fills up", "Because records can't hold random numbers"],
                 0,
-                "Fixed rolls make the program testable. Randomness comes in unit 6.5."),
+                "Fixed rolls make the program testable. Randomness comes in unit 6.2."),
         ],
         RecapCards =
         [

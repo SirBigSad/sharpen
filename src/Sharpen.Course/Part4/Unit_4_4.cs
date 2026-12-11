@@ -8,7 +8,7 @@ namespace Sharpen.Core.Learning.Content;
 /// [InlineData]; Assert.Throws for code that refuses bad values; the test class's constructor as setup, run for every
 /// test; and choosing what to test, with a regression test for every bug, ending with tests for Emberfall's damage rules.
 /// Code with tests is checked by its tests' report, a line for each test in the order written, so exercises and drills
-/// about tests expect lines such as "Passed: DamageTests.Armour_reduces_damage". Nothing uses Random, which unit 6.5
+/// about tests expect lines such as "Passed: DamageTests.Armour_reduces_damage". Nothing uses Random, which unit 6.2
 /// teaches, or the clock, and no example or solution ends with an uncaught exception: a failed test is reported, never a
 /// crash. Teardown waits for lesson 4.6.7.
 /// </summary>

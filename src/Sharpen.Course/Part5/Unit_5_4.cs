@@ -5,7 +5,7 @@ namespace Sharpen.Core.Learning.Content;
 /// Unity messages, called by name rather than overridden, so a misspelt one silently never runs, and private by habit;
 /// Awake (when the script is made, even if disabled) and Start (before its first Update, once enabled); Update once a
 /// frame, with Time.frameCount, Application.targetFrameRate and Application.Quit; Time.time and Time.deltaTime, and
-/// frame-rate independence (timeScale and pausing wait for lesson 6.1.4); OnEnable and OnDisable, with subscribing to a
+/// frame-rate independence (timeScale and pausing wait for lesson 6.1.5); OnEnable and OnDisable, with subscribing to a
 /// C# event in OnEnable and unsubscribing in OnDisable; OnDestroy, which also runs when the game ends; the whole
 /// execution order with LateUpdate and OnApplicationQuit, FixedUpdate in words only, and Unity's Script Execution Order
 /// setting in words, as Sharpen Engine has no [DefaultExecutionOrder]; why scripts have no constructors, with rules in
@@ -2807,7 +2807,7 @@ internal static class Unit_5_4
 
             **The pattern.** For anything that changes over time, write how much it changes per second, and multiply that by Time.deltaTime each frame: `_health += RegenPerSecond * Time.deltaTime;`. For "when", compare Time.time with a time you worked out: `if (Time.time >= _nextChime)`.
 
-            **Later.** Time also has a way to slow down or pause game time; lesson 6.1.4 is about pausing.
+            **Later.** Time also has a way to slow down or pause game time; lesson 6.1.5 is about pausing.
 
             **The rules:**
 
@@ -9743,7 +9743,7 @@ internal static class Unit_5_4
         UnderTheHood = """
             **Finding in children.** GetComponentInChildren goes through the game object and everything under it, in order, depth first, and gives back the first match. By default it skips inactive game objects; `GetComponentInChildren<T>(true)` includes them. There's a GetComponentInParent too, which looks upwards, through the game object's parent and theirs.
 
-            **Why events keep things apart.** The doorbell only knows it has an event. It doesn't know about innkeepers. You can add a barking dog that subscribes, or remove the innkeeper, without touching the doorbell. Unit 6.7 builds on this for a whole game, with ways for systems to talk without even holding references to each other, such as the event channels of unit 5.7.
+            **Why events keep things apart.** The doorbell only knows it has an event. It doesn't know about innkeepers. You can add a barking dog that subscribes, or remove the innkeeper, without touching the doorbell. Unit 6.5 builds on this for a whole game, with ways for systems to talk without even holding references to each other, such as the event channels of unit 5.7.
 
             **Links you can see in Unity.** In Unity, unit 5.5 shows how to link scripts by dragging one onto another's box in the Inspector. Those links are set before Awake, so they're ready even for OnEnable. Until then, scripts in this unit's PC tasks find each other with GetComponent and GetComponentInChildren.
             """,

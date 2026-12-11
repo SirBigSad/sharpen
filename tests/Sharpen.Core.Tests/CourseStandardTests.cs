@@ -13,7 +13,7 @@ namespace Sharpen.Core.Tests;
 public sealed partial class CourseStandardTests
 {
     /// <summary>The Parts rebuilt in learning order, whose units each end with a project.</summary>
-    private const int RebuiltParts = 5;
+    private const int RebuiltParts = 6;
 
     /// <summary>Units whose practice is finding and fixing bugs, so fixing given code is the point.</summary>
     private static readonly string[] FixingUnits = ["1.6.", "4.3."];
@@ -154,6 +154,8 @@ public sealed partial class CourseStandardTests
         Assert.Contains("attribute targets, such as [property: ...]", Names("class Hero { [field: SerializeField] public int Gold { get; set; } }"));
         Assert.Contains("[SerializeField]", Names("class Hero { [field: SerializeField] public int Gold { get; set; } }"));
         Assert.Contains("NUnit: [Test] and Assert.That", Names("Assert.That(gold, Is.EqualTo(10));"));
+        Assert.Contains("UnityEngine.Random", Names("int roll = Random.Range(1, 7);"));
+        Assert.DoesNotContain("UnityEngine.Random", Names("var dice = new Random(42); int roll = dice.Next(1, 7);"));
     }
 
     /// <summary>Every piece of code in a lesson: its programs, and the code blocks in its text.</summary>

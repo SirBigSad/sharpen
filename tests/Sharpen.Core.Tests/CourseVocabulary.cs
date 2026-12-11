@@ -329,6 +329,7 @@ public static class CourseVocabulary
         // 5.7 ScriptableObjects
         new("ScriptableObject", "5.7.1", Node: Name("ScriptableObject")),
         new("[CreateAssetMenu]", "5.7.2", Node: Attribute("CreateAssetMenu")),
+        new("JsonUtility", "5.7.6", Node: Name("JsonUtility")),
 
         // 5.8 Coroutines and timing
         new("StartCoroutine", "5.8.1", Node: Name("StartCoroutine")),
@@ -350,6 +351,19 @@ public static class CourseVocabulary
         new("[TestCase]", "5.11.3", Node: Attribute("TestCase")),
         new("[SetUp] and [TearDown]", "5.11.4", Node: Attribute("SetUp", "TearDown", "OneTimeSetUp", "OneTimeTearDown")),
         new("[UnityTest]", "5.11.6", Node: Attribute("UnityTest")),
+
+        // 6.2 Randomness: Unity's Random (Sharpen Engine programs see it as Random; Unity's need UnityEngine.Random).
+        new("UnityEngine.Random", "6.2.1", Node: Static("Random", "Range", "value", "InitState")),
+
+        // 6.3 Game maths: Mathf.Clamp, Min and Max came in Part 5.
+        new("Mathf's rounding", "6.3.1", Node: Static("Mathf", "RoundToInt", "FloorToInt", "CeilToInt", "Round", "Floor", "Ceil")),
+        new("Vector2Int", "6.3.2", Node: Name("Vector2Int")),
+        new("Mathf.Lerp and InverseLerp", "6.3.4", Node: Static("Mathf", "Lerp", "InverseLerp", "LerpUnclamped")),
+        new("Mathf.SmoothStep", "6.3.5", Node: Static("Mathf", "SmoothStep")),
+        new("Mathf.Clamp01, Repeat and PingPong", "6.3.7", Node: Static("Mathf", "Clamp01", "Repeat", "PingPong")),
+
+        // 6.8 Data-driven design: Application.streamingAssetsPath came in lesson 5.7.6.
+        new("Application.persistentDataPath", "6.8.9", Node: Static("Application", "persistentDataPath")),
 
         // Later Parts: none of these may appear before their lesson.
         new("async and await", "9.2.2", Node: n => n.IsKind(SyntaxKind.AwaitExpression)),

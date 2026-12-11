@@ -4251,7 +4251,7 @@ internal static class Unit_2_16
 
             **Dice notation.** `2d6+3` means: roll 2 six-sided dice and add 3. Its lowest total is 1 + 1 + 3 = 5, and its highest is 6 + 6 + 3 = 15. `1d8` is one eight-sided die with nothing added.
 
-            **Loaded dice.** Real dice need randomness, which unit 6.5 covers. Until then, the tray is loaded: you give it the faces it will roll, in order, and when it runs out it starts again from the first. It's also how programmers check dice code. With the rolls chosen, every run gives the same result, so the code is **testable**.
+            **Loaded dice.** Real dice need randomness, which unit 6.2 covers. Until then, the tray is loaded: you give it the faces it will roll, in order, and when it runs out it starts again from the first. It's also how programmers check dice code. With the rolls chosen, every run gives the same result, so the code is **testable**.
 
             **A sample run.** The finished program loads the tray with the faces 4, 6, 7 and 2, and plays four turns: Ayla attacks with 2d6+3, Bram heals with 1d8, Cole tries "three dice", which isn't dice notation, and the wolf bites with 1d4+1:
 
@@ -5908,7 +5908,7 @@ internal static class Unit_2_16
                 null,
                 ["So every run gives the same result, and the program can be checked", "Because C# can't make random numbers", "Because loaded dice are faster", "So the player can't cheat"],
                 0,
-                "Chosen rolls make the output the same every time, so you can work it out by hand and compare. Unit 6.5 adds real randomness."),
+                "Chosen rolls make the output the same every time, so you can work it out by hand and compare. Unit 6.2 adds real randomness."),
             new QuizQuestion(
                 "Why is TrayText file-local while Dice is internal?",
                 null,

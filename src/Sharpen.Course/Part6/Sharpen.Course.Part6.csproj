@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>The course's Part 6, Game programming in Unity: one file per unit. Shared settings are in ../Directory.Build.props.</Description>
+  </PropertyGroup>
+
+</Project>

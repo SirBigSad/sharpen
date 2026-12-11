@@ -6,7 +6,7 @@ namespace Sharpen.Core.Learning.Content;
 /// Unity walks a step at a time, started with StartCoroutine and run to their first yield return at once, then carried on
 /// after Update in a later frame; yield return null; yield instructions: WaitForSeconds, WaitUntil, WaitWhile,
 /// WaitForSecondsRealtime and a Coroutine to wait for, with Time.timeScale and Time.unscaledTime explained only far enough
-/// to show game time against real time (pausing waits for lesson 6.1.4), and IEnumerator Start; StopCoroutine with the
+/// to show game time against real time (pausing waits for lesson 6.1.5), and IEnumerator Start; StopCoroutine with the
 /// Coroutine StartCoroutine returned, kept in a field and checked for null, StopAllCoroutines, and the manual's rule that
 /// a coroutine stops when its game object's activeSelf becomes false or its script is destroyed, but not when the script
 /// is disabled; choosing between a coroutine and Update, with the manual's advice on starting coroutines; timers counted
@@ -1056,7 +1056,7 @@ internal static class Unit_5_8
 
             **Start can wait too.** Give Start the return type IEnumerator, and Unity starts it as a coroutine for you, as Unity's own examples do: `IEnumerator Start()`, with yield returns inside. Then there's no need for a second method.
 
-            **Game time and real time.** Game time can run slow, or stop. `Time.timeScale` is the game's **time scale**: how fast game time passes compared with real time. At 1, the usual, they keep pace; at 0.5, game time runs at half speed; at 0 it stops, as a pause menu might do (lesson 6.1.4 is about pausing). Time.time and Time.deltaTime follow the time scale. `Time.unscaledTime` doesn't: it's the real seconds since the game started. So WaitForSeconds, which waits game time, takes twice as long at a time scale of 0.5 and never ends at 0. WaitForSecondsRealtime ends on time whatever the time scale.
+            **Game time and real time.** Game time can run slow, or stop. `Time.timeScale` is the game's **time scale**: how fast game time passes compared with real time. At 1, the usual, they keep pace; at 0.5, game time runs at half speed; at 0 it stops, as a pause menu might do (lesson 6.1.5 is about pausing). Time.time and Time.deltaTime follow the time scale. `Time.unscaledTime` doesn't: it's the real seconds since the game started. So WaitForSeconds, which waits game time, takes twice as long at a time scale of 0.5 and never ends at 0. WaitForSecondsRealtime ends on time whatever the time scale.
 
             **The rules:**
 

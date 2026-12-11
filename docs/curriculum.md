@@ -1,6 +1,6 @@
 # C# Mastery Curriculum: From Zero to Your Own RPG in Unity
 
-1,257 lessons in 151 units across 15 Parts, then a 21-stage capstone that builds Emberfall, a big single-player text RPG made in Unity for PC, and 6 electives: about 4,524 hours with every exercise and project.
+1,265 lessons in 151 units across 15 Parts, then a 21-stage capstone that builds Emberfall, a big single-player text RPG made in Unity for PC, and 6 electives: about 4,540 hours with every exercise and project.
 
 **The goal.** Learn C# properly, then every major system behind a big RPG, with the depth of a world like World of Warcraft's but made for one player: stats, classes and a combat round you can read, abilities, effects and bosses, items, loot and an economy, professions, quests with receipts, dialogue and story, towns, inns and travel, companions, solo dungeons and raids, the long game, saves and difficulty, a clear screen for everything, scripting and mods. The systems follow the owner's design bible, summarised in `docs/EMBERFALL_DESIGN.md`. Parts 1 to 4 teach C# on your phone. From Part 5, Emberfall is a Unity project on your PC: you practise Unity's way of working on your phone with Sharpen Engine, then build it for real in the Unity Editor. It's a text game with simple Unity menus and buttons, made for PC, and it runs offline. The game's rules stay in plain C#, so they're written and tested the same way everywhere.
 
@@ -123,19 +123,19 @@ Intermediate level. 11 units, 98 lessons, about 281 hours with practice, unit bu
 
 ## Part 6: Game programming in Unity
 
-Intermediate level. 9 units, 70 lessons, about 215 hours with practice, unit builds and the Part project.
+Intermediate level. 9 units, 78 lessons, about 231 hours with practice, unit builds and the Part project.
 
-- **6.1 Turns and the game loop** (6): Frames and Update · Turn-based games in Unity · A turn loop driven by buttons · Pausing and time scale · Simulation apart from display · Game time and real time
-- **6.2 Game state and state machines** (8): Why games need states · Finite state machines · States as classes · Transitions and guards · Hierarchical state machines · State stacks for menus · Saving a state machine · Debugging state
-- **6.3 Commands and menus** (8): Actions as commands · The command pattern · Menus built from commands · Context first: what you can do here · Undo and replays · Typed commands as an extra · Verbs, nouns and synonyms · Help and suggestions
-- **6.4 Text on the screen** (8): Rich text tags · Colour with meaning · Wrapping and pages of text · Columns and tables in text · Bars and gauges · The state line · Pacing text for drama · Keeping a long log fast
-- **6.5 Randomness and probability** (10): System.Random and UnityEngine.Random · Seeds and a generator per system · Dice notation · Probability basics · Expected value · Weighted random choice · Shuffling · Distributions and bell curves · Bad-luck protection · Testing random code
-- **6.6 Game maths** (7): Integers and floats in games · Grids and coordinates · Distances on a grid · Mathf · Interpolation and easing · Growth curves · Clamping and remapping
-- **6.7 Events and messaging** (8): Why systems need to talk · C# events in games · UnityEvent and the Inspector · An event bus · Queued and deferred events · Event ordering · Avoiding event spaghetti · Observers for achievements and stats
-- **6.8 Data-driven design** (10): Hard-coded vs data-driven · Content as ScriptableObjects · Content as JSON · A template for every kind of content · IDs that tell the truth · References between content · Loading and validating content · One source of truth · A status on every row · Modding basics
-- **6.9 Composition and components** (5): The limits of inheritance trees · Building things from parts · Components in Unity and in plain C# · Systems that process components · When Unity's ECS is worth it
+- **6.1 Turn-based play** (7): Turns in a game that runs in frames · A turn loop in plain C# · Turns driven by buttons · The enemy's turn, one step at a time · Pausing and time scale · Menus that work while paused · Project: the duel, turn by turn
+- **6.2 Randomness and probability** (11): Unity's Random and .NET's Random · Seeds: the same run again · A generator for each system · Dice notation · Probability basics · Expected value · Weighted random choice · Shuffling · Bell curves from adding dice · Testing random code · Project: the dice tower
+- **6.3 Game maths** (8): Whole numbers or decimals · Grids and coordinates · Distances on a grid · Lerp and InverseLerp · Easing: smooth starts and stops · Growth curves · Clamping, wrapping and remapping · Project: the level-up table
+- **6.4 Game states and state machines** (9): Why games need states · A state machine with an enum · States as classes · Transitions and guards · A stack of states for menus · States inside states · Saving the current state · Seeing what the state machine did · Project: Emberfall's game flow
+- **6.5 Events and messaging** (9): Systems that need to talk · UnityEvent in code and in the Inspector · An event bus · Events that wait their turn: queues · Events raised while handling events · Unsubscribing, and listeners that are gone · Keeping events from tangling · Achievements and statistics that listen · Project: the chronicle
+- **6.6 Commands and menus** (10): Actions as commands · The command pattern · Menus built from commands · Context first: what you can do here · Undo · Replays: commands and a seed · Typed commands as an extra · Verbs, nouns and synonyms · Help and suggestions · Project: the room's actions
+- **6.7 Text on the screen** (8): Rich text tags · Colour with meaning · Wrapping and pages of text · Columns and tables in text · Bars and gauges · Pacing text for drama · A log with filters · Project: the battle report
+- **6.8 Data-driven design** (10): Hard-coded or data-driven · A template for every kind of content · IDs that tell the truth · References between content · Loading content from JSON files · Validating content · One source of truth · A status on every row · Mods: content from a folder · Project: the content pipeline
+- **6.9 Composition and components** (6): The limits of inheritance trees · Building things from parts · Components in Unity and in plain C# · Systems that process components · When Unity's ECS is worth it · Project: a monster built from parts
 
-**Part project:** A roguelike in Unity: procedural floors, monsters, a character screen and an iron mode (about 30 h).
+**Part project:** The Ashen Cellar: a short dungeon crawl in Unity with a turn loop, game states, menus built from commands, dice, a coloured log, events, and its content loaded from JSON (about 30 h).
 
 **Emberfall thread:** Build Emberfall's game core in Unity: a turn loop, game states, commands and menus, an event bus, and content from ScriptableObjects and JSON with IDs that tell the truth.
 
@@ -331,6 +331,6 @@ A big single-player text RPG for PC, built in Unity from an empty project to a f
 
 ## Totals
 
-- Lessons: 1,257 (2,514 h) · Unit builds and mastery tests: 151 units (755 h) · Part projects: 500 h · Capstone: 585 h · Electives: 170 h
-- Total: 4,524 h; without electives: 4,354 h
+- Lessons: 1,265 (2,530 h) · Unit builds and mastery tests: 151 units (755 h) · Part projects: 500 h · Capstone: 585 h · Electives: 170 h
+- Total: 4,540 h; without electives: 4,370 h
 - Targets C# 14 and .NET 10: what Sharpen runs programs on, and the runtime Unity moves to in Unity 7 (in preview from December 2026; Unity 6 is still on Mono and C# 9). C# 15 and .NET 11 (released 10 Nov 2026) come in unit 14.8, marked where Unity doesn't support them yet.

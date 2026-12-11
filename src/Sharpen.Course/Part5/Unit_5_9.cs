@@ -11,7 +11,7 @@ namespace Sharpen.Core.Learning.Content;
 /// the newest in view; TMP_InputField with a placeholder, onValueChanged and onSubmit; panels shown one at a time with
 /// SetActive; keyboard shortcuts read through the Input System's Keyboard.current, never the old Input class; and anchors
 /// and the Canvas Scaler, which live in the Editor, so lesson 5.9.9 is practised at the PC. Colour and rich text wait for
-/// unit 6.4, and the Inspector side of UnityEvent for lesson 6.7.3, so text here is plain and buttons are wired in code or
+/// unit 6.7, and the Inspector side of UnityEvent for lesson 6.5.2, so text here is plain and buttons are wired in code or
 /// in the On Click () list. It ends with Emberfall's title screen and main menu, a name entry and the Old Cellar's screen,
 /// with a scrolling log, exits as buttons and shortcuts, built in Emberfall's Unity project and committed to Git.
 ///
@@ -2474,7 +2474,7 @@ internal static class Unit_5_9
 
             **Buttons that can't be used.** `button.interactable = false;` greys a button out: it's shown, but clicks are ignored. Printed, it has `[-]` instead of a number. Invoke doesn't check interactable: only a real click does.
 
-            **In Unity.** GameObject > UI (Canvas) > Button - TextMeshPro makes a Button with a Text (TMP) under it. Clicks reach it through the **EventSystem**, the game object Unity makes beside your first canvas: without it, nothing can be clicked. A button's Inspector also has an On Click () list: pick a game object and one of its scripts' public methods, and that's a listener too, saved with the scene. Lesson 6.7.3 shows more of that list.
+            **In Unity.** GameObject > UI (Canvas) > Button - TextMeshPro makes a Button with a Text (TMP) under it. Clicks reach it through the **EventSystem**, the game object Unity makes beside your first canvas: without it, nothing can be clicked. A button's Inspector also has an On Click () list: pick a game object and one of its scripts' public methods, and that's a listener too, saved with the scene. Lesson 6.5.2 shows more of that list.
 
             **The rules:**
 

@@ -24,7 +24,7 @@ ask "what does that word mean?", it has failed.
    of practice; a big one gets more (up to about 700 words). Never pad, and never squeeze two ideas into one lesson.
 3. **Every new word is explained where it first appears**, in plain English, with an everyday comparison when it helps.
    Bold it there. Every word a lesson bolds must be in the glossary by then: `src/Sharpen.Core/Learning/Glossary/Glossary_1.cs`
-   lists Part 1's words, `Glossary_2.cs` Part 2's, `Glossary_3.cs` Part 3's, `Glossary_4.cs` Part 4's and `Glossary_5.cs` Part 5's, each with its meaning and the lesson that teaches it. A lesson must bold, in its Concept,
+   lists Part 1's words, `Glossary_2.cs` Part 2's, `Glossary_3.cs` Part 3's, `Glossary_4.cs` Part 4's, `Glossary_5.cs` Part 5's and `Glossary_6.cs` Part 6's, each with its meaning and the lesson that teaches it. A lesson must bold, in its Concept,
    every word the glossary gives it, and may bold only words taught by then. A word you need that isn't there goes in
    the lesson's `Words`, with a meaning written the same way. In the app, every glossary word is tappable and shows
    its meaning, and the lesson lists its new words under the Concept.
@@ -98,7 +98,7 @@ The learner learns by writing code, so most exercises ask for a whole small prog
 
 ## Projects
 
-The last lesson of every unit in Parts 1 to 5 is a project, titled "Project: …". It teaches no new words or C#: it puts the
+The last lesson of every unit in Parts 1 to 6 is a project, titled "Project: …". It teaches no new words or C#: it puts the
 unit's ideas, and earlier ones, to work in one small program written from scratch.
 
 - **Concept** is the brief: what you'll build, a sample run, and the plan as numbered steps.
@@ -274,8 +274,8 @@ An exercise passes when the program compiles, runs within 10 seconds, prints exa
   dates 1.17, how programs are built 1.18, problem solving 1.19, classes 2.1, static members 2.5, null 2.13, `List`
   3.1, LINQ 3.8, exceptions 4.1, JSON 4.8, Unity 5.1, Git 5.2, game objects 5.3, MonoBehaviour 5.4, the Inspector 5.5,
   prefabs and scenes 5.6, ScriptableObjects 5.7, coroutines 5.8, Unity UI 5.9, assembly definitions 5.10, testing in
-  Unity 5.11, the
-  game loop 6.1, randomness 6.5, combat 7.5, loot 8.3, async 9.2, saves 10.1, scripting 12.6. Check
+  Unity 5.11, turn-based play 6.1, randomness 6.2, game maths 6.3, state machines 6.4, events 6.5, commands 6.6, rich text 6.7,
+  data-driven design 6.8, combat 7.5, loot 8.3, async 9.2, saves 10.1, scripting 12.6. Check
   `curriculum.json` for others.
 - **The course builds towards RPGs.** The learner's goal is to make RPG systems and, in the end,
   Emberfall, a big single-player RPG with systems as deep as a world like World of Warcraft's. It's

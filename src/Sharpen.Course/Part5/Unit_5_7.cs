@@ -7037,7 +7037,7 @@ internal static class Unit_5_7
         UnderTheHood = """
             **Who's listening.** The event inside the channel is a **multicast delegate** (lesson 3.5.7): Raise calls each subscribed method in the order they subscribed, one after another, before Raise returns. Delegates aren't serialized, so the listeners aren't saved in the asset, and the Inspector doesn't show them.
 
-            **One class per kind of news.** A channel for slain monsters carries a name; one for gold could carry an int; a plain one, with `Action` and no data, suits news like "the door is open". Each is a small class of its own, so the Inspector only lets you link the right kind. Unit 6.7 builds a whole game's messaging, including an event bus, from ideas like these.
+            **One class per kind of news.** A channel for slain monsters carries a name; one for gold could carry an int; a plain one, with `Action` and no data, suits news like "the door is open". Each is a small class of its own, so the Inspector only lets you link the right kind. Unit 6.5 builds a whole game's messaging, including an event bus, from ideas like these.
 
             **UnityEvent.** Unity has its own kind of event, which unit 5.9 meets on buttons, and some channels use it so that listeners can be linked in the Inspector too. This unit's channels use the C# events you already know.
 

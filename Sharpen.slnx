@@ -9,6 +9,7 @@
     <Project Path="src/Sharpen.Course/Part3/Sharpen.Course.Part3.csproj" />
     <Project Path="src/Sharpen.Course/Part4/Sharpen.Course.Part4.csproj" />
     <Project Path="src/Sharpen.Course/Part5/Sharpen.Course.Part5.csproj" />
+    <Project Path="src/Sharpen.Course/Part6/Sharpen.Course.Part6.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Sharpen.Core.Tests/Sharpen.Core.Tests.csproj" />
